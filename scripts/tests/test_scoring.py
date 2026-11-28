@@ -117,14 +117,30 @@ def test_defending_champion_tiebreak():
     # holder not in the tie -> Co-Champions
     _, champs, tb = apply_tiebreak({**season, "defending_champion": "jack"}, rows)
     assert champs == ["pablo", "bob"] and tb is None
-    # no tiebreak rule on the season -> Co-Champions
+    # standing rule: applies without any setting on the season
     _, champs, tb = apply_tiebreak({"year": 2026, "defending_champion": "bob"}, rows)
+    assert champs == ["bob"] and tb["holder"] == "bob"
+    # a season can opt out -> Co-Champions
+    _, champs, tb = apply_tiebreak({**season, "tiebreak": "co_champions"}, rows)
     assert champs == ["pablo", "bob"] and tb is None
     # no tie -> unchanged
     solo = [{"player": "bob", "points": 46, "rank": 1}, {"player": "pablo", "points": 45, "rank": 2}]
     assert apply_tiebreak(season, solo) == (solo, ["bob"], None)
+    # everyone at 0 before the season starts -> no tiebreak
+    zeros = [{"player": p, "points": 0, "rank": 1} for p in ("pablo", "bob", "max")]
+    assert apply_tiebreak(season, zeros) == (zeros, ["pablo", "bob", "max"], None)
     # holder comes from history.json when season.json doesn't name one (GL25 champion = Bob)
     assert defending_champion({"year": 2026}) == "bob"
+
+
+def test_past_champions_unchanged():
+    """The standing tiebreak must not change any recorded champion."""
+    from glcore import score_season
+    for h in load_json(ROOT / "history.json"):
+        if (SEASONS / h["season"] / "season.json").exists():
+            sc = score_season(h["season"])
+            assert sc["champions"] == h["champions"], (h["season"], sc["champions"], h["champions"])
+            assert sc["standings_current"][0]["points"] == h["points"], h["season"]
 
 
 def test_aliases():

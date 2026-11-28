@@ -258,11 +258,13 @@ def defending_champion(season: dict) -> str | None:
 
 
 def apply_tiebreak(season: dict, rows: list[dict]) -> tuple[list[dict], list[str], dict | None]:
-    """Ties for first are Co-Champions, unless the season sets "tiebreak": "defending_champion" and
-    the jacket holder is one of the tied players: then he keeps the title, like the Ryder Cup holder
-    on a 14-14 tie. Returns (rows re-ranked, champions, tiebreak info or None)."""
+    """Standing rule (Robert, 2026-11-28; first used in GL26): on a tie for first, the defending
+    champion (the jacket holder) keeps the title if he is one of the tied players, like the Ryder Cup
+    holder on a 14-14 tie. Otherwise the tied players are Co-Champions. A season can opt out with
+    "tiebreak": "co_champions". Returns (rows re-ranked, champions, tiebreak info or None)."""
     top = [r["player"] for r in rows if r["rank"] == 1]
-    if len(top) < 2 or season.get("tiebreak") != "defending_champion":
+    if len(top) < 2 or not rows[0]["points"] or season.get("tiebreak", "defending_champion") != "defending_champion":
+        # a 0-0 "tie" before anything is scored isn't a tie for first
         return rows, top, None
     holder = defending_champion(season)
     if holder not in top:
@@ -312,7 +314,7 @@ def score_season(season_id: str) -> dict:
         return rows
 
     standings_current, champions, tiebreak = apply_tiebreak(season, ranked(current))
-    standings_projected, _, _ = apply_tiebreak(season, ranked(projected))
+    standings_projected, _, tiebreak_projected = apply_tiebreak(season, ranked(projected))
     return {
         "season": season,
         "categories": cats_out,
@@ -322,5 +324,6 @@ def score_season(season_id: str) -> dict:
         "standings_projected": standings_projected,
         "champions": champions,  # leaders of standings_current (the champions once the season is final)
         "tiebreak": tiebreak,
+        "tiebreak_projected": tiebreak_projected,
         "prices": prices,
     }

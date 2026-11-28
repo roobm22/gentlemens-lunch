@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T20:38+00:00",
+  "generated_at": "2026-11-28T20:42+00:00",
   "season": {
     "id": "GL26",
     "year": 2026,
@@ -1631,6 +1631,15 @@
     "bob"
   ],
   "tiebreak": {
+    "rule": "defending_champion",
+    "holder": "bob",
+    "tied": [
+      "bob",
+      "pablo"
+    ],
+    "points": 45
+  },
+  "tiebreak_projected": {
     "rule": "defending_champion",
     "holder": "bob",
     "tied": [

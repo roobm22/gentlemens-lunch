@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T20:38+00:00",
+  "generated_at": "2026-11-28T20:42+00:00",
   "season": {
     "id": "GL25",
     "year": 2025,
@@ -1389,6 +1389,7 @@
     "bob"
   ],
   "tiebreak": null,
+  "tiebreak_projected": null,
   "prices_as_of": null,
   "prices_start_date": "2024-12-27",
   "market_caps": {},

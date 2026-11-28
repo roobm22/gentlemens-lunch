@@ -185,7 +185,7 @@ def make_sheet(season, today, form_url, out, as_of=None):
 <p class="rules"><b>Scoring.</b> Pick the champion: 5 if your pick wins, 3 if it's the runner-up.
 Closest number or date: 5 / 3 / 1 for the three closest, over or under; ties share the points and the next-closest still gets the next tier.
 Ranking: add up how many spots off you are for each company; lowest total wins 5 / 3 / 1.
-Right answer: points as listed. Ties for first overall are Co-Champions. The winner gets $20 from everyone and the burgundy jacket.
+Right answer: points as listed. Tie for first: the defending champion keeps the title (like the Ryder Cup); otherwise Co-Champions. The winner gets $20 from everyone and the burgundy jacket.
 "Today" values are for reference only; official starting prices are locked at the close on the day picks are due.
 Full settlement rules for every category: Rules tab at {SITE_URL}</p>
 </body></html>"""

@@ -171,7 +171,15 @@
     const top = rows.filter((r) => r.rank === 1);
     const names = top.map((r) => playerName(r.player)).join(" & ");
     const eyebrow = active ? (top.length > 1 ? "Tied for the lead (projected)" : "Leading (projected)") : top.length > 1 ? "Co-Champions" : "Champion";
-    const tbNote = !active && d.tiebreak && d.season.tiebreak_note ? `<div class="meta" style="margin-top:4px">${esc(d.season.tiebreak_note)}</div>` : "";
+    const tb = active ? d.tiebreak_projected : d.tiebreak;
+    let tbText = "";
+    if (tb) {
+      const tied = tb.tied.map(playerName);
+      const tiedText = tied.length === 2 ? tied.join(" and ") : tied.slice(0, -1).join(", ") + " and " + tied[tied.length - 1];
+      tbText = !active && d.season.tiebreak_note ? d.season.tiebreak_note
+        : `${tiedText} are tied at ${tb.points}. ${playerName(tb.holder)}, the defending champion, ${active ? "holds the tiebreak" : "keeps the title"}.`;
+    }
+    const tbNote = tbText ? `<div class="meta" style="margin-top:4px">${esc(tbText)}</div>` : "";
     const leader = `<div class="card leader">${JACKET}<div><div class="eyebrow">${eyebrow}</div><div class="who">${esc(names)}</div><div class="pts-big">${top[0].points} points</div>${tbNote}</div></div>`;
 
     const cur = Object.fromEntries(d.standings_current.map((r) => [r.player, r]));
@@ -351,7 +359,7 @@
     return `<h2>How it works</h2><div class="card rules"><dl>
       <dt>The tradition</dt><dd>Everyone predicts the coming year in sports, markets and politics. At the next Gentlemen's Luncheon we crown the winner, who (in addition to collecting $20 from each player) receives the coveted burgundy jacket.</dd>
       <dt>When</dt><dd>Even years settle at Thanksgiving, odd years at Christmas. Market picks use the closing price on the last trading day before the holiday. Picks for next year's pool are due approx. one week after the lunch.</dd>
-      <dt>Ties</dt><dd>If two or more players tie for first, they are Co-Champions.</dd></dl></div>
+      <dt>Ties</dt><dd>If players tie for first and one of them is the defending champion (whoever holds the burgundy jacket), the defending champion keeps the title, the way the Ryder Cup holder keeps the Cup on a tie. If the defending champion isn't in the tie, the tied players are Co-Champions.</dd></dl></div>
       <h2>Scoring</h2><div class="card rules"><table>
       <tr><th>Type</th><th>Points</th></tr>
       <tr><td>Pick the champion (Super Bowl, Masters, World Series…)</td><td><b>5</b> if your pick wins, <b>3</b> if your pick is the runner-up</td></tr>
