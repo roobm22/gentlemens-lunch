@@ -3,8 +3,8 @@
 // Approve the permissions prompt (it's your own script). Then open View > Logs (or Execution log) for the links.
 
 var TITLE = "Gentlemen's Lunch 2027";
-var DESCRIPTION = "Welcome to the Gentlemen's Lunch 2027 pool! Pick the winners of this year's big events and guess where the markets finish on Thu, Dec 23, 2027. Picks are due Fri, Dec 4, 2026 at 11:59 pm ET. After you submit, you'll get a link to change your picks until the deadline. Starting prices for the market picks are locked when the form closes. Standings and everyone's picks: https://roobm22.github.io/gentlemens-lunch/";
-var CONFIRMATION = "Your picks are in. Good luck! Follow the standings at https://roobm22.github.io/gentlemens-lunch/";
+var DESCRIPTION = "Welcome to the Gentlemen's Lunch 2027 pool! Pick the winners of this year's big events and guess where the markets finish on Thu, Dec 23, 2027. Picks are due Fri, Dec 4, 2026 at 11:59 pm ET. After you submit, you'll get a link to change your picks until the deadline. Starting prices for the market picks are locked when the form closes. Standings and everyone's picks: https://molinagentlemen.us/";
+var CONFIRMATION = "Your picks are in. Good luck! Follow the standings at https://molinagentlemen.us/";
 var PLAYERS = ["Robert", "Carlos", "Jack", "Bob", "Pablo", "Max", "Tony", "Jose"];
 var CLOSE_AT = "2026-12-05T04:59:00Z";  // picks deadline (UTC)
 var ITEMS = [
@@ -214,42 +214,42 @@ var ITEMS = [
  {
   "kind": "number",
   "title": "S&P 500 closing value on 12/23/2027",
-  "help": "Closest guess gets 5, next closest 3, then 1. Over or under both count. Enter a number like 7500. Today: 7,274.\nHow it settles: Official S&P 500 closing value at 4:00 pm ET on 12/23/2027 (the \"Close\" on Yahoo Finance or WSJ). After-hours futures don't count."
+  "help": "Closest guess gets 5, next closest 3, then 1. Over or under both count. Enter a number like 7500. Today: 7,297.\nHow it settles: Official S&P 500 closing value at 4:00 pm ET on 12/23/2027 (the \"Close\" on Yahoo Finance or WSJ). After-hours futures don't count."
  },
  {
   "kind": "number",
   "title": "Price of gold (GC00, marketwatch.com) at the close on 12/23/2027",
-  "help": "Closest guess gets 5, next closest 3, then 1. Over or under both count. Enter a number like 150 (no $ or commas). Today: $3,651.\nHow it settles: The 12/23/2027 daily close of GC00 on MarketWatch (front-month COMEX gold futures). That is the exchange's settlement price, set at about 1:30 pm ET."
+  "help": "Closest guess gets 5, next closest 3, then 1. Over or under both count. Enter a number like 150 (no $ or commas). Today: $3,668.\nHow it settles: The 12/23/2027 daily close of GC00 on MarketWatch (front-month COMEX gold futures). That is the exchange's settlement price, set at about 1:30 pm ET."
  },
  {
   "kind": "number",
   "title": "Price of crude oil (CL00, marketwatch.com) at the close on 12/23/2027",
-  "help": "Closest guess gets 5, next closest 3, then 1. Over or under both count. Enter a number like 150 (no $ or commas). Today: $83.10.\nHow it settles: The 12/23/2027 daily close of CL00 on MarketWatch (front-month NYMEX WTI crude futures). That is the exchange's settlement price, set at about 2:30 pm ET."
+  "help": "Closest guess gets 5, next closest 3, then 1. Over or under both count. Enter a number like 150 (no $ or commas). Today: $83.08.\nHow it settles: The 12/23/2027 daily close of CL00 on MarketWatch (front-month NYMEX WTI crude futures). That is the exchange's settlement price, set at about 2:30 pm ET."
  },
  {
   "kind": "number",
   "title": "Price of Bitcoin (marketwatch.com) at 4:00 pm ET on 12/23/2027",
-  "help": "Closest guess gets 5, next closest 3, then 1. Over or under both count. Enter a number like 150 (no $ or commas). Today: $60,252.\nHow it settles: The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening."
+  "help": "Closest guess gets 5, next closest 3, then 1. Over or under both count. Enter a number like 150 (no $ or commas). Today: $59,866.\nHow it settles: The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening."
  },
  {
   "kind": "number",
   "title": "Apple stock price at the close on 12/23/2027",
-  "help": "Closest guess gets 5, next closest 3, then 1. Over or under both count. Enter a number like 150 (no $ or commas). Today: $357.18.\nHow it settles: Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count."
+  "help": "Closest guess gets 5, next closest 3, then 1. Over or under both count. Enter a number like 150 (no $ or commas). Today: $358.54.\nHow it settles: Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count."
  },
  {
   "kind": "number",
   "title": "SpaceX stock price at the close on 12/23/2027",
-  "help": "Closest guess gets 5, next closest 3, then 1. Over or under both count. Enter a number like 150 (no $ or commas). Today: $131.50.\nHow it settles: Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count."
+  "help": "Closest guess gets 5, next closest 3, then 1. Over or under both count. Enter a number like 150 (no $ or commas). Today: $133.59.\nHow it settles: Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count."
  },
  {
   "kind": "number",
   "title": "Anthropic (ANT) stock price at the close on 12/23/2027",
-  "help": "Closest guess gets 5, next closest 3, then 1. Over or under both count. Enter a number like 150 (no $ or commas). Today: $90.78.\nHow it settles: Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count."
+  "help": "Closest guess gets 5, next closest 3, then 1. Over or under both count. Enter a number like 150 (no $ or commas). Today: $91.88.\nHow it settles: Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count."
  },
  {
   "kind": "number",
   "title": "Nvidia (NVDA) stock price at the close on 12/23/2027",
-  "help": "Closest guess gets 5, next closest 3, then 1. Over or under both count. Enter a number like 150 (no $ or commas). Today: $148.76.\nHow it settles: Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count."
+  "help": "Closest guess gets 5, next closest 3, then 1. Over or under both count. Enter a number like 150 (no $ or commas). Today: $150.49.\nHow it settles: Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count."
  },
  {
   "kind": "grid",
@@ -349,5 +349,5 @@ function buildForm() {
 function closeForm() {
   var form = FormApp.openById(PropertiesService.getScriptProperties().getProperty('FORM_ID'));
   form.setAcceptingResponses(false);
-  form.setCustomClosedFormMessage('Picks are closed. See everyone\'s picks at https://roobm22.github.io/gentlemens-lunch/');
+  form.setCustomClosedFormMessage('Picks are closed. See everyone\'s picks at https://molinagentlemen.us/');
 }

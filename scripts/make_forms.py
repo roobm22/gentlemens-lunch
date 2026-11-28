@@ -26,7 +26,7 @@ from pathlib import Path
 
 from glcore import ROOT, SEASONS, load_json, save_json
 
-SITE_URL = "https://roobm22.github.io/gentlemens-lunch/"
+SITE_URL = "https://molinagentlemen.us/"
 
 
 def fmt(v, unit):
