@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T03:27+00:00",
+  "generated_at": "2026-11-28T20:38+00:00",
   "active": "GL26",
   "seasons": [
     {
@@ -11,7 +11,7 @@
     {
       "id": "GL26",
       "title": "Gentlemen's Lunch 2026",
-      "status": "active",
+      "status": "final",
       "settlement_date": "2026-11-25"
     },
     {
@@ -62,6 +62,14 @@
     }
   },
   "history": [
+    {
+      "season": "GL26",
+      "champions": [
+        "bob"
+      ],
+      "points": 45,
+      "note": "Tied with Pablo at 45; Bob kept the title as defending champion (Commissioner's ruling 2026-11-28). Max 44."
+    },
     {
       "season": "GL25",
       "champions": [

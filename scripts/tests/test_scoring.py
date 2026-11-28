@@ -12,7 +12,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import openpyxl
 
-from glcore import ROOT, SEASONS, load_json, score_category, same, dense_tier_points
+from glcore import (ROOT, SEASONS, apply_tiebreak, defending_champion, load_json, score_category, same,
+                    dense_tier_points)
 
 PLAYERS = ["robert", "carlos", "jack", "bob", "pablo", "max", "tony", "jose"]
 
@@ -104,6 +105,26 @@ def test_date_closest():
     assert {p: v["distance"] for p, v in sc["detail"].items()} == {"a": 8, "b": 6, "c": 12, "d": 54}, sc["detail"]
     assert sc["points"] == {"a": 3, "b": 5, "c": 1, "d": 0, "e": 0}, sc["points"]
     assert sc["result"]["value"] == "2027-04-01"
+
+
+def test_defending_champion_tiebreak():
+    rows = [{"player": "pablo", "points": 45, "rank": 1}, {"player": "bob", "points": 45, "rank": 1},
+            {"player": "max", "points": 44, "rank": 3}]
+    season = {"year": 2026, "tiebreak": "defending_champion", "defending_champion": "bob"}
+    out, champs, tb = apply_tiebreak(season, rows)
+    assert champs == ["bob"] and tb["tied"] == ["pablo", "bob"], (champs, tb)
+    assert [(r["player"], r["rank"]) for r in out] == [("bob", 1), ("pablo", 2), ("max", 3)], out
+    # holder not in the tie -> Co-Champions
+    _, champs, tb = apply_tiebreak({**season, "defending_champion": "jack"}, rows)
+    assert champs == ["pablo", "bob"] and tb is None
+    # no tiebreak rule on the season -> Co-Champions
+    _, champs, tb = apply_tiebreak({"year": 2026, "defending_champion": "bob"}, rows)
+    assert champs == ["pablo", "bob"] and tb is None
+    # no tie -> unchanged
+    solo = [{"player": "bob", "points": 46, "rank": 1}, {"player": "pablo", "points": 45, "rank": 2}]
+    assert apply_tiebreak(season, solo) == (solo, ["bob"], None)
+    # holder comes from history.json when season.json doesn't name one (GL25 champion = Bob)
+    assert defending_champion({"year": 2026}) == "bob"
 
 
 def test_aliases():

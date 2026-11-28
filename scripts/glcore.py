@@ -245,6 +245,34 @@ def score_category(cat: dict, players: list[str], picks: dict, result: dict | No
     return out
 
 
+def defending_champion(season: dict) -> str | None:
+    """Who holds the burgundy jacket going into this season's settlement: the sole champion of the
+    previous season in history.json (season.json "defending_champion" overrides)."""
+    if season.get("defending_champion"):
+        return season["defending_champion"]
+    prev = f"GL{(season['year'] - 1) % 100:02d}"
+    for h in load_json(ROOT / "history.json", []) or []:
+        if h.get("season") == prev and len(h.get("champions", [])) == 1:
+            return h["champions"][0]
+    return None
+
+
+def apply_tiebreak(season: dict, rows: list[dict]) -> tuple[list[dict], list[str], dict | None]:
+    """Ties for first are Co-Champions, unless the season sets "tiebreak": "defending_champion" and
+    the jacket holder is one of the tied players: then he keeps the title, like the Ryder Cup holder
+    on a 14-14 tie. Returns (rows re-ranked, champions, tiebreak info or None)."""
+    top = [r["player"] for r in rows if r["rank"] == 1]
+    if len(top) < 2 or season.get("tiebreak") != "defending_champion":
+        return rows, top, None
+    holder = defending_champion(season)
+    if holder not in top:
+        return rows, top, None
+    rows = sorted(rows, key=lambda r: (r["rank"], r["player"] != holder))  # stable: holder first
+    rows = [{**r, "rank": 2} if r["rank"] == 1 and r["player"] != holder else r for r in rows]
+    return rows, [holder], {"rule": "defending_champion", "holder": holder, "tied": top,
+                            "points": rows[0]["points"]}
+
+
 def score_season(season_id: str) -> dict:
     d = SEASONS / season_id
     season = load_json(d / "season.json")
@@ -283,12 +311,16 @@ def score_season(season_id: str) -> dict:
             rows.append({"player": p, "points": totals[p], "rank": rank})
         return rows
 
+    standings_current, champions, tiebreak = apply_tiebreak(season, ranked(current))
+    standings_projected, _, _ = apply_tiebreak(season, ranked(projected))
     return {
         "season": season,
         "categories": cats_out,
         "current": current,
         "projected": projected,
-        "standings_current": ranked(current),
-        "standings_projected": ranked(projected),
+        "standings_current": standings_current,
+        "standings_projected": standings_projected,
+        "champions": champions,  # leaders of standings_current (the champions once the season is final)
+        "tiebreak": tiebreak,
         "prices": prices,
     }

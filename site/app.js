@@ -171,7 +171,8 @@
     const top = rows.filter((r) => r.rank === 1);
     const names = top.map((r) => playerName(r.player)).join(" & ");
     const eyebrow = active ? (top.length > 1 ? "Tied for the lead (projected)" : "Leading (projected)") : top.length > 1 ? "Co-Champions" : "Champion";
-    const leader = `<div class="card leader">${JACKET}<div><div class="eyebrow">${eyebrow}</div><div class="who">${esc(names)}</div><div class="pts-big">${top[0].points} points</div></div></div>`;
+    const tbNote = !active && d.tiebreak && d.season.tiebreak_note ? `<div class="meta" style="margin-top:4px">${esc(d.season.tiebreak_note)}</div>` : "";
+    const leader = `<div class="card leader">${JACKET}<div><div class="eyebrow">${eyebrow}</div><div class="who">${esc(names)}</div><div class="pts-big">${top[0].points} points</div>${tbNote}</div></div>`;
 
     const cur = Object.fromEntries(d.standings_current.map((r) => [r.player, r]));
     const proj = Object.fromEntries(d.standings_projected.map((r) => [r.player, r]));
@@ -185,7 +186,8 @@
       </tr>`).join("");
     const head = active ? `<th>#</th><th>Player</th><th class="num">Locked in</th><th class="num">Projected</th>` : `<th>#</th><th>Player</th><th class="num">Final</th>`;
     const table = `<div class="card" style="margin-top:12px"><table class="standings"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
-      ${active ? `<p class="note"><b>Locked in</b> counts categories that are finished. <b>Projected</b> also counts the market picks as if the season ended at today's prices.</p>` : ""}</div>`;
+      ${active ? `<p class="note"><b>Locked in</b> counts categories that are finished. <b>Projected</b> also counts the market picks as if the season ended at today's prices.</p>` : ""}
+      ${!active && d.season.settlement_note ? `<p class="note">${esc(d.season.settlement_note)}</p>` : ""}</div>`;
 
     let next = "";
     if (active) {
@@ -296,7 +298,7 @@
     const cats = d.categories.filter((c) => (c.group === "Markets" || c.type === "closest" || c.type === "ranking") && c.unit !== "date");
     const asOf = d.prices_as_of && isActive() ? `<p class="note">Prices update automatically each day after the market closes (last: ${esc(fmtStamp(d.prices_as_of))}). Final numbers are locked in on ${esc(fmtDate(d.season.settlement_date))}.</p>` : "";
     const startNote = d.prices_start_date ? ` "Start" is the price on ${esc(fmtDate(d.prices_start_date))}, when picks closed.` : "";
-    return `<p class="note">How close everyone is right now.${startNote}</p>${asOf}<div class="grid two" style="margin-top:12px">${cats.map(marketCard).join("")}</div>`;
+    return `<p class="note">${isActive() ? "How close everyone is right now." : "Where everyone finished."}${startNote}</p>${asOf}<div class="grid two" style="margin-top:12px">${cats.map(marketCard).join("")}</div>`;
   }
 
   function marketCard(c) {
@@ -330,7 +332,7 @@
     }).join("");
     return `<div class="card"><div class="cat-head"><h3>${esc(c.name)}</h3>${chip(c.status)}</div>
       <div class="mk-top"><span class="mk-now">${fmtValue(now, c.unit)}</span>${change}${m.start ? `<span class="meta">start ${fmtValue(m.start, c.unit)}</span>` : ""}</div>
-      <ul class="rows">${rows}</ul></div>`;
+      <ul class="rows">${rows}</ul>${c.result_meta.note ? `<p class="note">${esc(c.result_meta.note)}</p>` : ""}</div>`;
   }
 
   // ---------------------------------------------------------------- history

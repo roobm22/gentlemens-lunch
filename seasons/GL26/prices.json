@@ -1,26 +1,26 @@
 {
   "latest": {
-    "AAPL": 358.54,
-    "BA": 167.24,
-    "BTC-USD": 59865.5312,
-    "CL=F": 83.08,
-    "COST": 1097.8101,
-    "GC=F": 3668.5,
-    "NFLX": 60.93,
-    "UNH": 351.41,
-    "^GSPC": 7297.4902
+    "^GSPC": 7182.78,
+    "GC=F": 3535.8,
+    "CL=F": 83.68,
+    "BTC-USD": 60890.77,
+    "UNH": 346.19,
+    "NFLX": 59.41,
+    "AAPL": 355.58,
+    "BA": 164.53,
+    "COST": 1086.81
   },
   "market_caps": {
-    "AAPL": 5210368658456,
-    "AMZN": 2747834653522,
-    "GOOG": 3349377390014,
-    "META": 1607773554654,
-    "MSFT": 3660000030279,
-    "NVDA": 3633882162643,
-    "TSLA": 1581103178400
+    "AAPL": 5167000000000.0,
+    "MSFT": 3638000000000.0,
+    "NVDA": 3605000000000.0,
+    "GOOG": 3331000000000.0,
+    "AMZN": 2643000000000.0,
+    "META": 1559000000000.0,
+    "TSLA": 1503000000000.0
   },
-  "as_of": "2026-11-28T03:27+00:00",
-  "source": "Yahoo Finance (yfinance), interim only",
+  "as_of": "2026-11-25T21:00+00:00",
+  "source": "Final settlement values (see results.json); frozen 2026-11-28",
   "start": {
     "date": "2025-12-26",
     "source": "Yahoo Finance daily close (yfinance)",

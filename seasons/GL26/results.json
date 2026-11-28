@@ -122,5 +122,83 @@
     "date": "2026-03-05",
     "source": "kptv.com; wikipedia.org (Second cabinet of Donald Trump); ballotpedia.org",
     "note": "Removed as DHS Secretary (announced 2026-03-05, left 2026-03-24). No Cabinet departures in 2025, so the start date doesn't matter. Next: Bondi 2026-04-02."
+  },
+  "sp500": {
+    "status": "final",
+    "value": 7182.78,
+    "date": "2026-11-25",
+    "source": "Close on 2026-11-25 at 4:00 pm ET; MarketWatch, Nasdaq and Yahoo Finance agree (checked 2026-11-26, rechecked on Yahoo 2026-11-28)"
+  },
+  "gold": {
+    "status": "final",
+    "value": 3535.8,
+    "date": "2026-11-25",
+    "source": "Front-month futures daily close on 2026-11-25 (MarketWatch GC00 / Yahoo GC=F); MarketWatch and Yahoo Finance agree (checked 2026-11-26)"
+  },
+  "oil": {
+    "status": "final",
+    "value": 83.68,
+    "date": "2026-11-25",
+    "source": "Front-month futures daily close on 2026-11-25 (MarketWatch CL00 / Yahoo CL=F); MarketWatch and Yahoo Finance agree (checked 2026-11-26)"
+  },
+  "unh": {
+    "status": "final",
+    "value": 346.19,
+    "date": "2026-11-25",
+    "source": "Close on 2026-11-25 at 4:00 pm ET; MarketWatch, Nasdaq and Yahoo Finance agree (checked 2026-11-26, rechecked on Yahoo 2026-11-28)"
+  },
+  "nflx": {
+    "status": "final",
+    "value": 59.41,
+    "date": "2026-11-25",
+    "source": "Close on 2026-11-25 at 4:00 pm ET; MarketWatch, Nasdaq and Yahoo Finance agree (checked 2026-11-26, rechecked on Yahoo 2026-11-28)"
+  },
+  "aapl": {
+    "status": "final",
+    "value": 355.58,
+    "date": "2026-11-25",
+    "source": "Close on 2026-11-25 at 4:00 pm ET; MarketWatch, Nasdaq and Yahoo Finance agree (checked 2026-11-26, rechecked on Yahoo 2026-11-28)"
+  },
+  "ba": {
+    "status": "final",
+    "value": 164.53,
+    "date": "2026-11-25",
+    "source": "Close on 2026-11-25 at 4:00 pm ET; MarketWatch, Nasdaq and Yahoo Finance agree (checked 2026-11-26, rechecked on Yahoo 2026-11-28)"
+  },
+  "cost": {
+    "status": "final",
+    "value": 1086.81,
+    "date": "2026-11-25",
+    "source": "Close on 2026-11-25 at 4:00 pm ET; MarketWatch, Nasdaq and Yahoo Finance agree (checked 2026-11-26, rechecked on Yahoo 2026-11-28)"
+  },
+  "bitcoin": {
+    "status": "final",
+    "value": 60890.77,
+    "date": "2026-11-25",
+    "source": "BTC-USD price at 11:59 pm ET on 2026-11-25 (close of the 11:59 pm minute): Yahoo Finance and Coinbase 1-minute bars agree at $60,890.77 (checked 2026-11-28)",
+    "note": "GL26 only: Bitcoin settled at 11:59 pm ET, per the Commissioner's ruling on 2026-11-28 (the 4:00 pm price was about $60,180). From GL27 on, Bitcoin settles at 4:00 pm ET."
+  },
+  "mag7": {
+    "status": "final",
+    "order": [
+      "AAPL",
+      "MSFT",
+      "NVDA",
+      "GOOG",
+      "AMZN",
+      "META",
+      "TSLA"
+    ],
+    "date": "2026-11-25",
+    "caps": {
+      "AAPL": 5167000000000.0,
+      "MSFT": 3638000000000.0,
+      "NVDA": 3605000000000.0,
+      "GOOG": 3331000000000.0,
+      "AMZN": 2643000000000.0,
+      "META": 1559000000000.0,
+      "TSLA": 1503000000000.0
+    },
+    "source": "Market cap at the 2026-11-25 close (closing price x shares outstanding, Yahoo Finance); order checked against companiesmarketcap.com 2026-11-26"
   }
 }

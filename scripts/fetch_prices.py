@@ -100,10 +100,11 @@ def main():
 
     if not args.season and not args.start and not args.close_on:
         # Daily refresh: the active season plus any next-season preview (for its "Today" values).
+        # A final season's prices are frozen at settlement.
         idx = load_json(SEASONS / "index.json")
         for sid in idx["seasons"]:
             st = (load_json(SEASONS / sid / "season.json") or {}).get("status")
-            if sid == idx["active"] or st in ("planning", "picks_open"):
+            if st != "final" and (sid == idx["active"] or st in ("planning", "picks_open")):
                 refresh_latest(sid)
         return
 

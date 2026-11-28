@@ -65,6 +65,8 @@ def main():
             "categories": scored["categories"],
             "standings_current": scored["standings_current"],
             "standings_projected": scored["standings_projected"],
+            "champions": scored["champions"],
+            "tiebreak": scored["tiebreak"],
             "prices_as_of": (scored["prices"] or {}).get("as_of"),
             "prices_start_date": ((scored["prices"] or {}).get("start") or {}).get("date"),
             "market_caps": (scored["prices"] or {}).get("market_caps") or {},
