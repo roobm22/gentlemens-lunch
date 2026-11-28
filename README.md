@@ -1,0 +1,46 @@
+# Gentlemen’s Lunch
+
+Gentlemen’s Lunch tracks a family prediction pool in sports, markets and current events. The public site shows the questions, released picks, standings, settlement rules and Hall of Champions. [Visit the site](https://molinagentlemen.us).
+
+## Where to make a change
+
+| File or directory | What it supplies |
+| --- | --- |
+| [seasons/index.json](seasons/index.json) | Seasons to build and the default season to display. Each season has its own status. |
+| [seasons/](seasons/) | Each season’s `season.json` defines the roster, categories, dates and scoring. Optional `picks.json` holds released picks by player and category, `results.json` holds curated outcomes, and `prices.json` holds market snapshots. |
+| [players.json](players.json), [aliases.json](aliases.json), [history.json](history.json) | Display names, accepted answer spellings and the curated list of past champions. Detailed season standings are calculated separately. |
+| [scripts/glcore.py](scripts/glcore.py), [scripts/build.py](scripts/build.py) | Score every indexed season and write [site/data/](site/data/). The build also copies available printable HTML/PDF sheets into [site/sheets/](site/sheets/). |
+| [site/](site/) | GitHub Pages serves this directory. The browser loads the index and selected season’s JSON and renders the tabs with plain JavaScript. |
+
+Current standings count only final categories. Projected standings also count interim awards. Winner/runner-up and exact matches use the question’s points. Closest guesses use absolute distance, and rankings use the sum of position errors. Tied distances or ranking errors share a tier and the next distinct error gets the next tier. Overall point totals use shared ranks with places skipped. The defending champion keeps the title in a qualifying first-place tie. [Scoring details and the GL26 ruling](docs/maintainer-notes.md#the-2026-record).
+
+## Local build and checks
+
+From the repository root on macOS or Linux, use Python 3.12 as in Actions. Building reads the checked-in data offline and updates the local generated files.
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python scripts/build.py
+git diff --check
+```
+
+To preview, run `python -m http.server 8000 --bind 127.0.0.1 --directory site` and open `http://127.0.0.1:8000/`. Inspect generated diffs before staging. The build stamps its output with the current time.
+
+The existing scoring script also needs a test-only package and, for its first test, the maintainer’s private GL25 workbook.
+
+```sh
+python -m pip install openpyxl
+python scripts/tests/test_scoring.py
+```
+
+On a public checkout the full command stops at the missing workbook. Keep it private. The seven other checks, including the historical champion comparison, can run independently. [Public-checkout test command](docs/maintainer-notes.md#running-the-scoring-checks-without-the-workbook).
+
+## Submissions and publishing
+
+GL27 uses a separate Google Forms process. The public preview links printable sheets. The generated Apps Script requests a roster dropdown, editable responses, a linked response spreadsheet and timed closure. Live settings and the selection of the accepted response require maintainer verification. Keep response exports and unreleased picks outside the public checkout. [Form source](forms/GL27/build_form.gs) · [Submission handoff](docs/maintainer-notes.md#taking-gl27-submissions).
+
+A maintainer push or merged PR to `main` triggers a build and Pages deployment of `site/`. The daily 21:30 UTC workflow also requests interim Yahoo Finance prices, rebuilds, and can push changes to `main` before deploying. Its default fetch skips final seasons. With GL26 final and GL27 in planning, it refreshes GL27. Feature pushes and PRs do not start this workflow. [Workflow](.github/workflows/refresh-and-deploy.yml) · [Release and recovery](docs/maintainer-notes.md#publishing-and-recovery).
+
+See the [maintainer notes](docs/maintainer-notes.md), [prioritized backlog](docs/TODO.md) and [contributor instructions](AGENTS.md).
