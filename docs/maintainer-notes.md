@@ -19,10 +19,21 @@ For a maintainer with the Molina checkout, the implementation can be traced thro
 
 1. The season sets eight roster entries, 23 questions, an opening date and one closing timestamp. The preview offers blank worksheets. The Python generator builds the Form script and a title-to-category map, including ranking grid rows. There is no website submission endpoint. [Season](../seasons/GL27/season.json) · [Generator](../scripts/make_forms.py) · [Form map](../forms/GL27/form_map.json)
 2. Running the Apps Script creates a new Form and response Sheet. All questions, including the name dropdown, are required. The script enables edit links, hides the “respond again” link and attempts to disable login, email collection and one-response limits. Those calls can fail silently. A selected name alone cannot establish identity or resolve a second submission. The builder attempts immediate publication and logs the responder URL. The opening date is descriptive. Live link distribution and sheet sharing need private verification. [Form builder](../forms/GL27/build_form.gs)
-3. The script schedules closure for December 4, 2026 at **11:59:00 p.m. Eastern** (December 5 at 04:59:00 UTC). The handler stops accepting responses. Rebuilding the Form replaces the shared Form ID used by its triggers. There is no timestamp check on import, per-question close, or scheduled reveal in the site. Molina’s 2027 rule accepts the entire 11:59 p.m. minute. Maintainers need to settle that minute’s treatment, late edits and withdrawals for Lunch.
+3. The close handler stops accepting responses for the Form ID saved by the builder. Rebuilding the Form replaces that ID. The site has no timestamp acceptance check, per-question closure or scheduled reveal. The season and generated trigger currently target the wrong minute for GL27.
 4. The repository supplies a column map but no Google response importer. The one-off archive importer reads old documents and workbooks. No tracked code chooses between duplicate rows, verifies original versus edited timestamps, or keeps a response revision ledger. Confirm the live Form, trigger, sheet timezone and access privately. Use the [submission backlog](TODO.md) before preparing scoring input. [Archive importer](../scripts/oneoff/import_archive.py)
 
 **Publication boundary.** At this revision GL27 has no tracked picks file and all 184 answer slots in its public JSON are null. The scorer reads picks for every indexed season, and the builder writes the category’s full per-player picks, points and scoring detail even in planning or open status. A synthetic answer confirmed this path. Preview mode skips flag reporting and hides the Picks and Standings views. Its Schedule tab can still show named scorers when an answer earns points. A raw export committed to a public branch is already public before Actions runs. The build also copies printable sheets verbatim, preserves other files already in `site/`, and can print invalid picks in non-preview build logs. [Scorer](../scripts/glcore.py) · [Builder](../scripts/build.py) · [Schedule rendering](../site/app.js) · [Current preview payload](../site/data/GL27.json)
+
+### 2027 launch-readiness checklist
+
+**Launch blocker.** The intended general deadline includes the full 11:59 p.m. Eastern minute on Friday, December 4, 2026. The exclusive cutoff is **Saturday, December 5 at 00:00:00 Eastern (05:00:00 UTC)**. The season sets `picks_close` to `2026-12-04T23:59:00-05:00`, and the generated script targets `2026-12-05T04:59:00Z`, exactly one minute early. Live settings remain unverified. [Season](../seasons/GL27/season.json) · [Generated trigger](../forms/GL27/build_form.gs)
+
+- [ ] Obtain maintainer authorization to correct the season cutoff and regenerate the materials. Verify that participant-facing text still says **Friday, December 4** when the stored exclusive instant falls on Saturday. Confirm any earlier question deadlines.
+- [ ] Verify the actual Form, responder link distribution, opening behavior, active close trigger, timezone and closure. In a synthetic rehearsal accept 11:59:59 p.m. and reject midnight under the general rule, even if the trigger fires late.
+- [ ] Verify sign-in settings, roster and required fields. Agree how to confirm participant identity, which duplicate or edit counts, and how to handle late changes or withdrawals. Check what timestamps Forms and Sheets actually preserve for submissions and edits.
+- [ ] Verify Sheet owners, editors, viewers and summary sharing. Preserve original responses, revisions and acceptance decisions privately with a recoverable copy.
+- [ ] Name the release approver and record the authorized scope and time. Rehearse a synthetic submission through approved release. Check outgoing Git content before committing and inspect site data, build logs and the complete Pages artifact for unreleased answers.
+- [ ] Have **both maintainers** review the final accepted submission counts by player and question, including exclusions, before publishing picks.
 
 ## The 2026 record
 
@@ -59,6 +70,15 @@ The fetch step tolerates failure. Individual quote lookups can also fail and lea
 **Verify a publish.** Identify the run for the intended source commit. For a refresh, also check its bot commit and the price coverage. Confirm both the build/upload and Pages deployment succeeded. Open the Pages deployment URL and inspect the index, season payloads and printable sheets directly. Check GL26 totals and title against the approved record and confirm planning-season JSON contains only authorized public information. The current workflow does not run the scoring suite, data/schema validation, release checks, historical comparisons or final artifact inspection.
 
 **Recover a bad publish.** Find the last good deployment and its commit. Compare intervening main and bot commits to identify the bad inputs or site files. Prepare a focused revert on a feature branch, preserve subsequent valid changes, rebuild and inspect the complete output. A reviewed revert merged to `main` takes the ordinary deployment path. Verify the resulting run, payloads and standings again. Manual dispatch fetches new data and is unsuitable for reproducing an old deployment. A site rollback cannot retract public Git history or downloaded artifacts. For a disclosure, alert the maintainers privately and review exposed copies, logs and artifacts separately.
+
+## Review and merge
+
+The following responsibilities describe the intended process once CI is implemented. The current workflow triggers are documented above.
+
+- **GitHub Actions** must run the [deterministic release checks](TODO.md#p0--gate-publication-with-github-actions). A failed required check prevents publication. PR validation needs read access only.
+- **AI review** is optional advisory feedback. CodeRabbit or another compatible reviewer may be evaluated later. Deterministic tests and maintainer approval remain required independently of AI feedback.
+- **Human maintainers.** The owner and authorized collaborator review the PR diff, validation results and any decision affecting the competition before merge. Changes to official scores, champions, deadlines, submission acceptance or prediction release require explicit maintainer authorization recorded with the change.
+- **Recommended main ruleset.** Block force pushes and restrict branch deletion. Once CI exists, consider requiring its successful checks for merge. Verify that the scheduled workflow can still perform its authorized, validated updates with limited permissions. Record active protections only after checking GitHub.
 
 ## Running the scoring checks without the workbook
 
