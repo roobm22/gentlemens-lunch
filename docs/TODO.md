@@ -36,9 +36,9 @@ Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source 
 
 ## P1 · Keep two-maintainer collaboration practical
 
-**Observed settings.** The public repository belongs to `roobm22`. On the review date, GitHub reported read-only access for `jackheaps98`, `main` unprotected and no effective rules from the branch-rules endpoint. Pages reported workflow deployment. The workflow requests write access for its refresh. Effective token policies, environment restrictions and installed integrations were unverified.
+**Observed settings.** The public repository belongs to `roobm22`. GitHub confirmed collaborator write access for `jackheaps98` on November 28, 2026. It reported `main` unprotected and no effective rules from the branch-rules endpoint. Pages reported workflow deployment. The workflow requests write access for its refresh. Effective token policies, environment restrictions and installed integrations were unverified.
 
-**Decision and completion.** If approved, the owner grants collaborator write access to `jackheaps98` and verifies both maintainers can push a feature branch and open a PR. Recommend a small `main` ruleset that blocks force pushes and restricts deletion. Keep normal review and merge practical for both maintainers. Consider the scheduled bot’s ordinary push separately from human access. Verify its next authorized run on existing permissions before adding any requirement that would block automation. Document the confirmed settings.
+**Decision and completion.** The two maintainers can now use same-repository branches and PRs. Agree on a small `main` ruleset that blocks force pushes and restricts deletion. Keep normal review and merge practical for both maintainers. Consider the scheduled bot’s ordinary push separately from human access. Verify its next authorized run on existing permissions before adding any requirement that would block automation. Document the confirmed settings.
 
 ## P1 · Reconcile historical coverage year by year
 
