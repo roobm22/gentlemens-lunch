@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-11-28T20:42+00:00",
+  "generated_at": "2026-11-29T02:29+00:00",
   "season": {
     "id": "GL27",
     "year": 2027,
@@ -735,7 +735,7 @@
       "sheet_settles": "MarketWatch GC00 daily close = COMEX futures settlement, about 1:30 pm ET.",
       "status": "live",
       "result": {
-        "value": 3668.5
+        "value": 3639.6001
       },
       "points_awarded": {
         "robert": 0,
@@ -762,7 +762,7 @@
       "market": {
         "symbol": "GC=F",
         "start": null,
-        "latest": 3668.5
+        "latest": 3639.6001
       }
     },
     {
@@ -837,7 +837,7 @@
       "sheet_settles": "MarketWatch BTCUSD at 4:00 pm ET (its daily close). Not midnight.",
       "status": "live",
       "result": {
-        "value": 59865.5312
+        "value": 59256.6914
       },
       "points_awarded": {
         "robert": 0,
@@ -864,7 +864,7 @@
       "market": {
         "symbol": "BTC-USD",
         "start": null,
-        "latest": 59865.5312
+        "latest": 59256.6914
       }
     },
     {
@@ -1387,7 +1387,7 @@
   ],
   "tiebreak": null,
   "tiebreak_projected": null,
-  "prices_as_of": "2026-11-28T03:27+00:00",
+  "prices_as_of": "2026-11-29T02:29+00:00",
   "prices_start_date": null,
   "market_caps": {
     "AAPL": 5210368658456,
@@ -1401,9 +1401,9 @@
   "today": {
     "ryder_cup": "Europe won in 2025",
     "sp500": "7,297",
-    "gold": "$3,668",
+    "gold": "$3,640",
     "oil": "$83.08",
-    "bitcoin": "$59,866",
+    "bitcoin": "$59,257",
     "aapl": "$358.54",
     "spcx": "$133.59",
     "ant": "$91.88",
