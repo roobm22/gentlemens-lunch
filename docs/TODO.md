@@ -1,0 +1,78 @@
+# Maintainer backlog
+
+Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source evidence from a decision or a live setting to verify. [Implementation evidence and recovery procedure](maintainer-notes.md)
+
+## P0 · Protect GL27 picks through release
+
+**Confirmed gap.** The public GL27 payload has 184 null answer slots today. Adding accepted picks to the usual season input would place them in Git and then in generated category data, even while the page shows a preview. Printable sheets and stray files under `site/` also enter the Pages artifact. [Scorer](../scripts/glcore.py) · [Builder](../scripts/build.py) · [Ignore rules](../.gitignore)
+
+**Work and completion.** Keep raw responses, revisions and edit links outside the checkout throughout the season. Before the first public commit, review only the explicitly released subset. Check staged paths and content locally before committing to any public branch. Run the same privacy check in CI before any bot commit, artifact upload or deployment. In a clean scratch build, allow only expected files and public fields. Cover direct picks, derived awards or distances, named scorers on the preview Schedule tab, exports, worksheets and stale files. A synthetic hidden answer must fail without printing it or uploading anything. A blank preview must pass. A documented release must admit only its approved scope. A remote PR check alone would run after a public disclosure.
+
+**Decision.** The repository does not designate an approver for pick release. Agree who can authorize release, whether it is by season or question, and when. Record approver, date/time, scope and the approved public input revision in a reviewed PR or decision note. Form closure alone carries no publication authority.
+
+## P0 · Verify the submission process
+
+**Confirmed blocker.** The GL27 season and generated trigger target one minute before the intended exclusive midnight Eastern cutoff. The Form builder requests a self-reported name and allows edits. The repository supplies a column map but no response importer or duplicate policy. [2027 launch-readiness checklist](maintainer-notes.md#2027-launch-readiness-checklist)
+
+**Decision and completion.** Use the checklist to correct the cutoff, verify live settings privately and agree which submission or edit counts. Include ambiguous, late and withdrawn entries in a synthetic rehearsal. Record the verification date and decisions without management links or response data. Both maintainers must review final accepted counts before release.
+
+## P0 · Preserve and reconcile the official 2026 record
+
+**Evidence.** GL26 is final. Rebuilding reproduces its 26 award breakdowns, Bob and Pablo’s 45-point totals and Bob’s recorded title. Lunch already tests historical champions and their winning points. That test omits per-question awards, other players’ totals and historical years without detailed inputs. Molina’s reported Bob/45 reference requires an authorized final record for a full comparison. [Recorded ruling](../history.json) · [Standings and awards](../site/data/GL26.json) · [Tests](../scripts/tests/test_scoring.py)
+
+**Work and completion.** Preserve a versioned, read-only baseline of the approved GL26 results, 26 × 8 awards, standings, tie rule and commissioner’s decision, anchored to a reviewed Git revision. Independently compare any authorized Molina summary by category and total, starting with Bitcoin’s timing and ranking-question ties. Record agreements, differences, missing evidence and their effect. Keep any recalculation or amendment dated and separate so that an ordinary scorer edit cannot silently rewrite history.
+
+**Decision.** Maintainers identify the authoritative evidence and who may approve an amendment. Until then, retain the published Lunch ruling and label the cross-project reconciliation incomplete.
+
+## P0 · Make scoring tests self-contained
+
+**Confirmed gap.** The existing script imports `openpyxl` and opens a private GL25 workbook before its seven portable checks. Its history test compares champions and winning points only for seasons with detailed inputs. [Tests](../scripts/tests/test_scoring.py) · [Python scorer](../scripts/glcore.py)
+
+**Completion.** Run the existing Python scoring engine against versioned, public-safe JSON fixtures from a clean checkout, offline, with no private files, credentials or Excel dependency. Keep the private workbook comparison as an optional historical check. Cover these cases in the native suite.
+
+- Winner/runner-up and exact answers, including aliases, invalid and missing predictions.
+- Closest numbers and dates, equal distances, complete and invalid rankings, and equal ranking errors. Assert each player’s award and the next distinct tier.
+- Overall points and skipped ranks, a defending champion in a first-place tie, a tie without the defender, the co-champions override and a zero-point tie.
+- Historical examples and the frozen, maintainer-authorized GL26 baseline above. Compare all 208 awards by question and player, including zeroes, and all eight final totals, ranks and the title. Any unexpected difference fails the suite.
+
+**Decision.** Record which revision the maintainers authorize as the baseline. Keep expected values independent of the scorer under test. A normal test run must never regenerate its own baseline. An approved correction needs its own decision and versioned record.
+
+## P0 · Gate publication with GitHub Actions
+
+**Confirmed gap.** The current workflow builds and deploys without running scoring tests, historical-integrity checks or privacy checks. It tolerates fetch failures, and individual quote failures can produce partial snapshots. [Workflow](../.github/workflows/refresh-and-deploy.yml) · [Fetcher](../scripts/fetch_prices.py)
+
+**Required design for implementation.** Use one shared validation command locally and in GitHub Actions. The minimum release checks are the native scoring suite, JSON structure and player/question references, completeness of final outcomes, frozen historical awards and standings, prediction privacy, and a clean site build. Inspect the complete publication directory for unexpected files, private picks or revealing derived data. Protect inputs before the first public Git commit. PR checks can only catch what has already reached GitHub.
+
+| Path | Required behavior |
+| --- | --- |
+| Pull request | Run every check on the proposed revision with read-only access. No production deployment or write permissions. |
+| Main branch | Validate the exact application and data revision. Publish only the artifact produced and checked by that successful run. Any failed required check blocks deployment. |
+| Scheduled refresh | Fetch into a temporary candidate snapshot. Check required symbols, values and freshness, then run all release checks against the refreshed inputs and complete generated site. Finish validation before any automated commit, artifact upload or deployment. Apply the same gate to manual refreshes. |
+
+**Decision and completion.** Define expected quote coverage and freshness for each season. On a partial or failed fetch, retain the last valid snapshot, report the failure and stop publication. Demonstrate that an altered official award, synthetic private pick, unexpected artifact or missing required quote blocks the relevant path. Rehearse a revert locally and verify the resulting release as described in the [recovery procedure](maintainer-notes.md#publishing-and-recovery).
+
+## P1 · Keep two-maintainer collaboration practical
+
+**Observed settings.** The public repository belongs to `roobm22`. GitHub confirmed collaborator write access for `jackheaps98` on November 28, 2026. It reported `main` unprotected and no effective rules from the branch-rules endpoint. Pages reported workflow deployment. The workflow requests write access for its refresh. Effective token policies, environment restrictions and installed integrations were unverified.
+
+**Decision and completion.** Review the proposed [review and merge process](maintainer-notes.md#review-and-merge). Confirm the effective rules in GitHub after implementation and verify the next authorized bot update.
+
+## P1 · Keep one authoritative question definition
+
+**Evidence.** The generator reads each season’s `season.json` and keys the response map by question wording, with extra row labels for rankings. Deadline wording also appears in the site. The generator mentions a response importer that the repository does not supply. [Generator](../scripts/make_forms.py) · [GL27 map](../forms/GL27/form_map.json) · [Site](../site/app.js)
+
+**Completion.** Keep season JSON authoritative. Derive or validate the Google Form, printable sheets, response-column map and public site against the same stable question IDs, wording, answer choices, scoring type and points, deadlines, settlement rules, market symbols and units. Check ranking-grid row order and column choices. Retain the map version used to collect responses. A wording change with the same ID must still map earlier responses correctly or stop import for review. Reject duplicate IDs and missing or ambiguous column mappings before scoring. Use the existing Python and JSON tooling.
+
+**Decision.** Assign a maintainer to review generated materials and approve any mapping change after responses open.
+
+## P1 · Reconcile historical coverage year by year
+
+**Evidence and risk.** Lunch records the 2022 champion and detailed 2023–26 seasons. Molina has year-specific archive coverage back to 2017. An original award, a recovered outcome and a recomputed leader can have different evidentiary support. [Lunch history](../history.json) · [Coverage comparison](maintainer-notes.md#historical-coverage)
+
+**Decision and completion.** Agree what may be publicly cited. Build a small year-by-year table with surviving source, confirmed champion, original points, reconstruction and outstanding discrepancies. Retain established champions and original records, label partial years, and require separate approval for corrections. Completion is an accounted-for entry for each year 2017–26, including unknowns.
+
+## P2 · Reduce repeat maintenance
+
+| Evidence and problem | Completion | Decision |
+| --- | --- | --- |
+| The builder timestamps every season and the index. Routine refresh commits can obscure meaningful changes to final-season output. | Make meaningful award or data changes easy to spot in a review, and demonstrate a refresh of GL27 preserves historical content. | Choose a small semantic comparison or change how build timestamps are written. |

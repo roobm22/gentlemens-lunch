@@ -1,0 +1,99 @@
+# Maintainer notes
+
+The review on November 28, 2026 used Gentlemen’s Lunch `4fb42b6` on `main` and Molina v2 `85f7271`. Evidence came from tracked source, tests and local scoring. GitHub settings observed separately are identified below. Neither production competition data nor live Google Forms or Sheets were inspected.
+
+## What to carry forward
+
+| Workflow | Molina v2 implementation | Practical equivalent for Gentlemen’s Lunch |
+| --- | --- | --- |
+| Create a season | An authenticated administrator drafts a competition, reviews its roster and publishes question and scoring definitions. | Review changes to the season index, roster, question IDs, deadlines and points together in a PR before using the Form. |
+| Identify an entrant and preserve an entry | A one-time, competition-scoped claim establishes an accountless participant session. Server-side submissions, revisions and withdrawals append a history with receipts, ownership checks and retry protection. | Confirm a roster selection through a known family contact. Preserve the original response privately and record which revision was accepted. |
+| Close and reveal | The server checks the earlier of the question deadline and annual cutoff before accepting a mutation. Reveal has its own clock and exposes only the effective answer. Imported 2026 picks use an explicit release decision. | Record the exact closing instant and any earlier question closes. Reconcile timestamps privately, then publish only the approved questions or season. |
+| Retrieve and certify outcomes | A worker or manual entry supplies evidence. Administrator certification and settlement produce the awards counted in official standings. Corrections preserve the earlier record and the decision. | Use market updates for projections. Review the result, source, time, units and points before changing an outcome to final. Preserve original rulings and subsequent amendments. |
+| Finalize and archive | Annual finalization checks settlement completeness and records a snapshot. The public archive distinguishes supported champions, reconstructed totals and partial years. | Keep the curated Hall of Champions. Preserve a reviewed final scorecard and identify the evidence behind each historical season. |
+| Recover a release | The application and worker use explicit migrations, encrypted database backups, checksums, isolated restore verification and a previous application version for rollback. | Use the reviewed Git revision of the static inputs and site, a rebuild and a revert PR. Arrange a separate private recovery copy for Forms responses. |
+
+For a maintainer with the Molina checkout, the implementation can be traced through `competition-admin.ts`, `participant-service.ts`, `submission-service.ts`, `results-service.ts` and `annual-finalization.ts` in `src/application/`. Domain awards and standings, the imported finalization reader, public archive readers, submission/concurrency tests and recovery tests cover the distinct paths. The early `ARCHITECTURE.md` describes an invitation-only homepage and future annual certification. The homepage, finalization services and production operations code implement those later phases. No part of this handoff requires running Molina.
+
+## Taking GL27 submissions
+
+1. The season sets eight roster entries, 23 questions, an opening date and one closing timestamp. The preview offers blank worksheets. The Python generator builds the Form script and a title-to-category map, including ranking grid rows. There is no website submission endpoint. [Season](../seasons/GL27/season.json) · [Generator](../scripts/make_forms.py) · [Form map](../forms/GL27/form_map.json)
+2. Running the Apps Script creates a new Form and response Sheet. All questions, including the name dropdown, are required. The script enables edit links, hides the “respond again” link and attempts to disable login, email collection and one-response limits. Those calls can fail silently. A selected name alone cannot establish identity or resolve a second submission. The builder attempts immediate publication and logs the responder URL. The opening date is descriptive. Live link distribution and sheet sharing need private verification. [Form builder](../forms/GL27/build_form.gs)
+3. The close handler stops accepting responses for the Form ID saved by the builder. Rebuilding the Form replaces that ID. The site has no timestamp acceptance check, per-question closure or scheduled reveal. The season and generated trigger currently target the wrong minute for GL27.
+4. The repository supplies a column map but no Google response importer. The one-off archive importer reads old documents and workbooks. No tracked code chooses between duplicate rows, verifies original versus edited timestamps, or keeps a response revision ledger. Confirm the live Form, trigger, sheet timezone and access privately. Use the [submission backlog](TODO.md) before preparing scoring input. [Archive importer](../scripts/oneoff/import_archive.py)
+
+**Publication boundary.** At this revision GL27 has no tracked picks file and all 184 answer slots in its public JSON are null. The scorer reads picks for every indexed season, and the builder writes the category’s full per-player picks, points and scoring detail even in planning or open status. A synthetic answer confirmed this path. Preview mode skips flag reporting and hides the Picks and Standings views. Its Schedule tab can still show named scorers when an answer earns points. A raw export committed to a public branch is already public before Actions runs. The build also copies printable sheets verbatim, preserves other files already in `site/`, and can print invalid picks in non-preview build logs. [Scorer](../scripts/glcore.py) · [Builder](../scripts/build.py) · [Schedule rendering](../site/app.js) · [Current preview payload](../site/data/GL27.json)
+
+### 2027 launch-readiness checklist
+
+**Launch blocker.** The intended general deadline includes the full 11:59 p.m. Eastern minute on Friday, December 4, 2026. The exclusive cutoff is **Saturday, December 5 at 00:00:00 Eastern (05:00:00 UTC)**. The season sets `picks_close` to `2026-12-04T23:59:00-05:00`, and the generated script targets `2026-12-05T04:59:00Z`, exactly one minute early. Live settings remain unverified. [Season](../seasons/GL27/season.json) · [Generated trigger](../forms/GL27/build_form.gs)
+
+- [ ] Obtain maintainer authorization to correct the season cutoff and regenerate the materials. Verify that participant-facing text still says **Friday, December 4** when the stored exclusive instant falls on Saturday. Confirm any earlier question deadlines.
+- [ ] Verify the actual Form, responder link distribution, opening behavior, active close trigger, timezone and closure. In a synthetic rehearsal accept 11:59:59 p.m. and reject midnight under the general rule, even if the trigger fires late.
+- [ ] Verify sign-in settings, roster and required fields. Agree how to confirm participant identity, which duplicate or edit counts, and how to handle late changes or withdrawals. Check what timestamps Forms and Sheets actually preserve for submissions and edits.
+- [ ] Verify Sheet owners, editors, viewers and summary sharing. Preserve original responses, revisions and acceptance decisions privately with a recoverable copy.
+- [ ] Name the release approver and record the authorized scope and time. Rehearse a synthetic submission through approved release. Check outgoing Git content before committing and inspect site data, build logs and the complete Pages artifact for unreleased answers.
+- [ ] Have **both maintainers** review the final accepted submission counts by player and question, including exclusions, before publishing picks.
+
+## The 2026 record
+
+GL26 is **final**. Its position as the index’s default season still selects it on page load. All 26 outcomes have final status, a date and a source. Rebuilding the eight-player standings reproduces the checked-in awards and both current and projected totals. The published ranking is Bob 45, Pablo 45, Max 44, Tony 38, Carlos 37, Jose 35, Jack 29 and Robert 22. Total awarded points are 295. The Hall of Champions names Bob and cites the November 28 commissioner’s ruling. [Outcomes](../seasons/GL26/results.json) · [Award breakdown and rankings](../site/data/GL26.json) · [Champion record](../history.json)
+
+Three rules explain how the points and title coexist.
+
+- **Question awards.** Lunch assigns the configured tiers to distinct distances or ranking errors (rounded to nine decimal places). A tie for best with tiers 5/3/1 can award 5, 5, 3, 1. Molina supports both dense and skipped-position awards. Its imported 2026 tie decision has a specific scope, and its finalized 2027 numeric/ranking definitions select dense tiers.
+- **Season standings.** Both scorers give equal totals a shared rank and skip occupied positions, e.g. 1, 1, 3, before any Lunch title decision.
+- **The jacket.** Under the Lunch standing rule, the defending champion keeps first place if among the tied nonzero leaders. Other tied leaders receive rank two without losing points. Otherwise first is shared. A season can opt out with `co_champions`. The rule skips zero-point ties. GL26 identifies Bob as the defender. The scorer can also obtain the sole previous champion from history. [Season ruling](../seasons/GL26/season.json) · [Scoring and title logic](../scripts/glcore.py) · [Tests](../scripts/tests/test_scoring.py)
+
+The last reported Molina official result also names Bob Heaps at 45. Its source reads the original finalization and any applied correction from an audit record held outside Git. The checkout cannot independently verify that snapshot, its full standings or a later correction. The matching winner and total do not settle item-level differences. Compare the Bitcoin settlement instant (Lunch’s GL26 ruling specifies 11:59 p.m. Eastern), ranking-question tie awards and title decision against authorized evidence. Keep any proposed replay separate from the recorded result.
+
+## Historical coverage
+
+Lunch has one curated champion entry for 2022, detailed final seasons for 2023–26 and a 2027 preview. Its four detailed seasons reproduce their recorded champion and winning points. Molina’s archive implementation covers 2017–26. Releases through 2025 have year-specific evidence and coverage. Some years retain only original scorebook points, with outcomes later reconstructed from other sources. A reconstructed lead alone does not establish the jacket winner. For example, Lunch records its 2025 champion at 32 points. Molina’s archive reconstructs a lead one point lower and identifies the original final standings as unavailable. The 2026 archive uses its finalization record. For each year, compare the source, original awarded points and confirmed champion separately. Mark missing rows or disputed results explicitly and publish only cleared evidence. [Season index](../seasons/index.json) · [Hall of Champions](../history.json)
+
+## Publishing and recovery
+
+There is one [Actions workflow](../.github/workflows/refresh-and-deploy.yml). GitHub reported it active and Pages configured for workflow deployment at review time.
+
+| Event | Effect of the checked-in workflow |
+| --- | --- |
+| Push to a feature branch | No run. |
+| Open a PR or push an update to it | No PR or PR-target trigger. Neither event starts this workflow or a downstream workflow. |
+| Maintainer push or merged PR to `main`, including docs only | Install requirements on Python 3.12, build from committed inputs, upload all of `site/` as the Pages artifact and deploy. This path skips the price fetch and Git write-back. |
+| Daily at 21:30 UTC | On the default branch, fetch interim prices, build, stage `seasons` and `site/data`, commit if changed, push, upload and deploy in the same run. |
+| Manual dispatch | Refresh, build, commit/push and attempt Pages deployment from the selected ref. This is a publishing operation. Effective branch and environment permissions apply. |
+
+The refresh publishes in its own run. A push using the standard `GITHUB_TOKEN` does not start another push workflow. [GitHub token behavior](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-a-workflow)
+
+The fetch step tolerates failure. Individual quote lookups can also fail and leave a partial snapshot with a new timestamp. The no-argument fetch skips final seasons and refreshes the non-final default season and planning/open previews. The build timestamps alone can produce a generated diff. The workflow requests contents, Pages and identity-token write permissions. An ordinary feature push or PR has no tracked route to publish JSON, change standings, invoke Google services, deploy Pages or write to `main`. External integrations and environment restrictions were not established. [Fetcher](../scripts/fetch_prices.py) · [GitHub event reference](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows)
+
+**Verify a publish.** Identify the run for the intended source commit. For a refresh, also check its bot commit and the price coverage. Confirm both the build/upload and Pages deployment succeeded. Open the Pages deployment URL and inspect the index, season payloads and printable sheets directly. Check GL26 totals and title against the approved record and confirm planning-season JSON contains only authorized public information. The current workflow does not run the scoring suite, data/schema validation, release checks, historical comparisons or final artifact inspection.
+
+**Recover a bad publish.** Find the last good deployment and its commit. Compare intervening main and bot commits to identify the bad inputs or site files. Prepare a focused revert on a feature branch, preserve subsequent valid changes, rebuild and inspect the complete output. A reviewed revert merged to `main` takes the ordinary deployment path. Verify the resulting run, payloads and standings again. Manual dispatch fetches new data and is unsuitable for reproducing an old deployment. A site rollback cannot retract public Git history or downloaded artifacts. For a disclosure, alert the maintainers privately and review exposed copies, logs and artifacts separately.
+
+## Review and merge
+
+The following responsibilities describe the intended process once CI is implemented. The current workflow triggers are documented above.
+
+- **GitHub Actions** must run the [deterministic release checks](TODO.md#p0--gate-publication-with-github-actions). A failed required check prevents publication. PR validation needs read access only.
+- **AI review** is optional advisory feedback. CodeRabbit or another compatible reviewer may be evaluated later. Deterministic tests and maintainer approval remain required independently of AI feedback.
+- **Human maintainers.** The owner and authorized collaborator review the PR diff, validation results and any decision affecting the competition before merge. Changes to official scores, champions, deadlines, submission acceptance or prediction release require explicit maintainer authorization recorded with the change.
+- **Recommended main ruleset.** Block force pushes and restrict branch deletion. Once CI exists, consider requiring its successful checks for merge. Verify that the scheduled workflow can still perform its authorized, validated updates with limited permissions. Record active protections only after checking GitHub.
+
+## Running the scoring checks without the workbook
+
+In the activated environment from the [README](../README.md#local-build-and-checks), install `openpyxl` as shown there. The full script opens `Old Example Files/GL Standings 2025.xlsx` first. That ignored workbook stays with its authorized holder. Run the remaining tests from the repository root.
+
+```sh
+python - <<'PY'
+from runpy import run_path
+
+tests = run_path("scripts/tests/test_scoring.py")
+for name, check in tests.items():
+    if name.startswith("test_") and name != "test_gl25_workbook":
+        check()
+        print("ok", name)
+PY
+```
+
+The public checks cover dense tiers, rankings, market-cap thresholds, date distances, the defending champion rule, recorded champions and aliases. A comparison with every final GL26 award is still an open item. [Prioritized work](TODO.md)
