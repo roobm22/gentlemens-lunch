@@ -1,0 +1,19 @@
+{
+  "name": "@gentlemens-lunch/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Local-first Cloudflare Worker and D1 audited prediction foundation for Gentlemen's Lunch",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "check": "npm run typecheck && npm run test"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.10.1",
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.1"
+  }
+}

@@ -10,6 +10,11 @@ __pycache__/
 *.pyc
 .venv/
 ~$*
+.DS_Store
+node_modules/
+.wrangler/
+worker/dist/
+worker/coverage/
 # Working drafts stay local
 seasons/*/DRAFT*.md
 # Email drafts (may mention full names / private context)
