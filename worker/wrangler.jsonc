@@ -7,7 +7,7 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "vars": {
-    "ENVIRONMENT": "local_test"
+    "ENVIRONMENT": "local_dev"
   },
   "d1_databases": [
     {

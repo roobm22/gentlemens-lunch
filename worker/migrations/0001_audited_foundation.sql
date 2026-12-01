@@ -57,7 +57,7 @@ CREATE TABLE questions (
   question_type TEXT NOT NULL CHECK (
     question_type IN ('winner_runnerup', 'exact', 'closest', 'ranking')
   ),
-  config_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(config_json)),
+  config_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(config_json) AND json_type(config_json) = 'object'),
   question_cutoff_at TEXT CHECK (
     question_cutoff_at IS NULL
     OR (
@@ -107,10 +107,11 @@ CREATE TABLE prediction_versions (
   ),
   CHECK (
     (action_kind = 'withdraw' AND value_json = 'null')
-    OR (action_kind != 'withdraw' AND value_json != 'null')
+    OR (action_kind IN ('submit', 'revise') AND value_json != 'null')
+    OR (action_kind = 'admin_repair')
   ),
   CHECK (
-    (action_kind = 'admin_repair' AND created_by_role = 'admin')
+    (action_kind = 'admin_repair' AND created_by_role = 'admin' AND created_by_actor_id != participant_id)
     OR (action_kind != 'admin_repair' AND created_by_role = 'participant' AND created_by_actor_id = participant_id)
   ),
   FOREIGN KEY (competition_id, participant_id) REFERENCES participants(competition_id, participant_id) ON DELETE RESTRICT,
@@ -187,6 +188,7 @@ CREATE TABLE audit_events (
     action_type != 'prediction.admin_repaired'
     OR (
       actor_role = 'admin'
+      AND actor_id != participant_id
       AND previous_version_number >= 1
       AND length(trim(COALESCE(reason, ''))) > 0
       AND length(trim(COALESCE(evidence_ref, ''))) > 0
@@ -244,7 +246,7 @@ CREATE TABLE idempotency_records (
   competition_id TEXT NOT NULL,
   actor_id TEXT NOT NULL CHECK (length(trim(actor_id)) > 0 AND length(actor_id) <= 64),
   idempotency_key TEXT NOT NULL CHECK (length(trim(idempotency_key)) > 0 AND length(idempotency_key) <= 128),
-  request_id TEXT NOT NULL UNIQUE CHECK (length(trim(request_id)) > 0 AND length(request_id) <= 96),
+  request_id TEXT NOT NULL CHECK (length(trim(request_id)) > 0 AND length(request_id) <= 96),
   request_fingerprint TEXT NOT NULL CHECK (
     length(request_fingerprint) = 64 AND trim(request_fingerprint, '0123456789abcdef') = ''
   ),
@@ -258,6 +260,7 @@ CREATE TABLE idempotency_records (
     length(recorded_at) = 24 AND strftime('%Y-%m-%dT%H:%M:%fZ', recorded_at) = recorded_at
   ),
   PRIMARY KEY (competition_id, actor_id, idempotency_key),
+  UNIQUE (competition_id, actor_id, request_id),
   FOREIGN KEY (competition_id, participant_id) REFERENCES participants(competition_id, participant_id) ON DELETE RESTRICT,
   FOREIGN KEY (competition_id, question_id) REFERENCES questions(competition_id, question_id) ON DELETE RESTRICT,
   FOREIGN KEY (resulting_version_id) REFERENCES prediction_versions(id) ON DELETE RESTRICT,
@@ -296,14 +299,51 @@ BEFORE INSERT ON prediction_versions
 BEGIN
   SELECT CASE
     WHEN NOT EXISTS (
-      SELECT 1 FROM audit_events
-      WHERE id = NEW.audit_event_id
-        AND competition_id = NEW.competition_id
-        AND participant_id = NEW.participant_id
-        AND question_id = NEW.question_id
-        AND new_version_id = NEW.id
-        AND new_version_number = NEW.version_number
-    ) THEN RAISE(ABORT, 'MISSING_MATCHING_AUDIT_EVENT: prediction_versions insert requires matching audit_events row')
+      SELECT 1 FROM audit_events ae
+      WHERE ae.id = NEW.audit_event_id
+        AND ae.schema_version = 1
+        AND ae.competition_id = NEW.competition_id
+        AND ae.participant_id = NEW.participant_id
+        AND ae.question_id = NEW.question_id
+        AND ae.actor_id = NEW.created_by_actor_id
+        AND ae.actor_role = NEW.created_by_role
+        AND ae.server_timestamp = NEW.created_at
+        AND ae.request_id = NEW.request_id
+        AND ae.new_version_id = NEW.id
+        AND ae.new_version_number = NEW.version_number
+        AND ae.previous_version_number = NEW.version_number - 1
+        AND COALESCE(ae.previous_version_id, '') = COALESCE(NEW.previous_version_id, '')
+        AND ae.after_value_json = NEW.value_json
+        AND (
+          (NEW.action_kind = 'submit' AND ae.action_type = 'prediction.submitted')
+          OR (NEW.action_kind = 'revise' AND ae.action_type = 'prediction.revised')
+          OR (NEW.action_kind = 'withdraw' AND ae.action_type = 'prediction.withdrawn')
+          OR (NEW.action_kind = 'admin_repair' AND ae.action_type = 'prediction.admin_repaired')
+        )
+        AND (
+          (NEW.version_number = 1 AND ae.previous_version_id IS NULL AND ae.before_value_json IS NULL)
+          OR (
+            NEW.version_number > 1
+            AND ae.previous_version_id IS NOT NULL
+            AND ae.before_value_json = (
+              SELECT pv.value_json FROM prediction_versions pv
+              WHERE pv.id = NEW.previous_version_id
+                AND pv.competition_id = NEW.competition_id
+                AND pv.participant_id = NEW.participant_id
+                AND pv.question_id = NEW.question_id
+                AND pv.version_number = NEW.version_number - 1
+            )
+          )
+        )
+    ) THEN RAISE(ABORT, 'MISSING_OR_MISMATCHED_AUDIT_EVENT: prediction_versions row must exactly match its audit_events record')
+    WHEN NOT EXISTS (
+      SELECT 1 FROM competitions c
+      JOIN audit_events ae ON ae.id = NEW.audit_event_id
+      WHERE c.id = NEW.competition_id
+        AND c.audit_head_event_id = NEW.audit_event_id
+        AND c.audit_head_seq = ae.sequence_number
+        AND c.audit_head_hash = ae.event_hash
+    ) THEN RAISE(ABORT, 'AUDIT_HEAD_NOT_ADVANCED: competition audit head must advance to matching audit_event_id')
     WHEN NEW.version_number = 1 AND EXISTS (
       SELECT 1 FROM effective_predictions
       WHERE competition_id = NEW.competition_id
@@ -337,6 +377,19 @@ BEGIN
         WHERE competition_id = NEW.competition_id AND question_id = NEW.question_id
       )
     THEN RAISE(ABORT, 'QUESTION_DEADLINE_PASSED: question exclusive cutoff has passed')
+    WHEN NEW.created_by_role = 'admin' AND (
+      SELECT lifecycle_state FROM competitions WHERE id = NEW.competition_id
+    ) IN ('draft', 'final')
+    THEN RAISE(ABORT, 'COMPETITION_NOT_OPEN: administrator repair is prohibited in draft or final state')
+    WHEN NEW.created_by_role = 'admin' AND COALESCE(
+      (
+        SELECT roster_role FROM participants
+        WHERE competition_id = NEW.competition_id
+          AND participant_id = NEW.created_by_actor_id
+      ),
+      ''
+    ) != 'admin'
+    THEN RAISE(ABORT, 'UNAUTHORIZED_ACTOR: administrator repair requires an enrolled admin actor')
   END;
 END;
 
@@ -406,6 +459,8 @@ BEGIN
   SELECT CASE
     WHEN NEW.current_version_number != 1 OR NEW.original_version_id != NEW.current_version_id
       THEN RAISE(ABORT, 'INVALID_EFFECTIVE_INSERT: initial effective prediction must point to version 1 as original')
+    WHEN (SELECT audit_head_event_id FROM competitions WHERE id = NEW.competition_id) != NEW.last_audit_event_id
+      THEN RAISE(ABORT, 'AUDIT_HEAD_NOT_ADVANCED: effective_predictions requires matching competition audit head')
     WHEN NOT EXISTS (
       SELECT 1 FROM audit_events
       WHERE id = NEW.last_audit_event_id
@@ -426,6 +481,8 @@ BEGIN
       THEN RAISE(ABORT, 'IMMUTABLE_ORIGINAL_REFERENCE: original_version_id cannot be modified')
     WHEN NEW.current_version_number != OLD.current_version_number + 1
       THEN RAISE(ABORT, 'STALE_VERSION: effective prediction version must advance by 1')
+    WHEN (SELECT audit_head_event_id FROM competitions WHERE id = NEW.competition_id) != NEW.last_audit_event_id
+      THEN RAISE(ABORT, 'AUDIT_HEAD_NOT_ADVANCED: effective_predictions requires matching competition audit head')
     WHEN NOT EXISTS (
       SELECT 1 FROM audit_events
       WHERE id = NEW.last_audit_event_id

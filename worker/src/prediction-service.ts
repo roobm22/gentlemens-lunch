@@ -1,9 +1,13 @@
-import { type AuthenticatedActor, requireAuthenticatedActor } from "./auth.js";
+import {
+  type AuthenticatedActor,
+  isVerifiedLocalTestRuntime,
+  requireAuthenticatedActor,
+} from "./auth.js";
 import { computeAuditEventHash, computeRequestFingerprint } from "./canonical-hash.js";
 import { MutationError } from "./errors.js";
 import type {
+  ActorRole,
   AuditActionType,
-  AuditEventRecord,
   Clock,
   CompetitionLifecycleState,
   EffectivePredictionRecord,
@@ -13,10 +17,11 @@ import type {
   PredictionActionKind,
   PredictionAnswer,
   PredictionVersionRecord,
-  QuestionConfig,
   QuestionType,
+  RedactedActivityEvent,
 } from "./types.js";
 import {
+  parseQuestionConfig,
   validateAndCanonicalizeAnswer,
   validateExpectedVersion,
   validateIdempotencyKey,
@@ -32,7 +37,6 @@ export interface SubmitOrReviseCommand {
   readonly expectedVersion: number;
   readonly answer: PredictionAnswer;
   readonly idempotencyKey: string;
-  readonly requestId?: string;
 }
 
 export interface WithdrawPredictionCommand {
@@ -41,7 +45,6 @@ export interface WithdrawPredictionCommand {
   readonly questionId: string;
   readonly expectedVersion: number;
   readonly idempotencyKey: string;
-  readonly requestId?: string;
 }
 
 export interface AdminRepairPredictionCommand {
@@ -49,33 +52,11 @@ export interface AdminRepairPredictionCommand {
   readonly participantId: string;
   readonly questionId: string;
   readonly expectedVersion: number;
-  readonly answer: PredictionAnswer;
+  readonly answer: PredictionAnswer | null;
   readonly reason: string;
   readonly evidenceRef: string;
   readonly idempotencyKey: string;
-  readonly requestId?: string;
 }
-
-export type BatchStageName =
-  | "insert_prediction_version"
-  | "insert_audit_event"
-  | "advance_competition_audit_head"
-  | "upsert_effective_prediction"
-  | "insert_idempotency_record";
-
-export interface NamedBatchStatement {
-  readonly stage: BatchStageName;
-  readonly statement: D1PreparedStatement;
-}
-
-/**
- * Local-test-only hook to simulate mid-batch SQL errors or omitted statements
- * so tests can prove complete transaction rollback across every batch stage.
- */
-export type BatchStatementInterceptor = (
-  db: D1Database,
-  statements: readonly NamedBatchStatement[],
-) => readonly D1PreparedStatement[];
 
 export interface AuditedPredictionServiceOptions {
   readonly db: D1Database;
@@ -83,7 +64,6 @@ export interface AuditedPredictionServiceOptions {
   readonly clock?: Clock;
   readonly idGenerator?: IdGenerator;
   readonly maxAuditChainRetries?: number;
-  readonly statementInterceptor?: BatchStatementInterceptor;
 }
 
 interface RawCompetitionRow {
@@ -142,7 +122,6 @@ interface NormalizedMutationIntent {
   readonly reason: string | null;
   readonly evidenceRef: string | null;
   readonly idempotencyKey: string;
-  readonly explicitRequestId: string | undefined;
 }
 
 const DEFAULT_CLOCK: Clock = {
@@ -157,25 +136,31 @@ const DEFAULT_ID_GENERATOR: IdGenerator = {
   },
 };
 
+const DEFAULT_MAX_AUDIT_CHAIN_RETRIES = 24;
+const MAX_ALLOWED_AUDIT_CHAIN_RETRIES = 64;
+
 export class AuditedPredictionService {
   private readonly db: D1Database;
+  private readonly allowSyntheticLocalActor: boolean;
   private readonly clock: Clock;
   private readonly idGenerator: IdGenerator;
   private readonly maxAuditChainRetries: number;
-  private readonly statementInterceptor: BatchStatementInterceptor | undefined;
 
   public constructor(options: AuditedPredictionServiceOptions) {
-    if (options.statementInterceptor && options.environment !== "local_test") {
+    const retries = options.maxAuditChainRetries ?? DEFAULT_MAX_AUDIT_CHAIN_RETRIES;
+    if (!Number.isInteger(retries) || retries < 0 || retries > MAX_ALLOWED_AUDIT_CHAIN_RETRIES) {
       throw new MutationError(
         "INVALID_INPUT",
-        "statementInterceptor is restricted to local_test environment.",
+        `maxAuditChainRetries must be an integer between 0 and ${MAX_ALLOWED_AUDIT_CHAIN_RETRIES}.`,
       );
     }
+
     this.db = options.db;
+    this.allowSyntheticLocalActor =
+      options.environment === "local_test" && isVerifiedLocalTestRuntime();
     this.clock = options.clock ?? DEFAULT_CLOCK;
     this.idGenerator = options.idGenerator ?? DEFAULT_ID_GENERATOR;
-    this.maxAuditChainRetries = options.maxAuditChainRetries ?? 4;
-    this.statementInterceptor = options.statementInterceptor;
+    this.maxAuditChainRetries = retries;
   }
 
   public async submitOrRevisePrediction(
@@ -183,7 +168,9 @@ export class AuditedPredictionService {
     command: SubmitOrReviseCommand,
   ): Promise<MutationResult> {
     const competitionId = validateScopedId(command.competitionId, "competitionId");
-    const actor = requireAuthenticatedActor(actorCandidate, competitionId);
+    const actor = requireAuthenticatedActor(actorCandidate, competitionId, {
+      allowSyntheticLocalActor: this.allowSyntheticLocalActor,
+    });
     const participantId = validateScopedId(command.participantId, "participantId");
 
     if (actor.role !== "participant" || actor.actorId !== participantId) {
@@ -203,10 +190,6 @@ export class AuditedPredictionService {
       reason: null,
       evidenceRef: null,
       idempotencyKey: validateIdempotencyKey(command.idempotencyKey),
-      explicitRequestId:
-        command.requestId !== undefined
-          ? validateScopedId(command.requestId, "requestId")
-          : undefined,
     });
   }
 
@@ -215,7 +198,9 @@ export class AuditedPredictionService {
     command: WithdrawPredictionCommand,
   ): Promise<MutationResult> {
     const competitionId = validateScopedId(command.competitionId, "competitionId");
-    const actor = requireAuthenticatedActor(actorCandidate, competitionId);
+    const actor = requireAuthenticatedActor(actorCandidate, competitionId, {
+      allowSyntheticLocalActor: this.allowSyntheticLocalActor,
+    });
     const participantId = validateScopedId(command.participantId, "participantId");
 
     if (actor.role !== "participant" || actor.actorId !== participantId) {
@@ -243,10 +228,6 @@ export class AuditedPredictionService {
       reason: null,
       evidenceRef: null,
       idempotencyKey: validateIdempotencyKey(command.idempotencyKey),
-      explicitRequestId:
-        command.requestId !== undefined
-          ? validateScopedId(command.requestId, "requestId")
-          : undefined,
     });
   }
 
@@ -255,12 +236,22 @@ export class AuditedPredictionService {
     command: AdminRepairPredictionCommand,
   ): Promise<MutationResult> {
     const competitionId = validateScopedId(command.competitionId, "competitionId");
-    const actor = requireAuthenticatedActor(actorCandidate, competitionId);
+    const actor = requireAuthenticatedActor(actorCandidate, competitionId, {
+      allowSyntheticLocalActor: this.allowSyntheticLocalActor,
+    });
 
     if (actor.role !== "admin") {
       throw new MutationError(
         "UNAUTHORIZED",
         "Only an authenticated administrator may perform an evidenced prediction repair.",
+      );
+    }
+
+    const participantId = validateScopedId(command.participantId, "participantId");
+    if (actor.actorId === participantId) {
+      throw new MutationError(
+        "UNAUTHORIZED",
+        "Administrators may not self-repair their own predictions; peer administrator execution is required.",
       );
     }
 
@@ -277,7 +268,7 @@ export class AuditedPredictionService {
 
     return this.executeAuditedMutation(actor, {
       competitionId,
-      participantId: validateScopedId(command.participantId, "participantId"),
+      participantId,
       questionId: validateScopedId(command.questionId, "questionId"),
       expectedVersion,
       requestedKind: "admin_repair",
@@ -285,10 +276,6 @@ export class AuditedPredictionService {
       reason,
       evidenceRef,
       idempotencyKey: validateIdempotencyKey(command.idempotencyKey),
-      explicitRequestId:
-        command.requestId !== undefined
-          ? validateScopedId(command.requestId, "requestId")
-          : undefined,
     });
   }
 
@@ -299,7 +286,9 @@ export class AuditedPredictionService {
     questionIdRaw: string,
   ): Promise<EffectivePredictionRecord | null> {
     const competitionId = validateScopedId(competitionIdRaw, "competitionId");
-    const actor = requireAuthenticatedActor(actorCandidate, competitionId);
+    const actor = requireAuthenticatedActor(actorCandidate, competitionId, {
+      allowSyntheticLocalActor: this.allowSyntheticLocalActor,
+    });
     const participantId = validateScopedId(participantIdRaw, "participantId");
     const questionId = validateScopedId(questionIdRaw, "questionId");
 
@@ -363,7 +352,9 @@ export class AuditedPredictionService {
     questionIdRaw: string,
   ): Promise<readonly PredictionVersionRecord[]> {
     const competitionId = validateScopedId(competitionIdRaw, "competitionId");
-    const actor = requireAuthenticatedActor(actorCandidate, competitionId);
+    const actor = requireAuthenticatedActor(actorCandidate, competitionId, {
+      allowSyntheticLocalActor: this.allowSyntheticLocalActor,
+    });
     const participantId = validateScopedId(participantIdRaw, "participantId");
     const questionId = validateScopedId(questionIdRaw, "questionId");
 
@@ -416,14 +407,20 @@ export class AuditedPredictionService {
     }));
   }
 
+  /**
+   * Returns only operational activity metadata required for pre-reveal administrative
+   * monitoring. Intentionally omits hashes, previous hashes, internal record UUIDs,
+   * request IDs, idempotency keys, reason, and evidence references so entrant-admins
+   * cannot mount preimage searches to recover hidden predictions before reveal (#3).
+   */
   public async listRedactedActivityEvents(
     actorCandidate: unknown,
     competitionIdRaw: string,
-  ): Promise<
-    readonly Omit<AuditEventRecord, "beforeValueJson" | "afterValueJson">[]
-  > {
+  ): Promise<readonly RedactedActivityEvent[]> {
     const competitionId = validateScopedId(competitionIdRaw, "competitionId");
-    const actor = requireAuthenticatedActor(actorCandidate, competitionId);
+    const actor = requireAuthenticatedActor(actorCandidate, competitionId, {
+      allowSyntheticLocalActor: this.allowSyntheticLocalActor,
+    });
     if (actor.role !== "admin") {
       throw new MutationError(
         "UNAUTHORIZED",
@@ -431,46 +428,33 @@ export class AuditedPredictionService {
       );
     }
 
+    await this.requireEnrolledActor(actor, competitionId, true);
+
     const result = await this.db
       .prepare(
         `SELECT
-           id, schema_version, competition_id, sequence_number, action_type,
-           actor_id, actor_role, participant_id, question_id, server_timestamp,
-           previous_version_id, new_version_id, previous_version_number, new_version_number,
-           reason, evidence_ref, request_id, idempotency_key,
-           previous_event_id, previous_event_hash, event_hash
+           competition_id, sequence_number, action_type,
+           actor_id, actor_role, participant_id, question_id,
+           server_timestamp, previous_version_number, new_version_number
          FROM audit_events
          WHERE competition_id = ?
          ORDER BY sequence_number ASC`,
       )
       .bind(competitionId)
       .all<{
-        readonly id: string;
-        readonly schema_version: 1;
         readonly competition_id: string;
         readonly sequence_number: number;
         readonly action_type: AuditActionType;
         readonly actor_id: string;
-        readonly actor_role: "participant" | "admin" | "system";
+        readonly actor_role: ActorRole;
         readonly participant_id: string | null;
         readonly question_id: string | null;
         readonly server_timestamp: string;
-        readonly previous_version_id: string | null;
-        readonly new_version_id: string | null;
         readonly previous_version_number: number | null;
         readonly new_version_number: number | null;
-        readonly reason: string | null;
-        readonly evidence_ref: string | null;
-        readonly request_id: string;
-        readonly idempotency_key: string | null;
-        readonly previous_event_id: string | null;
-        readonly previous_event_hash: string;
-        readonly event_hash: string;
       }>();
 
     return result.results.map((row) => ({
-      id: row.id,
-      schemaVersion: row.schema_version,
       competitionId: row.competition_id,
       sequenceNumber: row.sequence_number,
       actionType: row.action_type,
@@ -479,18 +463,38 @@ export class AuditedPredictionService {
       participantId: row.participant_id,
       questionId: row.question_id,
       serverTimestamp: row.server_timestamp,
-      previousVersionId: row.previous_version_id,
-      newVersionId: row.new_version_id,
       previousVersionNumber: row.previous_version_number,
       newVersionNumber: row.new_version_number,
-      reason: row.reason,
-      evidenceRef: row.evidence_ref,
-      requestId: row.request_id,
-      idempotencyKey: row.idempotency_key,
-      previousEventId: row.previous_event_id,
-      previousEventHash: row.previous_event_hash,
-      eventHash: row.event_hash,
     }));
+  }
+
+  private async requireEnrolledActor(
+    actor: AuthenticatedActor,
+    competitionId: string,
+    requireAdminRole: boolean,
+  ): Promise<RawParticipantRow> {
+    const actorMembership = await this.db
+      .prepare(
+        `SELECT participant_id, roster_role
+         FROM participants
+         WHERE competition_id = ? AND participant_id = ?`,
+      )
+      .bind(competitionId, actor.actorId)
+      .first<RawParticipantRow>();
+
+    if (!actorMembership) {
+      throw new MutationError(
+        "UNAUTHORIZED",
+        "Authenticated actor is not enrolled in this competition.",
+      );
+    }
+    if ((actor.role === "admin" || requireAdminRole) && actorMembership.roster_role !== "admin") {
+      throw new MutationError(
+        "UNAUTHORIZED",
+        "Authenticated actor does not hold administrator privileges in this competition.",
+      );
+    }
+    return actorMembership;
   }
 
   private async assertCanReadParticipantPredictions(
@@ -498,6 +502,8 @@ export class AuditedPredictionService {
     competitionId: string,
     participantId: string,
   ): Promise<void> {
+    await this.requireEnrolledActor(actor, competitionId, false);
+
     if (actor.actorId === participantId) {
       return;
     }
@@ -529,15 +535,8 @@ export class AuditedPredictionService {
     intent: NormalizedMutationIntent,
   ): Promise<MutationResult> {
     // Verify participant & question definitions first so canonical value & fingerprint are deterministic.
-    const [actorMembership, targetParticipant, question] = await Promise.all([
-      this.db
-        .prepare(
-          `SELECT participant_id, roster_role
-           FROM participants
-           WHERE competition_id = ? AND participant_id = ?`,
-        )
-        .bind(intent.competitionId, actor.actorId)
-        .first<RawParticipantRow>(),
+    const [, targetParticipant, question] = await Promise.all([
+      this.requireEnrolledActor(actor, intent.competitionId, actor.role === "admin"),
       this.db
         .prepare(
           `SELECT participant_id, roster_role
@@ -556,18 +555,6 @@ export class AuditedPredictionService {
         .first<RawQuestionRow>(),
     ]);
 
-    if (!actorMembership) {
-      throw new MutationError(
-        "UNAUTHORIZED",
-        "Authenticated actor is not enrolled in this competition.",
-      );
-    }
-    if (actor.role === "admin" && actorMembership.roster_role !== "admin") {
-      throw new MutationError(
-        "UNAUTHORIZED",
-        "Authenticated actor does not hold administrator privileges in this competition.",
-      );
-    }
     if (!targetParticipant) {
       throw new MutationError(
         "NOT_FOUND",
@@ -590,9 +577,9 @@ export class AuditedPredictionService {
             ? "submit"
             : "revise";
 
-    const questionConfig = JSON.parse(question.config_json) as QuestionConfig;
+    const questionConfig = parseQuestionConfig(question.config_json);
     const canonicalValueJson =
-      actionKind === "withdraw"
+      actionKind === "withdraw" || (actionKind === "admin_repair" && intent.rawAnswer === null)
         ? "null"
         : validateAndCanonicalizeAnswer(
             question.question_type,
@@ -711,7 +698,7 @@ export class AuditedPredictionService {
       const newVersionNumber = intent.expectedVersion + 1;
       const newVersionId = this.idGenerator.nextId("pv");
       const auditEventId = this.idGenerator.nextId("evt");
-      const requestId = intent.explicitRequestId ?? this.idGenerator.nextId("req");
+      const requestId = this.idGenerator.nextId("req");
       const previousVersionId = currentEffective ? currentEffective.current_version_id : null;
       const beforeValueJson = currentEffective ? currentEffective.value_json : null;
       const originalVersionId = currentEffective ? currentEffective.original_version_id : newVersionId;
@@ -742,198 +729,145 @@ export class AuditedPredictionService {
         previousEventHash: competition.audit_head_hash,
       });
 
-      const namedStatements: NamedBatchStatement[] = [
-        {
-          stage: "insert_audit_event",
-          statement: this.db
-            .prepare(
-              `INSERT INTO audit_events (
-                 id, schema_version, competition_id, sequence_number, action_type,
-                 actor_id, actor_role, participant_id, question_id, server_timestamp,
-                 previous_version_id, new_version_id, previous_version_number, new_version_number,
-                 before_value_json, after_value_json, reason, evidence_ref,
-                 request_id, idempotency_key, previous_event_id, previous_event_hash, event_hash
-               ) VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            )
-            .bind(
-              auditEventId,
-              intent.competitionId,
-              nextSequenceNumber,
-              actionType,
-              actor.actorId,
-              actor.role,
-              intent.participantId,
-              intent.questionId,
-              serverTimestamp,
-              previousVersionId,
-              newVersionId,
-              intent.expectedVersion,
-              newVersionNumber,
-              beforeValueJson,
-              canonicalValueJson,
-              intent.reason,
-              intent.evidenceRef,
-              requestId,
-              intent.idempotencyKey,
-              competition.audit_head_event_id,
-              competition.audit_head_hash,
-              eventHash,
-            ),
-        },
-        {
-          stage: "advance_competition_audit_head",
-          statement: this.db
-            .prepare(
-              `UPDATE competitions
-               SET audit_head_seq = ?,
-                   audit_head_event_id = ?,
-                   audit_head_hash = ?,
-                   updated_at = ?
-               WHERE id = ?`,
-            )
-            .bind(
-              nextSequenceNumber,
-              auditEventId,
-              eventHash,
-              serverTimestamp,
-              intent.competitionId,
-            ),
-        },
-        {
-          stage: "insert_prediction_version",
-          statement: this.db
-            .prepare(
-              `INSERT INTO prediction_versions (
-                 id, competition_id, participant_id, question_id, version_number,
-                 action_kind, value_json, previous_version_id, audit_event_id,
-                 created_at, created_by_actor_id, created_by_role, request_id
-               ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            )
-            .bind(
-              newVersionId,
-              intent.competitionId,
-              intent.participantId,
-              intent.questionId,
-              newVersionNumber,
-              actionKind,
-              canonicalValueJson,
-              previousVersionId,
-              auditEventId,
-              serverTimestamp,
-              actor.actorId,
-              actor.role,
-              requestId,
-            ),
-        },
-        {
-          stage: "upsert_effective_prediction",
-          statement:
-            intent.expectedVersion === 0
-              ? this.db
-                  .prepare(
-                    `INSERT INTO effective_predictions (
-                       competition_id, participant_id, question_id,
-                       current_version_number, current_version_id, original_version_id,
-                       last_audit_event_id, updated_at
-                     ) VALUES (?, ?, ?, 1, ?, ?, ?, ?)`,
-                  )
-                  .bind(
-                    intent.competitionId,
-                    intent.participantId,
-                    intent.questionId,
-                    newVersionId,
-                    originalVersionId,
-                    auditEventId,
-                    serverTimestamp,
-                  )
-              : this.db
-                  .prepare(
-                    `UPDATE effective_predictions
-                     SET current_version_number = ?,
-                         current_version_id = ?,
-                         last_audit_event_id = ?,
-                         updated_at = ?
-                     WHERE competition_id = ?
-                       AND participant_id = ?
-                       AND question_id = ?`,
-                  )
-                  .bind(
-                    newVersionNumber,
-                    newVersionId,
-                    auditEventId,
-                    serverTimestamp,
-                    intent.competitionId,
-                    intent.participantId,
-                    intent.questionId,
-                  ),
-        },
-        {
-          stage: "insert_idempotency_record",
-          statement: this.db
-            .prepare(
-              `INSERT INTO idempotency_records (
-                 competition_id, actor_id, idempotency_key, request_id,
-                 request_fingerprint, action_kind, participant_id, question_id,
-                 resulting_version_id, resulting_version_number, audit_event_id, recorded_at
-               ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            )
-            .bind(
-              intent.competitionId,
-              actor.actorId,
-              intent.idempotencyKey,
-              requestId,
-              requestFingerprint,
-              actionKind,
-              intent.participantId,
-              intent.questionId,
-              newVersionId,
-              newVersionNumber,
-              auditEventId,
-              serverTimestamp,
-            ),
-        },
+      const statements: D1PreparedStatement[] = [
+        this.db
+          .prepare(
+            `INSERT INTO audit_events (
+               id, schema_version, competition_id, sequence_number, action_type,
+               actor_id, actor_role, participant_id, question_id, server_timestamp,
+               previous_version_id, new_version_id, previous_version_number, new_version_number,
+               before_value_json, after_value_json, reason, evidence_ref,
+               request_id, idempotency_key, previous_event_id, previous_event_hash, event_hash
+             ) VALUES (?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            auditEventId,
+            intent.competitionId,
+            nextSequenceNumber,
+            actionType,
+            actor.actorId,
+            actor.role,
+            intent.participantId,
+            intent.questionId,
+            serverTimestamp,
+            previousVersionId,
+            newVersionId,
+            intent.expectedVersion,
+            newVersionNumber,
+            beforeValueJson,
+            canonicalValueJson,
+            intent.reason,
+            intent.evidenceRef,
+            requestId,
+            intent.idempotencyKey,
+            competition.audit_head_event_id,
+            competition.audit_head_hash,
+            eventHash,
+          ),
+        this.db
+          .prepare(
+            `UPDATE competitions
+             SET audit_head_seq = ?,
+                 audit_head_event_id = ?,
+                 audit_head_hash = ?,
+                 updated_at = ?
+             WHERE id = ?`,
+          )
+          .bind(
+            nextSequenceNumber,
+            auditEventId,
+            eventHash,
+            serverTimestamp,
+            intent.competitionId,
+          ),
+        this.db
+          .prepare(
+            `INSERT INTO prediction_versions (
+               id, competition_id, participant_id, question_id, version_number,
+               action_kind, value_json, previous_version_id, audit_event_id,
+               created_at, created_by_actor_id, created_by_role, request_id
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            newVersionId,
+            intent.competitionId,
+            intent.participantId,
+            intent.questionId,
+            newVersionNumber,
+            actionKind,
+            canonicalValueJson,
+            previousVersionId,
+            auditEventId,
+            serverTimestamp,
+            actor.actorId,
+            actor.role,
+            requestId,
+          ),
+        intent.expectedVersion === 0
+          ? this.db
+              .prepare(
+                `INSERT INTO effective_predictions (
+                   competition_id, participant_id, question_id,
+                   current_version_number, current_version_id, original_version_id,
+                   last_audit_event_id, updated_at
+                 ) VALUES (?, ?, ?, 1, ?, ?, ?, ?)`,
+              )
+              .bind(
+                intent.competitionId,
+                intent.participantId,
+                intent.questionId,
+                newVersionId,
+                originalVersionId,
+                auditEventId,
+                serverTimestamp,
+              )
+          : this.db
+              .prepare(
+                `UPDATE effective_predictions
+                 SET current_version_number = ?,
+                     current_version_id = ?,
+                     last_audit_event_id = ?,
+                     updated_at = ?
+                 WHERE competition_id = ?
+                   AND participant_id = ?
+                   AND question_id = ?`,
+              )
+              .bind(
+                newVersionNumber,
+                newVersionId,
+                auditEventId,
+                serverTimestamp,
+                intent.competitionId,
+                intent.participantId,
+                intent.questionId,
+              ),
+        this.db
+          .prepare(
+            `INSERT INTO idempotency_records (
+               competition_id, actor_id, idempotency_key, request_id,
+               request_fingerprint, action_kind, participant_id, question_id,
+               resulting_version_id, resulting_version_number, audit_event_id, recorded_at
+             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          )
+          .bind(
+            intent.competitionId,
+            actor.actorId,
+            intent.idempotencyKey,
+            requestId,
+            requestFingerprint,
+            actionKind,
+            intent.participantId,
+            intent.questionId,
+            newVersionId,
+            newVersionNumber,
+            auditEventId,
+            serverTimestamp,
+          ),
       ];
 
-      const batchStatements = this.statementInterceptor
-        ? this.statementInterceptor(this.db, namedStatements)
-        : namedStatements.map((entry) => entry.statement);
-
+      let batchResults: D1Result[];
       try {
-        const results = await this.db.batch([...batchStatements]);
-
-        // Defense-in-depth post-check: every write statement in our 5-step transaction must touch exactly 1 row.
-        if (!this.statementInterceptor) {
-          for (let idx = 0; idx < results.length; idx += 1) {
-            const changes = results[idx]?.meta.changes ?? 0;
-            if (changes !== 1) {
-              throw new MutationError(
-                "TRANSACTION_ABORTED",
-                `Unexpected affected row count (${changes}) at batch stage ${idx}.`,
-              );
-            }
-          }
-        }
-
-        return {
-          status: "committed",
-          receipt: {
-            competitionId: intent.competitionId,
-            participantId: intent.participantId,
-            questionId: intent.questionId,
-            actionKind,
-            versionId: newVersionId,
-            versionNumber: newVersionNumber,
-            previousVersionId,
-            previousVersionNumber: intent.expectedVersion,
-            originalVersionId,
-            auditEventId,
-            auditSequenceNumber: nextSequenceNumber,
-            auditEventHash: eventHash,
-            requestId,
-            idempotencyKey: intent.idempotencyKey,
-            serverTimestamp,
-          },
-        };
+        batchResults = await this.db.batch(statements);
       } catch (err) {
         // 1. Check whether a concurrent identical request with the same idempotencyKey just won the race.
         const concurrentReplay = await this.checkExistingIdempotencyRecord(
@@ -949,13 +883,55 @@ export class AuditedPredictionService {
         // 2. Classify SQLite / D1 rollback errors deterministically.
         const classified = classifyDatabaseError(err);
 
-        // 3. Retry only transient competition audit-head contention when another participant wrote simultaneously.
+        // 3. Retry transient competition audit-head contention with bounded randomized backoff.
         if (classified.code === "AUDIT_CHAIN_CONFLICT" && attempt < this.maxAuditChainRetries) {
+          const randomWord = crypto.getRandomValues(new Uint32Array(1))[0] ?? 0;
+          const backoffMs = 1 + (randomWord % 6);
+          await new Promise<void>((resolve) => setTimeout(resolve, backoffMs));
           continue;
         }
 
         throw classified;
       }
+
+      // Post-commit consistency check outside db.batch() try/catch so an unexpected
+      // row-count anomaly is never caught and misreported as an idempotent replay.
+      if (batchResults.length !== statements.length) {
+        throw new MutationError(
+          "TRANSACTION_ABORTED",
+          `Unexpected D1 batch result count (${batchResults.length}, expected ${statements.length}).`,
+        );
+      }
+      for (let idx = 0; idx < batchResults.length; idx += 1) {
+        const changes = batchResults[idx]?.meta.changes ?? 0;
+        if (changes !== 1) {
+          throw new MutationError(
+            "TRANSACTION_ABORTED",
+            `Unexpected affected row count (${changes}) at batch stage ${idx}.`,
+          );
+        }
+      }
+
+      return {
+        status: "committed",
+        receipt: {
+          competitionId: intent.competitionId,
+          participantId: intent.participantId,
+          questionId: intent.questionId,
+          actionKind,
+          versionId: newVersionId,
+          versionNumber: newVersionNumber,
+          previousVersionId,
+          previousVersionNumber: intent.expectedVersion,
+          originalVersionId,
+          auditEventId,
+          auditSequenceNumber: nextSequenceNumber,
+          auditEventHash: eventHash,
+          requestId,
+          idempotencyKey: intent.idempotencyKey,
+          serverTimestamp,
+        },
+      };
     }
 
     throw new MutationError(
@@ -1086,6 +1062,13 @@ function classifyDatabaseError(err: unknown): MutationError {
     );
   }
 
+  if (rawMessage.includes("UNAUTHORIZED_ACTOR")) {
+    return new MutationError(
+      "UNAUTHORIZED",
+      "Actor lacks active authorization in this competition; transaction rolled back.",
+    );
+  }
+
   if (rawMessage.includes("IMMUTABLE_RECORD") || rawMessage.includes("IMMUTABLE_ORIGINAL_REFERENCE") || rawMessage.includes("FORBIDDEN_DELETE")) {
     return new MutationError(
       "IMMUTABLE_RECORD",
@@ -1093,7 +1076,10 @@ function classifyDatabaseError(err: unknown): MutationError {
     );
   }
 
-  if (rawMessage.includes("idempotency_records.request_id")) {
+  if (
+    rawMessage.includes("idempotency_records.competition_id, idempotency_records.actor_id, idempotency_records.request_id") ||
+    rawMessage.includes("idempotency_records.request_id")
+  ) {
     return new MutationError(
       "IDEMPOTENCY_CONFLICT",
       "Duplicate request identifier rejected; transaction rolled back.",

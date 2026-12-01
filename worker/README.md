@@ -6,11 +6,11 @@ This package is **undeployed** and configured strictly with local synthetic bind
 
 ## Local Verification
 
-From the repository root (requires Node.js 22+ and npm):
+From the repository root (requires Node.js 20, 22, or 24+ and npm):
 
 ```sh
 cd worker
-npm install
+npm ci
 npm run check
 ```
 

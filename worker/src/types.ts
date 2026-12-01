@@ -1,3 +1,5 @@
+export type RuntimeEnvironment = "local_test" | "local_dev" | "staging" | "production";
+
 export type CompetitionLifecycleState =
   | "draft"
   | "open"
@@ -122,6 +124,19 @@ export interface AuditEventRecord {
   readonly previousEventId: string | null;
   readonly previousEventHash: string;
   readonly eventHash: string;
+}
+
+export interface RedactedActivityEvent {
+  readonly competitionId: string;
+  readonly sequenceNumber: number;
+  readonly actionType: AuditActionType;
+  readonly actorId: string;
+  readonly actorRole: ActorRole;
+  readonly participantId: string | null;
+  readonly questionId: string | null;
+  readonly serverTimestamp: string;
+  readonly previousVersionNumber: number | null;
+  readonly newVersionNumber: number | null;
 }
 
 export interface MutationReceipt {

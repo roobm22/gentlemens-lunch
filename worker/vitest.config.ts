@@ -17,6 +17,7 @@ export default defineConfig(async () => {
         },
         miniflare: {
           bindings: {
+            ENVIRONMENT: "local_test",
             TEST_MIGRATIONS: migrations,
           },
         },

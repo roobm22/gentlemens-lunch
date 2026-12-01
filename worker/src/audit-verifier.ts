@@ -1,6 +1,11 @@
 import { computeAuditEventHash } from "./canonical-hash.js";
 import { MutationError } from "./errors.js";
-import type { AuditActionType, ActorRole } from "./types.js";
+import type {
+  AuditActionType,
+  ActorRole,
+  MutatingActorRole,
+  PredictionActionKind,
+} from "./types.js";
 import { validateScopedId } from "./validation.js";
 
 export interface ExternalAuditCheckpoint {
@@ -51,6 +56,22 @@ interface RawAuditEventRow {
   readonly event_hash: string;
 }
 
+interface RawPredictionVersionRow {
+  readonly id: string;
+  readonly competition_id: string;
+  readonly participant_id: string;
+  readonly question_id: string;
+  readonly version_number: number;
+  readonly action_kind: PredictionActionKind;
+  readonly value_json: string;
+  readonly previous_version_id: string | null;
+  readonly audit_event_id: string;
+  readonly created_at: string;
+  readonly created_by_actor_id: string;
+  readonly created_by_role: MutatingActorRole;
+  readonly request_id: string;
+}
+
 interface RawEffectiveRow {
   readonly competition_id: string;
   readonly participant_id: string;
@@ -61,9 +82,22 @@ interface RawEffectiveRow {
   readonly last_audit_event_id: string;
 }
 
+const EXPECTED_ACTION_KIND_BY_EVENT: Readonly<
+  Record<
+    Exclude<AuditActionType, "competition.lifecycle_changed">,
+    PredictionActionKind
+  >
+> = {
+  "prediction.submitted": "submit",
+  "prediction.revised": "revise",
+  "prediction.withdrawn": "withdraw",
+  "prediction.admin_repaired": "admin_repair",
+};
+
 /**
- * Verifies hash-chain continuity, competition head consistency, replay projection
- * against `effective_predictions`, and optional external checkpoint anchoring.
+ * Verifies hash-chain continuity, schema versions, 1-to-1 correspondence and exact
+ * equality between `audit_events` and `prediction_versions`, competition head consistency,
+ * replay projection against `effective_predictions`, and optional external checkpoint anchoring.
  *
  * Security boundary note: In-database hash links and SQLite triggers catch
  * application bugs and uncoordinated row edits, NOT a privileged database
@@ -91,22 +125,51 @@ export async function verifyCompetitionAuditChain(
     throw new MutationError("NOT_FOUND", `Competition '${competitionId}' not found.`);
   }
 
-  const eventsResult = await db
-    .prepare(
-      `SELECT
-         id, schema_version, competition_id, sequence_number, action_type,
-         actor_id, actor_role, participant_id, question_id, server_timestamp,
-         previous_version_id, new_version_id, previous_version_number, new_version_number,
-         before_value_json, after_value_json, reason, evidence_ref,
-         request_id, idempotency_key, previous_event_id, previous_event_hash, event_hash
-       FROM audit_events
-       WHERE competition_id = ?
-       ORDER BY sequence_number ASC`,
-    )
-    .bind(competitionId)
-    .all<RawAuditEventRow>();
+  const [eventsResult, versionsResult, effectiveResult] = await Promise.all([
+    db
+      .prepare(
+        `SELECT
+           id, schema_version, competition_id, sequence_number, action_type,
+           actor_id, actor_role, participant_id, question_id, server_timestamp,
+           previous_version_id, new_version_id, previous_version_number, new_version_number,
+           before_value_json, after_value_json, reason, evidence_ref,
+           request_id, idempotency_key, previous_event_id, previous_event_hash, event_hash
+         FROM audit_events
+         WHERE competition_id = ?
+         ORDER BY sequence_number ASC`,
+      )
+      .bind(competitionId)
+      .all<RawAuditEventRow>(),
+    db
+      .prepare(
+        `SELECT
+           id, competition_id, participant_id, question_id, version_number,
+           action_kind, value_json, previous_version_id, audit_event_id,
+           created_at, created_by_actor_id, created_by_role, request_id
+         FROM prediction_versions
+         WHERE competition_id = ?
+         ORDER BY version_number ASC`,
+      )
+      .bind(competitionId)
+      .all<RawPredictionVersionRow>(),
+    db
+      .prepare(
+        `SELECT
+           competition_id, participant_id, question_id,
+           current_version_number, current_version_id, original_version_id, last_audit_event_id
+         FROM effective_predictions
+         WHERE competition_id = ?`,
+      )
+      .bind(competitionId)
+      .all<RawEffectiveRow>(),
+  ]);
 
   const events = eventsResult.results;
+  const predictionVersions = versionsResult.results;
+  const versionsById = new Map<string, RawPredictionVersionRow>();
+  for (const pv of predictionVersions) {
+    versionsById.set(pv.id, pv);
+  }
 
   interface ReplayedPointer {
     currentVersionNumber: number;
@@ -116,12 +179,19 @@ export async function verifyCompetitionAuditChain(
     latestValueJson: string;
   }
   const replayedByTarget = new Map<string, ReplayedPointer>();
+  const matchedVersionIds = new Set<string>();
+  let predictionAuditEventsCount = 0;
 
   let expectedSeq = 1;
   let expectedPrevId: string | null = null;
   let expectedPrevHash = "GENESIS";
 
   for (const row of events) {
+    if (row.schema_version !== 1) {
+      errors.push(
+        `Unsupported audit event schema_version '${row.schema_version}' at sequence ${row.sequence_number} (event '${row.id}'); expected 1.`,
+      );
+    }
     if (row.sequence_number !== expectedSeq) {
       errors.push(
         `Sequence gap or duplicate at event '${row.id}': expected sequence ${expectedSeq}, found ${row.sequence_number}.`,
@@ -170,6 +240,8 @@ export async function verifyCompetitionAuditChain(
     }
 
     if (row.action_type.startsWith("prediction.")) {
+      predictionAuditEventsCount += 1;
+
       if (
         !row.participant_id ||
         !row.question_id ||
@@ -180,6 +252,48 @@ export async function verifyCompetitionAuditChain(
       ) {
         errors.push(`Incomplete prediction event metadata at sequence ${row.sequence_number}.`);
       } else {
+        const pv = versionsById.get(row.new_version_id);
+        if (!pv) {
+          errors.push(
+            `Missing prediction_versions row '${row.new_version_id}' referenced by audit event '${row.id}' (sequence ${row.sequence_number}).`,
+          );
+        } else {
+          matchedVersionIds.add(pv.id);
+
+          const expectedActionKind =
+            EXPECTED_ACTION_KIND_BY_EVENT[
+              row.action_type as Exclude<AuditActionType, "competition.lifecycle_changed">
+            ];
+
+          if (
+            pv.audit_event_id !== row.id ||
+            pv.competition_id !== row.competition_id ||
+            pv.participant_id !== row.participant_id ||
+            pv.question_id !== row.question_id ||
+            pv.version_number !== row.new_version_number ||
+            pv.previous_version_id !== row.previous_version_id ||
+            pv.value_json !== row.after_value_json ||
+            pv.created_at !== row.server_timestamp ||
+            pv.created_by_actor_id !== row.actor_id ||
+            pv.created_by_role !== row.actor_role ||
+            pv.request_id !== row.request_id ||
+            pv.action_kind !== expectedActionKind
+          ) {
+            errors.push(
+              `Prediction version '${pv.id}' diverges from audit event '${row.id}' (sequence ${row.sequence_number}).`,
+            );
+          }
+
+          if (pv.previous_version_id !== null) {
+            const prevPv = versionsById.get(pv.previous_version_id);
+            if (!prevPv || prevPv.value_json !== row.before_value_json) {
+              errors.push(
+                `Predecessor prediction version '${pv.previous_version_id}' does not match before_value_json on audit event '${row.id}'.`,
+              );
+            }
+          }
+        }
+
         const key = `${row.participant_id}:${row.question_id}`;
         const existing = replayedByTarget.get(key);
         if (!existing) {
@@ -219,6 +333,20 @@ export async function verifyCompetitionAuditChain(
     expectedPrevHash = row.event_hash;
   }
 
+  if (predictionVersions.length !== predictionAuditEventsCount) {
+    errors.push(
+      `Prediction version count (${predictionVersions.length}) does not match prediction audit event count (${predictionAuditEventsCount}).`,
+    );
+  }
+
+  for (const pv of predictionVersions) {
+    if (!matchedVersionIds.has(pv.id)) {
+      errors.push(
+        `Orphan or unlinked prediction_versions row '${pv.id}' has no matching prediction audit event.`,
+      );
+    }
+  }
+
   const lastEvent = events.length > 0 ? events[events.length - 1] : undefined;
   const expectedHeadSeq = lastEvent ? lastEvent.sequence_number : 0;
   const expectedHeadEventId = lastEvent ? lastEvent.id : null;
@@ -233,17 +361,6 @@ export async function verifyCompetitionAuditChain(
       `Competition audit head (${competition.audit_head_seq}, '${competition.audit_head_hash}') does not match tail event (${expectedHeadSeq}, '${expectedHeadHash}').`,
     );
   }
-
-  const effectiveResult = await db
-    .prepare(
-      `SELECT
-         competition_id, participant_id, question_id,
-         current_version_number, current_version_id, original_version_id, last_audit_event_id
-       FROM effective_predictions
-       WHERE competition_id = ?`,
-    )
-    .bind(competitionId)
-    .all<RawEffectiveRow>();
 
   if (effectiveResult.results.length !== replayedByTarget.size) {
     errors.push(

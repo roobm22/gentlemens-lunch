@@ -19,8 +19,22 @@ const FORBIDDEN_SECRET_PATTERNS = [
   "password",
   "bearer ",
   "set-cookie",
-  "authorization",
+  "cookie:",
+  "authorization:",
 ] as const;
+
+export function parseQuestionConfig(rawJson: string): QuestionConfig {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    throw new MutationError("INVALID_INPUT", "Invalid question configuration JSON object.");
+  }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new MutationError("INVALID_INPUT", "Invalid question configuration JSON object.");
+  }
+  return parsed as QuestionConfig;
+}
 
 export function validateScopedId(raw: unknown, fieldName: string): string {
   if (typeof raw !== "string" || !SCOPED_ID_PATTERN.test(raw)) {

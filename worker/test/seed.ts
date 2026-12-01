@@ -1,11 +1,11 @@
-import { canonicalJson } from "./canonical-hash.js";
+import { canonicalJson } from "../src/canonical-hash.js";
 import type {
   CompetitionLifecycleState,
   QuestionConfig,
   QuestionType,
   RosterRole,
-} from "./types.js";
-import { validateIsoUtcMillisTimestamp, validateScopedId } from "./validation.js";
+} from "../src/types.js";
+import { validateIsoUtcMillisTimestamp, validateScopedId } from "../src/validation.js";
 
 export interface SeedParticipantInput {
   readonly participantId: string;

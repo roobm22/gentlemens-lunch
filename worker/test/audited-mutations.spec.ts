@@ -2,13 +2,16 @@ import { applyD1Migrations, env, reset, SELF } from "cloudflare:test";
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   AuditedPredictionService,
-  type BatchStageName,
   type Clock,
-  createSyntheticLocalActor,
   MutationError,
-  seedSyntheticCompetition,
   verifyCompetitionAuditChain,
 } from "../src/index.js";
+import {
+  createFaultInjectingDb,
+  createSyntheticLocalActor,
+  type FaultBatchStage,
+  seedSyntheticCompetition,
+} from "./helpers.js";
 
 class ManualClock implements Clock {
   private currentIso: string;
@@ -255,16 +258,40 @@ describe("Audited D1 Prediction Foundation", () => {
     expect(history[3]?.createdByRole).toBe("admin");
     expect(history[3]?.createdByActorId).toBe("robert");
 
+    // 5. Evidenced post-deadline withdrawal repair (v5) preserves v1..v4
+    const v5WithdrawRepair = await service.adminRepairPrediction(robertAdmin, {
+      competitionId: COMP_ID,
+      participantId: "bob",
+      questionId: "super_bowl",
+      expectedVersion: 4,
+      answer: null,
+      reason: "Confirmed pre-cutoff withdrawal authorization per email archive.",
+      evidenceRef: "evidence:gl27:withdraw-msg-20261203-02",
+      idempotencyKey: "admin-repair-bob-sb-v5-withdraw",
+    });
+    expect(v5WithdrawRepair.receipt.versionNumber).toBe(5);
+    expect(v5WithdrawRepair.receipt.actionKind).toBe("admin_repair");
+    expect(v5WithdrawRepair.receipt.originalVersionId).toBe(v1Result.receipt.versionId);
+
+    const effectiveAfterWithdrawRepair = await service.getEffectivePrediction(
+      bob,
+      COMP_ID,
+      "bob",
+      "super_bowl",
+    );
+    expect(effectiveAfterWithdrawRepair?.currentVersionNumber).toBe(5);
+    expect(effectiveAfterWithdrawRepair?.currentAnswer).toBeNull();
+
     // Verify full hash-linked audit chain and replay projection
     const verification = await verifyCompetitionAuditChain(env.DB, COMP_ID, {
       checkpoint: {
         competitionId: COMP_ID,
-        sequenceNumber: 4,
-        eventHash: v4Repair.receipt.auditEventHash,
+        sequenceNumber: 5,
+        eventHash: v5WithdrawRepair.receipt.auditEventHash,
       },
     });
     expect(verification.valid).toBe(true);
-    expect(verification.eventCount).toBe(4);
+    expect(verification.eventCount).toBe(5);
     expect(verification.errors).toEqual([]);
   });
 
@@ -383,7 +410,7 @@ describe("Audited D1 Prediction Foundation", () => {
     );
 
     // Prove stale SQLite batch trigger aborts even if pre-checks are bypassed via raw SQL batch:
-    // insert a valid audit event referencing real v1 first, then try inserting stale v2 -> rolls back both!
+    // insert a valid audit event referencing real v1 and advance head, then try inserting stale v2 -> rolls back all 3!
     await expect(
       env.DB.batch([
         env.DB.prepare(
@@ -402,6 +429,14 @@ describe("Audited D1 Prediction Foundation", () => {
              'req_stale_raw', 'idem_stale_raw', audit_head_event_id, audit_head_hash, ?
            FROM competitions WHERE id = ?`,
         ).bind(v1.receipt.versionId, "a".repeat(64), COMP_ID),
+        env.DB.prepare(
+          `UPDATE competitions
+           SET audit_head_seq = audit_head_seq + 1,
+               audit_head_event_id = 'evt_stale_raw',
+               audit_head_hash = ?,
+               updated_at = '2026-11-30T18:00:00.000Z'
+           WHERE id = ?`,
+        ).bind("a".repeat(64), COMP_ID),
         env.DB.prepare(
           `INSERT INTO prediction_versions (
              id, competition_id, participant_id, question_id, version_number,
@@ -601,7 +636,7 @@ describe("Audited D1 Prediction Foundation", () => {
       environment: "local_test",
     });
 
-    const stagesToFail: readonly BatchStageName[] = [
+    const stagesToFail: readonly FaultBatchStage[] = [
       "insert_audit_event",
       "advance_competition_audit_head",
       "insert_prediction_version",
@@ -611,16 +646,10 @@ describe("Audited D1 Prediction Foundation", () => {
 
     for (const failingStage of stagesToFail) {
       const faultyService = new AuditedPredictionService({
-        db: env.DB,
+        db: createFaultInjectingDb(env.DB, { failStage: failingStage }),
         environment: "local_test",
         clock,
         maxAuditChainRetries: 0,
-        statementInterceptor: (db, namedStatements) =>
-          namedStatements.map((entry) =>
-            entry.stage === failingStage
-              ? db.prepare("INSERT INTO nonexistent_fault_table (id) VALUES ('boom')")
-              : entry.statement,
-          ),
       });
 
       await expectErrorCode(
@@ -644,14 +673,10 @@ describe("Audited D1 Prediction Foundation", () => {
 
     // Prove missing audit event is impossible: omitting insert_audit_event aborts the transaction!
     const missingAuditService = new AuditedPredictionService({
-      db: env.DB,
+      db: createFaultInjectingDb(env.DB, { omitStage: "insert_audit_event" }),
       environment: "local_test",
       clock,
       maxAuditChainRetries: 0,
-      statementInterceptor: (_db, namedStatements) =>
-        namedStatements
-          .filter((entry) => entry.stage !== "insert_audit_event")
-          .map((entry) => entry.statement),
     });
 
     await expectErrorCode(
@@ -682,7 +707,7 @@ describe("Audited D1 Prediction Foundation", () => {
       )
         .bind(COMP_ID)
         .run(),
-    ).rejects.toThrow(/MISSING_MATCHING_AUDIT_EVENT|FOREIGN KEY constraint failed/);
+    ).rejects.toThrow(/MISSING_OR_MISMATCHED_AUDIT_EVENT|FOREIGN KEY constraint failed/);
 
     expect(await countRows(env.DB, "prediction_versions")).toBe(0);
   });
@@ -849,10 +874,12 @@ describe("Audited D1 Prediction Foundation", () => {
     );
     expect(readDenial.message).not.toContain("6789");
 
-    // Admin redacted activity view excludes raw before/after hidden answers
+    // Admin redacted activity view exposes only operational metadata and omits hashes/values/secrets
     const redactedEvents = await service.listRedactedActivityEvents(robertAdmin, COMP_ID);
     expect(redactedEvents).toHaveLength(1);
     expect("afterValueJson" in (redactedEvents[0] ?? {})).toBe(false);
+    expect("eventHash" in (redactedEvents[0] ?? {})).toBe(false);
+    expect("idempotencyKey" in (redactedEvents[0] ?? {})).toBe(false);
     expect(JSON.stringify(redactedEvents)).not.toContain("6789");
 
     // Non-admin cannot call adminRepairPrediction or listRedactedActivityEvents

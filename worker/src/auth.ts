@@ -1,3 +1,4 @@
+import { env as workerRuntimeEnv } from "cloudflare:workers";
 import { MutationError } from "./errors.js";
 import type { MutatingActorRole } from "./types.js";
 import { validateScopedId } from "./validation.js";
@@ -5,19 +6,35 @@ import { validateScopedId } from "./validation.js";
 const AUTHENTICATED_ACTOR_BRAND: unique symbol = Symbol("AuthenticatedActorBrand");
 
 /**
+ * Checks the trusted Workers runtime bindings (never caller-supplied input)
+ * to confirm code is executing inside the isolated Vitest Miniflare harness.
+ */
+export function isVerifiedLocalTestRuntime(): boolean {
+  try {
+    const runtimeRecord = workerRuntimeEnv as unknown as Record<string, unknown>;
+    return (
+      runtimeRecord.ENVIRONMENT === "local_test" &&
+      Array.isArray(runtimeRecord.TEST_MIGRATIONS)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Branded actor representation so application services cannot be invoked with
  * unverified plain objects or raw roster selections.
  *
- * Phase 1 provides only `createSyntheticLocalActor` for isolated local D1 tests.
- * Phase 2 (#4, #22) will issue branded actors exclusively from verified HttpOnly
- * participant sessions and administrator identity verification.
+ * Phase 1 provides only local test actors via `worker/test/helpers.ts`.
+ * Phase 2 (#4, #22) will issue `"verified_session"` actors exclusively from
+ * verified HttpOnly participant sessions and administrator identity verification.
  */
 export interface AuthenticatedActor {
   readonly [AUTHENTICATED_ACTOR_BRAND]: true;
   readonly actorId: string;
   readonly role: MutatingActorRole;
   readonly competitionId: string;
-  readonly authMode: "synthetic_local_only";
+  readonly authMode: "synthetic_local_only" | "verified_session";
 }
 
 export interface SyntheticActorInput {
@@ -27,11 +44,17 @@ export interface SyntheticActorInput {
   readonly environment: string;
 }
 
-export function createSyntheticLocalActor(input: SyntheticActorInput): AuthenticatedActor {
-  if (input.environment !== "local_test") {
+/**
+ * Internal test-harness helper consumed exclusively by `worker/test/helpers.ts`.
+ * Never re-exported from `worker/src/index.ts`.
+ */
+export function mintSyntheticLocalActorForTestHarness(
+  input: SyntheticActorInput,
+): AuthenticatedActor {
+  if (!isVerifiedLocalTestRuntime() || input.environment !== "local_test") {
     throw new MutationError(
       "UNAUTHENTICATED",
-      "Synthetic local actor is restricted to local_test environment and cannot be used for live authentication.",
+      "Synthetic local actors are restricted to the verified local_test runtime and cannot be used for staging or production authentication.",
     );
   }
 
@@ -53,6 +76,7 @@ export function createSyntheticLocalActor(input: SyntheticActorInput): Authentic
 export function requireAuthenticatedActor(
   candidate: unknown,
   expectedCompetitionId: string,
+  options: { readonly allowSyntheticLocalActor: boolean },
 ): AuthenticatedActor {
   if (
     typeof candidate !== "object" ||
@@ -67,6 +91,13 @@ export function requireAuthenticatedActor(
   }
 
   const actor = candidate as AuthenticatedActor;
+  if (actor.authMode === "synthetic_local_only" && !options.allowSyntheticLocalActor) {
+    throw new MutationError(
+      "UNAUTHENTICATED",
+      "Synthetic test actors are forbidden outside the isolated local_test runtime.",
+    );
+  }
+
   if (actor.competitionId !== expectedCompetitionId) {
     throw new MutationError(
       "UNAUTHORIZED",
