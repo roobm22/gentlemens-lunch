@@ -1,9 +1,10 @@
 import { env as workerRuntimeEnv } from "cloudflare:workers";
 import { MutationError } from "./errors.js";
-import type { MutatingActorRole } from "./types.js";
+import type { IdentityAssurance, MutatingActorRole } from "./types.js";
 import { validateScopedId } from "./validation.js";
 
 const AUTHENTICATED_ACTOR_BRAND: unique symbol = Symbol("AuthenticatedActorBrand");
+const SELF_SELECTED_ACTOR_BRAND: unique symbol = Symbol("SelfSelectedParticipantActorBrand");
 
 /**
  * Checks the trusted Workers runtime bindings (never caller-supplied input)
@@ -22,26 +23,71 @@ export function isVerifiedLocalTestRuntime(): boolean {
 }
 
 /**
- * Branded actor representation so application services cannot be invoked with
- * unverified plain objects or raw roster selections.
- *
- * Phase 1 provides only local test actors via `worker/test/helpers.ts`.
- * Phase 2 (#4, #22) will issue `"verified_session"` actors exclusively from
- * verified HttpOnly participant sessions and administrator identity verification.
+ * Branded authenticated actor representation (verified local test harness or
+ * verified Cloudflare operator) for privileged reads and evidenced repairs.
  */
 export interface AuthenticatedActor {
   readonly [AUTHENTICATED_ACTOR_BRAND]: true;
   readonly actorId: string;
   readonly role: MutatingActorRole;
   readonly competitionId: string;
-  readonly authMode: "synthetic_local_only" | "verified_session";
+  readonly authMode: "synthetic_local_only" | "verified_operator";
+  readonly identityAssurance: Extract<
+    IdentityAssurance,
+    "synthetic_local_test" | "verified_operator"
+  >;
 }
+
+/**
+ * Branded trust-based self-selected participant identity from the simplified
+ * public roster selector. Explicitly marks `isAuthenticated: false` and
+ * `identityAssurance: "self_selected"`, and can NEVER be used for private
+ * reads, submission history, or administrative actions.
+ */
+export interface SelfSelectedParticipantActor {
+  readonly [SELF_SELECTED_ACTOR_BRAND]: true;
+  readonly actorId: string;
+  readonly role: "participant";
+  readonly competitionId: string;
+  readonly authMode: "trust_self_selected";
+  readonly identityAssurance: "self_selected";
+  readonly isAuthenticated: false;
+}
+
+export type ParticipantSubmissionActor = AuthenticatedActor | SelfSelectedParticipantActor;
 
 export interface SyntheticActorInput {
   readonly actorId: string;
   readonly role: MutatingActorRole;
   readonly competitionId: string;
   readonly environment: string;
+}
+
+export interface SelfSelectedParticipantInput {
+  readonly participantId: string;
+  readonly competitionId: string;
+}
+
+/**
+ * Creates a trust-based self-selected participant actor for public prediction
+ * submissions and withdrawals. Selecting a name does NOT authenticate or prove
+ * who submitted the prediction and grants ZERO read access to hidden answers
+ * or historical records.
+ */
+export function createSelfSelectedParticipantActor(
+  input: SelfSelectedParticipantInput,
+): SelfSelectedParticipantActor {
+  const actorId = validateScopedId(input.participantId, "participantId");
+  const competitionId = validateScopedId(input.competitionId, "competitionId");
+  return Object.freeze({
+    [SELF_SELECTED_ACTOR_BRAND]: true as const,
+    actorId,
+    role: "participant" as const,
+    competitionId,
+    authMode: "trust_self_selected" as const,
+    identityAssurance: "self_selected" as const,
+    isAuthenticated: false as const,
+  });
 }
 
 /**
@@ -70,7 +116,28 @@ export function mintSyntheticLocalActorForTestHarness(
     role: input.role,
     competitionId,
     authMode: "synthetic_local_only" as const,
+    identityAssurance: "synthetic_local_test" as const,
   });
+}
+
+export function isAuthenticatedActor(candidate: unknown): candidate is AuthenticatedActor {
+  return (
+    typeof candidate === "object" &&
+    candidate !== null &&
+    AUTHENTICATED_ACTOR_BRAND in candidate &&
+    (candidate as Record<symbol, unknown>)[AUTHENTICATED_ACTOR_BRAND] === true
+  );
+}
+
+export function isSelfSelectedParticipantActor(
+  candidate: unknown,
+): candidate is SelfSelectedParticipantActor {
+  return (
+    typeof candidate === "object" &&
+    candidate !== null &&
+    SELF_SELECTED_ACTOR_BRAND in candidate &&
+    (candidate as Record<symbol, unknown>)[SELF_SELECTED_ACTOR_BRAND] === true
+  );
 }
 
 export function requireAuthenticatedActor(
@@ -78,32 +145,44 @@ export function requireAuthenticatedActor(
   expectedCompetitionId: string,
   options: { readonly allowSyntheticLocalActor: boolean },
 ): AuthenticatedActor {
-  if (
-    typeof candidate !== "object" ||
-    candidate === null ||
-    !(AUTHENTICATED_ACTOR_BRAND in candidate) ||
-    (candidate as Record<symbol, unknown>)[AUTHENTICATED_ACTOR_BRAND] !== true
-  ) {
+  if (!isAuthenticatedActor(candidate)) {
     throw new MutationError(
       "UNAUTHENTICATED",
-      "Mutation requires a verified authenticated actor context.",
+      "Operation requires a verified authenticated actor context.",
     );
   }
 
-  const actor = candidate as AuthenticatedActor;
-  if (actor.authMode === "synthetic_local_only" && !options.allowSyntheticLocalActor) {
+  if (candidate.authMode === "synthetic_local_only" && !options.allowSyntheticLocalActor) {
     throw new MutationError(
       "UNAUTHENTICATED",
       "Synthetic test actors are forbidden outside the isolated local_test runtime.",
     );
   }
 
-  if (actor.competitionId !== expectedCompetitionId) {
+  if (candidate.competitionId !== expectedCompetitionId) {
     throw new MutationError(
       "UNAUTHORIZED",
       "Actor session is bound to a different competition.",
     );
   }
 
-  return actor;
+  return candidate;
+}
+
+export function requireParticipantSubmissionActor(
+  candidate: unknown,
+  expectedCompetitionId: string,
+  options: { readonly allowSyntheticLocalActor: boolean },
+): ParticipantSubmissionActor {
+  if (isSelfSelectedParticipantActor(candidate)) {
+    if (candidate.competitionId !== expectedCompetitionId) {
+      throw new MutationError(
+        "UNAUTHORIZED",
+        "Self-selected participant identity is bound to a different competition.",
+      );
+    }
+    return candidate;
+  }
+
+  return requireAuthenticatedActor(candidate, expectedCompetitionId, options);
 }

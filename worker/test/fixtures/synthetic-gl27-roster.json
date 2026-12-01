@@ -1,0 +1,96 @@
+{
+  "_note": "Synthetic GL27 roster fixture for automated tests and staging rehearsal ONLY. Never use real participant emails here.",
+  "competitionId": "SYNTH-GL27",
+  "contestants": [
+    {
+      "userId": "robert",
+      "displayName": "Robert",
+      "fullName": "Robert Synthetic",
+      "email": "robert.synth@gl-synth.example",
+      "rosterRole": "admin",
+      "returningFromHistory": true,
+      "isActive": true,
+      "emailOptIn": true
+    },
+    {
+      "userId": "jack",
+      "displayName": "Jack",
+      "fullName": "Jack Synthetic",
+      "email": "jack.synth@gl-synth.example",
+      "rosterRole": "admin",
+      "returningFromHistory": true,
+      "isActive": true,
+      "emailOptIn": true
+    },
+    {
+      "userId": "tony",
+      "displayName": "Tony",
+      "fullName": "Tony Synthetic",
+      "email": "tony.synth@gl-synth.example",
+      "rosterRole": "participant",
+      "returningFromHistory": true,
+      "isActive": true,
+      "emailOptIn": true
+    },
+    {
+      "userId": "max",
+      "displayName": "Max",
+      "fullName": "Max Synthetic",
+      "email": "max.synth@gl-synth.example",
+      "rosterRole": "participant",
+      "returningFromHistory": true,
+      "isActive": true,
+      "emailOptIn": true
+    },
+    {
+      "userId": "jose",
+      "displayName": "Jose",
+      "fullName": "Jose Synthetic",
+      "email": "jose.synth@gl-synth.example",
+      "rosterRole": "participant",
+      "returningFromHistory": true,
+      "isActive": true,
+      "emailOptIn": true
+    },
+    {
+      "userId": "pablo",
+      "displayName": "Pablo",
+      "fullName": "Pablo Synthetic",
+      "email": "pablo.synth@gl-synth.example",
+      "rosterRole": "participant",
+      "returningFromHistory": true,
+      "isActive": true,
+      "emailOptIn": true
+    },
+    {
+      "userId": "carlos",
+      "displayName": "Carlos",
+      "fullName": "Carlos Synthetic",
+      "email": "carlos.synth@gl-synth.example",
+      "rosterRole": "participant",
+      "returningFromHistory": true,
+      "isActive": true,
+      "emailOptIn": true
+    },
+    {
+      "userId": "bob",
+      "displayName": "Bob",
+      "fullName": "Bob Synthetic",
+      "email": "bob.synth@gl-synth.example",
+      "rosterRole": "participant",
+      "returningFromHistory": true,
+      "isActive": true,
+      "emailOptIn": true
+    },
+    {
+      "userId": "mike",
+      "displayName": "Mike",
+      "fullName": "Mike Synthetic",
+      "email": "mike.synth@gl-synth.example",
+      "rosterRole": "participant",
+      "returningFromHistory": false,
+      "isActive": true,
+      "emailOptIn": true
+    }
+  ]
+}

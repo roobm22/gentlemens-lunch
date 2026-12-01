@@ -6,6 +6,10 @@ const SCOPED_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/;
 const IDEMPOTENCY_KEY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const ISO_UTC_MILLIS_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+const EMAIL_PATTERN =
+  /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+const EMBEDDED_EMAIL_PATTERN = /\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,63}\b/;
+const MAX_NUMERIC_PREDICTION_ABS = 1e12;
 
 const FORBIDDEN_SECRET_PATTERNS = [
   "claim_code",
@@ -54,6 +58,7 @@ export function validateIdempotencyKey(raw: unknown): string {
     );
   }
   assertNoSecretMaterial(raw, "idempotencyKey");
+  assertNoEmailMaterial(raw, "idempotencyKey");
   return raw;
 }
 
@@ -79,6 +84,41 @@ export function validateIsoUtcMillisTimestamp(raw: unknown, fieldName: string): 
     throw new MutationError("INVALID_INPUT", `Invalid calendar instant in '${fieldName}'.`);
   }
   return raw;
+}
+
+/**
+ * Validates and lowercases an email address without ever echoing the raw
+ * email string in thrown error messages.
+ */
+export function validateAndNormalizeEmail(raw: unknown): string {
+  if (typeof raw !== "string") {
+    throw new MutationError("INVALID_INPUT", "Email address must be a string.");
+  }
+  const normalized = raw.trim().toLowerCase();
+  if (normalized.length < 5 || normalized.length > 254) {
+    throw new MutationError("INVALID_INPUT", "Invalid email address length.");
+  }
+  if (/[\s\u0000-\u001f\u007f]/.test(normalized) || !EMAIL_PATTERN.test(normalized)) {
+    throw new MutationError("INVALID_INPUT", "Invalid email address format.");
+  }
+  const atIndex = normalized.indexOf("@");
+  const local = normalized.slice(0, atIndex);
+  const domain = normalized.slice(atIndex + 1);
+  if (
+    local.length === 0 ||
+    local.length > 64 ||
+    local.startsWith(".") ||
+    local.endsWith(".") ||
+    local.includes("..") ||
+    domain.length > 253
+  ) {
+    throw new MutationError("INVALID_INPUT", "Invalid email address format.");
+  }
+  const lastDot = domain.lastIndexOf(".");
+  if (lastDot < 1 || domain.length - lastDot - 1 < 2) {
+    throw new MutationError("INVALID_INPUT", "Invalid email address domain.");
+  }
+  return normalized;
 }
 
 export function assertNoSecretMaterial(value: unknown, contextLabel: string): void {
@@ -111,6 +151,37 @@ export function assertNoSecretMaterial(value: unknown, contextLabel: string): vo
   }
 }
 
+/**
+ * Rejects email addresses in prediction values and audit metadata so private
+ * contact information cannot leak into prediction_versions or audit_events.
+ */
+export function assertNoEmailMaterial(value: unknown, contextLabel: string): void {
+  if (value === null || value === undefined) {
+    return;
+  }
+  if (typeof value === "string") {
+    if (EMBEDDED_EMAIL_PATTERN.test(value)) {
+      throw new MutationError(
+        "INVALID_INPUT",
+        `Input in '${contextLabel}' must not contain an email address.`,
+      );
+    }
+    return;
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      assertNoEmailMaterial(item, contextLabel);
+    }
+    return;
+  }
+  if (typeof value === "object") {
+    for (const [key, prop] of Object.entries(value as Record<string, unknown>)) {
+      assertNoEmailMaterial(key, contextLabel);
+      assertNoEmailMaterial(prop, contextLabel);
+    }
+  }
+}
+
 function isValidCalendarDate(isoDate: string): boolean {
   const match = ISO_DATE_PATTERN.exec(isoDate);
   if (!match) {
@@ -136,6 +207,7 @@ export function validateAndCanonicalizeAnswer(
   rawAnswer: unknown,
 ): { readonly answer: PredictionAnswer; readonly canonicalValueJson: string } {
   assertNoSecretMaterial(rawAnswer, "answer");
+  assertNoEmailMaterial(rawAnswer, "answer");
 
   if (typeof rawAnswer !== "object" || rawAnswer === null || Array.isArray(rawAnswer)) {
     throw new MutationError("INVALID_INPUT", "Prediction answer must be a typed object.");
@@ -202,11 +274,12 @@ export function validateAndCanonicalizeAnswer(
       if (
         candidate.kind !== "number" ||
         typeof candidate.value !== "number" ||
-        !Number.isFinite(candidate.value)
+        !Number.isFinite(candidate.value) ||
+        Math.abs(candidate.value) > MAX_NUMERIC_PREDICTION_ABS
       ) {
         throw new MutationError(
           "INVALID_INPUT",
-          "Numeric closest question requires a finite number.",
+          "Numeric closest question requires a finite number within bounds.",
         );
       }
       const normalizedNumber = Object.is(candidate.value, -0) ? 0 : candidate.value;
@@ -276,5 +349,6 @@ export function validateRequiredNonEmptyText(
     );
   }
   assertNoSecretMaterial(trimmed, fieldName);
+  assertNoEmailMaterial(trimmed, fieldName);
   return trimmed;
 }

@@ -1,8 +1,9 @@
 import { computeAuditEventHash } from "./canonical-hash.js";
 import { MutationError } from "./errors.js";
 import type {
-  AuditActionType,
   ActorRole,
+  AuditActionType,
+  IdentityAssurance,
   MutatingActorRole,
   PredictionActionKind,
 } from "./types.js";
@@ -38,6 +39,7 @@ interface RawAuditEventRow {
   readonly action_type: AuditActionType;
   readonly actor_id: string;
   readonly actor_role: ActorRole;
+  readonly identity_assurance: IdentityAssurance;
   readonly participant_id: string | null;
   readonly question_id: string | null;
   readonly server_timestamp: string;
@@ -69,6 +71,7 @@ interface RawPredictionVersionRow {
   readonly created_at: string;
   readonly created_by_actor_id: string;
   readonly created_by_role: MutatingActorRole;
+  readonly identity_assurance: IdentityAssurance;
   readonly request_id: string;
 }
 
@@ -94,10 +97,29 @@ const EXPECTED_ACTION_KIND_BY_EVENT: Readonly<
   "prediction.admin_repaired": "admin_repair",
 };
 
+function isValidRoleAssurancePair(role: ActorRole, assurance: IdentityAssurance): boolean {
+  if (assurance === "legacy_unclassified") {
+    return true;
+  }
+  switch (role) {
+    case "participant":
+      return (
+        assurance === "self_selected" ||
+        assurance === "synthetic_local_test" ||
+        assurance === "historical_import"
+      );
+    case "admin":
+      return assurance === "verified_operator" || assurance === "synthetic_local_test";
+    case "system":
+      return assurance === "verified_operator" || assurance === "historical_import";
+  }
+}
+
 /**
- * Verifies hash-chain continuity, schema versions, 1-to-1 correspondence and exact
- * equality between `audit_events` and `prediction_versions`, competition head consistency,
- * replay projection against `effective_predictions`, and optional external checkpoint anchoring.
+ * Verifies hash-chain continuity, schema versions, identity provenance consistency,
+ * 1-to-1 correspondence and exact equality between `audit_events` and `prediction_versions`,
+ * competition head consistency, replay projection against `effective_predictions`,
+ * and optional external checkpoint anchoring.
  *
  * Security boundary note: In-database hash links and SQLite triggers catch
  * application bugs and uncoordinated row edits, NOT a privileged database
@@ -130,8 +152,9 @@ export async function verifyCompetitionAuditChain(
       .prepare(
         `SELECT
            id, schema_version, competition_id, sequence_number, action_type,
-           actor_id, actor_role, participant_id, question_id, server_timestamp,
-           previous_version_id, new_version_id, previous_version_number, new_version_number,
+           actor_id, actor_role, identity_assurance, participant_id, question_id,
+           server_timestamp, previous_version_id, new_version_id,
+           previous_version_number, new_version_number,
            before_value_json, after_value_json, reason, evidence_ref,
            request_id, idempotency_key, previous_event_id, previous_event_hash, event_hash
          FROM audit_events
@@ -145,7 +168,7 @@ export async function verifyCompetitionAuditChain(
         `SELECT
            id, competition_id, participant_id, question_id, version_number,
            action_kind, value_json, previous_version_id, audit_event_id,
-           created_at, created_by_actor_id, created_by_role, request_id
+           created_at, created_by_actor_id, created_by_role, identity_assurance, request_id
          FROM prediction_versions
          WHERE competition_id = ?
          ORDER BY version_number ASC`,
@@ -192,6 +215,11 @@ export async function verifyCompetitionAuditChain(
         `Unsupported audit event schema_version '${row.schema_version}' at sequence ${row.sequence_number} (event '${row.id}'); expected 1.`,
       );
     }
+    if (!isValidRoleAssurancePair(row.actor_role, row.identity_assurance)) {
+      errors.push(
+        `Invalid actor_role/identity_assurance combination ('${row.actor_role}' / '${row.identity_assurance}') at sequence ${row.sequence_number} (event '${row.id}').`,
+      );
+    }
     if (row.sequence_number !== expectedSeq) {
       errors.push(
         `Sequence gap or duplicate at event '${row.id}': expected sequence ${expectedSeq}, found ${row.sequence_number}.`,
@@ -216,6 +244,7 @@ export async function verifyCompetitionAuditChain(
       actionType: row.action_type,
       actorId: row.actor_id,
       actorRole: row.actor_role,
+      identityAssurance: row.identity_assurance,
       participantId: row.participant_id,
       questionId: row.question_id,
       serverTimestamp: row.server_timestamp,
@@ -276,6 +305,7 @@ export async function verifyCompetitionAuditChain(
             pv.created_at !== row.server_timestamp ||
             pv.created_by_actor_id !== row.actor_id ||
             pv.created_by_role !== row.actor_role ||
+            pv.identity_assurance !== row.identity_assurance ||
             pv.request_id !== row.request_id ||
             pv.action_kind !== expectedActionKind
           ) {

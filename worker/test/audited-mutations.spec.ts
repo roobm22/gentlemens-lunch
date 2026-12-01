@@ -416,14 +416,14 @@ describe("Audited D1 Prediction Foundation", () => {
         env.DB.prepare(
           `INSERT INTO audit_events (
              id, schema_version, competition_id, sequence_number, action_type,
-             actor_id, actor_role, participant_id, question_id, server_timestamp,
+             actor_id, actor_role, identity_assurance, participant_id, question_id, server_timestamp,
              previous_version_id, new_version_id, previous_version_number, new_version_number,
              before_value_json, after_value_json, reason, evidence_ref,
              request_id, idempotency_key, previous_event_id, previous_event_hash, event_hash
            )
            SELECT
              'evt_stale_raw', 1, id, audit_head_seq + 1, 'prediction.revised',
-             'bob', 'participant', 'bob', 'sp500', '2026-11-30T18:00:00.000Z',
+             'bob', 'participant', 'synthetic_local_test', 'bob', 'sp500', '2026-11-30T18:00:00.000Z',
              ?, 'pv_stale_raw', 1, 2,
              '{"kind":"number","value":6100}', '{"kind":"number","value":9999}', NULL, NULL,
              'req_stale_raw', 'idem_stale_raw', audit_head_event_id, audit_head_hash, ?
@@ -441,8 +441,8 @@ describe("Audited D1 Prediction Foundation", () => {
           `INSERT INTO prediction_versions (
              id, competition_id, participant_id, question_id, version_number,
              action_kind, value_json, previous_version_id, audit_event_id,
-             created_at, created_by_actor_id, created_by_role, request_id
-           ) VALUES ('pv_stale_raw', ?, 'bob', 'sp500', 2, 'revise', '{"kind":"number","value":9999}', ?, 'evt_stale_raw', '2026-11-30T18:00:00.000Z', 'bob', 'participant', 'req_stale_raw')`,
+             created_at, created_by_actor_id, created_by_role, identity_assurance, request_id
+           ) VALUES ('pv_stale_raw', ?, 'bob', 'sp500', 2, 'revise', '{"kind":"number","value":9999}', ?, 'evt_stale_raw', '2026-11-30T18:00:00.000Z', 'bob', 'participant', 'synthetic_local_test', 'req_stale_raw')`,
         ).bind(COMP_ID, v1.receipt.versionId),
       ]),
     ).rejects.toThrow(/STALE_VERSION/);
@@ -698,16 +698,16 @@ describe("Audited D1 Prediction Foundation", () => {
         `INSERT INTO prediction_versions (
            id, competition_id, participant_id, question_id, version_number,
            action_kind, value_json, previous_version_id, audit_event_id,
-           created_at, created_by_actor_id, created_by_role, request_id
+           created_at, created_by_actor_id, created_by_role, identity_assurance, request_id
          ) VALUES (
            'pv_orphan', ?, 'bob', 'super_bowl', 1,
            'submit', '{"kind":"text","value":"Buffalo Bills"}', NULL, 'evt_missing',
-           '2026-11-30T18:00:00.000Z', 'bob', 'participant', 'req_orphan'
+           '2026-11-30T18:00:00.000Z', 'bob', 'participant', 'synthetic_local_test', 'req_orphan'
          )`,
       )
         .bind(COMP_ID)
         .run(),
-    ).rejects.toThrow(/MISSING_OR_MISMATCHED_AUDIT_EVENT|FOREIGN KEY constraint failed/);
+    ).rejects.toThrow(/MISSING_OR_MISMATCHED_AUDIT_EVENT|MISMATCHED_IDENTITY_ASSURANCE|FOREIGN KEY constraint failed/);
 
     expect(await countRows(env.DB, "prediction_versions")).toBe(0);
   });
@@ -804,13 +804,15 @@ describe("Audited D1 Prediction Foundation", () => {
       environment: "local_test",
     });
 
-    // 1. Worker HTTP surface exposes no public write endpoint
+    // 1. Worker HTTP surface reports Phase 3 status and rejects unrecognized/admin writes
     const healthRes = await SELF.fetch("https://example.local/health");
     expect(healthRes.status).toBe(200);
     expect(healthRes.headers.get("Cache-Control")).toContain("no-store");
     expect(await healthRes.json()).toMatchObject({
       status: "ok",
-      publicWritesEnabled: false,
+      phase: "phase-3-simplified",
+      publicSubmissionsEnabled: true,
+      adminApiEnabled: false,
     });
 
     const unauthPost = await SELF.fetch("https://example.local/api/predictions", {

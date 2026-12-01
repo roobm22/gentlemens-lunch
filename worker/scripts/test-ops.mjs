@@ -1,0 +1,411 @@
+#!/usr/bin/env node
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const WORKER_DIR = path.resolve(__dirname, "..");
+const REPO_ROOT = path.resolve(WORKER_DIR, "..");
+
+function runNode(scriptRelPath, args, envExtra = {}) {
+  return execFileSync(process.execPath, [path.join(WORKER_DIR, scriptRelPath), ...args], {
+    cwd: WORKER_DIR,
+    encoding: "utf8",
+    env: { ...process.env, ...envExtra },
+  });
+}
+
+function runNodeExpectFailure(scriptRelPath, args, envExtra = {}) {
+  try {
+    runNode(scriptRelPath, args, envExtra);
+  } catch (err) {
+    return `${err.stdout ?? ""}\n${err.stderr ?? ""}\n${err.message}`;
+  }
+  throw new Error(`Expected ${scriptRelPath} ${args.join(" ")} to fail, but it succeeded.`);
+}
+
+function canonicalJson(value) {
+  if (value === null) return "null";
+  if (typeof value === "boolean") return value ? "true" : "false";
+  if (typeof value === "number") return JSON.stringify(Object.is(value, -0) ? 0 : value);
+  if (typeof value === "string") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
+  const keys = Object.keys(value).sort();
+  return `{${keys
+    .filter((k) => value[k] !== undefined)
+    .map((k) => `${JSON.stringify(k)}:${canonicalJson(value[k])}`)
+    .join(",")}}`;
+}
+
+function sha256(str) {
+  return crypto.createHash("sha256").update(str).digest("hex");
+}
+
+function main() {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "gl-ops-test-"), { mode: 0o700 });
+  const dbPath = path.join(tmpDir, "ops-test.sqlite");
+  const backupDir = path.join(tmpDir, "backups");
+  const keyFile = path.join(tmpDir, "backup.key");
+  const wrongKeyFile = path.join(tmpDir, "wrong.key");
+  const hmacKeyFile = path.join(tmpDir, "checkpoint.hmac.key");
+
+  try {
+    fs.writeFileSync(keyFile, crypto.randomBytes(32).toString("hex"), { mode: 0o600 });
+    fs.writeFileSync(wrongKeyFile, crypto.randomBytes(32).toString("hex"), { mode: 0o600 });
+    fs.writeFileSync(hmacKeyFile, crypto.randomBytes(32).toString("hex"), { mode: 0o600 });
+
+    const m1 = fs.readFileSync(path.join(WORKER_DIR, "migrations/0001_audited_foundation.sql"), "utf8");
+    const m2 = fs.readFileSync(
+      path.join(WORKER_DIR, "migrations/0002_simplified_competition_backend.sql"),
+      "utf8",
+    );
+    execFileSync("sqlite3", [dbPath], { input: `${m1}\n${m2}\n`, encoding: "utf8" });
+
+    // 1. Historical migration: preview, apply, idempotency, reconcile, and immutability triggers
+    const previewOut = JSON.parse(
+      runNode("scripts/migrate-history.mjs", ["--sqlite", dbPath, "--preview"]),
+    );
+    assert.equal(previewOut.mode, "preview");
+    assert.equal(previewOut.plannedInserts.historicalPredictions, 768);
+    assert.equal(previewOut.plannedInserts.historicalStandings, 33);
+    assert.equal(previewOut.plannedInserts.historicalChampions, 5);
+    assert(previewOut.unresolvedFindings.some((f) => f.scope.includes("GL17-GL21")));
+
+    const apply1Out = JSON.parse(
+      runNode("scripts/migrate-history.mjs", ["--sqlite", dbPath, "--apply"]),
+    );
+    assert.equal(apply1Out.mode, "applied");
+    assert.equal(apply1Out.reconciliation.reconciled, true);
+
+    const apply2Out = JSON.parse(
+      runNode("scripts/migrate-history.mjs", ["--sqlite", dbPath, "--apply"]),
+    );
+    assert.equal(apply2Out.statementsExecuted, 0, "Historical migration must be idempotent");
+
+    const reconcileOut = JSON.parse(
+      runNode("scripts/migrate-history.mjs", ["--sqlite", dbPath, "--reconcile"]),
+    );
+    assert.equal(reconcileOut.reconciled, true);
+
+    // Immutability triggers must prevent silent modification/deletion of historical tables
+    assert.throws(() => {
+      execFileSync("sqlite3", [
+        dbPath,
+        `UPDATE historical_standings SET total_points = 999 WHERE competition_id = 'GL26' AND participant_id = 'robert';`,
+      ]);
+    }, /IMMUTABLE_HISTORICAL_RECORD/);
+    assert.throws(() => {
+      execFileSync("sqlite3", [
+        dbPath,
+        `DELETE FROM historical_champions WHERE competition_id = 'GL26';`,
+      ]);
+    }, /IMMUTABLE_HISTORICAL_RECORD/);
+
+    // 2. Synthetic GL27 roster import: dry-run, apply, idempotency, email update, conflict rejection, privacy
+    const synthFixturePath = path.join(
+      WORKER_DIR,
+      "test/fixtures/synthetic-gl27-roster.json",
+    );
+    const dryRunStdout = runNode("scripts/import-roster.mjs", [
+      "--file",
+      synthFixturePath,
+      "--sqlite",
+      dbPath,
+      "--dry-run",
+      "--verify-history",
+      "--ensure-competition",
+    ]);
+    assert.equal(dryRunStdout.includes("@gl-synth.example"), false, "Stdout must never leak emails");
+    const dryRunParsed = JSON.parse(dryRunStdout);
+    assert.equal(dryRunParsed.totalContestants, 9);
+    assert.equal(dryRunParsed.contestants.find((c) => c.userId === "mike").returningFromHistory, false);
+
+    const import1 = JSON.parse(
+      runNode("scripts/import-roster.mjs", [
+        "--file",
+        synthFixturePath,
+        "--sqlite",
+        dbPath,
+        "--apply",
+        "--verify-history",
+        "--ensure-competition",
+      ]),
+    );
+    assert.equal(import1.mode, "applied");
+
+    const import2 = JSON.parse(
+      runNode("scripts/import-roster.mjs", [
+        "--file",
+        synthFixturePath,
+        "--sqlite",
+        dbPath,
+        "--apply",
+        "--verify-history",
+      ]),
+    );
+    assert.equal(import2.statementsPlanned, 0, "Re-importing unchanged roster must be a no-op");
+
+    // Private email update for Mike without creating duplicate user
+    const updatedFixturePath = path.join(tmpDir, "roster-email-update.json");
+    const baseFixture = JSON.parse(fs.readFileSync(synthFixturePath, "utf8"));
+    baseFixture.contestants = baseFixture.contestants.map((c) =>
+      c.userId === "mike" ? { ...c, email: "mike.updated@gl-synth.example" } : c,
+    );
+    fs.writeFileSync(updatedFixturePath, JSON.stringify(baseFixture), { mode: 0o600 });
+    const emailUpdateRes = JSON.parse(
+      runNode("scripts/import-roster.mjs", [
+        "--file",
+        updatedFixturePath,
+        "--sqlite",
+        dbPath,
+        "--apply",
+      ]),
+    );
+    assert.equal(
+      emailUpdateRes.contestants.find((c) => c.userId === "mike").userAction,
+      "update",
+    );
+
+    // Email conflict across two different user IDs must abort (no silent merge) & never echo email
+    const conflictFixturePath = path.join(tmpDir, "roster-email-conflict.json");
+    baseFixture.contestants = baseFixture.contestants.map((c) =>
+      c.userId === "bob" ? { ...c, email: "mike.updated@gl-synth.example" } : c,
+    );
+    fs.writeFileSync(conflictFixturePath, JSON.stringify(baseFixture), { mode: 0o600 });
+    const conflictErr = runNodeExpectFailure("scripts/import-roster.mjs", [
+      "--file",
+      conflictFixturePath,
+      "--sqlite",
+      dbPath,
+      "--dry-run",
+    ]);
+    assert(conflictErr.includes("EMAIL_CONFLICT"));
+    assert(!conflictErr.includes("mike.updated@gl-synth.example"));
+
+    // Staging target rejects non-synthetic domain
+    const nonSynthFixture = path.join(tmpDir, "roster-non-synth.json");
+    baseFixture.contestants = [
+      { userId: "bob", displayName: "Bob", email: "bob@real-domain.org" },
+    ];
+    fs.writeFileSync(nonSynthFixture, JSON.stringify(baseFixture), { mode: 0o600 });
+    const stagingErr = runNodeExpectFailure("scripts/import-roster.mjs", [
+      "--file",
+      nonSynthFixture,
+      "--target",
+      "staging",
+      "--dry-run",
+    ]);
+    assert(stagingErr.includes("STAGING_PRIVACY_VIOLATION"));
+    assert(!stagingErr.includes("bob@real-domain.org"));
+
+    // 3. Seed one synthetic audited prediction chain event into SYNTH-GL27 and verify encrypted backup + restore + checkpoints
+    const ts = "2026-11-30T18:00:00.000Z";
+    const valueJson = canonicalJson({ kind: "number", value: 6450 });
+    const evtHash = sha256(
+      canonicalJson({
+        domain: "gentlemens-lunch.audit-event.v1",
+        schemaVersion: 1,
+        id: "evt_ops_1",
+        competitionId: "SYNTH-GL27",
+        sequenceNumber: 1,
+        actionType: "prediction.submitted",
+        actorId: "mike",
+        actorRole: "participant",
+        identityAssurance: "self_selected",
+        participantId: "mike",
+        questionId: "sp500",
+        serverTimestamp: ts,
+        previousVersionId: null,
+        newVersionId: "pv_ops_1",
+        previousVersionNumber: 0,
+        newVersionNumber: 1,
+        beforeValueJson: null,
+        afterValueJson: valueJson,
+        reason: null,
+        evidenceRef: null,
+        requestId: "req_ops_1",
+        idempotencyKey: "idem_ops_1",
+        previousEventId: null,
+        previousEventHash: "GENESIS",
+      }),
+    );
+
+    execFileSync("sqlite3", [
+      dbPath,
+      `BEGIN IMMEDIATE;
+       INSERT INTO questions (competition_id, question_id, prompt, question_type, config_json, question_cutoff_at, sort_order, created_at)
+       VALUES ('SYNTH-GL27', 'sp500', 'S&P 500 close', 'closest', '{"unit":"index","points":[5,3,1]}', NULL, 1, '${ts}');
+       INSERT INTO audit_events (
+         id, schema_version, competition_id, sequence_number, action_type,
+         actor_id, actor_role, identity_assurance, participant_id, question_id, server_timestamp,
+         previous_version_id, new_version_id, previous_version_number, new_version_number,
+         before_value_json, after_value_json, reason, evidence_ref,
+         request_id, idempotency_key, previous_event_id, previous_event_hash, event_hash
+       ) VALUES (
+         'evt_ops_1', 1, 'SYNTH-GL27', 1, 'prediction.submitted',
+         'mike', 'participant', 'self_selected', 'mike', 'sp500', '${ts}',
+         NULL, 'pv_ops_1', 0, 1,
+         NULL, '${valueJson}', NULL, NULL,
+         'req_ops_1', 'idem_ops_1', NULL, 'GENESIS', '${evtHash}'
+       );
+       UPDATE competitions SET audit_head_seq = 1, audit_head_event_id = 'evt_ops_1', audit_head_hash = '${evtHash}', updated_at = '${ts}'
+       WHERE id = 'SYNTH-GL27';
+       INSERT INTO prediction_versions (
+         id, competition_id, participant_id, question_id, version_number,
+         action_kind, value_json, previous_version_id, audit_event_id,
+         created_at, created_by_actor_id, created_by_role, identity_assurance, request_id
+       ) VALUES (
+         'pv_ops_1', 'SYNTH-GL27', 'mike', 'sp500', 1,
+         'submit', '${valueJson}', NULL, 'evt_ops_1',
+         '${ts}', 'mike', 'participant', 'self_selected', 'req_ops_1'
+       );
+       INSERT INTO effective_predictions (
+         competition_id, participant_id, question_id,
+         current_version_number, current_version_id, original_version_id,
+         last_audit_event_id, updated_at
+       ) VALUES (
+         'SYNTH-GL27', 'mike', 'sp500', 1, 'pv_ops_1', 'pv_ops_1', 'evt_ops_1', '${ts}'
+       );
+       INSERT INTO idempotency_records (
+         competition_id, actor_id, idempotency_key, request_id, request_fingerprint,
+         action_kind, participant_id, question_id,
+         resulting_version_id, resulting_version_number, audit_event_id, recorded_at
+       ) VALUES (
+         'SYNTH-GL27', 'mike', 'idem_ops_1', 'req_ops_1', '${"a".repeat(64)}',
+         'submit', 'mike', 'sp500', 'pv_ops_1', 1, 'evt_ops_1', '${ts}'
+       );
+       COMMIT;`,
+    ]);
+
+    const backupEnv = {
+      GL_BACKUP_KEY_FILE: keyFile,
+      GL_CHECKPOINT_HMAC_KEY_FILE: hmacKeyFile,
+    };
+
+    // Refuses storing backups inside repo
+    const insideRepoErr = runNodeExpectFailure(
+      "scripts/backup-d1.mjs",
+      [
+        "--source",
+        "sqlite",
+        "--sqlite",
+        dbPath,
+        "--out-dir",
+        path.join(REPO_ROOT, "worker", "bad-backups"),
+      ],
+      backupEnv,
+    );
+    assert(insideRepoErr.includes("PRIVACY_VIOLATION"));
+
+    const preMigOut = JSON.parse(
+      runNode(
+        "scripts/pre-migration-backup.mjs",
+        ["--source", "sqlite", "--sqlite", dbPath, "--out-dir", backupDir],
+        backupEnv,
+      ),
+    );
+    assert.equal(preMigOut.preMigrationVerified, true);
+    assert.equal(preMigOut.restoreVerification.verified, true);
+    assert.equal(preMigOut.restoreVerification.checkpointVerified, true);
+    assert.equal(preMigOut.restoreVerification.counts.historicalPredictions, 768);
+    assert.equal(preMigOut.restoreVerification.counts.predictionVersions, 1);
+
+    // Ensure checkpoint JSONL leaks zero prediction values or emails
+    const checkpointText = fs.readFileSync(path.join(backupDir, "checkpoints.jsonl"), "utf8");
+    assert(!checkpointText.includes("6450"));
+    assert(!checkpointText.includes("@gl-synth.example"));
+
+    // Wrong decryption key must fail restore verification
+    const wrongKeyErr = runNodeExpectFailure(
+      "scripts/restore-verify.mjs",
+      ["--manifest", preMigOut.backup.manifestPath],
+      { GL_BACKUP_KEY_FILE: wrongKeyFile, GL_CHECKPOINT_HMAC_KEY_FILE: hmacKeyFile },
+    );
+    assert(wrongKeyErr.includes("restore-verify error"));
+
+    // Tampered ciphertext must fail SHA-256 check
+    const cipherBytes = fs.readFileSync(preMigOut.backup.ciphertextPath);
+    const tamperedPath = path.join(tmpDir, "tampered.sql.gz.enc");
+    const tamperedBytes = Buffer.from(cipherBytes);
+    tamperedBytes[tamperedBytes.length - 1] ^= 0xff;
+    fs.writeFileSync(tamperedPath, tamperedBytes);
+    const tamperedManifestPath = path.join(tmpDir, "tampered.manifest.json");
+    const tamperedManifest = JSON.parse(fs.readFileSync(preMigOut.backup.manifestPath, "utf8"));
+    tamperedManifest.ciphertextPath = tamperedPath;
+    fs.writeFileSync(tamperedManifestPath, JSON.stringify(tamperedManifest));
+    const tamperErr = runNodeExpectFailure(
+      "scripts/restore-verify.mjs",
+      ["--manifest", tamperedManifestPath],
+      backupEnv,
+    );
+    assert(tamperErr.includes("BACKUP_INTEGRITY_ERROR"));
+
+    // Health check passes now, and fails when consecutiveFailures > 0
+    const healthOk = JSON.parse(
+      runNode("scripts/backup-d1.mjs", [
+        "--check-health",
+        "--out-dir",
+        backupDir,
+        "--max-age-hours",
+        "1",
+      ]),
+    );
+    assert.equal(healthOk.healthy, true);
+
+    const statusPath = path.join(backupDir, "backup-status.json");
+    const brokenStatus = JSON.parse(fs.readFileSync(statusPath, "utf8"));
+    brokenStatus.consecutiveFailures = 1;
+    brokenStatus.lastError = "Simulated backup failure";
+    fs.writeFileSync(statusPath, JSON.stringify(brokenStatus));
+    const healthFail = runNodeExpectFailure("scripts/backup-d1.mjs", [
+      "--check-health",
+      "--out-dir",
+      backupDir,
+    ]);
+    assert(healthFail.includes("HEALTH_CHECK_FAILED"));
+
+    // Retention pruning keeps pre-migration snapshot even across daily prune
+    const dailyOut = JSON.parse(
+      runNode(
+        "scripts/backup-d1.mjs",
+        [
+          "--source",
+          "sqlite",
+          "--sqlite",
+          dbPath,
+          "--reason",
+          "daily",
+          "--out-dir",
+          backupDir,
+          "--prune",
+        ],
+        backupEnv,
+      ),
+    );
+    assert.equal(dailyOut.status, "ok");
+    assert(fs.existsSync(preMigOut.backup.manifestPath), "pre-migration backup must never be pruned");
+
+    process.stdout.write(
+      JSON.stringify({
+        ok: true,
+        checks: [
+          "historical_migration_and_reconciliation",
+          "historical_immutability_triggers",
+          "roster_import_idempotency_and_email_updates",
+          "email_conflict_and_staging_privacy_guard",
+          "encrypted_backup_hmac_checkpoint_and_restore_verify",
+          "tamper_and_wrong_key_detection",
+          "health_check_and_retention_pruning",
+        ],
+      }) + "\n",
+    );
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+}
+
+main();

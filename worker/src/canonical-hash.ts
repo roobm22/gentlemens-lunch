@@ -1,5 +1,10 @@
 import { MutationError } from "./errors.js";
-import type { AuditActionType, ActorRole, PredictionActionKind } from "./types.js";
+import type {
+  ActorRole,
+  AuditActionType,
+  IdentityAssurance,
+  PredictionActionKind,
+} from "./types.js";
 
 /**
  * Deterministic canonical JSON serialization (sorted object keys, preserved array order).
@@ -60,6 +65,7 @@ export interface AuditEventHashInput {
   readonly actionType: AuditActionType;
   readonly actorId: string;
   readonly actorRole: ActorRole;
+  readonly identityAssurance?: IdentityAssurance;
   readonly participantId: string | null;
   readonly questionId: string | null;
   readonly serverTimestamp: string;
@@ -78,7 +84,7 @@ export interface AuditEventHashInput {
 }
 
 export async function computeAuditEventHash(input: AuditEventHashInput): Promise<string> {
-  const envelope = canonicalJson({
+  const payload: Record<string, unknown> = {
     domain: "gentlemens-lunch.audit-event.v1",
     schemaVersion: input.schemaVersion,
     id: input.id,
@@ -102,8 +108,11 @@ export async function computeAuditEventHash(input: AuditEventHashInput): Promise
     idempotencyKey: input.idempotencyKey,
     previousEventId: input.previousEventId,
     previousEventHash: input.previousEventHash,
-  });
-  return sha256Hex(envelope);
+  };
+  if (input.identityAssurance && input.identityAssurance !== "legacy_unclassified") {
+    payload.identityAssurance = input.identityAssurance;
+  }
+  return sha256Hex(canonicalJson(payload));
 }
 
 export interface RequestFingerprintInput {
@@ -112,15 +121,16 @@ export interface RequestFingerprintInput {
   readonly actorRole: "participant" | "admin";
   readonly participantId: string;
   readonly questionId: string;
-  readonly actionKind: PredictionActionKind;
-  readonly expectedVersion: number;
+  readonly actionKind: PredictionActionKind | "submit_or_revise";
+  readonly expectedVersion: number | null;
   readonly canonicalValueJson: string;
   readonly reason: string | null;
   readonly evidenceRef: string | null;
+  readonly batchDigest?: string;
 }
 
 export async function computeRequestFingerprint(input: RequestFingerprintInput): Promise<string> {
-  const envelope = canonicalJson({
+  const payload: Record<string, unknown> = {
     domain: "gentlemens-lunch.idempotency.v1",
     competitionId: input.competitionId,
     actorId: input.actorId,
@@ -132,6 +142,9 @@ export async function computeRequestFingerprint(input: RequestFingerprintInput):
     canonicalValueJson: input.canonicalValueJson,
     reason: input.reason,
     evidenceRef: input.evidenceRef,
-  });
-  return sha256Hex(envelope);
+  };
+  if (input.batchDigest !== undefined) {
+    payload.batchDigest = input.batchDigest;
+  }
+  return sha256Hex(canonicalJson(payload));
 }

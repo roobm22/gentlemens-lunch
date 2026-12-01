@@ -10,6 +10,12 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:ops": "node scripts/test-ops.mjs",
+    "import:roster": "node scripts/import-roster.mjs",
+    "migrate:history": "node scripts/migrate-history.mjs",
+    "backup:d1": "node scripts/backup-d1.mjs",
+    "backup:pre-migration": "node scripts/pre-migration-backup.mjs",
+    "restore:verify": "node scripts/restore-verify.mjs",
     "check": "npm run typecheck && npm run test"
   },
   "devDependencies": {

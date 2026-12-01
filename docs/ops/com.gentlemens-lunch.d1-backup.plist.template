@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  READY-TO-ACTIVATE TEMPLATE ONLY (not installed or running).
+  Schedules daily encrypted D1 backups on the maintainer's Mac mini at 03:15 local time.
+  Before activating:
+    1. Replace __REPO_DIR__, __HOME_DIR__, __NODE_BIN__, and __BACKUP_DIR__ (must be outside Git).
+    2. Create 32-byte keys at ~/.config/gentlemens-lunch/backup.key and checkpoint.hmac.key (chmod 600).
+    3. Copy to ~/Library/LaunchAgents/com.gentlemens-lunch.d1-backup.plist and load with `launchctl load`.
+-->
+<plist version="1.0">
+  <dict>
+    <key>Label</key>
+    <string>com.gentlemens-lunch.d1-backup</string>
+    <key>ProgramArguments</key>
+    <array>
+      <string>__NODE_BIN__</string>
+      <string>__REPO_DIR__/worker/scripts/backup-d1.mjs</string>
+      <string>--source</string>
+      <string>d1</string>
+      <string>--env</string>
+      <string>production</string>
+      <string>--reason</string>
+      <string>daily</string>
+      <string>--out-dir</string>
+      <string>__BACKUP_DIR__</string>
+      <string>--prune</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+      <key>GL_BACKUP_KEY_FILE</key>
+      <string>__HOME_DIR__/.config/gentlemens-lunch/backup.key</string>
+      <key>GL_CHECKPOINT_HMAC_KEY_FILE</key>
+      <string>__HOME_DIR__/.config/gentlemens-lunch/checkpoint.hmac.key</string>
+      <key>WRANGLER_SEND_METRICS</key>
+      <string>false</string>
+    </dict>
+    <key>StartCalendarInterval</key>
+    <dict>
+      <key>Hour</key>
+      <integer>3</integer>
+      <key>Minute</key>
+      <integer>15</integer>
+    </dict>
+    <key>StandardOutPath</key>
+    <string>__BACKUP_DIR__/backup.stdout.log</string>
+    <key>StandardErrorPath</key>
+    <string>__BACKUP_DIR__/backup.stderr.log</string>
+  </dict>
+</plist>

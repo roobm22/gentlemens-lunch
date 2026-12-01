@@ -1,46 +1,45 @@
 # Gentlemen’s Lunch — Worker & D1 Backend
 
-Cloudflare Worker and D1 database package implementing versioned competition storage (`#23`), atomic hash-linked audited prediction mutations (`#24`), and explicit isolated Cloudflare D1 environments (`local_dev`, `staging`, and `production`).
+Cloudflare Worker and D1 backend package implementing permanent users, trust-based prediction submissions (`#22`, `#25`), immutable historical preservation, atomic SHA-256 hash-linked audit history (`#23`, `#24`), encrypted backups/checkpoints (`#28`, `#29`), and isolated `local_dev`, `staging`, and `production` environments.
 
-> **Deployment status:** No Worker is publicly deployed or routed (`workers_dev: false`, `preview_urls: false`, no routes), all HTTP write methods fail closed (`401`), and `gentlemens-lunch-production` remains intentionally empty pending staging acceptance and maintainer authorization (`#21`, `#33`). Do not commit Cloudflare API tokens, `.dev.vars*`, secrets, or unreleased competition picks.
+> **Deployment status:** No Worker is publicly deployed or routed (`workers_dev: false`, `preview_urls: false`, no routes), `/api/admin/*` returns `403 ADMIN_API_DISABLED`, and `gentlemens-lunch-production` remains intentionally empty pending maintainer authorization (`#21`, `#33`). Do not commit real participant emails, Cloudflare API tokens, `.dev.vars*`, or unreleased competition picks.
 
 ## Local Verification
 
-From the repository root (requires Node.js 20, 22, or 24+ and npm):
+From the repository root (requires Node.js 20, 22, or 24+ and `sqlite3`):
 
 ```sh
 cd worker
 npm ci
 npm run check
+npm run test:ops
 ```
 
-`npm run check` runs:
+- `npm run check` runs `tsc --noEmit` and Vitest in Cloudflare’s local `workerd` runtime (`@cloudflare/vitest-plugin`), applying `0001_audited_foundation.sql` and `0002_simplified_competition_backend.sql` and running `23` tests across audited mutations, security/privacy boundaries, and Phase 3 HTTP API contracts.
+- `npm run test:ops` verifies historical archive migration & reconciliation (`migrate-history.mjs`), synthetic GL27 roster import & conflict/staging guards (`import-roster.mjs`), and encrypted backups, HMAC checkpoints, tamper detection, health checks, and isolated restores (`backup-d1.mjs`, `pre-migration-backup.mjs`, `restore-verify.mjs`).
 
-1. `npm run typecheck` — `tsc --noEmit` in strict TypeScript mode.
-2. `npm run test` — Vitest inside Cloudflare’s local `workerd` runtime (`@cloudflare/vitest-plugin`), applying `migrations/0001_audited_foundation.sql` to an isolated local D1 SQLite instance and verifying submissions, revisions, withdrawals, evidenced admin repairs, idempotent retries, concurrency conflicts, batch rollbacks, immutability triggers, deadline cutoffs, hash-chain verification, and Wrangler environment isolation.
-
-To apply migrations manually to a local disposable Wrangler D1 SQLite database (default top-level `local_dev` target):
+To apply migrations manually to a local disposable Wrangler D1 SQLite database (`local_dev`):
 
 ```sh
 cd worker
 CI=1 npx wrangler d1 migrations apply gentlemens-lunch-local-synth --local
 ```
 
-## Explicit Remote Environments
+## Operational CLI Commands
 
-Top-level Wrangler defaults target the disposable local placeholder database (`gentlemens-lunch-local-synth`). Remote D1 operations require an explicit environment flag (`--env staging` or `--env production`), `--remote`, and authenticated maintainer Wrangler credentials (`npx wrangler login`):
+- **Private roster import (`import-roster.mjs`):**
+  ```sh
+  npm run import:roster -- --file ~/.config/gentlemens-lunch/gl27-roster.private.json --target local --dry-run --verify-history --ensure-competition
+  ```
+- **Historical migration & reconciliation (`migrate-history.mjs`):**
+  ```sh
+  npm run migrate:history -- --preview
+  ```
+- **Pre-migration encrypted backup + restore check (`pre-migration-backup.mjs`):**
+  ```sh
+  GL_BACKUP_KEY_FILE=~/.config/gentlemens-lunch/backup.key \
+  GL_CHECKPOINT_HMAC_KEY_FILE=~/.config/gentlemens-lunch/checkpoint.hmac.key \
+  npm run backup:pre-migration -- --source d1 --env staging --out-dir ~/Backups/gentlemens-lunch-staging
+  ```
 
-```sh
-# Inspect staging migration state (read-only)
-npx wrangler d1 migrations list gentlemens-lunch-staging --remote --env staging
-
-# Apply approved migrations to staging only
-npx wrangler d1 migrations apply gentlemens-lunch-staging --remote --env staging
-
-# Inspect production migration state (read-only; do not migrate production without maintainer sign-off)
-npx wrangler d1 migrations list gentlemens-lunch-production --remote --env production
-```
-
-GitHub Actions (`.github/workflows/worker-ci.yml`) runs read-only local checks (`npm ci`, `typecheck`, `test`, disposable local migration validation, and offline `--dry-run` bundle builds) on pull requests and `main` without Cloudflare credentials, remote migrations, or automatic deployment.
-
-See [docs/workers-d1-architecture.md](../docs/workers-d1-architecture.md) for transaction semantics and capacity modeling, and [docs/d1-operations.md](../docs/d1-operations.md) for provisioned D1 identifiers, Time Travel, off-account backup/recovery procedures, external audit checkpoints, and go-live prerequisites.
+See [docs/workers-d1-architecture.md](../docs/workers-d1-architecture.md) for the simplified trust model, API contract, and audit guarantees, and [docs/d1-operations.md](../docs/d1-operations.md) for D1 inventory, Mac mini backup readiness, and go-live prerequisites.
