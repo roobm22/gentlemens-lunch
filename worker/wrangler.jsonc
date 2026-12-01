@@ -1,11 +1,15 @@
 {
-  // Local-only Cloudflare Worker configuration for Phase 1 foundation testing.
-  // Production account IDs, routes, custom domains, and live D1 database IDs are
-  // intentionally omitted until maintainers approve Issue #21 and #33.
+  // Cloudflare Worker and D1 configuration for Gentlemen's Lunch.
+  // Top-level defaults remain strictly local_dev with a disposable placeholder
+  // database so an unqualified Wrangler command never targets remote databases.
+  // Remote environments require explicit `--env staging` or `--env production`.
+  // Public routes and custom domains remain omitted pending maintainer sign-off (#21, #22).
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "gentlemens-lunch-worker-local",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
   "vars": {
     "ENVIRONMENT": "local_dev"
   },
@@ -16,5 +20,39 @@
       "database_id": "00000000-0000-0000-0000-000000000000",
       "migrations_dir": "migrations"
     }
-  ]
+  ],
+  "env": {
+    "staging": {
+      "name": "gentlemens-lunch-worker-staging",
+      "workers_dev": false,
+      "preview_urls": false,
+      "vars": {
+        "ENVIRONMENT": "staging"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "gentlemens-lunch-staging",
+          "database_id": "17d7d2ac-6d90-4466-af3a-a522494f3b5f",
+          "migrations_dir": "migrations"
+        }
+      ]
+    },
+    "production": {
+      "name": "gentlemens-lunch-worker-production",
+      "workers_dev": false,
+      "preview_urls": false,
+      "vars": {
+        "ENVIRONMENT": "production"
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "gentlemens-lunch-production",
+          "database_id": "dc30a1d0-0fc1-4b2d-a914-f42ad972600d",
+          "migrations_dir": "migrations"
+        }
+      ]
+    }
+  }
 }
