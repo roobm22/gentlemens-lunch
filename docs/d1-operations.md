@@ -1,139 +1,123 @@
 # Cloudflare D1 Operations, Recovery, and Go-Live Safeguards
 
-This runbook documents the provisioned Cloudflare D1 databases, Time Travel and encrypted backup requirements (`#29`), external audit checkpoint requirements (`#28`), recovery drill procedures, and the remaining gates required before accepting any real participant submissions (`#21`, `#22`, `#33`).
+This runbook documents the provisioned Cloudflare D1 databases, encrypted backup and isolated restore tooling (`#29`), external HMAC-signed audit checkpoints (`#28`), private roster/history import procedures, and remaining prerequisites before production activation (`#21`, `#22`, `#33`).
 
 > [!IMPORTANT]
-> The live public website (`site/` on GitHub Pages), Python scoring (`scripts/glcore.py`), historical records, and current GL27 Google Forms intake remain unchanged and authoritative. No Cloudflare Worker is publicly routed, no public write endpoints are exposed, and `gentlemens-lunch-production` remains intentionally empty pending staging acceptance and maintainer sign-off.
+> The live public website (`site/` on GitHub Pages), Python scoring (`scripts/glcore.py`), historical records, and current GL27 Google Forms intake remain unchanged and authoritative. No Cloudflare Worker is publicly routed, `/api/admin/*` is disabled (`403`), and `gentlemens-lunch-production` remains intentionally empty pending maintainer authorization.
 
 ---
 
 ## 1. Provisioned D1 Inventory and Isolation
 
-Both remote D1 databases were provisioned on the Cloudflare Free plan (no paid upgrades authorized) in region `WNAM` under maintainer collaborator Jack’s Cloudflare account (`jackheaps98`).
+Both remote D1 databases are provisioned on the Cloudflare Free plan (region `WNAM`) under Jack’s Cloudflare account (`jackheaps98`).
 
 | Wrangler environment | Worker name | `ENVIRONMENT` var | D1 binding | Database name | Database ID | Current state |
 | --- | --- | --- | --- | --- | --- | --- |
 | Top-level default (`--env=""`) | `gentlemens-lunch-worker-local` | `local_dev` | `DB` | `gentlemens-lunch-local-synth` | `00000000-0000-0000-0000-000000000000` | Disposable local SQLite only |
-| Vitest Miniflare (`vitest.config.ts`) | `gentlemens-lunch-worker-local` | `local_test` (+ `TEST_MIGRATIONS`) | `DB` | `gentlemens-lunch-local-synth` | In-memory / isolated test store | Automated regression & adversarial suite only |
-| `--env staging` | `gentlemens-lunch-worker-staging` | `staging` | `DB` | `gentlemens-lunch-staging` | `17d7d2ac-6d90-4466-af3a-a522494f3b5f` | `0001_audited_foundation.sql` applied; synthetic smoke-tested only |
-| `--env production` | `gentlemens-lunch-worker-production` | `production` | `DB` | `gentlemens-lunch-production` | `dc30a1d0-0fc1-4b2d-a914-f42ad972600d` | **Provisioned empty** (`0` tables, `0` migrations applied) |
+| Vitest Miniflare (`vitest.config.ts`) | `gentlemens-lunch-worker-local` | `local_test` (+ `TEST_MIGRATIONS`) | `DB` | `gentlemens-lunch-local-synth` | In-memory / isolated test store | Automated regression & adversarial suite (`23` tests) |
+| `--env staging` | `gentlemens-lunch-worker-staging` | `staging` | `DB` | `gentlemens-lunch-staging` | `17d7d2ac-6d90-4466-af3a-a522494f3b5f` | `0001` & `0002` applied; synthetic data only (`SYNTH-STAGE-SMOKE-2026` + backfill) |
+| `--env production` | `gentlemens-lunch-worker-production` | `production` | `DB` | `gentlemens-lunch-production` | `dc30a1d0-0fc1-4b2d-a914-f42ad972600d` | **Provisioned empty** (`0` user tables, `0` migrations applied) |
 
 ### Isolation guardrails
 
-- **No implicit remote target:** Running Wrangler without `--env` uses the local placeholder database (`00000000-0000-0000-0000-000000000000`) and `ENVIRONMENT = "local_dev"`. Targeting staging or production always requires an explicit `--env staging` or `--env production` flag plus `--remote`.
-- **No public routes or preview URLs:** `workers_dev` and `preview_urls` are explicitly set to `false` across top-level, `staging`, and `production`, and no `routes` or custom domains are configured.
-- **No remote synthetic authentication:** `AuditedPredictionService` and `mintSyntheticLocalActorForTestHarness` verify `cloudflare:workers` runtime bindings (`ENVIRONMENT === "local_test"` and `TEST_MIGRATIONS`). Neither `staging` nor `production` can satisfy those runtime checks, and `worker/src/index.ts` fails closed (`401`) on all HTTP write methods.
-- **No secrets or automated remote mutations in CI:** [`.github/workflows/worker-ci.yml`](../.github/workflows/worker-ci.yml) runs with `contents: read` only and executes strictly local dependency installation, TypeScript checks, `workerd` D1 tests, disposable local migration validation, and offline `--dry-run` bundle checks. It holds no Cloudflare API tokens and never runs remote migrations or deployments.
-- **Open ownership note (`#21`):** Both databases currently live in Jack’s Cloudflare account (`jackheaps98`). Before production go-live, Robert (`roobm22`) and Jack (`jackheaps98`) should confirm long-term account custody and shared administrative access/recovery so no single maintainer is a single point of failure.
+- **No implicit remote target:** Unqualified Wrangler commands target local placeholder SQLite (`local_dev`). Remote commands require `--env staging` or `--env production` plus `--remote`.
+- **Staging real-email block:** `worker/scripts/import-roster.mjs` rejects any non-`.example`/`.test`/`.invalid` email whenever `--target staging` is used.
+- **Production write lock:** `import-roster.mjs` and `migrate-history.mjs` refuse `--target production` unless both `--confirm-production` and a SHA-256-verified `--backup-manifest <path>` are supplied.
+- **No secrets or remote writes in CI:** [`.github/workflows/worker-ci.yml`](../.github/workflows/worker-ci.yml) runs read-only (`contents: read`) with zero Cloudflare credentials.
 
 ---
 
-## 2. Cloudflare D1 Time Travel (Bounded In-Account Recovery)
+## 2. Private Roster & Email Import Procedure
 
-Cloudflare D1 Time Travel provides point-in-time bookmarks at one-minute granularity:
+Real participant email addresses must **never** be committed to Git, SQL migrations, fixtures, PR descriptions, GitHub issues, or logs.
 
-- **Retention window (vendor documented; verify live billing tier before go-live):** **7 days** on the Workers/D1 Free plan; **30 days** on the Workers Paid plan.
-- **Inspect current bookmark (read-only):**
-  ```sh
-  cd worker
-  npx wrangler d1 time-travel info gentlemens-lunch-staging --env staging
-  ```
-- **Restore to a bookmark or ISO-8601 UTC timestamp (destructive to post-bookmark writes):**
-  ```sh
-  npx wrangler d1 time-travel restore gentlemens-lunch-staging --env staging --bookmark="<bookmark>"
-  ```
-- **Operational limits of Time Travel:**
-  1. Time Travel is **time-bounded** (7 days on Free) and cannot satisfy multi-season or full-year historical retention.
-  2. Time Travel shares the **same Cloudflare account trust boundary** as D1 itself. If the Cloudflare account is compromised, deleted, or modified by a privileged operator, Time Travel cannot provide independent evidence or recovery.
-  3. Restoring a live database rewinds the entire database and can discard valid writes committed after the chosen bookmark. Always record the current bookmark and capture an offline export **before** executing any restore.
-
----
-
-## 3. Encrypted Off-Account Backups (`#29`)
-
-Before accepting real participant submissions, an automated off-account backup workflow must run independently of Cloudflare D1 Time Travel and outside this public Git repository:
-
-1. **Logical SQL export cadence:**
-   - **Daily** encrypted full export of `gentlemens-lunch-production` once active.
-   - **Mandatory pre-change snapshots** immediately before:
-     - every production schema migration (`wrangler d1 migrations apply ... --remote --env production`),
-     - competition locking or official pick reveal,
-     - annual finalization or evidenced admin repair batches.
-   - **Export command (local maintainer / private runner only — never commit output):**
-     ```sh
-     cd worker
-     npx wrangler d1 export gentlemens-lunch-production --remote --env production --output /private/secure-path/gl-prod-YYYYMMDDTHHMMSSZ.sql
-     ```
-2. **D1 export blocking limitation:**
-   - Cloudflare D1 full exports lock/block database queries while the export executes. Schedule routine exports outside high-activity submission periods (never during the final hours before deadline night) and measure export duration on staging before go-live.
-3. **Encryption, custody, and secret hygiene:**
-   - Encrypt every backup file client-side (e.g., `age` or envelope AES-256-GCM / KMS) with a SHA-256 manifest checksum **before** uploading to private, versioned, object-lock/immutable off-account storage (separate from Cloudflare and never in Git or GitHub Actions artifacts).
-   - Store decryption keys with documented two-maintainer recovery custody so neither Robert nor Jack is locked out if one maintainer is unavailable.
-   - Never persist reusable credentials, session tokens, or claim codes in backups or audit exports (already enforced on `prediction_versions` and `audit_events` by schema `CHECK` constraints and application validation).
-4. **Retention policy (requires maintainer sign-off before go-live):**
-   - Agree exact numeric retention for daily pre-reveal/in-season backups, long-term archival retention of finalized season snapshots and submitted revision history, and explicit RPO/RTO targets.
+1. Keep the private roster JSON in an outside-repository protected file (`chmod 700` dir, `chmod 600` file), e.g., `~/.config/gentlemens-lunch/gl27-roster.private.json`:
+   ```json
+   {
+     "competitionId": "GL27",
+     "contestants": [
+       {
+         "userId": "robert",
+         "displayName": "Robert",
+         "fullName": "Robert Molina",
+         "email": "<private-email>",
+         "rosterRole": "admin",
+         "returningFromHistory": true,
+         "isActive": true,
+         "emailOptIn": true
+       }
+     ]
+   }
+   ```
+2. Validate first in `--dry-run --verify-history` mode (checks email syntax, uniqueness, no silent identity merge, and historical presence for returning players vs. absence for new contestants like `mike`, without printing any email addresses):
+   ```sh
+   cd worker
+   npm run import:roster -- \
+     --file ~/.config/gentlemens-lunch/gl27-roster.private.json \
+     --target local \
+     --dry-run --verify-history --ensure-competition
+   ```
+3. Only after maintainer authorization and verified pre-change backup, execute `--apply` (pass `--confirm-production --backup-manifest <path>` when targeting production). Re-running `--apply` is idempotent and supports private email updates without duplicating `users` rows.
 
 ---
 
-## 4. Recovery and Restore Verification Drills (`#29`)
+## 3. Historical Archive Migration & Reconciliation
 
-Before accepting real submissions — and quarterly or after any schema migration thereafter — maintainers must execute an isolated restore drill:
+`worker/scripts/migrate-history.mjs` imports the reviewed repository archive (`players.json`, `aliases.json`, `history.json`, `seasons/GL23..GL26/`, and `site/data/GL23..GL26.json`) into immutable `historical_*` tables without recalculating or overwriting official scores:
 
-1. **Provision or reset an isolated restore-target database** (never overwrite live production during a drill; use a disposable local SQLite D1 store or an isolated non-production restore DB).
-2. **Decrypt and verify checksums** of the chosen off-account backup archive using the documented key-recovery procedure.
-3. **Import the backup into the isolated target** and inspect schema integrity:
-   - Confirm `d1_migrations` history matches expected migrations.
-   - Confirm expected tables, indexes, and all 12 immutability/validation triggers exist in `sqlite_master`.
-4. **Verify audit chain and replay equivalence:**
-   - Run `verifyCompetitionAuditChain` across every active and finalized competition in the restored database.
-   - Confirm zero hash mismatches, zero missing/out-of-order `sequence_number` gaps, 1-to-1 equality between `prediction_versions` and `audit_events`, and exact replay equivalence against `effective_predictions`.
-   - Reconcile the restored head (`sequence_number`, `event_hash`) against the **independently retained external audit checkpoint** (`#28`) to confirm zero silent truncation or rewrite.
-5. **Credential invalidation after real disaster recovery:**
-   - If a restore is ever promoted to serve live traffic, immediately invalidate/rotate active participant sessions, unredeemed claim codes, and administrative API/signing credentials so replayed or stale tokens cannot be reused.
-6. **Record drill evidence** (date, backup timestamp, restored head sequence/hash, pass/fail checklist, elapsed RTO) without committing private prediction payloads or secrets into Git.
+```sh
+cd worker
+npm run migrate:history -- --preview
+npm run migrate:history -- --sqlite /path/to/local.sqlite --apply
+npm run migrate:history -- --sqlite /path/to/local.sqlite --reconcile
+```
+
+- **Recorded coverage:** `GL22` champion summary (`jack`, 40 pts; `champion_summary_only`) + `GL23`–`GL26` full season records (96 questions, 768 picks, 96 official results, 33 standings rows, 5 champions, 179 aliases).
+- **Known gaps (reported explicitly, never fabricated):** `2017–2021` absent in repository; `GL22` lacks individual picks/questions/ranks 2–8; `GL23`/`GL26` lack exact open/close timestamps; `GL24`/`GL25` store date-only `picks_close`; `GL26` cross-check against Molina v2 requires external snapshot custody.
 
 ---
 
-## 5. External Signed Audit Checkpoint Requirements (`#28`)
+## 4. Encrypted Off-Account Backups, Checkpoints & Restore Verification (`#28`, `#29`)
 
-In-database SQLite triggers and SHA-256 hash chaining make `audit_events` tamper-evident against application bugs and ordinary SQL writes, but **not tamper-proof** against a privileged Cloudflare account operator who can drop triggers and rewrite both data and hashes.
+### Tooling status (Configured & Tested — Automated Schedule Not Yet Activated)
 
-Before accepting real participant submissions, implement and verify independent checkpoint anchoring:
+> [!NOTE]
+> The backup, encryption, checkpointing, retention pruning, health-check, and restore-verification scripts are implemented and verified against local SQLite and `gentlemens-lunch-staging`, and a ready-to-activate macOS `launchd` template is provided at [`docs/ops/com.gentlemens-lunch.d1-backup.plist.template`](ops/com.gentlemens-lunch.plist.template). **Automated daily backups are NOT yet running** until the maintainer provisions keys, chooses the off-account storage path/replica, and loads the `launchd` job.
 
-- **Checkpoint payload (privacy-safe):** Anchor only `competition_id`, `sequence_number`, `event_hash`, `server_timestamp`, `schema_version`, and signing `key_id` + signature. Never include plaintext pre-reveal answers, private evidence text, or low-entropy answer hashes that could be brute-forced (`#3`).
-- **Independent custody:** Store checkpoints in a write-once / append-only store controlled outside the Cloudflare Worker/D1 admin boundary (so a compromised Cloudflare account cannot silently erase or backdate historical checkpoints).
-- **Signing & key rotation:** Sign checkpoints with a key whose public verification key is retained separately; define `key_id` rotation and revocation handling.
-- **Unanchored window & failure behavior (maintainer decision required):**
-  - Agree the maximum acceptable unanchored interval (RPO for tamper detection) and what happens when the external witness is unreachable (e.g., fail-closed on new submissions vs. bounded retry outbox with alert and explicit unanchored window disclosure).
-- **Verification proof:** Demonstrate via automated tests that `verifyCompetitionAuditChain` detects (a) in-place row edits, (b) deleted/truncated tail events, (c) reordered events, and (d) a full self-consistent database rewrite whose head contradicts the external witness checkpoint.
+### How the pipeline works
+
+1. **Encryption & Manifest (`worker/scripts/backup-d1.mjs`):**
+   - Exports SQL (`wrangler d1 export --remote` for D1 or `sqlite3 .dump` for local SQLite) into an `0700` temp directory, captures Cloudflare Time Travel bookmark metadata (`wrangler d1 time-travel info`, supplementary only — 7-day Free retention, same account trust boundary), compresses with `gzip`, encrypts with `AES-256-GCM` (`GLD1ENC1` header + AAD), computes plaintext and ciphertext SHA-256 manifests, sets `0400` read-only permissions on `.sql.gz.enc` and `.manifest.json` outside the Git repo, and shreds/unlinks plaintext SQL in `finally`.
+   - Encryption keys come strictly from `GL_BACKUP_KEY_FILE` or `GL_BACKUP_KEY` (32-byte hex or base64), never CLI flags.
+2. **Independent Privacy-Safe Checkpoints (`#28`):**
+   - When `GL_CHECKPOINT_HMAC_KEY_FILE` (or `GL_CHECKPOINT_HMAC_KEY`) is configured, appends a hash-chained, HMAC-SHA256-signed record to `<out-dir>/checkpoints.jsonl` containing only `competitionId`, `sequenceNumber`, `eventHash`, `backupId`, `ciphertextSha256`, and `timestamp` — zero prediction values, zero emails, zero secret tokens.
+3. **Mandatory Pre-Migration / Pre-Change Gate (`worker/scripts/pre-migration-backup.mjs`):**
+   - Captures a `pre-migration` encrypted backup and immediately runs `restore-verify.mjs` before allowing schema migrations or production imports:
+   ```sh
+   cd worker
+   export GL_BACKUP_KEY_FILE=~/.config/gentlemens-lunch/backup.key
+   export GL_CHECKPOINT_HMAC_KEY_FILE=~/.config/gentlemens-lunch/checkpoint.hmac.key
+   npm run backup:pre-migration -- --source d1 --env staging --out-dir ~/backups/gentlemens-lunch-staging
+   ```
+4. **Isolated Restore & Chain Verification (`worker/scripts/restore-verify.mjs`):**
+   - Verifies ciphertext SHA-256, authenticates/decrypts AES-256-GCM, verifies plaintext SHA-256, imports into an isolated temporary SQLite database, confirms `d1_migrations`, tables, indexes, and triggers, recomputes every `audit_events` SHA-256 hash and `effective_predictions` replay, and reconciles against `checkpoints.jsonl`.
+5. **Retention Policy & Failure Detection:**
+   - `--prune` retains 30 `daily` snapshots + 12 monthly snapshots while preserving all `pre-migration`, `pre-reveal`, and `pre-maintenance` snapshots indefinitely.
+   - `backup-status.json` tracks `lastSuccessAt`, `lastFailureAt`, and `consecutiveFailures`; run `node scripts/backup-d1.mjs --check-health --out-dir <dir> --max-age-hours 36` to detect missed or failed backups.
+
+### Evaluation of the Maintainer’s Always-Running Mac mini
+
+The maintainer’s always-running Mac mini is **well-suited** as the primary off-Cloudflare backup runner and independent checkpoint holder for a family-scale D1 database (~2–5 MB/year), provided three hygiene controls are completed before production go-live:
+1. Store encrypted archives in a dedicated backup directory outside the Git checkout (e.g., `~/Backups/gentlemens-lunch/`) replicated to an off-machine target (e.g., encrypted external volume, Backblaze B2/R2 in a separate account, or secondary cloud sync of **ciphertext + manifests only**).
+2. Store `backup.key` and `checkpoint.hmac.key` with `chmod 600` in `~/.config/gentlemens-lunch/` AND deposit a copy of the recovery keys with the second maintainer (`roobm22` / `jackheaps98`) so a Mac mini hardware failure neither loses the keys nor blocks recovery.
+3. Install and verify [`docs/ops/com.gentlemens-lunch.d1-backup.plist.template`](ops/com.gentlemens-lunch.plist.template) plus periodic `--check-health` monitoring (note: `wrangler d1 export` briefly blocks D1 queries while running, so the 03:15 AM local schedule avoids active submission hours).
 
 ---
 
-## 6. Remaining Prerequisites Before Accepting Real Participant Submissions
+## 5. Remaining Prerequisites Before Live Production Go-Live
 
-### Completed in Phase 1 & Phase 2
-
-- [x] Versioned D1 schema (`0001_audited_foundation.sql`) with `STRICT` tables, immutability triggers, deadline enforcement, and 1-to-1 `prediction_versions` <-> `audit_events` cross-checks (`#23`, `#24`).
-- [x] Local `workerd` D1 test suite (18 tests covering atomic batches, idempotency, concurrency retries, hash-chain verification, redaction, and adversarial security cases).
-- [x] Provisioned isolated remote D1 databases (`gentlemens-lunch-staging`, `gentlemens-lunch-production`) on the Free plan with explicit Wrangler environments and zero public routes.
-- [x] Applied `0001_audited_foundation.sql` to `gentlemens-lunch-staging` and verified tables, indexes, triggers, migration history, Time Travel bookmark, and 12 synthetic constraint/immutability smoke tests while keeping `gentlemens-lunch-production` empty.
-- [x] Added read-only GitHub Actions CI (`Worker & D1 CI`) validating dependencies, strict TypeScript, `workerd` D1 tests, local migrations, and offline Wrangler dry-runs.
-
-### Still Required Before Live Go-Live
-
-1. **Cloudflare ownership, API origin & cookie architecture (`#21`, `#22`):**
-   - Confirm dual-maintainer Cloudflare account access/custody between Robert and Jack.
-   - Approve the production API origin (recommended: same-site custom domain `api.molinagentlemen.us` for `Secure; HttpOnly; SameSite=Lax` cookies on mobile Safari) and authorize any DNS changes separately.
-2. **Real authentication & authorization (`#4`, `#22`, `#30`):**
-   - Implement one-time participant claim codes and verified `HttpOnly` `Secure` sessions (issuing `"verified_session"` actors).
-   - Select and implement administrator authentication for Robert and Jack (Cloudflare Access JWT verification or dedicated admin credentials).
-   - Confirm whether `admin_repair` remains strictly non-self-repair (`actor_id != participant_id`) or adopts another maintainer-approved policy (`#31`).
-3. **Bounded Worker API & participant/admin UI (`#22`, `#25`, `#26`, `#27`, `#30`):**
-   - Build authenticated draft/submit/revise/withdraw endpoints, receipt display, explicit reveal authorization separate from locking, and the small admin activity/results workspace.
-   - Prove pre-reveal privacy across GitHub Pages, the Worker, and admin views (`#3`).
-4. **Independent external witness & encrypted off-account backups (`#28`, `#29`):**
-   - Provision independent checkpoint storage and off-account encrypted backup automation, agree numeric RPO/RTO and retention targets, and complete an isolated restore verification drill.
-5. **Private D1-to-Python scoring boundary (`#32`):**
-   - Implement and test the private export/import bridge from revealed/locked D1 effective predictions into `scripts/glcore.py` without leaking unreleased picks into Git or Actions artifacts.
-6. **Staging acceptance, production migration authorization & GL27 cutover decision (`#2`, `#23`, `#33`):**
-   - Deploy the authenticated Worker to `staging`, run a full synthetic rehearsal (including deadline boundary at `2026-12-05T05:00:00.000Z`, restore drill, and checkpoint check), obtain explicit maintainer sign-off before migrating `gentlemens-lunch-production`, and decide GL27 Google Forms fallback vs. native cutover separately.
+1. **Maintainer authorization & production migration (`#23`, `#33`):** Confirm shared Cloudflare account custody (`roobm22` + `jackheaps98`), run `pre-migration-backup.mjs`, then apply `0001` and `0002` to `gentlemens-lunch-production`.
+2. **Off-account backup activation (`#28`, `#29`):** Generate Mac mini `backup.key` + `checkpoint.hmac.key`, exchange dual-maintainer recovery copies, install the `launchd` plist, configure off-machine ciphertext replication, and confirm a passing `--check-health` + restore drill.
+3. **Authorized private GL27 roster import:** Run `import-roster.mjs --file ~/.config/gentlemens-lunch/gl27-roster.private.json --target production --apply --verify-history --ensure-competition --confirm-production --backup-manifest <manifest>`.
+4. **Worker deployment, API origin & frontend wiring (`#21`, `#22`, `#26`):** Approve `api.molinagentlemen.us` (or alternative route), deploy the Worker, and connect the static frontend (`site/`) in a separate phase.
+5. **D1-to-Python scoring export (`#32`) & future email transport:** Approve the private post-reveal export into `scripts/glcore.py` and select a free/existing email transport before enabling notifications.

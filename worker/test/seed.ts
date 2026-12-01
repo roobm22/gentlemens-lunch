@@ -9,7 +9,12 @@ import { validateIsoUtcMillisTimestamp, validateScopedId } from "../src/validati
 
 export interface SeedParticipantInput {
   readonly participantId: string;
+  readonly userId?: string;
   readonly displayName: string;
+  readonly fullName?: string | null;
+  readonly email?: string | null;
+  readonly emailOptIn?: boolean;
+  readonly isActive?: boolean;
   readonly rosterRole?: RosterRole;
 }
 
@@ -29,14 +34,18 @@ export interface SeedSyntheticCompetitionInput {
   readonly lifecycleState: CompetitionLifecycleState;
   readonly opensAt: string;
   readonly exclusiveCutoffAt: string;
+  readonly revealsAt?: string | null;
+  readonly settlementDate?: string | null;
+  readonly isHistorical?: boolean;
   readonly createdAt: string;
   readonly participants: readonly SeedParticipantInput[];
   readonly questions: readonly SeedQuestionInput[];
 }
 
 /**
- * Seeds a synthetic competition, roster, and question set inside a single D1 batch
- * for local development and tests. Never load unreleased live competition picks here.
+ * Seeds a synthetic competition, permanent user links, roster, and question set
+ * inside a single D1 batch for local development and tests.
+ * Never load real participant emails or unreleased live competition picks here.
  */
 export async function seedSyntheticCompetition(
   db: D1Database,
@@ -48,6 +57,10 @@ export async function seedSyntheticCompetition(
     input.exclusiveCutoffAt,
     "exclusiveCutoffAt",
   );
+  const revealsAt =
+    input.revealsAt !== undefined && input.revealsAt !== null
+      ? validateIsoUtcMillisTimestamp(input.revealsAt, "revealsAt")
+      : null;
   const createdAt = validateIsoUtcMillisTimestamp(input.createdAt, "createdAt");
 
   const statements: D1PreparedStatement[] = [
@@ -55,8 +68,9 @@ export async function seedSyntheticCompetition(
       .prepare(
         `INSERT INTO competitions (
            id, year, title, lifecycle_state, opens_at, exclusive_cutoff_at,
+           reveals_at, settlement_date, scoring_rules_json, is_historical,
            audit_head_seq, audit_head_event_id, audit_head_hash, created_at, updated_at
-         ) VALUES (?, ?, ?, ?, ?, ?, 0, NULL, 'GENESIS', ?, ?)`,
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, '{}', ?, 0, NULL, 'GENESIS', ?, ?)`,
       )
       .bind(
         competitionId,
@@ -65,6 +79,9 @@ export async function seedSyntheticCompetition(
         input.lifecycleState,
         opensAt,
         exclusiveCutoffAt,
+        revealsAt,
+        input.settlementDate ?? null,
+        input.isHistorical ? 1 : 0,
         createdAt,
         createdAt,
       ),
@@ -72,15 +89,44 @@ export async function seedSyntheticCompetition(
 
   for (const participant of input.participants) {
     const participantId = validateScopedId(participant.participantId, "participantId");
+    const userId = validateScopedId(participant.userId ?? participantId, "userId");
     const role: RosterRole = participant.rosterRole ?? "participant";
+    const email = participant.email ? participant.email.trim().toLowerCase() : null;
+
+    statements.push(
+      db
+        .prepare(
+          `INSERT OR IGNORE INTO users (
+             id, display_name, full_name, email, email_opt_in, is_active, created_at, updated_at
+           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          userId,
+          participant.displayName.trim(),
+          participant.fullName ?? null,
+          email,
+          participant.emailOptIn === false ? 0 : 1,
+          participant.isActive === false ? 0 : 1,
+          createdAt,
+          createdAt,
+        ),
+    );
+
     statements.push(
       db
         .prepare(
           `INSERT INTO participants (
-             competition_id, participant_id, display_name, roster_role, created_at
-           ) VALUES (?, ?, ?, ?, ?)`,
+             competition_id, participant_id, user_id, display_name, roster_role, created_at
+           ) VALUES (?, ?, ?, ?, ?, ?)`,
         )
-        .bind(competitionId, participantId, participant.displayName.trim(), role, createdAt),
+        .bind(
+          competitionId,
+          participantId,
+          userId,
+          participant.displayName.trim(),
+          role,
+          createdAt,
+        ),
     );
   }
 

@@ -45,6 +45,9 @@ jobs:
       - name: Run D1 regression and security test suite
         run: npm run test
 
+      - name: Run operational tooling tests (history, roster, backup & restore)
+        run: npm run test:ops
+
       - name: Validate local D1 migrations on fresh disposable SQLite store
         run: |
           PERSIST_DIR="$(mktemp -d)"

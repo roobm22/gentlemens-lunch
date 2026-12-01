@@ -134,6 +134,7 @@ describe("Security Audit — Regression Suite", () => {
         actionType: "prediction.submitted",
         actorId: "bob",
         actorRole: "participant",
+        identityAssurance: "synthetic_local_test",
         participantId: "bob",
         questionId: "super_bowl",
         serverTimestamp: ts,
@@ -155,13 +156,13 @@ describe("Security Audit — Regression Suite", () => {
         env.DB.prepare(
           `INSERT INTO audit_events (
              id, schema_version, competition_id, sequence_number, action_type,
-             actor_id, actor_role, participant_id, question_id, server_timestamp,
+             actor_id, actor_role, identity_assurance, participant_id, question_id, server_timestamp,
              previous_version_id, new_version_id, previous_version_number, new_version_number,
              before_value_json, after_value_json, reason, evidence_ref,
              request_id, idempotency_key, previous_event_id, previous_event_hash, event_hash
            ) VALUES (
              'evt_mismatch', 1, ?, 1, 'prediction.submitted',
-             'bob', 'participant', 'bob', 'super_bowl', ?,
+             'bob', 'participant', 'synthetic_local_test', 'bob', 'super_bowl', ?,
              NULL, 'pv_mismatch', 0, 1,
              NULL, ?, NULL, NULL,
              'req_mismatch', 'idem_mismatch', NULL, 'GENESIS', ?
@@ -176,11 +177,11 @@ describe("Security Audit — Regression Suite", () => {
           `INSERT INTO prediction_versions (
              id, competition_id, participant_id, question_id, version_number,
              action_kind, value_json, previous_version_id, audit_event_id,
-             created_at, created_by_actor_id, created_by_role, request_id
+             created_at, created_by_actor_id, created_by_role, identity_assurance, request_id
            ) VALUES (
              'pv_mismatch', ?, 'bob', 'super_bowl', ?,
              ?, ?, ?, 'evt_mismatch',
-             ?, ?, ?, ?
+             ?, ?, ?, 'synthetic_local_test', ?
            )`,
         ).bind(
           COMP_ID,
@@ -404,6 +405,7 @@ describe("Security Audit — Regression Suite", () => {
       "actionType",
       "actorId",
       "actorRole",
+      "identityAssurance",
       "participantId",
       "questionId",
       "serverTimestamp",
@@ -523,13 +525,21 @@ describe("Security Audit — Regression Suite", () => {
       ).rejects.toMatchObject({ code: "UNAUTHENTICATED" });
     }
 
-    // 5. Public HTTP surface fails closed on write requests
+    // 5. Public HTTP surface fails closed on unrecognized writes and disables admin endpoints
     const writeResponse = await SELF.fetch("https://example.local/api/submit", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({}),
     });
     expect(writeResponse.status).toBe(401);
+
+    const adminResponse = await SELF.fetch("https://example.local/api/admin/repair", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    expect(adminResponse.status).toBe(403);
+    expect(await adminResponse.json()).toMatchObject({ error: "ADMIN_API_DISABLED" });
   });
 
   it("M-2 / L-1 / L-2: enforces non-self-repair, SQL draft/final lifecycle blocks, authorization note allowance, withdrawal repairs, and config_json object checks", async () => {
@@ -656,6 +666,7 @@ describe("Security Audit — Regression Suite", () => {
       actionType: "prediction.admin_repaired",
       actorId: "jack",
       actorRole: "admin",
+      identityAssurance: "synthetic_local_test",
       participantId: "robert",
       questionId: "super_bowl",
       serverTimestamp: tsFinal,
@@ -678,13 +689,13 @@ describe("Security Audit — Regression Suite", () => {
         env.DB.prepare(
           `INSERT INTO audit_events (
              id, schema_version, competition_id, sequence_number, action_type,
-             actor_id, actor_role, participant_id, question_id, server_timestamp,
+             actor_id, actor_role, identity_assurance, participant_id, question_id, server_timestamp,
              previous_version_id, new_version_id, previous_version_number, new_version_number,
              before_value_json, after_value_json, reason, evidence_ref,
              request_id, idempotency_key, previous_event_id, previous_event_hash, event_hash
            ) VALUES (
              'evt_final_admin', 1, ?, ?, 'prediction.admin_repaired',
-             'jack', 'admin', 'robert', 'super_bowl', ?,
+             'jack', 'admin', 'synthetic_local_test', 'robert', 'super_bowl', ?,
              ?, 'pv_final_admin', 3, 4,
              'null', ?, 'Post-final direct SQL batch', 'ev:final',
              'req_final_admin', 'idem_final_admin', ?, ?, ?
@@ -706,11 +717,11 @@ describe("Security Audit — Regression Suite", () => {
           `INSERT INTO prediction_versions (
              id, competition_id, participant_id, question_id, version_number,
              action_kind, value_json, previous_version_id, audit_event_id,
-             created_at, created_by_actor_id, created_by_role, request_id
+             created_at, created_by_actor_id, created_by_role, identity_assurance, request_id
            ) VALUES (
              'pv_final_admin', ?, 'robert', 'super_bowl', 4,
              'admin_repair', ?, ?, 'evt_final_admin',
-             ?, 'jack', 'admin', 'req_final_admin'
+             ?, 'jack', 'admin', 'synthetic_local_test', 'req_final_admin'
            )`,
         ).bind(COMP_ID, repairedJson, withdrawRepair.receipt.versionId, tsFinal),
       ]),
