@@ -991,4 +991,93 @@ describe("Security Audit — Regression Suite", () => {
     expect(truncatedCheck.valid).toBe(false);
     expect(truncatedCheck.errors.some((e) => e.includes("truncated"))).toBe(true);
   });
+
+  it("Phase 2 infra: isolates local_dev, staging, and production Wrangler environments and D1 bindings with no local_test or public routes", () => {
+    const parsed = JSON.parse(wranglerConfigRaw.replace(/^\s*\/\/.*$/gm, "")) as {
+      name: string;
+      workers_dev?: boolean;
+      preview_urls?: boolean;
+      routes?: unknown;
+      vars?: Record<string, string>;
+      d1_databases?: Array<{
+        binding: string;
+        database_name: string;
+        database_id: string;
+        migrations_dir: string;
+      }>;
+      env?: Record<
+        string,
+        {
+          name?: string;
+          workers_dev?: boolean;
+          preview_urls?: boolean;
+          routes?: unknown;
+          vars?: Record<string, string>;
+          d1_databases?: Array<{
+            binding: string;
+            database_name: string;
+            database_id: string;
+            migrations_dir: string;
+          }>;
+        }
+      >;
+    };
+
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+    const placeholderUuid = "00000000-0000-0000-0000-000000000000";
+
+    // Top-level default stays strictly local_dev with placeholder DB and no public routes
+    expect(parsed.vars?.ENVIRONMENT).toBe("local_dev");
+    expect(parsed.workers_dev).toBe(false);
+    expect(parsed.preview_urls).toBe(false);
+    expect(parsed.routes).toBeUndefined();
+    expect(parsed.d1_databases).toHaveLength(1);
+    expect(parsed.d1_databases?.[0]).toMatchObject({
+      binding: "DB",
+      database_name: "gentlemens-lunch-local-synth",
+      database_id: placeholderUuid,
+      migrations_dir: "migrations",
+    });
+
+    // Explicit isolated staging and production environments
+    const staging = parsed.env?.staging;
+    const production = parsed.env?.production;
+    expect(staging).toBeDefined();
+    expect(production).toBeDefined();
+
+    expect(staging?.vars?.ENVIRONMENT).toBe("staging");
+    expect(production?.vars?.ENVIRONMENT).toBe("production");
+    expect(staging?.name).toBe("gentlemens-lunch-worker-staging");
+    expect(production?.name).toBe("gentlemens-lunch-worker-production");
+    expect(staging?.workers_dev).toBe(false);
+    expect(staging?.preview_urls).toBe(false);
+    expect(staging?.routes).toBeUndefined();
+    expect(production?.workers_dev).toBe(false);
+    expect(production?.preview_urls).toBe(false);
+    expect(production?.routes).toBeUndefined();
+
+    const stagingDb = staging?.d1_databases?.[0];
+    const prodDb = production?.d1_databases?.[0];
+    expect(staging?.d1_databases).toHaveLength(1);
+    expect(production?.d1_databases).toHaveLength(1);
+    expect(stagingDb).toMatchObject({
+      binding: "DB",
+      database_name: "gentlemens-lunch-staging",
+      migrations_dir: "migrations",
+    });
+    expect(prodDb).toMatchObject({
+      binding: "DB",
+      database_name: "gentlemens-lunch-production",
+      migrations_dir: "migrations",
+    });
+    expect(stagingDb?.database_id).toMatch(uuidRegex);
+    expect(prodDb?.database_id).toMatch(uuidRegex);
+    expect(stagingDb?.database_id).not.toBe(placeholderUuid);
+    expect(prodDb?.database_id).not.toBe(placeholderUuid);
+    expect(stagingDb?.database_id).not.toBe(prodDb?.database_id);
+
+    // No local_test override, API tokens, or credentials committed in wrangler.jsonc
+    expect(wranglerConfigRaw).not.toContain("local_test");
+    expect(wranglerConfigRaw).not.toMatch(/CLOUDFLARE_API_TOKEN|API_KEY|SECRET/i);
+  });
 });

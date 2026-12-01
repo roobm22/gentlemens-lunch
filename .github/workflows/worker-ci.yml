@@ -1,0 +1,62 @@
+name: Worker & D1 CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Read-only validation workflow. Never configures Cloudflare credentials,
+# remote D1 migrations, or automatic Worker deployments.
+permissions:
+  contents: read
+
+concurrency:
+  group: worker-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-worker:
+    name: Validate Worker, D1 tests & local migrations
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: worker
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: worker/package-lock.json
+
+      - name: Install Worker dependencies
+        run: npm ci
+
+      - name: Validate TypeScript types
+        run: npm run typecheck
+
+      - name: Run D1 regression and security test suite
+        run: npm run test
+
+      - name: Validate local D1 migrations on fresh disposable SQLite store
+        run: |
+          PERSIST_DIR="$(mktemp -d)"
+          trap 'rm -rf "$PERSIST_DIR"' EXIT
+          CI=1 npx wrangler d1 migrations apply gentlemens-lunch-local-synth --local --persist-to "$PERSIST_DIR"
+          npx wrangler d1 migrations list gentlemens-lunch-local-synth --local --persist-to "$PERSIST_DIR"
+          npx wrangler d1 execute gentlemens-lunch-local-synth --local --persist-to "$PERSIST_DIR" --command "SELECT type, count(*) AS total FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' AND name NOT LIKE '_cf_%' GROUP BY type ORDER BY type; SELECT id, name FROM d1_migrations ORDER BY id;"
+
+      - name: Verify Wrangler environment bundles (offline dry-run)
+        run: |
+          OUT_DIR="$(mktemp -d)"
+          trap 'rm -rf "$OUT_DIR"' EXIT
+          npx wrangler deploy --dry-run --env="" --outdir "$OUT_DIR/local"
+          npx wrangler deploy --dry-run --env staging --outdir "$OUT_DIR/staging"
+          npx wrangler deploy --dry-run --env production --outdir "$OUT_DIR/production"
