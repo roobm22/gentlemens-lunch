@@ -25,19 +25,41 @@ function loadHistoryVerificationData() {
     Object.keys(playersRaw).filter((k) => !k.startsWith("_")),
   );
   const seasonAppearances = new Map();
-  for (const seasonId of ["GL23", "GL24", "GL25", "GL26"]) {
-    const seasonPath = path.join(REPO_ROOT, "seasons", seasonId, "season.json");
-    if (!fs.existsSync(seasonPath)) {
-      continue;
-    }
-    const season = loadJson(seasonPath);
-    for (const playerId of season.players ?? []) {
-      let list = seasonAppearances.get(playerId);
-      if (!list) {
-        list = [];
-        seasonAppearances.set(playerId, list);
+  const archiveIndexPath = path.join(REPO_ROOT, "archive", "historical-data", "index.json");
+  if (fs.existsSync(archiveIndexPath)) {
+    const archIdx = loadJson(archiveIndexPath);
+    for (const entry of archIdx.seasons ?? []) {
+      const seasonPath =
+        entry.source_type === "historical_archive_json" ||
+        entry.source_type === "historical_founding_json"
+          ? path.join(REPO_ROOT, entry.data_path)
+          : path.join(REPO_ROOT, "seasons", entry.id, "season.json");
+      if (!fs.existsSync(seasonPath)) continue;
+      const season = loadJson(seasonPath);
+      for (const playerId of season.players ?? []) {
+        let list = seasonAppearances.get(playerId);
+        if (!list) {
+          list = [];
+          seasonAppearances.set(playerId, list);
+        }
+        list.push(entry.id);
       }
-      list.push(seasonId);
+    }
+  } else {
+    for (const seasonId of ["GL23", "GL24", "GL25", "GL26"]) {
+      const seasonPath = path.join(REPO_ROOT, "seasons", seasonId, "season.json");
+      if (!fs.existsSync(seasonPath)) {
+        continue;
+      }
+      const season = loadJson(seasonPath);
+      for (const playerId of season.players ?? []) {
+        let list = seasonAppearances.get(playerId);
+        if (!list) {
+          list = [];
+          seasonAppearances.set(playerId, list);
+        }
+        list.push(seasonId);
+      }
     }
   }
   const historyList = loadJson(path.join(REPO_ROOT, "history.json"));
