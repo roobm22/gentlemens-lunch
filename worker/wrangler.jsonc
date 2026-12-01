@@ -1,0 +1,20 @@
+{
+  // Local-only Cloudflare Worker configuration for Phase 1 foundation testing.
+  // Production account IDs, routes, custom domains, and live D1 database IDs are
+  // intentionally omitted until maintainers approve Issue #21 and #33.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "gentlemens-lunch-worker-local",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "vars": {
+    "ENVIRONMENT": "local_dev"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gentlemens-lunch-local-synth",
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
