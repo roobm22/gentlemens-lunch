@@ -1,0 +1,1633 @@
+{
+  "schema_version": 2,
+  "id": "GL17",
+  "year": 2017,
+  "title": "Gentlemen's Lunch 2017",
+  "edition": "2nd Annual Contest",
+  "venue": null,
+  "picks_close": "2016-11-27",
+  "settlement_date": "2017-12-31",
+  "completeness": {
+    "participants": "complete (8/8)",
+    "categories": "complete (14/14)",
+    "original_picks": "complete (112/112 from primary scanned PDF)",
+    "outcomes": "complete (14/14 from legacy archive)",
+    "recorded_scores": "partial (112/112 retroactive legacy DB scores; known alias/tie bugs documented)",
+    "official_champion": "confirmed (Pablo Molina, printed on 2018 pick sheet header)"
+  },
+  "provenance": "partial_archive",
+  "source_documents": [
+    "archive/historical-sources/GL17/Welcome to the 2nd annual Molina Gentleman's Luncheon.docx",
+    "archive/historical-sources/GL17/Gentleman's picks 2017.pdf",
+    "archive/historical-sources/GL18/Welcome to the 3rd annual Molina Gentleman's Luncheon.docx",
+    "archive/historical-sources/GL18/2018 Gentleman's Picks 12-26-17.pdf",
+    "Contemporaneous dated 2016-2017 commissioner emails (2016-12-30, 2017-02-02, 2017-02-06, 2017-03-20, 2017-06-13, 2017-11-25)"
+  ],
+  "players": [
+    "robert",
+    "carlos",
+    "jack",
+    "bob",
+    "pablo",
+    "max",
+    "tony",
+    "jose"
+  ],
+  "historical_display_names": {
+    "carlos": "Carlos Molina",
+    "tony": "Anthony Molina",
+    "bob": "Bob Heaps",
+    "jose": "Jose",
+    "robert": "Robert",
+    "jack": "Jack Heaps",
+    "max": "Max Molina",
+    "pablo": "Pablo Molina"
+  },
+  "official_champions": [
+    "pablo"
+  ],
+  "official_winning_points": 27,
+  "champion_confirmation_status": "confirmed_contemporaneous_email_and_document",
+  "champion_notes": "Confirmed by Pablo's 2017-11-25 final email ('2017 Winner - Pablo Molina' at 27 points) and printed in the GL18 Welcome DOCX and PDF header. Contemporaneous 2017-06-13 email verifies Pablo accurately credited Max (Super Bowl Patriots +5), Jose (Stanley Cup Penguins +5), and all 8 players on NBA Finals (Cavs/Warriors); the discrepancies previously noted were retroactive import bugs in family-bets, not commissioner errors.",
+  "legacy_recorded_standings": [
+    {
+      "player": "pablo",
+      "points": 27,
+      "rank": 1
+    },
+    {
+      "player": "bob",
+      "points": 24,
+      "rank": 2
+    },
+    {
+      "player": "jack",
+      "points": 17,
+      "rank": 3
+    },
+    {
+      "player": "tony",
+      "points": 13,
+      "rank": 4
+    },
+    {
+      "player": "robert",
+      "points": 12,
+      "rank": 5
+    },
+    {
+      "player": "carlos",
+      "points": 10,
+      "rank": 6
+    },
+    {
+      "player": "jose",
+      "points": 3,
+      "rank": 7
+    },
+    {
+      "player": "max",
+      "points": 1,
+      "rank": 8
+    }
+  ],
+  "legacy_unscored_players": [],
+  "independent_verification": {
+    "status": "verified_matches_official_champion",
+    "scoring_rule_applied": "2017 historical standard competition ranking for closest ties (1st, 1st, 1st -> skip 2nd/3rd)",
+    "champion_verified": [
+      "pablo"
+    ],
+    "winning_points_verified": 27,
+    "standings": [
+      {
+        "player": "pablo",
+        "points": 27,
+        "rank": 1
+      },
+      {
+        "player": "bob",
+        "points": 19,
+        "rank": 2
+      },
+      {
+        "player": "robert",
+        "points": 19,
+        "rank": 2
+      },
+      {
+        "player": "jack",
+        "points": 17,
+        "rank": 4
+      },
+      {
+        "player": "jose",
+        "points": 16,
+        "rank": 5
+      },
+      {
+        "player": "max",
+        "points": 15,
+        "rank": 6
+      },
+      {
+        "player": "tony",
+        "points": 13,
+        "rank": 7
+      },
+      {
+        "player": "carlos",
+        "points": 10,
+        "rank": 8
+      }
+    ],
+    "dense_tie_sensitivity_standings": [
+      {
+        "player": "pablo",
+        "points": 27,
+        "rank": 1
+      },
+      {
+        "player": "bob",
+        "points": 22,
+        "rank": 2
+      },
+      {
+        "player": "robert",
+        "points": 19,
+        "rank": 3
+      },
+      {
+        "player": "jack",
+        "points": 18,
+        "rank": 4
+      },
+      {
+        "player": "jose",
+        "points": 16,
+        "rank": 5
+      },
+      {
+        "player": "max",
+        "points": 15,
+        "rank": 6
+      },
+      {
+        "player": "tony",
+        "points": 13,
+        "rank": 7
+      },
+      {
+        "player": "carlos",
+        "points": 10,
+        "rank": 8
+      }
+    ],
+    "commissioner_notes": [
+      "2016-12-30 Gold ($1,152): Anthony wrote '12,030' on his sheet; commissioner noted the typo ($1,203 would have placed 3rd) and awarded 3rd place (1 pt) to Robert ($1,205).",
+      "2017-06-13 Snowfall (3.4 in): Commissioner read Jack's handwritten '9.5' as '9.6' in email text (still closest for 5 pts; zero scoring impact)."
+    ],
+    "discrepancies": [
+      {
+        "category_id": "super_bowl",
+        "scope": "family_bets_legacy_import_bug",
+        "detail": "Retroactive family-bets import missed Max's 'Patriots' (+5); Pablo's 2017-02-06 and 2017-06-13 emails confirm Max was properly awarded 5 pts officially."
+      },
+      {
+        "category_id": "stanley_cup",
+        "scope": "family_bets_legacy_import_bug",
+        "detail": "Retroactive family-bets import missed Jose's 'Penguins' (+5); Pablo's 2017-06-13 email confirms Jose was properly awarded 5 pts officially."
+      },
+      {
+        "category_id": "nba",
+        "scope": "family_bets_legacy_import_bug",
+        "detail": "Retroactive family-bets import missed Max ('Warriors' +5), Jose ('Cavs' +3), and Robert ('Cavaliers' +3); Pablo's 2017-06-13 email explicitly confirmed 'Everyone picked up points on this one'."
+      },
+      {
+        "category_id": "aug_temp",
+        "scope": "family_bets_tie_rule_difference",
+        "detail": "NOAA DCA August 2017 mean temperature was 77.4F (Jose/Robert/Max tied at 80F for 1st = 5 each). Standard competition ranking skips 2nd/3rd (Bob 0, Jack 0); dense tiering gives Bob (80.1F) 3 and Jack (81F) 1. Family-bets gave Bob 5 (mistakenly missing the 3-way 80F tie)."
+      }
+    ]
+  },
+  "categories": [
+    {
+      "id": "djia",
+      "sort_order": 1,
+      "name": "DJIA Close (12/30/16)",
+      "question": "Stock Market-DJIA Closing 12/30/16",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2016-12-30",
+      "unit": "number",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 19762.6,
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "19,500",
+          "normalized": 19500,
+          "page": 1
+        },
+        "tony": {
+          "raw": "19,200",
+          "normalized": 19200,
+          "page": 2
+        },
+        "bob": {
+          "raw": "19400",
+          "normalized": 19400,
+          "page": 4
+        },
+        "jose": {
+          "raw": "19000",
+          "normalized": 19000,
+          "page": 6
+        },
+        "robert": {
+          "raw": "18,880",
+          "normalized": 18880,
+          "page": 7
+        },
+        "jack": {
+          "raw": "$19600",
+          "normalized": 19600,
+          "page": 9
+        },
+        "max": {
+          "raw": "19,250.08",
+          "normalized": 19250.08,
+          "page": 11
+        },
+        "pablo": {
+          "raw": "19,603.50",
+          "normalized": 19603.5,
+          "page": 13
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 1,
+        "jack": 3,
+        "bob": 0,
+        "pablo": 5,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 1,
+        "jack": 3,
+        "bob": 0,
+        "pablo": 5,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 1,
+        "jack": 3,
+        "bob": 0,
+        "pablo": 5,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "gold",
+      "sort_order": 2,
+      "name": "Gold COMEX (12/30/16)",
+      "question": "Price of Gold-COMEX Futures on 12/30/16",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2016-12-30",
+      "unit": "usd",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 1151.7,
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "1250",
+          "normalized": 1250,
+          "page": 1
+        },
+        "tony": {
+          "raw": "12,030",
+          "normalized": 12030,
+          "page": 2,
+          "note": "Handwriting ambiguous ('12,030' vs '1,030'); legacy DB recorded 12000."
+        },
+        "bob": {
+          "raw": "1176",
+          "normalized": 1176,
+          "page": 4,
+          "note": "Overwritten digits on scan; legacy DB recorded 1176."
+        },
+        "jose": {
+          "raw": "$1250.00",
+          "normalized": 1250,
+          "page": 6
+        },
+        "robert": {
+          "raw": "$1205",
+          "normalized": 1205,
+          "page": 7
+        },
+        "jack": {
+          "raw": "$1190",
+          "normalized": 1190,
+          "page": 9
+        },
+        "max": {
+          "raw": "1,740",
+          "normalized": 1740,
+          "page": 11
+        },
+        "pablo": {
+          "raw": "1,299.47",
+          "normalized": 1299.47,
+          "page": 13
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 1,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 1,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "notes": "Handwriting note: Anthony's page 2 entry reads '12,030' or '1,030' (legacy DB transcribed 12000; either way outside top 3 vs 1151.7 actual); Bob's page 4 entry was overwritten and read as 1176 in legacy DB.",
+      "official_recorded_scores": {
+        "robert": 1,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "oil",
+      "sort_order": 3,
+      "name": "Crude Oil (12/30/16)",
+      "question": "Price of Crude Oil on 12/30/16",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2016-12-30",
+      "unit": "usd",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 53.72,
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "50 BBL",
+          "normalized": 50,
+          "page": 1
+        },
+        "tony": {
+          "raw": "52",
+          "normalized": 52,
+          "page": 2
+        },
+        "bob": {
+          "raw": "49.99",
+          "normalized": 49.99,
+          "page": 4
+        },
+        "jose": {
+          "raw": "$45.00",
+          "normalized": 45,
+          "page": 6
+        },
+        "robert": {
+          "raw": "$46 barrel",
+          "normalized": 46,
+          "page": 7
+        },
+        "jack": {
+          "raw": "$47.50",
+          "normalized": 47.5,
+          "page": 9
+        },
+        "max": {
+          "raw": "$45",
+          "normalized": 45,
+          "page": 11
+        },
+        "pablo": {
+          "raw": "$51.18",
+          "normalized": 51.18,
+          "page": 13
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 1,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 3,
+        "max": 0,
+        "tony": 5,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 1,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 3,
+        "max": 0,
+        "tony": 5,
+        "jose": 0
+      },
+      "notes": "2017_import.json omitted decimals for Pablo (5118) and Jack (4750), though the primary PDF clearly shows $51.18 and $47.50 and family_picks.db scored Pablo 2nd (3 pts).",
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 1,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 3,
+        "max": 0,
+        "tony": 5,
+        "jose": 0
+      }
+    },
+    {
+      "id": "super_bowl",
+      "sort_order": 4,
+      "name": "2017 Super Bowl",
+      "question": "Winner of 2017 Super Bowl",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2017-02-05",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "New England Patriots",
+        "runner_up": "Atlanta Falcons",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "DALLAS COWBOYS",
+          "normalized": "Dallas Cowboys",
+          "page": 1
+        },
+        "tony": {
+          "raw": "Patriots",
+          "normalized": "New England Patriots",
+          "page": 2
+        },
+        "bob": {
+          "raw": "NE Patriots",
+          "normalized": "New England Patriots",
+          "page": 4
+        },
+        "jose": {
+          "raw": "COWBOYS",
+          "normalized": "Dallas Cowboys",
+          "page": 6
+        },
+        "robert": {
+          "raw": "NE Patriots",
+          "normalized": "New England Patriots",
+          "page": 7
+        },
+        "jack": {
+          "raw": "Dallas Cowboys",
+          "normalized": "Dallas Cowboys",
+          "page": 9
+        },
+        "max": {
+          "raw": "Patriots",
+          "normalized": "New England Patriots",
+          "page": 11
+        },
+        "pablo": {
+          "raw": "New England Patriots",
+          "normalized": "New England Patriots",
+          "page": 13
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 5,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 5,
+        "pablo": 5,
+        "max": 0,
+        "tony": 5,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 5,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 5,
+        "pablo": 5,
+        "max": 5,
+        "tony": 5,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 5,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 5,
+        "pablo": 5,
+        "max": 5,
+        "tony": 5,
+        "jose": 0
+      }
+    },
+    {
+      "id": "stanley_cup",
+      "sort_order": 5,
+      "name": "2017 Stanley Cup",
+      "question": "2017 Stanley Cup Champs",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2017-06-11",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Pittsburgh Penguins",
+        "runner_up": "Nashville Predators",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "WASH CAPS",
+          "normalized": "Washington Capitals",
+          "page": 1
+        },
+        "tony": {
+          "raw": "Blackhawks",
+          "normalized": "Chicago Blackhawks",
+          "page": 2
+        },
+        "bob": {
+          "raw": "Montreal Canadiens",
+          "normalized": "Montreal Canadiens",
+          "page": 4
+        },
+        "jose": {
+          "raw": "PENGUINS",
+          "normalized": "Pittsburgh Penguins",
+          "page": 6
+        },
+        "robert": {
+          "raw": "Capitals",
+          "normalized": "Washington Capitals",
+          "page": 7
+        },
+        "jack": {
+          "raw": "Tampa Bay",
+          "normalized": "Tampa Bay Lightning",
+          "page": 9
+        },
+        "max": {
+          "raw": "Caps",
+          "normalized": "Washington Capitals",
+          "page": 11
+        },
+        "pablo": {
+          "raw": "Caps",
+          "normalized": "Washington Capitals",
+          "page": 13
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 5
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 5
+      }
+    },
+    {
+      "id": "nba",
+      "sort_order": 6,
+      "name": "2017 NBA Finals",
+      "question": "2017 NBA Champs",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2017-06-12",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Golden State Warriors",
+        "runner_up": "Cleveland Cavaliers",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "GOLDEN STATE",
+          "normalized": "Golden State Warriors",
+          "page": 1
+        },
+        "tony": {
+          "raw": "Cleavlend",
+          "normalized": "Cleveland Cavaliers",
+          "page": 2
+        },
+        "bob": {
+          "raw": "GS Warriors",
+          "normalized": "Golden State Warriors",
+          "page": 4
+        },
+        "jose": {
+          "raw": "CAVALIERS",
+          "normalized": "Cleveland Cavaliers",
+          "page": 6
+        },
+        "robert": {
+          "raw": "Warriors",
+          "normalized": "Golden State Warriors",
+          "page": 7
+        },
+        "jack": {
+          "raw": "Cleveland",
+          "normalized": "Cleveland Cavaliers",
+          "page": 9
+        },
+        "max": {
+          "raw": "Golden State",
+          "normalized": "Golden State Warriors",
+          "page": 11
+        },
+        "pablo": {
+          "raw": "Cleveland Cavaliers",
+          "normalized": "Cleveland Cavaliers",
+          "page": 13
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 5,
+        "jack": 3,
+        "bob": 5,
+        "pablo": 3,
+        "max": 0,
+        "tony": 3,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 5,
+        "carlos": 5,
+        "jack": 3,
+        "bob": 5,
+        "pablo": 3,
+        "max": 5,
+        "tony": 3,
+        "jose": 3
+      },
+      "official_recorded_scores": {
+        "robert": 5,
+        "carlos": 5,
+        "jack": 3,
+        "bob": 5,
+        "pablo": 3,
+        "max": 5,
+        "tony": 3,
+        "jose": 3
+      }
+    },
+    {
+      "id": "world_series",
+      "sort_order": 7,
+      "name": "2017 World Series",
+      "question": "2017 World Series Champion",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2017-11-01",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Houston Astros",
+        "runner_up": "Los Angeles Dodgers",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "WASH NATS",
+          "normalized": "Washington Nationals",
+          "page": 1
+        },
+        "tony": {
+          "raw": "Royals",
+          "normalized": "Kansas City Royals",
+          "page": 2
+        },
+        "bob": {
+          "raw": "Red Sox",
+          "normalized": "Boston Red Sox",
+          "page": 4
+        },
+        "jose": {
+          "raw": "ORIOLES",
+          "normalized": "Baltimore Orioles",
+          "page": 6
+        },
+        "robert": {
+          "raw": "Blue Jays",
+          "normalized": "Toronto Blue Jays",
+          "page": 7
+        },
+        "jack": {
+          "raw": "Red Sox",
+          "normalized": "Boston Red Sox",
+          "page": 9
+        },
+        "max": {
+          "raw": "Nats",
+          "normalized": "Washington Nationals",
+          "page": 11
+        },
+        "pablo": {
+          "raw": "Nats",
+          "normalized": "Washington Nationals",
+          "page": 13
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "groundhog",
+      "sort_order": 8,
+      "name": "Punxsutawney Phil (2017)",
+      "question": "Punxsutawney Phil sees his shadow (Yes or No)",
+      "group": "Novelty",
+      "type": "exact",
+      "points": 3,
+      "date": "2017-02-02",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "answer": "Yes",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "YES",
+          "normalized": "Yes",
+          "page": 1
+        },
+        "tony": {
+          "raw": "NO",
+          "normalized": "No",
+          "page": 2
+        },
+        "bob": {
+          "raw": "Yes",
+          "normalized": "Yes",
+          "page": 4
+        },
+        "jose": {
+          "raw": "YES",
+          "normalized": "Yes",
+          "page": 6
+        },
+        "robert": {
+          "raw": "Yes",
+          "normalized": "Yes",
+          "page": 7
+        },
+        "jack": {
+          "raw": "Yes",
+          "normalized": "Yes",
+          "page": 9
+        },
+        "max": {
+          "raw": "NO",
+          "normalized": "No",
+          "page": 11
+        },
+        "pablo": {
+          "raw": "Yes",
+          "normalized": "Yes",
+          "page": 13
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 3,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 0,
+        "tony": 0,
+        "jose": 3
+      },
+      "independent_verified_scores": {
+        "robert": 3,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 0,
+        "tony": 0,
+        "jose": 3
+      },
+      "official_recorded_scores": {
+        "robert": 3,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 0,
+        "tony": 0,
+        "jose": 3
+      }
+    },
+    {
+      "id": "masters",
+      "sort_order": 9,
+      "name": "2017 Masters",
+      "question": "2017 Masters Winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2017-04-09",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Sergio Garcia",
+        "runner_up": "Justin Rose",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "PATRICK REED",
+          "normalized": "Patrick Reed",
+          "page": 1
+        },
+        "tony": {
+          "raw": "Jason Day",
+          "normalized": "Jason Day",
+          "page": 2
+        },
+        "bob": {
+          "raw": "Jordan Speith",
+          "normalized": "Jordan Spieth",
+          "page": 4
+        },
+        "jose": {
+          "raw": "D. JOHNSON",
+          "normalized": "Dustin Johnson",
+          "page": 6
+        },
+        "robert": {
+          "raw": "Mickelson",
+          "normalized": "Phil Mickelson",
+          "page": 7
+        },
+        "jack": {
+          "raw": "Jordan Speith",
+          "normalized": "Jordan Spieth",
+          "page": 9
+        },
+        "max": {
+          "raw": "Spieth",
+          "normalized": "Jordan Spieth",
+          "page": 11
+        },
+        "pablo": {
+          "raw": "Jason Day",
+          "normalized": "Jason Day",
+          "page": 13
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "us_open_golf",
+      "sort_order": 10,
+      "name": "2017 US Open Golf",
+      "question": "2017 US Open Golf Winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2017-06-18",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Brooks Koepka",
+        "runner_up": "Brian Harman",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "PATRICK REED",
+          "normalized": "Patrick Reed",
+          "page": 1
+        },
+        "tony": {
+          "raw": "Rory Mcllory",
+          "normalized": "Rory McIlroy",
+          "page": 2
+        },
+        "bob": {
+          "raw": "Jordan Speith",
+          "normalized": "Jordan Spieth",
+          "page": 4
+        },
+        "jose": {
+          "raw": "D. JOHNSON",
+          "normalized": "Dustin Johnson",
+          "page": 6
+        },
+        "robert": {
+          "raw": "Day",
+          "normalized": "Jason Day",
+          "page": 7
+        },
+        "jack": {
+          "raw": "Dustin Johnson",
+          "normalized": "Dustin Johnson",
+          "page": 9
+        },
+        "max": {
+          "raw": "Spieth",
+          "normalized": "Jordan Spieth",
+          "page": 11
+        },
+        "pablo": {
+          "raw": "Brooks Koepka",
+          "normalized": "Brooks Koepka",
+          "page": 13
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 5,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 5,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 5,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "wimbledon",
+      "sort_order": 11,
+      "name": "2017 Men's Wimbledon",
+      "question": "2017 Men's Wimbledon Champ",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2017-07-16",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Roger Federer",
+        "runner_up": "Marin Cilic",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "MURRAY",
+          "normalized": "Andy Murray",
+          "page": 1
+        },
+        "tony": {
+          "raw": "Novak Djkovic",
+          "normalized": "Novak Djokovic",
+          "page": 2
+        },
+        "bob": {
+          "raw": "Djokovic",
+          "normalized": "Novak Djokovic",
+          "page": 4
+        },
+        "jose": {
+          "raw": "A. MURRAY",
+          "normalized": "Andy Murray",
+          "page": 6
+        },
+        "robert": {
+          "raw": "Djokovich",
+          "normalized": "Novak Djokovic",
+          "page": 7
+        },
+        "jack": {
+          "raw": "Andy Murray",
+          "normalized": "Andy Murray",
+          "page": 9
+        },
+        "max": {
+          "raw": "Andy Murray",
+          "normalized": "Andy Murray",
+          "page": 11
+        },
+        "pablo": {
+          "raw": "Andy Murray",
+          "normalized": "Andy Murray",
+          "page": 13
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "snowfall",
+      "sort_order": 12,
+      "name": "Reagan National Snowfall (2017)",
+      "question": "Total Snowfall Reagan National Jan 1-Apr 30, 2017 (inches)",
+      "group": "Weather",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2017-04-30",
+      "unit": "inches",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 3.4,
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "1 FEET 6 INCHES",
+          "normalized": 18,
+          "page": 1
+        },
+        "tony": {
+          "raw": "1 1/4 ft",
+          "normalized": 15,
+          "page": 2
+        },
+        "bob": {
+          "raw": "14 inches",
+          "normalized": 14,
+          "page": 4
+        },
+        "jose": {
+          "raw": "35\"",
+          "normalized": 35,
+          "page": 6
+        },
+        "robert": {
+          "raw": "15\"",
+          "normalized": 15,
+          "page": 7
+        },
+        "jack": {
+          "raw": "9.5 in",
+          "normalized": 9.5,
+          "page": 9,
+          "note": "Legacy import JSON entered 9.6; PDF clearly reads 9.5 in."
+        },
+        "max": {
+          "raw": "16 inches",
+          "normalized": 16,
+          "page": 11
+        },
+        "pablo": {
+          "raw": "12 inches",
+          "normalized": 12,
+          "page": 13
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 5,
+        "bob": 1,
+        "pablo": 3,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 5,
+        "bob": 1,
+        "pablo": 3,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 5,
+        "bob": 1,
+        "pablo": 3,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "aug_temp",
+      "sort_order": 13,
+      "name": "Reagan National Aug Mean Temp (2017)",
+      "question": "Mean Temperature Reagan National August 2017 (\u00b0F)",
+      "group": "Weather",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2017-08-31",
+      "unit": "deg_f",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 77.4,
+        "date": "2017-08-31",
+        "source": "NOAA NCEI official DCA August 2017 monthly mean temperature (77.4F); family-bets legacy archive used rounded 78F (identical 3-way tie for 1st at 80F)"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "87 F",
+          "normalized": 87,
+          "page": 1
+        },
+        "tony": {
+          "raw": "83\u00b0F",
+          "normalized": 83,
+          "page": 2
+        },
+        "bob": {
+          "raw": "80.1\u00b0",
+          "normalized": 80.1,
+          "page": 4,
+          "note": "Legacy import JSON truncated to 80."
+        },
+        "jose": {
+          "raw": "80\u00b0",
+          "normalized": 80,
+          "page": 6
+        },
+        "robert": {
+          "raw": "80\u00b0",
+          "normalized": 80,
+          "page": 7
+        },
+        "jack": {
+          "raw": "81\u00b0F",
+          "normalized": 81,
+          "page": 9
+        },
+        "max": {
+          "raw": "80\u00b0",
+          "normalized": 80,
+          "page": 11
+        },
+        "pablo": {
+          "raw": "84\u00b0",
+          "normalized": 84,
+          "page": 13
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 5,
+        "pablo": 0,
+        "max": 1,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 5,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 5,
+        "tony": 0,
+        "jose": 5
+      },
+      "independent_verified_scores_dense_tie_sensitivity": {
+        "robert": 5,
+        "carlos": 0,
+        "jack": 1,
+        "bob": 3,
+        "pablo": 0,
+        "max": 5,
+        "tony": 0,
+        "jose": 5
+      },
+      "official_recorded_scores": {
+        "robert": 5,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 5,
+        "tony": 0,
+        "jose": 5
+      }
+    },
+    {
+      "id": "march_madness",
+      "sort_order": 14,
+      "name": "2017 March Madness",
+      "question": "2017 March Madness Winner (handwritten category)",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2017-04-03",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "North Carolina",
+        "runner_up": "Gonzaga",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "VILLANOVA",
+          "normalized": "Villanova",
+          "page": 1
+        },
+        "tony": {
+          "raw": "Villanova",
+          "normalized": "Villanova",
+          "page": 2
+        },
+        "bob": {
+          "raw": "Duke",
+          "normalized": "Duke",
+          "page": 4
+        },
+        "jose": {
+          "raw": "Duke",
+          "normalized": "Duke",
+          "page": 6
+        },
+        "robert": {
+          "raw": "Kentucky",
+          "normalized": "Kentucky",
+          "page": 7
+        },
+        "jack": {
+          "raw": "Duke",
+          "normalized": "Duke",
+          "page": 9
+        },
+        "max": {
+          "raw": "Duke",
+          "normalized": "Duke",
+          "page": 11
+        },
+        "pablo": {
+          "raw": "Kentucky",
+          "normalized": "Kentucky",
+          "page": 13
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      }
+    }
+  ],
+  "scoring_rules_historical": {
+    "closest_tie_rule": "standard_competition_ranking",
+    "note": "Confirmed by 2017-2019 commissioner emails. Closest numeric categories settled 2016-12-30 (DJIA, Gold, Crude Oil) plus 2017 Snowfall and August 2017 DCA Mean Temperature."
+  },
+  "official_milestone_standings_2017_06_13": [
+    {
+      "player": "pablo",
+      "points": 22,
+      "rank": 1
+    },
+    {
+      "player": "bob",
+      "points": 19,
+      "rank": 2
+    },
+    {
+      "player": "jack",
+      "points": 17,
+      "rank": 3
+    },
+    {
+      "player": "robert",
+      "points": 14,
+      "rank": 4
+    },
+    {
+      "player": "tony",
+      "points": 13,
+      "rank": 5
+    },
+    {
+      "player": "jose",
+      "points": 11,
+      "rank": 6
+    },
+    {
+      "player": "carlos",
+      "points": 10,
+      "rank": 7
+    },
+    {
+      "player": "max",
+      "points": 10,
+      "rank": 7
+    }
+  ],
+  "official_recorded_standings": [
+    {
+      "player": "pablo",
+      "points": 27,
+      "rank": 1
+    },
+    {
+      "player": "bob",
+      "points": 19,
+      "rank": 2
+    },
+    {
+      "player": "robert",
+      "points": 19,
+      "rank": 2
+    },
+    {
+      "player": "jack",
+      "points": 17,
+      "rank": 4
+    },
+    {
+      "player": "jose",
+      "points": 16,
+      "rank": 5
+    },
+    {
+      "player": "max",
+      "points": 15,
+      "rank": 6
+    },
+    {
+      "player": "tony",
+      "points": 13,
+      "rank": 7
+    },
+    {
+      "player": "carlos",
+      "points": 10,
+      "rank": 8
+    }
+  ],
+  "official_recorded_standings_note": "All 10 categories through 2017-06-13 verified identically against Pablo's 2017-06-13 email (Pablo 22, Bob 19, Jack 17, Robert 14, Tony 13, Jose 11, Carlos 10, Max 10), plus US Open Golf (Pablo +5 = 27) and August 2017 DCA Mean Temp (77.4F standard competition ranking: Jose/Robert/Max +5 each; dense-tier sensitivity gives Bob 22 and Jack 18; Pablo's 27-point championship is unaffected under either tie rule)."
+}

@@ -1,0 +1,125 @@
+{
+  "schema_version": 2,
+  "id": "GL16",
+  "year": 2016,
+  "title": "Gentlemen's Lunch 2016 (1st Annual)",
+  "edition": "1st Annual",
+  "venue": "Fogo de Chao (inaugural luncheon tradition)",
+  "picks_close": null,
+  "settlement_date": null,
+  "completeness": {
+    "picks": "unavailable",
+    "results": "partial",
+    "standings": "intermediate_only",
+    "official_champion": "confirmed"
+  },
+  "provenance": "partial_archive",
+  "source_documents": [
+    "archive/historical-sources/GL17/Welcome to the 2nd annual Molina Gentleman's Luncheon.docx",
+    "Contemporaneous dated 2016 commissioner emails (2016-02-02, 2016-02-19, 2016-11-18, 2016-11-23; summarized without committing private email exports)"
+  ],
+  "players": [
+    "carlos",
+    "bob",
+    "pablo",
+    "robert",
+    "tony",
+    "jose"
+  ],
+  "historical_display_names": {
+    "carlos": "Carlos",
+    "bob": "Bob",
+    "pablo": "Pablo",
+    "robert": "Robert",
+    "tony": "Anthony / Tony",
+    "jose": "Jose"
+  },
+  "official_champions": [
+    "carlos"
+  ],
+  "official_winning_points": null,
+  "champion_confirmation_status": "confirmed_contemporaneous_document",
+  "champion_notes": "Confirmed by Pablo's 2016-11-23 Welcome to the 2nd Annual Molina Gentleman's Luncheon document: Carlos Molina won the 1st annual contest (2016) in a 'landslide victory'. Exact final point total and individual pick sheets have not been recovered and are not fabricated.",
+  "roster_note": "6 original participants (Carlos, Bob, Pablo, Robert, Tony, Jose). Jack Heaps and Max Molina joined beginning with the 2nd Annual contest (GL17).",
+  "intermediate_standings_recorded": {
+    "as_of": "2016-02-19",
+    "source": "Commissioner email update (2016-02-19) following end-of-2015 market closes, Super Bowl 50, and Punxsutawney Phil",
+    "standings": [
+      {
+        "player": "carlos",
+        "points": 11,
+        "rank": 1
+      },
+      {
+        "player": "pablo",
+        "points": 6,
+        "rank": 2
+      },
+      {
+        "player": "bob",
+        "points": 5,
+        "rank": 3
+      },
+      {
+        "player": "robert",
+        "points": 4,
+        "rank": 4
+      },
+      {
+        "player": "jose",
+        "points": 3,
+        "rank": 5
+      },
+      {
+        "player": "tony",
+        "points": 1,
+        "rank": 6
+      }
+    ]
+  },
+  "known_categories_from_emails": [
+    {
+      "label": "Two end-of-2015 market close categories (18 total points awarded across 5-3-1 tiers)",
+      "status": "partial",
+      "recorded_points_by_2016_02_02": {
+        "carlos": 8,
+        "bob": 5,
+        "pablo": 3,
+        "robert": 1,
+        "tony": 1,
+        "jose": 0
+      }
+    },
+    {
+      "label": "Super Bowl 50 (Feb 7, 2016 \u2014 Denver Broncos def. Carolina Panthers)",
+      "status": "final",
+      "recorded_points_by_2016_02_19": {
+        "carlos": 3,
+        "jose": 3,
+        "bob": 0,
+        "pablo": 0,
+        "robert": 0,
+        "tony": 0
+      },
+      "note": "Carlos and Jose picked runner-up Carolina Panthers (+3 each); nobody picked Denver Broncos."
+    },
+    {
+      "label": "Groundhog Day \u2014 Punxsutawney Phil (Feb 2, 2016 \u2014 No shadow)",
+      "status": "final",
+      "recorded_points_by_2016_02_19": {
+        "pablo": 3,
+        "robert": 3,
+        "carlos": 0,
+        "bob": 0,
+        "jose": 0,
+        "tony": 0
+      },
+      "note": "Pablo and Robert picked No shadow (+3 each)."
+    },
+    {
+      "label": "2016 March Madness, Democratic & Republican Presidential Nominations, and 2016 U.S. Presidential Election",
+      "status": "partial",
+      "note": "Mentioned in 2016 commissioner correspondence; individual picks and final category point awards were not recovered."
+    }
+  ]
+}

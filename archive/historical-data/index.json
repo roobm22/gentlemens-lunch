@@ -1,0 +1,124 @@
+{
+  "schema_version": 3,
+  "description": "Canonical historical Gentlemen's Lunch archive index covering GL16 (1st Annual, 2016) through GL26 (11th Annual, 2026), reconciled against original documents, spreadsheets, and dated 2016-2026 emails.",
+  "permanent_historical_users": [
+    "robert",
+    "carlos",
+    "jack",
+    "bob",
+    "pablo",
+    "max",
+    "tony",
+    "jose"
+  ],
+  "gl27_only_users": [
+    "mike"
+  ],
+  "seasons": [
+    {
+      "id": "GL16",
+      "year": 2016,
+      "source_type": "historical_founding_json",
+      "data_path": "archive/historical-data/GL16.json",
+      "primary_source_path": "archive/historical-sources/GL17/Welcome to the 2nd annual Molina Gentleman's Luncheon.docx",
+      "d1_storage": "historical_founding_seasons",
+      "official_champion_status": "confirmed"
+    },
+    {
+      "id": "GL17",
+      "year": 2017,
+      "source_type": "historical_archive_json",
+      "data_path": "archive/historical-data/GL17.json",
+      "primary_source_path": "archive/historical-sources/GL17/Gentleman's picks 2017.pdf",
+      "provenance": "partial_archive",
+      "official_champion_confirmed": true,
+      "official_champion_status": "confirmed"
+    },
+    {
+      "id": "GL18",
+      "year": 2018,
+      "source_type": "historical_archive_json",
+      "data_path": "archive/historical-data/GL18.json",
+      "primary_source_path": "archive/historical-sources/GL18/2018 Gentleman's Picks 12-26-17.pdf",
+      "provenance": "partial_archive",
+      "official_champion_confirmed": false,
+      "official_champion_status": "confirmed"
+    },
+    {
+      "id": "GL19",
+      "year": 2019,
+      "source_type": "historical_archive_json",
+      "data_path": "archive/historical-data/GL19.json",
+      "primary_source_path": "archive/historical-sources/GL19/2019 Gentleman's Picks November 2018.pdf",
+      "provenance": "partial_archive",
+      "official_champion_confirmed": false,
+      "official_champion_status": "confirmed"
+    },
+    {
+      "id": "GL20",
+      "year": 2020,
+      "source_type": "historical_archive_json",
+      "data_path": "archive/historical-data/GL20.json",
+      "primary_source_path": "archive/historical-sources/GL20/2020 Gentleman's Lunch Picks 12-31-19.pdf",
+      "provenance": "partial_archive",
+      "official_champion_confirmed": false,
+      "official_champion_status": "confirmed"
+    },
+    {
+      "id": "GL21",
+      "year": 2021,
+      "source_type": "historical_archive_json",
+      "data_path": "archive/historical-data/GL21.json",
+      "primary_source_path": "private_offline_archive:GL21/Gentlemen's Luncheon 2021 Picks.docx",
+      "provenance": "partial_archive",
+      "official_champion_confirmed": false,
+      "official_standings_workbook": "private_offline_archive:GL21/GP Standings 2021.xlsx",
+      "official_champion_status": "confirmed",
+      "raw_sources_withheld_for_privacy": true
+    },
+    {
+      "id": "GL22",
+      "year": 2022,
+      "source_type": "historical_archive_json",
+      "data_path": "archive/historical-data/GL22.json",
+      "primary_source_path": "archive/historical-sources/GL22/Gentlemen's Luncheon 2022 Picks.docx",
+      "provenance": "partial_archive",
+      "official_champion_confirmed": true,
+      "official_standings_workbook": "archive/historical-sources/GL22/GP Standings 2022.xlsx",
+      "official_champion_status": "confirmed"
+    },
+    {
+      "id": "GL23",
+      "year": 2023,
+      "source_type": "authoritative_season_dir",
+      "data_path": "seasons/GL23",
+      "provenance": "full_season_record",
+      "official_champion_confirmed": true
+    },
+    {
+      "id": "GL24",
+      "year": 2024,
+      "source_type": "authoritative_season_dir",
+      "data_path": "seasons/GL24",
+      "provenance": "full_season_record",
+      "official_champion_confirmed": true
+    },
+    {
+      "id": "GL25",
+      "year": 2025,
+      "source_type": "authoritative_season_dir",
+      "data_path": "seasons/GL25",
+      "provenance": "full_season_record",
+      "official_champion_confirmed": true
+    },
+    {
+      "id": "GL26",
+      "year": 2026,
+      "source_type": "authoritative_season_dir",
+      "data_path": "seasons/GL26",
+      "provenance": "full_season_record",
+      "official_champion_confirmed": true
+    }
+  ],
+  "reconciliation_path": "archive/historical-data/reconciliation-GL23-GL26.json"
+}
