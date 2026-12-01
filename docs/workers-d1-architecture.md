@@ -2,7 +2,7 @@
 
 This document records the technical verification, transaction design, capacity envelope, and open maintainer decisions for the native Gentlemen’s Lunch backend (`#21`, `#22`, `#23`, `#24`).
 
-The Phase 1 implementation in [`worker/`](../worker/) is **local-only and undeployed**. It does not alter the GitHub Pages site, Python scoring (`scripts/glcore.py`), historical records, or the current GL27 intake workflow.
+The implementation in [`worker/`](../worker/) establishes the audited D1 schema, local `workerd` test suite, isolated Cloudflare D1 databases (`gentlemens-lunch-staging` and `gentlemens-lunch-production`), and read-only CI protection. **No Worker is publicly deployed or routed**, HTTP write endpoints remain fail-closed (`401`), and `gentlemens-lunch-production` remains intentionally empty pending staging acceptance and maintainer sign-off. It does not alter the GitHub Pages site, Python scoring (`scripts/glcore.py`), historical records, or the current GL27 intake workflow. See [`docs/d1-operations.md`](d1-operations.md) for provisioned database identifiers, backup/Time Travel/recovery procedures, external audit checkpoint requirements, and live go-live prerequisites.
 
 ---
 
@@ -12,10 +12,11 @@ The Phase 1 implementation in [`worker/`](../worker/) is **local-only and undepl
 | --- | --- | --- |
 | Public website | Static HTML/CSS/JS on GitHub Pages (`site/`) | Live and unchanged |
 | Official scoring | Existing Python engine (`scripts/glcore.py`) | Authoritative and unchanged |
-| Native write API | Cloudflare Worker in strict TypeScript (`worker/`) | Local foundation only; HTTP writes fail closed (`401`) |
-| Competition database | Cloudflare D1 (SQLite) with versioned SQL migrations | Migration `0001_audited_foundation.sql` verified in `workerd` |
-| Participant identity | One-time claim code exchanged for an `HttpOnly` `Secure` session (`#4`) | Planned for Phase 2 (local tests use a branded synthetic seam) |
-| Audit history | Append-only, per-competition SHA-256 hash-linked `audit_events` | Implemented in D1; external witness checkpoints tracked in `#28` |
+| Native write API | Cloudflare Worker in strict TypeScript (`worker/`) | Undeployed (`workers_dev: false`, no routes); HTTP writes fail closed (`401`) |
+| Competition database | Cloudflare D1 (SQLite) with versioned SQL migrations | `gentlemens-lunch-staging` migrated (`0001`) & synthetic smoke-tested; `gentlemens-lunch-production` provisioned empty |
+| CI validation | Read-only GitHub Actions workflow (`.github/workflows/worker-ci.yml`) | Runs `npm ci`, `tsc`, `workerd` D1 tests, local migration check & offline dry-runs (no remote deploy/migrations) |
+| Participant identity | One-time claim code exchanged for an `HttpOnly` `Secure` session (`#4`) | Planned for next phase (synthetic auth blocked outside verified `local_test`) |
+| Audit history | Append-only, per-competition SHA-256 hash-linked `audit_events` | Implemented in D1; external witness checkpoints & off-account backups tracked in `#28`, `#29` |
 
 ---
 
@@ -74,11 +75,11 @@ Illustrative annual workload for Gentlemen’s Lunch:
 ### Current source-of-truth boundary (`#23`, `#33`)
 
 - Reviewed repository JSON (`seasons/`, `players.json`, `aliases.json`, `history.json`) and `scripts/glcore.py` remain the sole authoritative competition and scoring records today.
-- `worker/` operates exclusively on disposable local synthetic fixtures (`SYNTH-GL27`) until the open decisions below are approved.
+- `worker/` and `gentlemens-lunch-staging` operate exclusively on synthetic test fixtures (`SYNTH-GL27`, `SYNTH-STAGE-SMOKE-2026`), and `gentlemens-lunch-production` remains empty until the open decisions below and [`docs/d1-operations.md`](d1-operations.md) prerequisites are approved.
 
 ### Decisions requiring maintainer sign-off before live deployment
 
-1. **Cloudflare account ownership and API origin (`#21`, `#22`):** Confirm which maintainer account owns Worker/D1 resources and approve a same-site custom domain (recommended: `api.molinagentlemen.us` so `Secure; HttpOnly; SameSite=Lax` host-only cookies work reliably on mobile Safari without third-party cookie blocking) vs. an alternative approved route. No DNS change is made in Phase 1.
+1. **Cloudflare account ownership and API origin (`#21`, `#22`):** Confirm shared maintainer custody of the Cloudflare account (Jack’s Cloudflare account (`jackheaps98`) currently holds `gentlemens-lunch-staging` and `gentlemens-lunch-production`) and approve a same-site custom domain (recommended: `api.molinagentlemen.us` so `Secure; HttpOnly; SameSite=Lax` host-only cookies work reliably on mobile Safari without third-party cookie blocking) vs. an alternative approved route. No DNS change is made in Phase 1 or Phase 2.
 2. **Administrator authentication (`#21`, `#22`, `#30`):** Select Cloudflare Access JWT verification (issuer, audience, JWKS signature) vs. dedicated administrator claim/session credentials for Robert and Jack.
 3. **Independent witness & backup custody (`#28`, `#29`):** Designate the off-Cloudflare retention target and key holder for audit checkpoints and encrypted D1 backups, plus acceptable RPO/checkpoint interval before accepting live native picks.
 4. **D1-to-Python scoring boundary (`#32`):** Approve how revealed/locked effective revisions export to `scripts/glcore.py` without exposing hidden pre-reveal answers in public Git or GitHub Actions artifacts.
