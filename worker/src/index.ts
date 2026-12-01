@@ -1,3 +1,4 @@
+import { handleWorkerRequest } from "./api.js";
 import {
   type AuditChainVerificationResult,
   type ExternalAuditCheckpoint,
@@ -5,8 +6,15 @@ import {
 } from "./audit-verifier.js";
 import {
   type AuthenticatedActor,
+  createSelfSelectedParticipantActor,
+  isAuthenticatedActor,
+  isSelfSelectedParticipantActor,
   isVerifiedLocalTestRuntime,
+  type ParticipantSubmissionActor,
   requireAuthenticatedActor,
+  requireParticipantSubmissionActor,
+  type SelfSelectedParticipantActor,
+  type SelfSelectedParticipantInput,
 } from "./auth.js";
 import {
   type AuditEventHashInput,
@@ -16,12 +24,30 @@ import {
   computeRequestFingerprint,
   sha256Hex,
 } from "./canonical-hash.js";
+import {
+  type CommunicationDispatchRequest,
+  type CommunicationDispatchResult,
+  type CommunicationEventType,
+  type CommunicationRecipient,
+  DisabledPhase3EmailAdapter,
+  type EmailDeliveryAdapter,
+  listEligibleCommunicationRecipients,
+  listMissingPredictionRecipients,
+  type MissingPredictionSummary,
+} from "./communications.js";
 import { MutationError, type MutationErrorCode } from "./errors.js";
 import {
   type AdminRepairPredictionCommand,
   AuditedPredictionService,
   type AuditedPredictionServiceOptions,
+  effectiveQuestionCutoff,
+  isCompetitionRevealed,
+  type SelfSelectedBatchCommand,
+  type SelfSelectedBatchItem,
+  type SelfSelectedSubmitCommand,
+  type SelfSelectedWithdrawCommand,
   type SubmitOrReviseCommand,
+  toPublicConfirmation,
   type WithdrawPredictionCommand,
 } from "./prediction-service.js";
 import type {
@@ -34,6 +60,8 @@ import type {
   CompetitionRecord,
   EffectivePredictionRecord,
   Env,
+  HistoricalProvenance,
+  IdentityAssurance,
   IdGenerator,
   MutatingActorRole,
   MutationReceipt,
@@ -42,17 +70,33 @@ import type {
   PredictionActionKind,
   PredictionAnswer,
   PredictionVersionRecord,
+  PublicBatchSubmissionResult,
+  PublicCompetitionDetail,
+  PublicCompetitionSummary,
+  PublicHistoricalChampionEntry,
+  PublicHistoricalResultEntry,
+  PublicHistoricalResultsResponse,
+  PublicHistoricalStandingEntry,
+  PublicQuestionSummary,
+  PublicRevealedPredictionEntry,
+  PublicRevealedPredictionsResponse,
+  PublicRosterEntry,
+  PublicSingleSubmissionResult,
+  PublicSubmissionConfirmation,
   QuestionConfig,
   QuestionRecord,
   QuestionType,
   RedactedActivityEvent,
   RosterRole,
   RuntimeEnvironment,
+  UserRecord,
 } from "./types.js";
 import {
+  assertNoEmailMaterial,
   assertNoSecretMaterial,
   parseQuestionConfig,
   validateAndCanonicalizeAnswer,
+  validateAndNormalizeEmail,
   validateExpectedVersion,
   validateIdempotencyKey,
   validateIsoUtcMillisTimestamp,
@@ -62,16 +106,29 @@ import {
 
 export {
   AuditedPredictionService,
+  DisabledPhase3EmailAdapter,
   MutationError,
+  assertNoEmailMaterial,
   assertNoSecretMaterial,
   canonicalJson,
   computeAuditEventHash,
   computeRequestFingerprint,
+  createSelfSelectedParticipantActor,
+  effectiveQuestionCutoff,
+  handleWorkerRequest,
+  isAuthenticatedActor,
+  isCompetitionRevealed,
+  isSelfSelectedParticipantActor,
   isVerifiedLocalTestRuntime,
+  listEligibleCommunicationRecipients,
+  listMissingPredictionRecipients,
   parseQuestionConfig,
   requireAuthenticatedActor,
+  requireParticipantSubmissionActor,
   sha256Hex,
+  toPublicConfirmation,
   validateAndCanonicalizeAnswer,
+  validateAndNormalizeEmail,
   validateExpectedVersion,
   validateIdempotencyKey,
   validateIsoUtcMillisTimestamp,
@@ -91,20 +148,42 @@ export type {
   AuthenticatedActor,
   Clock,
   ClosestUnit,
+  CommunicationDispatchRequest,
+  CommunicationDispatchResult,
+  CommunicationEventType,
+  CommunicationRecipient,
   CompetitionLifecycleState,
   CompetitionRecord,
   EffectivePredictionRecord,
+  EmailDeliveryAdapter,
   Env,
   ExternalAuditCheckpoint,
+  HistoricalProvenance,
+  IdentityAssurance,
   IdGenerator,
+  MissingPredictionSummary,
   MutatingActorRole,
   MutationErrorCode,
   MutationReceipt,
   MutationResult,
   ParticipantRecord,
+  ParticipantSubmissionActor,
   PredictionActionKind,
   PredictionAnswer,
   PredictionVersionRecord,
+  PublicBatchSubmissionResult,
+  PublicCompetitionDetail,
+  PublicCompetitionSummary,
+  PublicHistoricalChampionEntry,
+  PublicHistoricalResultEntry,
+  PublicHistoricalResultsResponse,
+  PublicHistoricalStandingEntry,
+  PublicQuestionSummary,
+  PublicRevealedPredictionEntry,
+  PublicRevealedPredictionsResponse,
+  PublicRosterEntry,
+  PublicSingleSubmissionResult,
+  PublicSubmissionConfirmation,
   QuestionConfig,
   QuestionRecord,
   QuestionType,
@@ -112,67 +191,19 @@ export type {
   RequestFingerprintInput,
   RosterRole,
   RuntimeEnvironment,
+  SelfSelectedBatchCommand,
+  SelfSelectedBatchItem,
+  SelfSelectedParticipantActor,
+  SelfSelectedParticipantInput,
+  SelfSelectedSubmitCommand,
+  SelfSelectedWithdrawCommand,
   SubmitOrReviseCommand,
+  UserRecord,
   WithdrawPredictionCommand,
 };
 
-const SECURITY_HEADERS: Record<string, string> = {
-  "Content-Type": "application/json; charset=utf-8",
-  "Cache-Control": "no-store, no-cache, must-revalidate, private",
-  "Pragma": "no-cache",
-  "X-Content-Type-Options": "nosniff",
-};
-
-function jsonResponse(status: number, body: Record<string, unknown>): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: SECURITY_HEADERS,
-  });
-}
-
-/**
- * Phase 1 Cloudflare Worker entrypoint.
- *
- * Intentionally exposes NO unauthenticated or public write endpoints and does NOT
- * export synthetic actor or seeding helpers.
- * Authenticated participant claim/session routes and administrator routes
- * belong to Phase 2 (#4, #22) after origin/cookie review (#21).
- */
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    if (env.ENVIRONMENT === "local_test" && !isVerifiedLocalTestRuntime()) {
-      return jsonResponse(500, {
-        error: "MISCONFIGURED_ENVIRONMENT",
-        message: "local_test environment is prohibited outside the verified test harness.",
-      });
-    }
-
-    const url = new URL(request.url);
-
-    if (request.method === "GET" && url.pathname === "/health") {
-      return jsonResponse(200, {
-        status: "ok",
-        service: "gentlemens-lunch-worker",
-        phase: "foundation",
-        publicWritesEnabled: false,
-      });
-    }
-
-    if (
-      request.method === "POST" ||
-      request.method === "PUT" ||
-      request.method === "PATCH" ||
-      request.method === "DELETE"
-    ) {
-      return jsonResponse(401, {
-        error: "UNAUTHENTICATED",
-        message: "Public write endpoints are disabled; authenticated session required.",
-      });
-    }
-
-    return jsonResponse(404, {
-      error: "NOT_FOUND",
-      message: "Route not found.",
-    });
+    return handleWorkerRequest(request, env);
   },
 } satisfies ExportedHandler<Env>;
