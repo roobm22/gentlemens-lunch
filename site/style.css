@@ -220,27 +220,52 @@ details.archive-notes[open] summary { margin-bottom: 10px; }
 .archive-notes-body li { margin: 4px 0; }
 
 /* native submissions */
+.native-ballot-active {
+  --ballot-width: 860px;
+  --ballot-gutter: clamp(16px, 2vw, 32px);
+  --ballot-section: clamp(18px, 3vw, 26px);
+  --ballot-field-height: 44px;
+  --ballot-radius: 14px;
+}
+.native-ballot-active :is(.top-inner, .tabs-inner) { padding-inline: var(--ballot-gutter); }
+.native-ballot-active #view { padding: 0 var(--ballot-gutter) var(--ballot-section); }
+.native-ballot-active #foot {
+  max-width: calc(var(--ballot-width) + 2 * var(--ballot-gutter));
+  padding: 0 var(--ballot-gutter) max(32px, calc(20px + env(safe-area-inset-bottom)));
+  font-size: .8rem;
+}
+.native-ballot-active #foot::before { content: ""; display: block; border-top: 1px solid var(--line); margin-bottom: 12px; }
+body:has(.ballot-start) #foot { max-width: calc(26rem + 2 * var(--ballot-gutter)); }
 .ballot {
   --field: #faf9f5;
   --field-line: #d8d3c5;
-  max-width: 760px;
-  margin: 0 auto;
-  padding-top: clamp(14px, 2.6vw, 26px);
+  max-width: var(--ballot-width);
+  margin-inline: auto;
+  padding-top: var(--ballot-section);
 }
-.ballot-intro { margin-bottom: 16px; }
+.ballot-intro {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(15rem, 38%); gap: 16px;
+  align-items: end; margin-bottom: var(--ballot-section);
+}
 .ballot-intro h2 { margin: 0; font-size: clamp(1.75rem, 4vw, 2.25rem); letter-spacing: -.025em; }
-.ballot-intro p { margin: 5px 0 14px; font-size: .88rem; color: var(--muted); }
+.ballot-intro p { margin: 5px 0 0; font-size: .88rem; color: var(--muted); }
 .ballot-identity {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  min-height: 60px; padding: 7px 14px; border: 1px solid var(--line);
-  border-radius: 14px; background: var(--card);
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  min-height: 58px; padding: 6px 12px; border: 1px solid var(--line);
+  border-radius: var(--ballot-radius); background: var(--card);
 }
-.ballot-identity select { max-width: 340px; }
+.ballot-start .ballot-intro {
+  display: block; max-width: 26rem; margin-inline: auto;
+  padding: clamp(16px, 4vw, 28px); background: var(--card);
+  border: 1px solid var(--line); border-radius: var(--ballot-radius);
+}
+.ballot-start .ballot-identity { margin-top: 16px; min-height: 0; padding: 0; border: 0; }
 .ballot-identity strong { display: block; line-height: 1.3; }
+.ballot-identity .ballot-link { padding-inline: 9px; border: 1px solid var(--line); border-radius: 9px; }
 .identity-label { display: block; color: var(--muted); font-size: .76rem; }
 .sub-progress {
-  position: sticky; top: 62px; z-index: 4; padding: 4px 14px 10px; border-radius: 0 0 13px 13px;
-  box-shadow: 0 2px 4px #19291f20;
+  position: sticky; top: 67px; z-index: 4; padding: 4px 14px 10px; border-radius: 12px;
+  box-shadow: 0 0 0 4px var(--bg); border: 1px solid #cbded0;
   background: var(--green-soft); color: var(--green);
 }
 .progress-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; min-height: 44px; font-size: .9rem; }
@@ -254,20 +279,20 @@ details.archive-notes[open] summary { margin-bottom: 10px; }
 .sub-progress progress::-moz-progress-bar { background: var(--green-2); border-radius: 99px; }
 .draft-status { margin-left: auto; color: var(--gold); font-size: .72rem; white-space: nowrap; }
 .draft-status::before { content: "•"; padding-right: 4px; }
-.ballot-section { margin: 22px 0; }
+.ballot-section { margin-block: var(--ballot-section); }
 .ballot-section h3 { color: var(--green); margin: 0 0 8px 2px; font-size: 1.14rem; }
-.q-stack { background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+.q-stack { background: var(--card); border: 1px solid var(--line); border-radius: var(--ballot-radius); }
 .q-row {
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
   grid-template-areas: "label value" "detail detail"; align-items: start;
-  column-gap: 22px; padding: 8px 14px; scroll-margin-top: 132px;
+  column-gap: clamp(14px, 2.4vw, 24px); padding: 8px clamp(12px, 1.7vw, 18px); scroll-margin-top: 132px;
 }
 .q-row + .q-row { border-top: 1px solid #eeebe2; }
 .q-label {
   grid-area: label; display: grid; grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center; gap: 8px; min-height: 44px;
+  align-items: center; gap: 8px; min-height: var(--ballot-field-height);
 }
-.q-label h4 { font-size: .95rem; line-height: 1.3; font-weight: 650; margin: 0; }
+.q-label h4 { font-size: .95rem; line-height: 1.3; font-weight: 600; margin: 0; }
 .q-done:not([hidden]) {
   display: inline-grid; place-items: center; vertical-align: middle; margin-left: 6px;
   color: var(--green-2); font-size: .8rem; width: 17px; height: 17px;
@@ -287,23 +312,23 @@ details.archive-notes[open] summary { margin-bottom: 10px; }
 }
 .ballot-link {
   border: 0; background: transparent; color: var(--green-2); border-radius: 6px;
-  cursor: pointer; min-height: 44px; padding: 0 5px; font-size: .83rem; font-weight: 650;
+  cursor: pointer; min-height: 44px; padding: 0 5px; font-size: .83rem; font-weight: 600;
   white-space: nowrap;
 }
 .ballot-link:hover { text-decoration: underline; }
 .q-info-toggle { color: var(--muted); }
 .q-info-toggle[aria-expanded="true"] { color: var(--green); }
 .q-input {
-  width: 100%; min-width: 0; max-width: 100%; min-height: 44px; padding: 7px 12px;
+  width: 100%; min-width: 0; max-width: 100%; min-height: var(--ballot-field-height); padding: 7px 12px;
   border: 1px solid var(--field-line); border-radius: 9px; background: var(--field); color: var(--ink);
   font: inherit; font-size: 16px;
 }
-.ballot select.q-input, .team-trigger {
+.team-trigger {
   appearance: none; padding-right: 33px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%235d645d' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: right 12px center; background-size: 11px 8px;
 }
-.ballot select.q-input:has(option[value=""]:checked), .team-trigger.is-placeholder, .q-input::placeholder { color: var(--muted); }
+.team-trigger.is-placeholder, .q-input::placeholder { color: var(--muted); }
 .ballot :is(button, input, select):focus-visible { outline: 2px solid var(--green-2); outline-offset: 2px; }
 .q-control [aria-invalid="true"] { border-color: var(--burgundy); }
 .number-wrap {
@@ -322,7 +347,7 @@ details.archive-notes[open] summary { margin-bottom: 10px; }
 .percent .number-unit { right: 12px; }
 .percent .q-input:focus { padding-right: 30px; }
 .sign-btn {
-  font: inherit; font-weight: 650; color: var(--green); background: var(--field);
+  font: inherit; font-weight: 600; color: var(--green); background: var(--field);
   min-height: 42px; min-width: 44px; border: 0; border-left: 1px solid var(--field-line);
   border-radius: 0 8px 8px 0; cursor: pointer;
 }
@@ -351,7 +376,7 @@ body:has(.team-dialog[open]) { overflow: hidden; }
   border: 0; border-radius: 6px; cursor: pointer; background: transparent;
 }
 .team-options button:is(:hover, :focus-visible, [aria-current]) { background: var(--green-soft); }
-.team-options button[aria-current] { font-weight: 650; }
+.team-options button[aria-current] { font-weight: 600; }
 .team-options button[aria-current]::after { content: "✓"; float: right; color: var(--green-2); }
 .team-options:has(+ .team-empty:not([hidden])) { display: none; }
 .team-empty, .team-extra { margin: 0; padding: 8px 14px; color: var(--muted); font-size: .88rem; }
@@ -360,15 +385,57 @@ body:has(.team-dialog[open]) { overflow: hidden; }
 .team-extra > .ballot-link { display: block; margin-left: auto; color: var(--burgundy); }
 .q-err { color: var(--burgundy); font-size: .85rem; font-weight: 600; margin: 4px 0 0; }
 .q-err:empty { margin: 0; }
-.rank-hint { font-size: .8rem; color: var(--muted); margin: 0 0 6px; }
-.rank-grid { display: grid; gap: 5px; }
-.rank-row { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px; align-items: center; }
-.rank-lbl {
-  display: grid; place-items: center; width: 26px; height: 26px;
-  font-size: .8rem; font-weight: 650; color: var(--green); background: var(--green-soft); border-radius: 50%;
+.date-field { position: relative; width: 100%; min-width: 0; }
+.date-field input {
+  display: block; -webkit-appearance: none; appearance: none; box-sizing: border-box;
+  inline-size: 100%; min-inline-size: 0; max-inline-size: 100%; height: var(--ballot-field-height);
 }
+.date-field input::-webkit-date-and-time-value { min-width: 0; text-align: left; }
+.date-field:not(.has-date) input:not(:focus)::-webkit-datetime-edit { color: transparent; }
+.date-field > span {
+  position: absolute; inset: 0 auto 0 12px; display: flex; align-items: center;
+  color: var(--muted); pointer-events: none; font-size: 16px;
+}
+.date-field.has-date > span, .date-field:focus-within > span { display: none; }
+.fixed-choices {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+  border: 1px solid var(--field-line); border-radius: 9px; background: var(--field);
+}
+.fixed-choices button {
+  min-height: calc(var(--ballot-field-height) - 2px); border: 0; background: transparent; cursor: pointer;
+  border-radius: 8px; padding: 4px 7px; overflow-wrap: anywhere;
+}
+.fixed-choices button + button { border-left: 1px solid var(--field-line); }
+.fixed-choices button[aria-pressed="true"] { background: var(--green-soft); color: var(--green); font-weight: 600; }
+.rank-builder { width: min(100%, 540px); margin-inline: auto; }
+.rank-hint, .rank-observation { font-size: .82rem; color: var(--muted); margin: 0 0 6px; }
+.rank-observation { color: var(--green); font-weight: 600; }
+.rank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+.rank-tile {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) repeat(3, var(--ballot-field-height));
+  padding: 2px 3px 2px 8px; align-items: center; min-width: 0;
+  border: 1px solid var(--line); border-radius: 9px; background: var(--field);
+}
+.rank-position {
+  display: grid; place-items: center; width: 24px; height: 24px; margin-right: 8px;
+  font-size: .78rem; font-weight: 600; color: var(--green); background: var(--green-soft); border-radius: 50%;
+}
+.rank-company { display: grid; min-width: 0; line-height: 1.25; overflow-wrap: anywhere; }
+.rank-company strong { font-size: .9rem; }
+.rank-company span { color: var(--muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
+.rank-handle, .rank-step {
+  border: 0; background: transparent; color: var(--green); font-size: 1.05rem;
+  border-radius: 8px; min-height: var(--ballot-field-height); padding: 0; cursor: pointer;
+}
+.rank-handle { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.rank-step[aria-disabled="true"] { opacity: .35; cursor: default; }
+.rank-dragging { position: relative; z-index: 1; background: var(--green-soft); box-shadow: var(--shadow); }
+.rank-dragging .rank-handle { cursor: grabbing; }
+.rank-actions { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 8px; }
+.rank-saved { color: var(--green); font-size: .82rem; font-weight: 600; }
 .sub-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-.ballot-review-actions { justify-content: flex-end; }
+.ballot-review-actions { justify-content: flex-end; margin-block: var(--ballot-section) 0; }
+.ballot-review-actions .btn-primary { min-inline-size: 10rem; }
 .btn-primary {
   border: 1px solid var(--green); background: var(--green); color: #fff; border-radius: 12px;
   padding: 11px 20px; min-height: 46px; font-weight: 700; cursor: pointer;
@@ -404,21 +471,20 @@ body:has(.team-dialog[open]) { overflow: hidden; }
 .review-card .rev-a { font-variant-numeric: tabular-nums; }
 .review-card .sub-actions { padding-top: 12px; border-top: 1px solid var(--line); justify-content: space-between; }
 #ballot-review:focus, #ballot-confirmed:focus { outline: none; }
-@media (min-width: 601px) {
-  .q-ranking { grid-template-areas: "label ." "value value" "detail detail"; }
-  .q-ranking .rank-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 18px; }
+@media (min-width: 681px) {
+  .q-ranking { grid-template-areas: "label ." "value value" "detail detail"; row-gap: 4px; }
 }
-@media (max-width: 600px) {
-  .ballot-intro { margin-bottom: 12px; }
-  .ballot-identity select { max-width: none; }
+@media (max-width: 680px) {
+  .ballot-intro { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .review-card .sub-actions .btn-primary { flex: 1; }
   .team-dialog { inset-block-start: 16px; max-height: min(460px, 55dvh); }
-  .ballot-section { margin: 18px 0; }
-  .q-row { grid-template-areas: "label" "value" "detail"; grid-template-columns: minmax(0, 1fr); padding: 2px 12px 9px; }
-  .q-info { margin-top: 8px; }
+  .q-row { grid-template-areas: "label" "value" "detail"; grid-template-columns: minmax(0, 1fr); padding: 4px 12px 10px; }
   .ballot-review-actions .btn-primary { width: 100%; }
   .review-list li { grid-template-columns: 1fr; }
   .review-list .rev-a { text-align: left; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .team-dialog { inset-block-start: 10px; max-height: calc(100dvh - 20px); }
 }
 @media (max-width: 370px) {
   .progress-line { font-size: .82rem; }

@@ -188,6 +188,15 @@
     return num.toLocaleString("en-US", { maximumFractionDigits: 6 });
   }
 
+  function rankingStarter(items, caps, saved) {
+    if (Array.isArray(saved) && saved.length === items.length
+        && new Set(saved).size === items.length && saved.every((ticker) => items.includes(ticker))) {
+      return [...saved];
+    }
+    const cap = (ticker) => Number.isFinite(caps[ticker]) && caps[ticker] > 0 ? caps[ticker] : 0;
+    return [...items].sort((a, b) => cap(b) - cap(a) || a.localeCompare(b, "en"));
+  }
+
   function teamSearchWords(text) {
     return text.toLowerCase().normalize("NFD")
       .replace(/\p{Diacritic}/gu, "").replace(/['’]/g, "").split(/[^a-z0-9]+/).filter(Boolean);
@@ -503,6 +512,7 @@
     formatCutoffDisplayET,
     formatNumericEntry,
     teamMatchesSearch,
+    rankingStarter,
     isValidCalendarDate,
     parseAndValidateAnswer,
     evaluateSheetState,

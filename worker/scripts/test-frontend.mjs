@@ -213,6 +213,15 @@ function main() {
   }
   assert(!subApi.teamMatchesSearch("Manchester City", ["Man City"], "man united"));
 
+  const rankItems = apiQuestions.find((question) => question.questionId === "mag7").config.items;
+  const marketCaps = { AAPL: 4e12, NVDA: 3e12, TSLA: NaN };
+  const suggested = subApi.rankingStarter(rankItems, marketCaps);
+  assert.deepEqual(suggested, ["AAPL", "NVDA", "AMZN", "GOOG", "META", "MSFT", "TSLA"]);
+  const savedRanking = [...suggested].reverse();
+  assert.deepEqual(subApi.rankingStarter(rankItems, marketCaps, savedRanking), savedRanking);
+  assert.deepEqual(subApi.rankingStarter(rankItems, marketCaps, Array(7).fill("TSLA")), suggested);
+  assert.equal(subApi.evaluateSheetState(apiQuestions, {}, "revise").validCount, 0);
+
   // Verify full sheet complete vs incomplete detection
   const evalFull = subApi.evaluateSheetState(apiQuestions, validAnswers23, "full");
   assert.equal(evalFull.canReview, true, `Incomplete IDs: ${evalFull.incompleteIds}, Invalid: ${evalFull.invalidIds}`);

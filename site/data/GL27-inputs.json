@@ -758,5 +758,14 @@
     "Virginia": [
       "UVA"
     ]
+  },
+  "rankingCompanies": {
+    "AAPL": "Apple",
+    "AMZN": "Amazon",
+    "GOOG": "Alphabet",
+    "META": "Meta",
+    "MSFT": "Microsoft",
+    "NVDA": "Nvidia",
+    "TSLA": "Tesla"
   }
 }
