@@ -54,13 +54,13 @@ jobs:
           INPUT_PERIOD: ${{ inputs.period || '' }}
           INPUT_DRY_RUN: ${{ inputs.dry_run || false }}
           INPUT_FORCE: ${{ inputs.force || false }}
-          GITHUB_REF_NAME: ${{ github.ref }}
+          WORKFLOW_REF: ${{ github.ref }}
         run: |
           ARGS=()
           if [ -n "$INPUT_PERIOD" ]; then
             ARGS+=(--period "$INPUT_PERIOD")
           fi
-          if [ "$INPUT_DRY_RUN" = "true" ] || [ "$GITHUB_REF_NAME" != "refs/heads/main" ]; then
+          if [ "$INPUT_DRY_RUN" = "true" ] || [ "$WORKFLOW_REF" != "refs/heads/main" ]; then
             ARGS+=(--dry-run)
           fi
           if [ "$INPUT_FORCE" = "true" ]; then

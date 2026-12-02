@@ -59,16 +59,23 @@ jobs:
           INPUT_PERIOD_DATE: ${{ inputs.period_date || '' }}
           INPUT_DRY_RUN: ${{ inputs.dry_run || false }}
           INPUT_FORCE: ${{ inputs.force || false }}
-          GITHUB_REF_NAME: ${{ github.ref }}
+          WORKFLOW_REF: ${{ github.ref }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
           ARGS=()
           if [ -n "$INPUT_SEASON" ]; then
             ARGS+=(--season "$INPUT_SEASON")
           fi
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            ARGS+=(--provenance manual)
+            if [ -z "$INPUT_PERIOD_DATE" ]; then
+              INPUT_PERIOD_DATE="$(TZ=America/New_York date +%Y-%m-%d)"
+            fi
+          fi
           if [ -n "$INPUT_PERIOD_DATE" ]; then
             ARGS+=(--period-date "$INPUT_PERIOD_DATE")
           fi
-          if [ "$INPUT_DRY_RUN" = "true" ] || [ "$GITHUB_REF_NAME" != "refs/heads/main" ]; then
+          if [ "$INPUT_DRY_RUN" = "true" ] || [ "$WORKFLOW_REF" != "refs/heads/main" ]; then
             ARGS+=(--dry-run)
           fi
           if [ "$INPUT_FORCE" = "true" ]; then

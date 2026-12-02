@@ -524,9 +524,32 @@ class TestWorkflowConfiguration(unittest.TestCase):
             self.assertNotIn("pages: write", wf)
             self.assertNotIn("CLOUDFLARE", wf)
             self.assertIn("cancel-in-progress: false", wf)
+            # Never override reserved GITHUB_REF_NAME with github.ref (runtime value is 'main', not 'refs/heads/main')
+            self.assertNotIn("GITHUB_REF_NAME:", wf)
+            self.assertIn("WORKFLOW_REF: ${{ github.ref }}", wf)
+            self.assertIn('"$WORKFLOW_REF" != "refs/heads/main"', wf)
 
+        self.assertIn("--provenance manual", weekly_wf)
         self.assertIn('cron: "0 3 1 * *"', monthly_wf)
         self.assertIn('cron: "0 20 * * 0"', weekly_wf)
+
+    def test_manual_weekly_snapshot_provenance_labeling(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            res = weekly_snapshot.run_weekly_snapshot(
+                season_arg="GL27",
+                period_date_arg="2026-12-01",
+                provenance="manual",
+                root=REPO_ROOT,
+                out_root=tdp / "weekly",
+                health_path=tdp / "health.json",
+                now=dt.datetime(2026, 12, 2, 1, 0, tzinfo=dt.timezone.utc),
+            )
+            self.assertEqual(res["status"], "created")
+            snap = json.loads((tdp / "weekly" / "GL27" / "2026-12-01.json").read_text(encoding="utf-8"))
+            self.assertEqual(snap["provenance"], "manual")
+            self.assertEqual(snap["scheduled_period"]["scheduled_window"], "Manual capture (America/New_York)")
+            self.assertEqual(snap["scheduled_period"]["date"], "2026-12-01")
 
 
 if __name__ == "__main__":
