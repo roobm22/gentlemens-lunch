@@ -664,46 +664,109 @@
   document.addEventListener("pointercancel", finishRankDrag);
   document.addEventListener("lostpointercapture", finishRankDrag);
 
-  function renderTeamControl(q, name, raw, invalid) {
+  function normalizeSelectorOptions(added, choices) {
+    if (added?.ranked && Array.isArray(added.options)) {
+      return added.options
+        .map((entry, idx) =>
+          typeof entry === "string"
+            ? { rank: idx + 1, name: entry }
+            : { rank: Number(entry.rank) || idx + 1, name: String(entry.name || "") },
+        )
+        .filter((entry) => entry.name)
+        .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, "en"));
+    }
+    const rawList = Array.isArray(added?.options) ? added.options : (choices || []);
+    return [...rawList]
+      .map((entry) => (typeof entry === "string" ? entry : String(entry.name || "")))
+      .filter(Boolean)
+      .sort((a, b) => a.localeCompare(b, "en"))
+      .map((name) => ({ rank: null, name }));
+  }
+
+  function renderTeamControl(q, name, raw, invalid, added) {
     const id = esc(q.questionId);
     const current = typeof raw === "string" ? raw : "";
+    const placeholder = added?.kind === "player" ? "Choose a player" : "Choose a team";
     return `<button type="button" class="q-input team-trigger${current ? "" : " is-placeholder"}" id="in-${id}"
       data-team-open="${id}" aria-haspopup="dialog" aria-describedby="q-err-${id}" aria-invalid="${invalid}"
-      aria-label="${esc(name)}: ${esc(current || "Choose a team")}">${esc(current || "Choose a team")}</button>`;
+      aria-label="${esc(name)}: ${esc(current || placeholder)}">${esc(current || placeholder)}</button>`;
   }
 
   function openTeamPicker(qid) {
     const q = sub.apiDetail.questions.find((item) => item.questionId === qid);
     const { cfg, name } = mergeQuestionMeta(q);
     const added = sub.inputOptions[qid];
-    const options = [...(added?.options || cfg.choices)].sort((a, b) => a.localeCompare(b, "en"));
+    const isPlayer = added?.kind === "player";
+    const isRanked = Boolean(added?.ranked);
+    const noun = isPlayer ? "player" : "team";
+    const plural = isPlayer ? "players" : "teams";
+    const entries = normalizeSelectorOptions(added, cfg.choices);
+    const optionNames = new Set(entries.map((entry) => entry.name));
     const current = sub.answers[qid] || "";
-    const canWrite = added?.writeIn || (current && !options.includes(current));
+    const currentIsCustom = Boolean(current && !optionNames.has(current));
+    const canWrite = Boolean(added?.writeIn || currentIsCustom);
+    const showOtherButton = isPlayer && canWrite;
+    const writeFormHidden = showOtherButton && !currentIsCustom;
+    const rankSubtitle = isRanked && added?.source
+      ? `<p class="team-meta">${esc(added.source)} · Top ${entries.length}${added.observed ? ` (${esc(fmtDate(added.observed))})` : ""}</p>`
+      : "";
+    const optionsHtml = entries.map((entry) => {
+      const selected = current === entry.name ? ' aria-current="true"' : "";
+      if (entry.rank !== null) {
+        return `<li><button type="button" class="ranked-option" data-team-pick="${esc(qid)}" data-val="${esc(entry.name)}"${selected}><span class="rank-num">#${entry.rank}</span><span class="option-name">${esc(entry.name)}</span></button></li>`;
+      }
+      return `<li><button type="button" data-team-pick="${esc(qid)}" data-val="${esc(entry.name)}"${selected}>${esc(entry.name)}</button></li>`;
+    }).join("");
+    const otherOptionHtml = showOtherButton
+      ? `<li class="team-other-item"><button type="button" class="other-option" data-team-other="${esc(qid)}" aria-expanded="${!writeFormHidden}"${currentIsCustom ? ' aria-current="true"' : ""}>${currentIsCustom ? `Other player: ${esc(current)}` : "Other player…"}</button></li>`
+      : "";
     const dialog = $("#team-dialog");
-    dialog.innerHTML = `<div class="team-heading"><h3 id="team-title">${esc(name)}</h3>
+    dialog.innerHTML = `<div class="team-heading"><div><h3 id="team-title">${esc(name)}</h3>${rankSubtitle}</div>
       <button type="button" class="ballot-link" data-team-close autofocus>Cancel</button></div>
-      <div class="team-search-row"><input class="q-input" type="search" data-team-search placeholder="Search teams"
-        aria-label="Search ${esc(name)} teams" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div>
-      <ul class="team-options">${options.map((option) => `<li><button type="button" data-team-pick="${esc(qid)}" data-val="${esc(option)}"${current === option ? ' aria-current="true"' : ""}>${esc(option)}</button></li>`).join("")}</ul>
-      <p class="team-empty" data-team-empty role="status" hidden>No teams found.</p>
-      ${canWrite || current ? `<div class="team-extra">
-        ${canWrite ? `<form data-team-write="${esc(qid)}"><label class="visually-hidden" for="team-other">Other team</label>
-          <input id="team-other" class="q-input" name="team" placeholder="Other team" required maxlength="200"
-            value="${esc(options.includes(current) ? "" : current)}" autocapitalize="words" autocorrect="off" spellcheck="false">
-          <button class="ballot-link" type="submit">Use name</button></form>` : ""}
+      <div class="team-search-row"><input class="q-input" type="search" data-team-search placeholder="${isPlayer ? "Search players by name" : "Search teams"}"
+        aria-label="Search ${esc(name)} ${plural}" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div>
+      <ul class="team-options${isRanked ? " is-ranked" : ""}">${optionsHtml}${otherOptionHtml}</ul>
+      <p class="team-empty" data-team-empty role="status" hidden>${isRanked ? `No top-${entries.length} ${plural} match. Use Other ${noun} to enter any name.` : `No ${plural} found.`}</p>
+      ${canWrite || current ? `<div class="team-extra"${writeFormHidden && !current ? " hidden" : ""}>
+        ${canWrite ? `<form data-team-write="${esc(qid)}"${writeFormHidden ? " hidden" : ""}><label class="visually-hidden" for="team-other">Other ${noun} name</label>
+          <input id="team-other" class="q-input" name="team" placeholder="${isPlayer ? "Enter player name" : "Other team"}" required maxlength="200"
+            aria-describedby="team-write-err" aria-invalid="false"
+            value="${esc(currentIsCustom ? current : "")}" autocapitalize="words" autocorrect="off" spellcheck="false">
+          <button class="ballot-link" type="submit">${isPlayer ? "Use player" : "Use name"}</button></form>` : ""}
+        <p class="team-write-err" id="team-write-err" data-team-write-err role="alert" hidden></p>
         ${current ? `<button type="button" class="ballot-link" data-team-pick="${esc(qid)}" data-val="">Clear pick</button>` : ""}</div>` : ""}`;
     dialog.showModal();
     fitBallotDialog();
     if (matchMedia("(pointer: fine)").matches) dialog.querySelector("[data-team-search]").focus();
   }
 
+  function revealOtherOptionInput(dialog) {
+    const form = dialog.querySelector("[data-team-write]");
+    const extra = dialog.querySelector(".team-extra");
+    if (!form || !extra) return;
+    extra.hidden = false;
+    form.hidden = false;
+    const trigger = dialog.querySelector("[data-team-other]");
+    if (trigger) trigger.setAttribute("aria-expanded", "true");
+    const empty = dialog.querySelector("[data-team-empty]");
+    if (empty) empty.hidden = true;
+    const input = form.querySelector("#team-other");
+    const search = dialog.querySelector("[data-team-search]");
+    if (input && !input.value.trim() && search && search.value.trim()) {
+      input.value = search.value.trim();
+    }
+    fitBallotDialog();
+    input?.focus();
+  }
+
   function chooseTeam(qid, value) {
-    $("#team-dialog").close();
+    const dialog = $("#team-dialog");
+    if (dialog.open) dialog.close();
     sub.answers[qid] = value;
     const q = sub.apiDetail.questions.find((item) => item.questionId === qid);
     const box = document.getElementById(`q-${qid}`).querySelector(".q-control");
     box.innerHTML = renderQuestionControl(mergeQuestionMeta(q));
-    box.querySelector("button").focus({ preventScroll: true });
+    box.querySelector("button")?.focus({ preventScroll: true });
     updateProgressAndStatus(qid);
   }
 
@@ -722,8 +785,8 @@
     }
     const cur = typeof raw === "string" ? raw : "";
     const added = sub.inputOptions[q.questionId];
-    if (q.questionType === "winner_runnerup" && (added || cfg.choices?.length)) {
-      return renderTeamControl(q, name, cur, invalid);
+    if (q.questionType === "winner_runnerup" && (added?.options?.length || cfg.choices?.length)) {
+      return renderTeamControl(q, name, cur, invalid, added);
     }
     const attrs = `id="in-${id}" data-q-input="${id}" aria-describedby="q-err-${id}" aria-invalid="${invalid}"`;
     const label = `aria-label="${esc(name)}"`;
@@ -742,15 +805,19 @@
     if (q.questionType === "closest") {
       const api = window.GLSubmissions;
       const unit = cfg.unit || "";
-      const currency = unit === "usd";
-      const percent = unit === "rate" || unit === "pct";
-      const unitLabel = currency ? ", US dollars" : percent ? ", percent" : "";
+      const displayUnit = api.resolveNumericDisplayUnit({
+        questionId: q.questionId,
+        config: { ...cfg, ...(added?.displayUnit ? { displayUnit: added.displayUnit } : {}) },
+      }) || unit;
+      const currency = displayUnit === "usd";
+      const percent = displayUnit === "rate" || displayUnit === "pct";
+      const unitLabel = unit === "usd" ? ", US dollars" : percent ? ", percent" : "";
       const placeholder = currency ? "$0.00" : percent ? "0.00%" : "0.00";
       return `<div class="number-wrap">
         <div class="number-field${currency ? " money" : percent ? " percent" : ""}">
           <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" class="q-input"
-            ${attrs} data-numeric-unit="${esc(unit)}" aria-label="${esc(name + unitLabel)}"
-            placeholder="${placeholder}" value="${esc(api.formatNumericEntry(unit, cur))}">
+            ${attrs} data-numeric-unit="${esc(displayUnit)}" aria-label="${esc(name + unitLabel)}"
+            placeholder="${placeholder}" value="${esc(api.formatNumericEntry(displayUnit, cur))}">
           ${currency || percent ? `<span class="number-unit" aria-hidden="true">${currency ? "$" : "%"}</span>` : ""}
         </div>
         ${added?.negative ? `<button type="button" class="sign-btn" data-q-sign="${id}" aria-label="Change the sign of ${esc(name)}">±</button>` : ""}
@@ -758,6 +825,53 @@
     }
     return `<input type="text" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="200"
       class="q-input" ${attrs} ${label} placeholder="Enter a name" value="${esc(cur)}">`;
+  }
+
+  function renderAwardTiers(q, cfg) {
+    const pts = cfg.points;
+    if (q.questionType === "winner_runnerup") {
+      const [p1 = 5, p2 = 3] = Array.isArray(pts) ? pts : [5, 3];
+      return `<div class="award-tiers">
+        <span class="award-tier t1"><b>${p1} pts</b> Winner</span>
+        <span class="award-tier t2"><b>${p2} pts</b> Runner-up</span>
+      </div>`;
+    }
+    if (q.questionType === "exact") {
+      const p1 = Array.isArray(pts) ? pts[0] : (pts ?? 3);
+      return `<div class="award-tiers">
+        <span class="award-tier t1"><b>${p1} ${p1 === 1 ? "pt" : "pts"}</b> Exact match</span>
+      </div>`;
+    }
+    const [p1 = 5, p2 = 3, p3 = 1] = Array.isArray(pts) ? pts : [5, 3, 1];
+    const subNote = q.questionType === "ranking"
+      ? "Fewest total spots off across all 7 companies · ties share points"
+      : cfg.unit === "date"
+        ? "Closest dates (early or late) · ties share points"
+        : "Closest values (over or under) · ties share points";
+    return `<div class="award-tiers">
+      <span class="award-tier t1"><b>${p1} pts</b> 1st</span>
+      <span class="award-tier t2"><b>${p2} pts</b> 2nd</span>
+      <span class="award-tier t3"><b>${p3} ${p3 === 1 ? "pt" : "pts"}</b> 3rd</span>
+    </div><p class="detail-sub">${subNote}</p>`;
+  }
+
+  function renderQuestionDetails(m) {
+    const extra = sub.inputOptions.questionDetails?.[m.q.questionId] || {};
+    const added = sub.inputOptions[m.q.questionId];
+    const refParts = [];
+    if (m.today) refParts.push(`${(m.q.questionType === "closest" && m.cfg.unit !== "date") || m.q.questionType === "ranking" ? "Current" : "Reference"}: ${m.today}`);
+    else if (m.refText) refParts.push(`Reference: ${m.refText}`);
+    if (added?.ranked && added.source) {
+      refParts.push(`List: ${added.source} Top ${added.options?.length || 40}${added.observed ? ` (${fmtDate(added.observed)})` : ""} + Other`);
+    }
+    const settlement = extra.settlement || m.settles || "";
+    const officialSource = extra.officialSource || "";
+    return `<dl class="q-details-grid">
+      <div class="q-detail-row"><dt>Prediction</dt><dd><p class="q-prompt">${esc(m.q.prompt)}</p>${refParts.map((line) => `<p class="detail-sub">${esc(line)}</p>`).join("")}</dd></div>
+      <div class="q-detail-row"><dt>Scoring</dt><dd>${renderAwardTiers(m.q, m.cfg)}</dd></div>
+      ${settlement ? `<div class="q-detail-row"><dt>Settlement</dt><dd><p>${esc(settlement)}</p></dd></div>` : ""}
+      ${officialSource ? `<div class="q-detail-row"><dt>Official source</dt><dd><p>${esc(officialSource)}</p></dd></div>` : ""}
+    </dl>`;
   }
 
   function showQuestionError(result) {
@@ -781,16 +895,11 @@
           <div class="q-label">
             <h4>${esc(m.name)}<span class="q-done" aria-hidden="true"${result.status === "valid" ? "" : " hidden"}>✓</span></h4>
             <button type="button" class="ballot-link q-info-toggle" aria-label="Question and rules for ${esc(m.name)}"
-              data-details="${id}" aria-expanded="false" aria-controls="q-info-${id}">Details</button>
+              data-details="${id}" aria-expanded="false" aria-controls="q-info-${id}">Details<span class="details-caret" aria-hidden="true"></span></button>
           </div>
           <div class="q-value"><div class="q-control">${renderQuestionControl(m, showQuestionError(result))}</div>
           <div id="q-err-${id}" class="q-err" aria-live="polite">${esc(questionFeedback(m.q.questionId, result))}</div></div>
-          <div id="q-info-${id}" class="q-info" hidden>
-            <p class="q-prompt">${esc(m.q.prompt)}</p>
-            ${m.today || m.refText ? `<p>Reference: ${esc(m.today || m.refText)}</p>` : ""}
-            ${m.settles ? `<p>${esc(m.settles)}</p>` : ""}
-            <p class="q-scoring">${esc(pointsLabel({ ...m.cfg, type: m.q.questionType }))}</p>
-          </div>
+          <div id="q-info-${id}" class="q-info" hidden>${renderQuestionDetails(m)}</div>
         </div>`;
       }).join("");
       return `<section class="ballot-section"><h3>${esc(group)}</h3><div class="q-stack">${rows}</div></section>`;
@@ -828,11 +937,15 @@
     const returnHint = invitationLink?.seasonId === sub.seasonId
       ? "Reopen your invitation email to see and edit your saved picks before the deadline."
       : "To revise before the deadline, return to Picks, select your name and enter the answers you want to update.";
+    const rows = (receipt.entries || []).map((entry) =>
+      `<li><span class="rev-q">${esc(entry.name)}</span><span class="rev-a">${esc(entry.display)}</span></li>`
+    ).join("");
     return `<div class="card confirm-card">
       <h3 tabindex="-1" id="ballot-confirmed">Picks saved for ${esc(receipt.participantName)}</h3>
       <p>${receipt.count} ${receipt.count === 1 ? "pick" : "picks"} saved at ${esc(fmtStamp(receipt.serverTimestamp))}.</p>
       <p class="meta">Confirmation ID <code>${esc(receipt.confirmationId)}</code></p>
       <p>${returnHint}</p>
+      ${rows ? `<ol class="review-list confirm-list">${rows}</ol>` : ""}
       <div class="sub-actions"><button type="button" class="btn-primary" data-sub-start-revise="1">Edit picks</button></div>
     </div>`;
   }
@@ -920,6 +1033,10 @@
         serverTimestamp,
         count,
         participantName: rosterName(sub.participantId),
+        entries: changes.map((entry) => ({
+          name: mergeQuestionMeta(entry.question).name,
+          display: entry.display,
+        })),
       };
       sub.pendingRetry = null;
       for (const { questionId } of changes) sub.savedAnswers[questionId] = sub.answers[questionId];
@@ -1304,7 +1421,7 @@
   }
 
   document.addEventListener("click", async (e) => {
-    const t = e.target.closest("[data-tab],[data-pv],[data-player],[data-season],[data-sub-retry-load],[data-change-player],[data-choose-player],[data-fixed-choice],[data-rank-step],[data-rank-accept],[data-rank-clear],[data-details],[data-team-open],[data-team-close],[data-team-pick],[data-q-sign],[data-jump-q],[data-sub-review],[data-sub-back],[data-sub-submit],[data-sub-start-revise],.team-dialog");
+    const t = e.target.closest("[data-tab],[data-pv],[data-player],[data-season],[data-sub-retry-load],[data-change-player],[data-choose-player],[data-fixed-choice],[data-rank-step],[data-rank-accept],[data-rank-clear],[data-details],[data-team-open],[data-team-close],[data-team-pick],[data-team-other],[data-q-sign],[data-jump-q],[data-sub-review],[data-sub-back],[data-sub-submit],[data-sub-start-revise],.team-dialog");
     if (!t) return;
     if (t.dataset.tab) {
       if (sub.submitting || t.dataset.tab === state.tab) return;
@@ -1363,8 +1480,10 @@
     } else if (t === $("#team-dialog") && e.target === t) {
       const { top, bottom, left, right } = t.getBoundingClientRect();
       if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) t.close();
-    } else if (t.dataset.teamPick) {
+    } else if (t.dataset.teamPick !== undefined) {
       chooseTeam(t.dataset.teamPick, t.dataset.val);
+    } else if (t.dataset.teamOther) {
+      revealOtherOptionInput($("#team-dialog"));
     } else if (t.dataset.qSign) {
       const field = document.getElementById(`in-${t.dataset.qSign}`);
       field.focus();
@@ -1404,14 +1523,24 @@
     if (e.target.matches("[data-team-search]")) {
       const menu = e.target.closest(".team-dialog");
       let matches = 0;
-      for (const item of menu.querySelectorAll(".team-options li")) {
-        const name = item.textContent.trim();
+      for (const item of menu.querySelectorAll(".team-options li:not(.team-other-item)")) {
+        const btn = item.querySelector("[data-team-pick]");
+        const name = btn ? btn.dataset.val : item.textContent.trim();
         const aliases = sub.inputOptions.teamAliases?.[name] || [];
         item.hidden = !window.GLSubmissions.teamMatchesSearch(name, aliases, e.target.value);
         if (!item.hidden) matches += 1;
       }
       menu.querySelector("[data-team-empty]").hidden = matches > 0;
       menu.querySelector(".team-options").scrollTop = 0;
+      return;
+    }
+    if (e.target.matches("#team-other")) {
+      e.target.setAttribute("aria-invalid", "false");
+      const err = e.target.closest(".team-dialog")?.querySelector("[data-team-write-err]");
+      if (err) {
+        err.textContent = "";
+        err.hidden = true;
+      }
       return;
     }
     if (e.target.matches("[data-q-input]")) updateBallotInput(e.target);
@@ -1421,11 +1550,22 @@
     if (e.target.matches("input[type=date][data-q-input]")) updateBallotInput(e.target);
   });
 
+  function syncInlineUnitAffix(input) {
+    const unit = input.dataset.numericUnit;
+    if (!unit) return;
+    const val = input.value.trim();
+    const hasUnit = unit === "usd"
+      ? /^[+-]?\$/.test(val)
+      : (unit === "rate" || unit === "pct") && val.endsWith("%");
+    input.parentElement?.classList.toggle("has-inline-unit", hasUnit);
+  }
+
   function updateBallotInput(input) {
     const qid = input.dataset.qInput;
     const badDate = input.type === "date" && input.validity.badInput;
     sub.answers[qid] = badDate ? INVALID_DATE : input.value;
     if (input.type === "date") input.parentElement.classList.toggle("has-date", Boolean(input.value || badDate));
+    syncInlineUnitAffix(input);
     updateProgressAndStatus(qid);
   }
 
@@ -1434,12 +1574,27 @@
     e.preventDefault();
     const field = e.target.elements.team;
     const value = field.value.trim();
+    const qid = e.target.dataset.teamWrite;
+    const errEl = e.target.closest(".team-dialog")?.querySelector("[data-team-write-err]");
     if (!value) {
       field.value = "";
+      field.setAttribute("aria-invalid", "true");
       field.reportValidity();
       return;
     }
-    chooseTeam(e.target.dataset.teamWrite, value);
+    const q = sub.apiDetail?.questions.find((item) => item.questionId === qid);
+    const parsed = q ? window.GLSubmissions.parseAndValidateAnswer(q, value) : { status: "valid" };
+    if (parsed.status !== "valid") {
+      field.setAttribute("aria-invalid", "true");
+      if (errEl) {
+        errEl.textContent = parsed.error || "Enter a valid name.";
+        errEl.hidden = false;
+      }
+      field.focus();
+      return;
+    }
+    field.setAttribute("aria-invalid", "false");
+    chooseTeam(qid, value);
   });
 
   document.addEventListener("keydown", (e) => {
@@ -1465,11 +1620,17 @@
       return;
     }
     const search = dialog.querySelector("[data-team-search]");
+    const pickMatches = [...dialog.querySelectorAll(".team-options li:not([hidden]) button[data-team-pick]")];
     const matches = [...dialog.querySelectorAll(".team-options li:not([hidden]) button")];
     const current = matches.indexOf(e.target);
-    if (search && e.target === search && e.key === "Enter" && !e.isComposing && matches.length === 1) {
-      e.preventDefault();
-      matches[0].click();
+    if (search && e.target === search && e.key === "Enter" && !e.isComposing) {
+      if (pickMatches.length === 1) {
+        e.preventDefault();
+        pickMatches[0].click();
+      } else if (pickMatches.length === 0 && dialog.querySelector("[data-team-other]")) {
+        e.preventDefault();
+        revealOtherOptionInput(dialog);
+      }
     } else if (e.key === "ArrowDown" && (e.target === search || current >= 0 || e.target.matches("[data-team-close]"))) {
       e.preventDefault();
       const next = e.target.matches("[data-team-close]") && search ? search : matches[current + 1];
@@ -1486,6 +1647,7 @@
     const raw = sub.answers[field.dataset.qInput] ?? "";
     field.value = window.GLSubmissions.formatNumericEntry(field.dataset.numericUnit, raw, true);
     field.placeholder = "0.00";
+    syncInlineUnitAffix(field);
   });
 
   document.addEventListener("focusout", (e) => {
@@ -1498,6 +1660,7 @@
     const unit = field.dataset.numericUnit;
     field.value = window.GLSubmissions.formatNumericEntry(unit, sub.answers[field.dataset.qInput] ?? "");
     field.placeholder = unit === "usd" ? "$0.00" : unit === "rate" || unit === "pct" ? "0.00%" : "0.00";
+    syncInlineUnitAffix(field);
   });
 
   window.addEventListener("beforeunload", (e) => {

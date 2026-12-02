@@ -174,6 +174,14 @@
     return `${MONTHS[Number(match[2]) - 1]} ${Number(match[3])}, ${match[1]}`;
   }
 
+  function resolveNumericDisplayUnit(question) {
+    const cfg = (question && question.config) || question || {};
+    if (cfg.displayUnit) return cfg.displayUnit;
+    const qid = question && (question.questionId || question.id);
+    if (qid === "sp500" && cfg.unit === "index") return "usd";
+    return cfg.unit;
+  }
+
   function formatUsd(number) {
     const amount = Math.abs(number).toLocaleString("en-US", { maximumSignificantDigits: 21 });
     const [whole, decimals = ""] = amount.split(".");
@@ -318,7 +326,8 @@
         };
       }
 
-      const value = cfg.unit === "usd" ? strVal.replace(/^([+-]?)\$/, "$1")
+      const displayUnit = resolveNumericDisplayUnit(question);
+      const value = cfg.unit === "usd" || displayUnit === "usd" ? strVal.replace(/^([+-]?)\$/, "$1")
         : cfg.unit === "rate" || cfg.unit === "pct" ? strVal.replace(/%$/, "") : strVal;
       const cleaned = /^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(value)
         ? value.replace(/,/g, "") : value;
@@ -333,7 +342,7 @@
       return {
         status: "valid",
         answer: { kind: "number", value: normalized },
-        display: formatNumericDisplay(normalized, cfg.unit),
+        display: formatNumericDisplay(normalized, displayUnit),
       };
     }
 
@@ -510,6 +519,7 @@
     resolveApiBaseUrl,
     isNativeSubmissionSeason,
     formatCutoffDisplayET,
+    resolveNumericDisplayUnit,
     formatNumericEntry,
     teamMatchesSearch,
     rankingStarter,

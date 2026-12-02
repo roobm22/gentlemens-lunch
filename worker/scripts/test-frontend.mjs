@@ -196,6 +196,21 @@ function main() {
   }
   assert.equal(subApi.formatNumericEntry("index", "1e3"), "1e3");
 
+  // Verify S&P 500 currency presentation preserves exact numeric value and index unit
+  const sp500Q = apiQuestions.find((q) => q.questionId === "sp500");
+  assert(sp500Q);
+  assert.equal(subApi.resolveNumericDisplayUnit(sp500Q), "usd");
+  for (const [raw, expectedVal, expectedDisplay] of [
+    ["6500", 6500, "$6,500.00"],
+    ["$6,500.00", 6500, "$6,500.00"],
+    ["6250.5", 6250.5, "$6,250.50"],
+  ]) {
+    const parsedSp = subApi.parseAndValidateAnswer(sp500Q, raw);
+    assert.equal(parsedSp.status, "valid");
+    assert.deepEqual(parsedSp.answer, { kind: "number", value: expectedVal });
+    assert.equal(parsedSp.display, expectedDisplay);
+  }
+
   const options = JSON.parse(fs.readFileSync(path.join(SITE_DIR, "data/GL27-inputs.json"), "utf8"));
   for (const [id, count] of Object.entries({ cfp: 138, march_madness: 365, ucl: 36 })) {
     assert.equal(new Set(options[id].options).size, count);
@@ -204,12 +219,35 @@ function main() {
   assert(options.march_madness.options.includes("Mount St. Mary's"));
   assert(options.ucl.options.includes("Paris Saint-Germain"));
 
+  // Verify Masters (OWGR) and Wimbledon (ATP) Top 40 ranked player selectors & metadata
+  for (const id of ["masters", "wimbledon"]) {
+    const cfg = options[id];
+    assert.equal(cfg.kind, "player");
+    assert.equal(cfg.ranked, true);
+    assert.equal(cfg.writeIn, true);
+    assert(typeof cfg.source === "string" && cfg.source.length > 0);
+    assert(typeof cfg.observed === "string" && /^\d{4}-\d{2}-\d{2}$/.test(cfg.observed));
+    assert.equal(cfg.options.length, 40);
+    assert.equal(new Set(cfg.options.map((o) => o.name)).size, 40);
+    assert.deepEqual(
+      cfg.options.map((o) => o.rank),
+      Array.from({ length: 40 }, (_, i) => i + 1),
+    );
+  }
+  assert.equal(options.sp500.displayUnit, "usd");
+  for (const q of apiQuestions) {
+    const d = options.questionDetails[q.questionId];
+    assert(d && d.settlement && d.officialSource, `Missing structured details for ${q.questionId}`);
+  }
+
   for (const [name, query] of [
     ["North Carolina", "UNC"], ["Southern California", "USC"], ["UConn", "Connecticut"],
     ["Fla. Atlantic", "Florida Atlantic"], ["Saint Mary's (CA)", "St Mary"],
     ["Manchester City", "man city"], ["Los Angeles Lakers", "la lakers"], ["Paris Saint-Germain", "PSG"],
+    ["Scottie Scheffler", "Scheffler"], ["Scottie Scheffler", "scottie"],
+    ["Ludvig Aberg", "Åberg"], ["Carlos Alcaraz", "Alcaraz"], ["Jiri Lehecka", "Jiří"],
   ]) {
-    assert(subApi.teamMatchesSearch(name, options.teamAliases[name], query));
+    assert(subApi.teamMatchesSearch(name, options.teamAliases[name] || [], query));
   }
   assert(!subApi.teamMatchesSearch("Manchester City", ["Man City"], "man united"));
 
