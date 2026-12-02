@@ -189,6 +189,19 @@
     return num.toLocaleString("en-US", { maximumFractionDigits: 6 });
   }
 
+  function teamSearchWords(text) {
+    return text.toLowerCase().normalize("NFD")
+      .replace(/\p{Diacritic}/gu, "").replace(/['’]/g, "").split(/[^a-z0-9]+/).filter(Boolean);
+  }
+
+  function teamMatchesSearch(option, aliases, query) {
+    const tokens = teamSearchWords(query);
+    return [option, ...aliases].some((label) => {
+      const words = teamSearchWords(label);
+      return tokens.every((token) => words.some((word) => word.startsWith(token)));
+    });
+  }
+
   // Format only the visible entry. The ballot continues to validate and save the original value.
   function formatNumericEntry(unit, raw, editing = false) {
     const parsed = parseAndValidateAnswer({ type: "closest", unit }, raw);
@@ -494,6 +507,7 @@
     isNativeSubmissionSeason,
     formatCutoffDisplayET,
     formatNumericEntry,
+    teamMatchesSearch,
     isValidCalendarDate,
     parseAndValidateAnswer,
     evaluateSheetState,

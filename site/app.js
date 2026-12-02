@@ -221,6 +221,7 @@
     participantId: null,
     savedAnswers: {},
     changingParticipant: false,
+    reviewAttempted: false,
     inputOptions: {},
     answers: {},
     submitting: false,
@@ -240,6 +241,7 @@
     sub.participantId = null;
     sub.savedAnswers = {};
     sub.changingParticipant = false;
+    sub.reviewAttempted = false;
     sub.inputOptions = {};
     sub.answers = {};
     sub.submitting = false;
@@ -269,6 +271,7 @@
     if (!hasUnsavedSubmissionDraft()) return true;
     if (!window.confirm("Discard your unsaved changes and continue?")) return false;
     sub.answers = { ...sub.savedAnswers };
+    sub.reviewAttempted = false;
     sub.changingParticipant = false;
     sub.phase = "edit";
     return true;
@@ -462,10 +465,11 @@
   }
 
   function renderProgressInner(ballot) {
-    const next = ballot.invalidIds[0] || ballot.incompleteIds[0];
+    const errors = ballot.invalidIds.filter((id) => !isRankingInProgress(id));
+    const next = errors[0] || ballot.incompleteIds[0] || ballot.invalidIds[0];
     return `<div class="progress-line"><span><b>${ballot.validCount} / ${ballot.openCount}</b> complete</span>
       ${ballot.changes.length || ballot.invalidIds.length ? '<span class="draft-status">Unsaved<span class="draft-long"> changes</span></span>' : ""}
-      ${next ? `<button type="button" class="ballot-link" data-jump-q="${esc(next)}">${ballot.invalidIds.length ? "First error" : "Next blank"}</button>` : ""}
+      ${next ? `<button type="button" class="ballot-link" data-jump-q="${esc(next)}">${errors.length ? "First error" : "Next blank"}</button>` : ""}
       </div>
       <progress value="${ballot.validCount}" max="${ballot.openCount || 1}" aria-label="Picks complete"></progress>`;
   }
@@ -484,7 +488,7 @@
         <select class="q-input" aria-describedby="rank-hint-${id} q-err-${id}" data-q-rank="${id}"
           data-rank-slot="${idx}" aria-label="${esc(cfg.name || q.questionId)}, position ${idx + 1}">${options}</select></label>`;
     }).join("");
-    return `<p id="rank-hint-${id}" class="rank-hint">Largest first. Choosing a ranked company moves or swaps it.</p>
+    return `<p id="rank-hint-${id}" class="rank-hint">${arr.filter(Boolean).length} of ${items.length} ranked. Largest first. Choosing a ranked company moves or swaps it.</p>
       <div class="rank-grid">${slots}</div>`;
   }
 
@@ -507,13 +511,13 @@
     dialog.innerHTML = `<div class="team-heading"><h3 id="team-title">${esc(name)}</h3>
       <button type="button" class="ballot-link" data-team-close autofocus>Cancel</button></div>
       <div class="team-search-row"><input class="q-input" type="search" data-team-search placeholder="Search teams"
-        aria-label="Search ${esc(name)} teams" autocomplete="off"></div>
+        aria-label="Search ${esc(name)} teams" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"></div>
       <ul class="team-options">${options.map((option) => `<li><button type="button" data-team-pick="${esc(qid)}" data-val="${esc(option)}"${current === option ? ' aria-current="true"' : ""}>${esc(option)}</button></li>`).join("")}</ul>
       <p class="team-empty" data-team-empty role="status" hidden>No teams found.</p>
       ${canWrite || current ? `<div class="team-extra">
         ${canWrite ? `<form data-team-write="${esc(qid)}"><label class="visually-hidden" for="team-other">Other team</label>
           <input id="team-other" class="q-input" name="team" placeholder="Other team" required maxlength="200"
-            value="${esc(options.includes(current) ? "" : current)}" autocapitalize="words">
+            value="${esc(options.includes(current) ? "" : current)}" autocapitalize="words" autocorrect="off" spellcheck="false">
           <button class="ballot-link" type="submit">Use name</button></form>` : ""}
         ${current ? `<button type="button" class="ballot-link" data-team-pick="${esc(qid)}" data-val="">Clear pick</button>` : ""}</div>` : ""}`;
     dialog.showModal();
@@ -574,12 +578,17 @@
         ${added?.negative ? `<button type="button" class="sign-btn" data-q-sign="${id}" aria-label="Change the sign of ${esc(name)}">±</button>` : ""}
       </div>`;
     }
-    return `<input type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength="200"
+    return `<input type="text" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="200"
       class="q-input" ${attrs} ${label} placeholder="Enter a name" value="${esc(cur)}">`;
   }
 
+  function isRankingInProgress(id) {
+    const ranking = sub.answers[id];
+    return !sub.reviewAttempted && Array.isArray(ranking) && ranking.some((item) => !item);
+  }
+
   function questionFeedback(id, result) {
-    if (result.closed) return "";
+    if (result.closed || isRankingInProgress(id)) return "";
     if (result.error) return result.error;
     return result.status === "empty" && sub.savedAnswers[id] !== undefined ? "Your saved pick will be kept." : "";
   }
@@ -627,7 +636,7 @@
         <h3 tabindex="-1" id="ballot-review">Review picks</h3>
         <p>${changes.length} ${changes.length === 1 ? "pick" : "picks"} to save${ballot.incompleteIds.length
           ? ` · ${ballot.incompleteIds.length} blank on this ballot` : ""}.</p>
-        ${ballot.incompleteIds.length ? "<p>Blank fields keep any earlier picks.</p>" : ""}
+        ${ballot.incompleteIds.length ? '<p class="review-note">Blank picks stay unanswered unless you already saved an answer.</p>' : ""}
         <ol class="review-list">${rows}</ol>
         ${errHtml}
         <div class="sub-actions">
@@ -660,7 +669,7 @@
     row.querySelector(".q-done").hidden = result.status !== "valid";
     row.querySelector(".q-err").textContent = questionFeedback(questionId, result);
     row.querySelectorAll(".q-control input, .q-control select, .team-trigger").forEach((input) => {
-      input.setAttribute("aria-invalid", String(result.status === "invalid"));
+      input.setAttribute("aria-invalid", String(result.status === "invalid" && !isRankingInProgress(questionId)));
     });
   }
 
@@ -1121,7 +1130,8 @@
     const row = document.getElementById(`q-${qid}`);
     if (!row) return;
     row.scrollIntoView({ block: "center" });
-    const ctrl = row.querySelector(".q-control input, .q-control select, .team-trigger");
+    const controls = [...row.querySelectorAll(".q-control input, .q-control select, .team-trigger")];
+    const ctrl = controls.find((control) => control.matches("[data-q-rank]") && !control.value) || controls[0];
     if (ctrl && typeof ctrl.focus === "function") ctrl.focus({ preventScroll: true });
   }
 
@@ -1129,7 +1139,7 @@
     const t = e.target.closest("[data-tab],[data-pv],[data-player],[data-season],[data-sub-retry-load],[data-change-player],[data-cancel-player],[data-details],[data-team-open],[data-team-close],[data-team-pick],[data-q-sign],[data-jump-q],[data-sub-review],[data-sub-back],[data-sub-submit],[data-sub-start-revise],.team-dialog");
     if (!t) return;
     if (t.dataset.tab) {
-      if (t.dataset.tab !== state.tab && state.tab === "picks" && !confirmDiscardUnsavedDraft()) return;
+      if (sub.submitting || t.dataset.tab === state.tab) return;
       state.tab = t.dataset.tab;
       render();
       window.scrollTo(0, 0);
@@ -1183,6 +1193,8 @@
         render();
         $("#ballot-review").focus();
       } else {
+        sub.reviewAttempted = true;
+        for (const id of ballot.invalidIds) updateProgressAndStatus(id);
         $("#gl-action-err").textContent = ballot.invalidIds.length
           ? "Check the highlighted answers before reviewing."
           : "Enter or update a pick before reviewing.";
@@ -1192,6 +1204,7 @@
     } else if (t.dataset.subBack || t.dataset.subStartRevise) {
       if (sub.submitting) return;
       if (t.dataset.subStartRevise) sub.answers = { ...sub.savedAnswers };
+      sub.reviewAttempted = false;
       sub.phase = "edit";
       sub.submitError = null;
       render();
@@ -1203,12 +1216,12 @@
 
   document.addEventListener("input", (e) => {
     if (e.target.matches("[data-team-search]")) {
-      const search = e.target.value.trim().toLocaleLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
       const menu = e.target.closest(".team-dialog");
       let matches = 0;
-      for (const item of menu.querySelectorAll("li")) {
-        const name = item.textContent.toLocaleLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
-        item.hidden = !name.includes(search);
+      for (const item of menu.querySelectorAll(".team-options li")) {
+        const name = item.textContent.trim();
+        const aliases = sub.inputOptions.teamAliases?.[name] || [];
+        item.hidden = !window.GLSubmissions.teamMatchesSearch(name, aliases, e.target.value);
         if (!item.hidden) matches += 1;
       }
       menu.querySelector("[data-team-empty]").hidden = matches > 0;
@@ -1233,6 +1246,7 @@
       sub.phase = "edit";
       sub.savedAnswers = {};
       sub.answers = {};
+      sub.reviewAttempted = false;
       sub.changingParticipant = false;
       sub.pendingRetry = null;
       sub.lastReceipt = null;
@@ -1276,13 +1290,28 @@
 
   document.addEventListener("keydown", (e) => {
     const dialog = e.target.closest(".team-dialog[open]");
-    if (!dialog) return;
+    if (!dialog) {
+      if (e.key !== "Enter" || e.isComposing || !e.target.matches("[data-q-input][enterkeyhint=next]")) return;
+      const rows = [...document.querySelectorAll(".ballot .q-row")];
+      const current = rows.indexOf(e.target.closest(".q-row"));
+      const next = rows.slice(current + 1).find((row) => row.querySelector(".q-control :is(input, select, button)"));
+      e.preventDefault();
+      if (next) focusAndScrollQuestion(next.id.slice(2));
+      else $("[data-sub-review]")?.focus();
+      return;
+    }
     if (e.key === "Escape") {
       e.preventDefault();
       dialog.close();
-    } else if (e.key === "ArrowDown" && e.target.matches("[data-team-search]")) {
-      e.preventDefault();
-      dialog.querySelector("li:not([hidden]) button")?.focus();
+    } else if (e.target.matches("[data-team-search]")) {
+      const matches = dialog.querySelectorAll(".team-options li:not([hidden]) button");
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        matches[0]?.focus();
+      } else if (e.key === "Enter" && matches.length === 1) {
+        e.preventDefault();
+        matches[0].click();
+      }
     }
   });
 

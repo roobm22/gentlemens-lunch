@@ -557,5 +557,206 @@
   },
   "fed_rate": {
     "negative": true
+  },
+  "teamAliases": {
+    "App State": [
+      "Appalachian State"
+    ],
+    "Arizona": [
+      "Arizona Wildcats"
+    ],
+    "Arizona Diamondbacks": [
+      "D-backs",
+      "Diamondbacks"
+    ],
+    "Atlanta Braves": [
+      "Braves"
+    ],
+    "Borussia Dortmund": [
+      "Dortmund"
+    ],
+    "Boston Bruins": [
+      "Bruins"
+    ],
+    "Boston Celtics": [
+      "Celtics"
+    ],
+    "Buffalo Bills": [
+      "Bills"
+    ],
+    "Carolina Hurricanes": [
+      "Hurricane",
+      "Hurricanes"
+    ],
+    "Central Mich.": [
+      "Central Michigan"
+    ],
+    "Colorado Avalanche": [
+      "Avalanche"
+    ],
+    "Dallas Cowboys": [
+      "Cowboys"
+    ],
+    "Denver Nuggets": [
+      "Nuggets"
+    ],
+    "Fla. Atlantic": [
+      "Florida Atlantic"
+    ],
+    "Georgia": [
+      "Georgia Bulldogs"
+    ],
+    "Golden State Warriors": [
+      "Golden State",
+      "Warriors"
+    ],
+    "Green Bay Packers": [
+      "GB Packers",
+      "Packers"
+    ],
+    "Houston": [
+      "Houston Cougars"
+    ],
+    "Houston Astros": [
+      "Astros"
+    ],
+    "Indiana": [
+      "Indiana Hoosiers"
+    ],
+    "Indiana Pacers": [
+      "Pacers"
+    ],
+    "Inter Milan": [
+      "Inter",
+      "Internazionale"
+    ],
+    "Kansas City Chiefs": [
+      "Chiefs",
+      "KC Chiefs"
+    ],
+    "Los Angeles Angels": [
+      "LA Angels"
+    ],
+    "Los Angeles Chargers": [
+      "LA Chargers"
+    ],
+    "Los Angeles Dodgers": [
+      "LA Dodgers",
+      "Dodgers"
+    ],
+    "Los Angeles Kings": [
+      "LA Kings"
+    ],
+    "Los Angeles Lakers": [
+      "LA Lakers"
+    ],
+    "Los Angeles Rams": [
+      "LA Rams",
+      "Rams"
+    ],
+    "Manchester City": [
+      "Man City"
+    ],
+    "Massachusetts": [
+      "UMass"
+    ],
+    "Miami Heat": [
+      "Heat"
+    ],
+    "Michigan": [
+      "Michigan Wolverines"
+    ],
+    "Middle Tenn.": [
+      "Middle Tennessee"
+    ],
+    "Milwaukee Bucks": [
+      "Bucks"
+    ],
+    "New York Giants": [
+      "NY Giants"
+    ],
+    "New York Islanders": [
+      "NY Islanders"
+    ],
+    "New York Jets": [
+      "NY Jets"
+    ],
+    "New York Knicks": [
+      "NY Knicks"
+    ],
+    "New York Mets": [
+      "Mets",
+      "NY Mets"
+    ],
+    "New York Rangers": [
+      "NY Rangers"
+    ],
+    "New York Yankees": [
+      "NY Yankees",
+      "Yankees"
+    ],
+    "North Carolina": [
+      "UNC"
+    ],
+    "Ohio State": [
+      "Ohio State Buckeyes"
+    ],
+    "Oklahoma City Thunder": [
+      "OKC Thunder",
+      "OKC",
+      "Thunder"
+    ],
+    "Paris Saint-Germain": [
+      "PSG",
+      "Paris Saint Germain"
+    ],
+    "Philadelphia Eagles": [
+      "PHI Eagles",
+      "Eagles"
+    ],
+    "Philadelphia Phillies": [
+      "Phillies"
+    ],
+    "Phoenix Suns": [
+      "Suns"
+    ],
+    "Real Madrid": [
+      "Real"
+    ],
+    "Saint Mary's (CA)": [
+      "St Marys",
+      "St Mary"
+    ],
+    "San Francisco 49ers": [
+      "SF 49ers",
+      "49ers",
+      "Niners"
+    ],
+    "South Fla.": [
+      "South Florida"
+    ],
+    "Southern California": [
+      "USC"
+    ],
+    "Southern Miss.": [
+      "Southern Mississippi"
+    ],
+    "Tampa Bay Lightning": [
+      "Lightning"
+    ],
+    "Toronto Blue Jays": [
+      "Blue Jays"
+    ],
+    "UConn": [
+      "Connecticut",
+      "UConn Huskies",
+      "Connecticut Huskies"
+    ],
+    "Vegas Golden Knights": [
+      "Golden Knights"
+    ],
+    "Virginia": [
+      "UVA"
+    ]
   }
 }

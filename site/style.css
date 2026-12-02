@@ -198,6 +198,8 @@ table { width: 100%; border-collapse: collapse; }
 .rules table.settle tr:not(.grp) td:first-child { white-space: nowrap; font-weight: 600; }
 .review-card, .confirm-card { padding: clamp(15px, 3vw, 24px); box-shadow: none; }
 .review-card p { margin: 6px 0; color: var(--muted); font-size: .88rem; }
+.review-card .review-note { padding: 8px 10px; border-radius: 8px; background: var(--gold-soft); color: var(--gold); }
+#ballot-review, #ballot-confirmed, .ballot-intro h2 { scroll-margin-top: 72px; }
 .review-card .rev-a { font-variant-numeric: tabular-nums; }
 .review-card .sub-actions { padding-top: 12px; border-top: 1px solid var(--line); justify-content: space-between; }
 #ballot-review:focus, #ballot-confirmed:focus { outline: none; }

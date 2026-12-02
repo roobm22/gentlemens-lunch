@@ -201,6 +201,15 @@ function main() {
   assert(options.march_madness.options.includes("Mount St. Mary's"));
   assert(options.ucl.options.includes("Paris Saint-Germain"));
 
+  for (const [name, query] of [
+    ["North Carolina", "UNC"], ["Southern California", "USC"], ["UConn", "Connecticut"],
+    ["Fla. Atlantic", "Florida Atlantic"], ["Saint Mary's (CA)", "St Mary"],
+    ["Manchester City", "man city"], ["Los Angeles Lakers", "la lakers"], ["Paris Saint-Germain", "PSG"],
+  ]) {
+    assert(subApi.teamMatchesSearch(name, options.teamAliases[name], query));
+  }
+  assert(!subApi.teamMatchesSearch("Manchester City", ["Man City"], "man united"));
+
   // Verify full sheet complete vs incomplete detection
   const evalFull = subApi.evaluateSheetState(apiQuestions, validAnswers23, "full");
   assert.equal(evalFull.canReview, true, `Incomplete IDs: ${evalFull.incompleteIds}, Invalid: ${evalFull.invalidIds}`);
