@@ -27,12 +27,12 @@ python scripts/build.py
 git diff --check
 ```
 
-To preview, run `python -m http.server 8000 --bind 127.0.0.1 --directory site` and open `http://127.0.0.1:8000/`. Inspect generated diffs before staging. The build stamps its output with the current time.
+To preview, run `python -m http.server 8000 --bind 127.0.0.1 --directory site` and open `http://127.0.0.1:8000/`. For full local website + Worker + iPhone testing over trusted Wi-Fi (with disposable local D1 and synthetic GL27 data), run `npm run dev:local-phone` — see the [local website & mobile testing guide](docs/local-mobile-testing.md). Inspect generated diffs before staging. The build stamps its output with the current time.
 
-Phase 5 Worker, frontend, and D1-to-Python checks:
+Phase 5 & 5.5 Worker, frontend, local-phone, and D1-to-Python checks:
 
 ```sh
-cd worker && npm run typecheck && npm run test && npm run test:ops && npm run test:frontend
+cd worker && npm run typecheck && npm run test && npm run test:ops && npm run test:frontend && npm run test:local-phone
 python3 -m unittest discover -s scripts/tests -p "test_backups_*.py" -v
 python3 -m unittest discover -s scripts/tests -p "test_phase5_*.py" -v
 ```

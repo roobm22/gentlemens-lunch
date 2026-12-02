@@ -103,7 +103,7 @@
     if (!list.length) return cat.status === "pending" ? "" : "Nobody scored";
     return list.map(([id, p]) => `${esc(playerName(id))} +${p}`).join(", ");
   }
-  const isActive = () => state.data.season.status === "active";
+  const isActive = () => ["active", "revealed", "settling"].includes(state.data.season.status);
   const isPreview = () => state.data.season.status === "planning" || state.data.season.status === "picks_open";
   const isFoundingPartial = () => state.data.season.archive_mode === "founding_partial_archive";
 
@@ -234,6 +234,20 @@
     sub.submitError = null;
     sub.pendingRetry = null;
     sub.lastReceipt = null;
+    sub.jumpOpen = false;
+  }
+
+  function hasUnsavedSubmissionDraft() {
+    if (!sub.participantId || (sub.phase !== "edit" && sub.phase !== "review")) return false;
+    return Object.values(sub.answers).some((val) => {
+      if (Array.isArray(val)) return val.some((item) => typeof item === "string" && item.trim() !== "");
+      return typeof val === "string" && val.trim() !== "";
+    });
+  }
+
+  function confirmDiscardUnsavedDraft() {
+    if (!hasUnsavedSubmissionDraft()) return true;
+    return window.confirm("You have unsaved predictions entered. Discard them and continue?");
   }
 
   async function loadCompetitionForSubmission(seasonId, apiBaseUrl) {
@@ -401,13 +415,22 @@
       : `<span class="chip pending">${modeIsRevise ? (evalState.invalidIds.length ? `${evalState.invalidIds.length} need attention` : "Pick at least 1") : `${evalState.incompleteIds.length + evalState.invalidIds.length} remaining`}</span>`;
 
     const jumpIds = modeIsRevise ? evalState.invalidIds : [...evalState.invalidIds, ...evalState.incompleteIds];
-    const jumps = jumpIds.length
-      ? `<div class="sub-jump"><span class="meta">${modeIsRevise ? "Needs fix:" : "Missing / needs attention:"}</span>${jumpIds.map((qid) => {
-          const info = metaById.get(qid) || { num: "", name: qid };
-          const isBad = evalState.invalidIds.includes(qid);
-          return `<button type="button" class="jump-pill${isBad ? " bad" : ""}" data-jump-q="${esc(qid)}">#${info.num} ${esc(info.name)}</button>`;
-        }).join("")}</div>`
-      : "";
+    let jumps = "";
+    if (jumpIds.length) {
+      const pillsHtml = jumpIds.map((qid) => {
+        const info = metaById.get(qid) || { num: "", name: qid };
+        const isBad = evalState.invalidIds.includes(qid);
+        return `<button type="button" class="jump-pill${isBad ? " bad" : ""}" data-jump-q="${esc(qid)}">#${info.num} ${esc(info.name)}</button>`;
+      }).join("");
+      if (jumpIds.length > 4) {
+        const label = modeIsRevise
+          ? `Jump to questions needing attention (${jumpIds.length})`
+          : `Jump to remaining questions (${jumpIds.length})`;
+        jumps = `<details class="jump-details"${sub.jumpOpen ? " open" : ""}><summary>${esc(label)}</summary><div class="sub-jump">${pillsHtml}</div></details>`;
+      } else {
+        jumps = `<div class="sub-jump"><span class="meta">${modeIsRevise ? "Needs fix:" : "Remaining:"}</span>${pillsHtml}</div>`;
+      }
+    }
     const reviseNote = modeIsRevise
       ? `<p class="note">Only questions you fill in below will be updated (${evalState.omittedCount} blank question${evalState.omittedCount === 1 ? "" : "s"} will preserve any prior picks).</p>`
       : "";
@@ -427,14 +450,14 @@
       const val = arr[idx] || "";
       const opts = `<option value="">Choose #${idx + 1}…</option>` + items.map((item) => {
         const dupElsewhere = val !== item && used.has(item);
-        return `<option value="${esc(item)}"${val === item ? " selected" : ""}>${esc(item)}${dupElsewhere ? " (used)" : ""}</option>`;
+        return `<option value="${esc(item)}"${val === item ? " selected" : ""}>${esc(item)}${dupElsewhere ? " (swap)" : ""}</option>`;
       }).join("");
       return `<label class="rank-row"><span class="rank-lbl">${idx + 1}${idx === 0 ? "st (Largest)" : idx === items.length - 1 ? "th (Smallest)" : idx === 1 ? "nd" : idx === 2 ? "rd" : "th"}</span><select class="q-input" data-q-rank="${esc(q.questionId)}" data-rank-slot="${idx}" aria-label="${esc(cfg.name || q.questionId)} rank ${idx + 1}">${opts}</select></label>`;
     }).join("");
-    const clearBtn = used.size > 0
-      ? `<button type="button" class="btn-link" data-rank-clear="${esc(q.questionId)}">Clear order</button>`
+    const rankActions = used.size > 0
+      ? `<div class="rank-actions"><button type="button" class="btn-link" data-rank-undo="${esc(q.questionId)}">Undo last</button><button type="button" class="btn-link" data-rank-clear="${esc(q.questionId)}">Clear order</button></div>`
       : "";
-    return `${chipsHtml}<div class="rank-grid">${slotsHtml}</div>${clearBtn}`;
+    return `${chipsHtml}<div class="rank-grid">${slotsHtml}</div>${rankActions}`;
   }
 
   function numericHint(cfg) {
@@ -471,10 +494,10 @@
     if (q.questionType === "closest") {
       const cur = typeof raw === "string" ? raw : "";
       const hint = numericHint(cfg);
-      return `<div class="affix-wrap">${hint.prefix ? `<span class="affix">${esc(hint.prefix)}</span>` : ""}<input type="text" inputmode="decimal" autocomplete="off" class="q-input" id="in-${esc(q.questionId)}" data-q-input="${esc(q.questionId)}" placeholder="${esc(hint.placeholder)}" value="${esc(cur)}" aria-label="${esc(name)}">${hint.suffix ? `<span class="affix">${esc(hint.suffix)}</span>` : ""}</div>`;
+      return `<div class="affix-wrap">${hint.prefix ? `<span class="affix">${esc(hint.prefix)}</span>` : ""}<input type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" class="q-input" id="in-${esc(q.questionId)}" data-q-input="${esc(q.questionId)}" placeholder="${esc(hint.placeholder)}" value="${esc(cur)}" aria-label="${esc(name)}">${hint.suffix ? `<span class="affix">${esc(hint.suffix)}</span>` : ""}</div>`;
     }
     const cur = typeof raw === "string" ? raw : "";
-    return `<input type="text" autocomplete="off" class="q-input" id="in-${esc(q.questionId)}" data-q-input="${esc(q.questionId)}" placeholder="Enter your pick…" value="${esc(cur)}" aria-label="${esc(name)}">`;
+    return `<input type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" class="q-input" id="in-${esc(q.questionId)}" data-q-input="${esc(q.questionId)}" placeholder="Enter your pick…" value="${esc(cur)}" aria-label="${esc(name)}">`;
   }
 
   function renderQuestionStatusText(st) {
@@ -537,9 +560,10 @@
       : `You are submitting all <b>${evalState.readyEntries.length}</b> predictions for <b>${esc(comp.title)}</b>. Submitting saves a new timestamped sheet version cleanly.`;
     const rows = evalState.readyEntries.map((e) => {
       const m = mergeQuestionMeta(e.question);
-      return `<li><span class="num">${numMap.get(e.questionId) || ""}</span><span class="rev-q">${esc(m.name)}</span><span class="rev-a">${esc(e.display)}</span></li>`;
+      const qNum = numMap.get(e.questionId);
+      return `<li><span class="rev-q">${qNum ? `<span class="num">${qNum}.</span>` : ""}${esc(m.name)}</span><span class="rev-a">${esc(e.display)}</span></li>`;
     }).join("");
-    const errHtml = sub.submitError ? `<p class="alert-err">${esc(sub.submitError)}</p>` : "";
+    const errHtml = sub.submitError ? `<p id="gl-submit-err" class="alert-err" role="alert">${esc(sub.submitError)}</p>` : "";
     const submitLabel = sub.submitting ? "Submitting…" : (sub.submitError && sub.pendingRetry ? "Retry submission" : (sub.mode === "revise" ? "Submit revisions" : "Submit predictions"));
 
     return `<h2>Review ${esc(pName)}'s picks</h2>
@@ -569,7 +593,7 @@
         <p><b>${receipt.count}</b> prediction${receipt.count === 1 ? "" : "s"} recorded at <b>${esc(fmtStamp(receipt.serverTimestamp))}</b>.</p>
         <p class="meta">Confirmation ID: <code>${esc(receipt.confirmationId)}</code></p>
         ${replayBanner}
-        <p class="note">${receipt.mode === "revise" ? "Only the questions shown below were updated; any unrelated predictions you previously submitted remain unchanged." : "Your full sheet is saved and will stay hidden until the official reveal after the deadline."}</p>
+        <p class="note">${receipt.mode === "revise" ? "Only the questions shown below were updated; any unrelated predictions you previously submitted remain unchanged. Safe to close this page or revise again before the deadline." : "Your full sheet is saved and will stay hidden until the official reveal after the deadline. Safe to close this page, print for your records, or revise individual picks below."}</p>
         <ol class="review-list">${rows}</ol>
         <div class="sub-actions no-print">
           <button type="button" class="btn-primary" data-sub-start-revise="1">Revise specific picks</button>
@@ -677,6 +701,8 @@
         }
         sub.submitError = subApi.friendlyErrorMessage(res.status, code, data && data.message);
         render();
+        const errBox = document.getElementById("gl-submit-err");
+        if (errBox) errBox.scrollIntoView({ behavior: "smooth", block: "center" });
         return;
       }
 
@@ -702,10 +728,14 @@
       sub.validationShown = false;
       sub.phase = "confirmed";
       render();
+      window.scrollTo(0, 0);
     } catch {
       sub.submitting = false;
-      sub.submitError = subApi.friendlyErrorMessage(0, "NETWORK_ERROR");
+      const isOffline = typeof navigator !== "undefined" && navigator.onLine === false;
+      sub.submitError = subApi.friendlyErrorMessage(0, isOffline ? "OFFLINE" : "NETWORK_ERROR");
       render();
+      const errBox = document.getElementById("gl-submit-err");
+      if (errBox) errBox.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   }
 
@@ -1076,13 +1106,22 @@
   }
 
   document.addEventListener("click", async (e) => {
-    const t = e.target.closest("[data-tab],[data-pv],[data-player],[data-season],[data-sub-retry-load],[data-sub-player],[data-sub-mode],[data-q-choice],[data-q-clear],[data-rank-add],[data-rank-clear],[data-jump-q],[data-sub-review],[data-sub-back],[data-sub-submit],[data-sub-start-revise],[data-sub-print],[data-sub-reset-player]");
+    const t = e.target.closest("[data-tab],[data-pv],[data-player],[data-season],[data-sub-retry-load],[data-sub-player],[data-sub-mode],[data-q-choice],[data-q-clear],[data-rank-add],[data-rank-undo],[data-rank-clear],[data-jump-q],[data-sub-review],[data-sub-back],[data-sub-submit],[data-sub-start-revise],[data-sub-print],[data-sub-reset-player]");
     if (!t) return;
-    if (t.dataset.tab) { state.tab = t.dataset.tab; render(); window.scrollTo(0, 0); }
-    else if (t.dataset.pv) { state.picksView = t.dataset.pv; render(); }
+    if (t.dataset.tab) {
+      if (t.dataset.tab !== state.tab && state.tab === "picks" && !confirmDiscardUnsavedDraft()) return;
+      state.tab = t.dataset.tab;
+      render();
+      window.scrollTo(0, 0);
+    } else if (t.dataset.pv) { state.picksView = t.dataset.pv; render(); }
     else if (t.dataset.player) { state.player = t.dataset.player; render(); }
-    else if (t.dataset.season) { e.preventDefault(); state.season = t.dataset.season; state.tab = "standings"; if (await loadSeason(state.season)) render(); }
-    else if (t.dataset.subRetryLoad) {
+    else if (t.dataset.season) {
+      e.preventDefault();
+      if (t.dataset.season !== state.season && !confirmDiscardUnsavedDraft()) return;
+      state.season = t.dataset.season;
+      state.tab = "standings";
+      if (await loadSeason(state.season)) render();
+    } else if (t.dataset.subRetryLoad) {
       const subApi = window.GLSubmissions;
       const apiUrl = subApi && subApi.resolveApiBaseUrl(window.GL_CONFIG, window.location);
       if (apiUrl) {
@@ -1090,12 +1129,15 @@
         render();
       }
     } else if (t.dataset.subPlayer) {
+      if (t.dataset.subPlayer === sub.participantId) return;
+      if (!confirmDiscardUnsavedDraft()) return;
       sub.participantId = t.dataset.subPlayer;
       sub.answers = {};
       sub.validationShown = false;
       sub.submitError = null;
       sub.pendingRetry = null;
       sub.lastReceipt = null;
+      sub.jumpOpen = false;
       sub.phase = "edit";
       render();
     } else if (t.dataset.subMode) {
@@ -1133,12 +1175,27 @@
       sub.answers[qid] = cur;
       sub.pendingRetry = null;
       refreshRankingBuilder(qid);
+    } else if (t.dataset.rankUndo) {
+      const qid = t.dataset.rankUndo;
+      const cur = Array.isArray(sub.answers[qid]) ? [...sub.answers[qid]] : [];
+      for (let idx = cur.length - 1; idx >= 0; idx -= 1) {
+        if (cur[idx]) {
+          cur[idx] = "";
+          break;
+        }
+      }
+      sub.answers[qid] = cur;
+      sub.pendingRetry = null;
+      refreshRankingBuilder(qid);
     } else if (t.dataset.rankClear) {
       const qid = t.dataset.rankClear;
       sub.answers[qid] = [];
       sub.pendingRetry = null;
       refreshRankingBuilder(qid);
     } else if (t.dataset.jumpQ) {
+      sub.jumpOpen = false;
+      const detailsEl = document.querySelector("#gl-progress details.jump-details");
+      if (detailsEl) detailsEl.open = false;
       focusAndScrollQuestion(t.dataset.jumpQ);
     } else if (t.dataset.subReview) {
       if (!sub.apiDetail) return;
@@ -1215,13 +1272,37 @@
       const items = mergeQuestionMeta(q).cfg.items || [];
       const cur = Array.isArray(sub.answers[qid]) ? [...sub.answers[qid]] : items.map(() => "");
       while (cur.length < items.length) cur.push("");
-      cur[slotIdx] = rankSel.value;
+      const prevVal = cur[slotIdx] || "";
+      const nextVal = rankSel.value;
+      if (nextVal) {
+        const existingIdx = cur.findIndex((v, i) => i !== slotIdx && v === nextVal);
+        if (existingIdx >= 0) cur[existingIdx] = prevVal;
+      }
+      cur[slotIdx] = nextVal;
       sub.answers[qid] = cur;
       sub.pendingRetry = null;
       refreshRankingBuilder(qid);
     }
   });
-  $("#season").addEventListener("change", async (e) => { state.season = e.target.value; if (await loadSeason(state.season)) render(); });
+  document.addEventListener("toggle", (e) => {
+    if (e.target && e.target.matches && e.target.matches("details.jump-details")) {
+      sub.jumpOpen = Boolean(e.target.open);
+    }
+  }, true);
+  window.addEventListener("beforeunload", (e) => {
+    if (!hasUnsavedSubmissionDraft()) return;
+    e.preventDefault();
+    e.returnValue = "";
+  });
+  $("#season").addEventListener("change", async (e) => {
+    if (e.target.value === state.season) return;
+    if (!confirmDiscardUnsavedDraft()) {
+      e.target.value = state.season;
+      return;
+    }
+    state.season = e.target.value;
+    if (await loadSeason(state.season)) render();
+  });
   window.addEventListener("hashchange", async () => {
     state.season = state.index.active;
     readHash();
