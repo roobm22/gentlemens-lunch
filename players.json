@@ -7,5 +7,6 @@
   "pablo":  {"name": "Pablo", "role": "Founder"},
   "max":    {"name": "Max"},
   "tony":   {"name": "Tony"},
-  "jose":   {"name": "Jose"}
+  "jose":   {"name": "Jose"},
+  "mike":   {"name": "Mike"}
 }

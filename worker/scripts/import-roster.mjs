@@ -20,14 +20,20 @@ function loadJson(filePath) {
 }
 
 function loadHistoryVerificationData() {
-  const playersRaw = loadJson(path.join(REPO_ROOT, "players.json"));
-  const historicalPlayers = new Set(
-    Object.keys(playersRaw).filter((k) => !k.startsWith("_")),
-  );
-  const seasonAppearances = new Map();
   const archiveIndexPath = path.join(REPO_ROOT, "archive", "historical-data", "index.json");
+  let historicalPlayers;
+  const seasonAppearances = new Map();
   if (fs.existsSync(archiveIndexPath)) {
     const archIdx = loadJson(archiveIndexPath);
+    if (Array.isArray(archIdx.permanent_historical_users)) {
+      historicalPlayers = new Set(archIdx.permanent_historical_users);
+    } else {
+      const playersRaw = loadJson(path.join(REPO_ROOT, "players.json"));
+      const gl27Only = new Set(archIdx.gl27_only_users ?? ["mike"]);
+      historicalPlayers = new Set(
+        Object.keys(playersRaw).filter((k) => !k.startsWith("_") && !gl27Only.has(k)),
+      );
+    }
     for (const entry of archIdx.seasons ?? []) {
       const seasonPath =
         entry.source_type === "historical_archive_json" ||
@@ -46,6 +52,10 @@ function loadHistoryVerificationData() {
       }
     }
   } else {
+    const playersRaw = loadJson(path.join(REPO_ROOT, "players.json"));
+    historicalPlayers = new Set(
+      Object.keys(playersRaw).filter((k) => !k.startsWith("_") && k !== "mike"),
+    );
     for (const seasonId of ["GL23", "GL24", "GL25", "GL26"]) {
       const seasonPath = path.join(REPO_ROOT, "seasons", seasonId, "season.json");
       if (!fs.existsSync(seasonPath)) {
@@ -72,24 +82,57 @@ function loadHistoryVerificationData() {
   return { historicalPlayers, seasonAppearances, historyChampions };
 }
 
-function buildEnsureCompetitionStatements(competitionId, now) {
-  const seasonPath = path.join(REPO_ROOT, "seasons", competitionId, "season.json");
+function validateIsoUtcMillis(raw, fieldName) {
+  if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(raw)) {
+    throw new Error(
+      `Invalid '${fieldName}'; expected canonical UTC timestamp YYYY-MM-DDTHH:MM:SS.SSSZ.`,
+    );
+  }
+  const parsed = Date.parse(raw);
+  if (Number.isNaN(parsed) || new Date(parsed).toISOString() !== raw) {
+    throw new Error(`Invalid calendar instant in '${fieldName}'.`);
+  }
+  return raw;
+}
+
+function buildEnsureCompetitionStatements(
+  competitionId,
+  now,
+  { seasonSource = competitionId, exclusiveCutoffOverride = null, titleOverride = null } = {},
+) {
+  const seasonPath = path.join(REPO_ROOT, "seasons", seasonSource, "season.json");
   if (fs.existsSync(seasonPath)) {
     const season = loadJson(seasonPath);
     const opensAt = season.picks_open
       ? `${season.picks_open}T12:00:00.000Z`
       : `${season.year - 1}-11-26T12:00:00.000Z`;
-    let exclusiveCutoffAt = `${season.year - 1}-12-05T05:00:00.000Z`;
+    let exclusiveCutoffAt = `${season.year - 1}-12-05T04:59:00.000Z`;
+    let cutoffDiscrepancyNote = null;
+
     if (typeof season.picks_close === "string" && season.picks_close.length > 0) {
       const parsed = new Date(season.picks_close);
       if (!Number.isNaN(parsed.getTime())) {
-        // Note: preserves GL27 exclusive midnight ET if configured, else uses ISO UTC
-        exclusiveCutoffAt =
-          competitionId === "GL27" && season.picks_close === "2026-12-04T23:59:00-05:00"
-            ? "2026-12-05T05:00:00.000Z"
-            : parsed.toISOString();
+        exclusiveCutoffAt = parsed.toISOString();
+      }
+      if (/T23:59:00([+-]\d{2}:\d{2}|Z)$/.test(season.picks_close)) {
+        cutoffDiscrepancyNote =
+          `Authoritative seasons/${seasonSource}/season.json sets picks_close='${season.picks_close}' ` +
+          `(${exclusiveCutoffAt}), which is 1 minute earlier than exclusive midnight ET ` +
+          `(2026-12-05T05:00:00.000Z). Preserved unmodified unless maintainer explicitly passes ` +
+          `--exclusive-cutoff.`;
       }
     }
+
+    if (exclusiveCutoffOverride) {
+      exclusiveCutoffAt = validateIsoUtcMillis(exclusiveCutoffOverride, "exclusive-cutoff");
+    }
+
+    const compTitle =
+      titleOverride ??
+      (competitionId === seasonSource
+        ? (season.title ?? competitionId)
+        : `${season.title ?? seasonSource} (${competitionId})`);
+
     const statements = [
       `INSERT OR IGNORE INTO competitions (
         id, year, title, lifecycle_state, opens_at, exclusive_cutoff_at,
@@ -98,13 +141,13 @@ function buildEnsureCompetitionStatements(competitionId, now) {
       ) VALUES (
         ${sqlLiteral(competitionId)},
         ${sqlLiteral(season.year)},
-        ${sqlLiteral(season.title ?? competitionId)},
+        ${sqlLiteral(compTitle)},
         'open',
         ${sqlLiteral(opensAt)},
         ${sqlLiteral(exclusiveCutoffAt)},
         NULL,
         ${sqlLiteral(season.settlement_date ?? null)},
-        ${sqlLiteral(JSON.stringify({ source: `seasons/${competitionId}/season.json` }))},
+        ${sqlLiteral(JSON.stringify({ source: `seasons/${seasonSource}/season.json` }))},
         0,
         0,
         NULL,
@@ -124,8 +167,10 @@ function buildEnsureCompetitionStatements(competitionId, now) {
       if (Array.isArray(cat.items)) cfg.items = cat.items;
       if (cat.points !== undefined) cfg.points = cat.points;
       if (cat.settles) cfg.settles = cat.settles;
+      if (cat.reference !== undefined) cfg.reference = cat.reference;
       if (cat.reference_text) cfg.referenceText = cat.reference_text;
       if (cat.date) cfg.date = cat.date;
+      if (cat.live && typeof cat.live === "object") cfg.live = cat.live;
       statements.push(
         `INSERT OR IGNORE INTO questions (
           competition_id, question_id, prompt, question_type, config_json,
@@ -142,32 +187,46 @@ function buildEnsureCompetitionStatements(competitionId, now) {
         );`,
       );
     }
-    return statements;
+    return {
+      statements,
+      questionCount: cats.length,
+      exclusiveCutoffAt,
+      cutoffDiscrepancyNote,
+    };
   }
 
-  return [
-    `INSERT OR IGNORE INTO competitions (
-      id, year, title, lifecycle_state, opens_at, exclusive_cutoff_at,
-      reveals_at, settlement_date, scoring_rules_json, is_historical,
-      audit_head_seq, audit_head_event_id, audit_head_hash, created_at, updated_at
-    ) VALUES (
-      ${sqlLiteral(competitionId)},
-      2027,
-      ${sqlLiteral(`Competition ${competitionId}`)},
-      'open',
-      '2026-11-26T12:00:00.000Z',
-      '2026-12-05T05:00:00.000Z',
-      NULL,
-      '2027-12-23',
-      '{}',
-      0,
-      0,
-      NULL,
-      'GENESIS',
-      ${sqlLiteral(now)},
-      ${sqlLiteral(now)}
-    );`,
-  ];
+  const fallbackCutoff = exclusiveCutoffOverride
+    ? validateIsoUtcMillis(exclusiveCutoffOverride, "exclusive-cutoff")
+    : "2026-12-05T05:00:00.000Z";
+
+  return {
+    statements: [
+      `INSERT OR IGNORE INTO competitions (
+        id, year, title, lifecycle_state, opens_at, exclusive_cutoff_at,
+        reveals_at, settlement_date, scoring_rules_json, is_historical,
+        audit_head_seq, audit_head_event_id, audit_head_hash, created_at, updated_at
+      ) VALUES (
+        ${sqlLiteral(competitionId)},
+        2027,
+        ${sqlLiteral(titleOverride ?? `Competition ${competitionId}`)},
+        'open',
+        '2026-11-26T12:00:00.000Z',
+        ${sqlLiteral(fallbackCutoff)},
+        NULL,
+        '2027-12-23',
+        '{}',
+        0,
+        0,
+        NULL,
+        'GENESIS',
+        ${sqlLiteral(now)},
+        ${sqlLiteral(now)}
+      );`,
+    ],
+    questionCount: 0,
+    exclusiveCutoffAt: fallbackCutoff,
+    cutoffDiscrepancyNote: null,
+  };
 }
 
 function main() {
@@ -192,6 +251,11 @@ function main() {
     flags.get("competition") ?? rosterData.competitionId ?? "GL27",
     "competitionId",
   );
+  const seasonSource = flags.get("season-source")
+    ? validateScopedId(flags.get("season-source"), "seasonSource")
+    : competitionId;
+  const exclusiveCutoffOverride = flags.get("exclusive-cutoff") ?? null;
+  const titleOverride = flags.get("title") ?? null;
 
   if (!Array.isArray(rosterData.contestants) || rosterData.contestants.length === 0) {
     throw new Error("Roster file must include a non-empty 'contestants' array.");
@@ -322,10 +386,16 @@ function main() {
 
   const now = nowIsoUtcMillis();
   const sqlStatements = [];
+  let competitionSeedInfo = null;
 
   if (!competitionExists) {
     if (ensureCompetition) {
-      sqlStatements.push(...buildEnsureCompetitionStatements(competitionId, now));
+      competitionSeedInfo = buildEnsureCompetitionStatements(competitionId, now, {
+        seasonSource,
+        exclusiveCutoffOverride,
+        titleOverride,
+      });
+      sqlStatements.push(...competitionSeedInfo.statements);
     } else if (!dryRun) {
       throw new Error(
         `Competition '${competitionId}' does not exist in target DB; re-run with --ensure-competition or create the competition first.`,
@@ -466,8 +536,12 @@ function main() {
     mode: dryRun ? "dry-run" : "applied",
     target: targetConfig.target,
     competitionId,
+    seasonSource,
     competitionExistsInDb: competitionExists,
     ensureCompetition,
+    questionsPlanned: competitionSeedInfo ? competitionSeedInfo.questionCount : 0,
+    exclusiveCutoffAt: competitionSeedInfo ? competitionSeedInfo.exclusiveCutoffAt : null,
+    cutoffDiscrepancyNote: competitionSeedInfo ? competitionSeedInfo.cutoffDiscrepancyNote : null,
     historyVerified: verifyHistory,
     totalContestants: reportEntries.length,
     statementsPlanned: sqlStatements.length,
