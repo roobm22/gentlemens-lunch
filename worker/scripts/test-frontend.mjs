@@ -180,6 +180,19 @@ function main() {
     assert.equal(subApi.parseAndValidateAnswer(fedQ, invalid).status, "invalid");
   }
   assert.equal(subApi.parseAndValidateAnswer(fedQ, "-0.25").answer.value, -0.25);
+  for (const [unit, raw, display, editing, numeric] of [
+    ["usd", "2950", "$2,950.00", "2950", 2950],
+    ["usd", "-0.25", "-$0.25", "-0.25", -0.25],
+    ["usd", "$1,234.123456789", "$1,234.123456789", "1234.123456789", 1234.123456789],
+    ["index", "6250.5", "6,250.5", "6250.5", 6250.5],
+    ["rate", "4.25%", "4.25%", "4.25", 4.25],
+  ]) {
+    assert.equal(subApi.formatNumericEntry(unit, raw), display);
+    assert.equal(subApi.formatNumericEntry(unit, display, true), editing);
+    assert.equal(subApi.parseAndValidateAnswer({ type: "closest", unit }, display).answer.value, numeric);
+  }
+  assert.equal(subApi.formatNumericEntry("index", "1e3"), "1e3");
+
   const options = JSON.parse(fs.readFileSync(path.join(SITE_DIR, "data/GL27-inputs.json"), "utf8"));
   for (const [id, count] of Object.entries({ cfp: 138, march_madness: 365, ucl: 36 })) {
     assert.equal(new Set(options[id].options).size, count);

@@ -189,6 +189,22 @@
     return num.toLocaleString("en-US", { maximumFractionDigits: 6 });
   }
 
+  // Format only the visible entry. The ballot continues to validate and save the original value.
+  function formatNumericEntry(unit, raw, editing = false) {
+    const parsed = parseAndValidateAnswer({ type: "closest", unit }, raw);
+    if (parsed.status !== "valid") return String(raw ?? "");
+    const number = parsed.answer.value;
+    const options = { useGrouping: !editing, maximumSignificantDigits: 21 };
+    if (editing) return number.toLocaleString("en-US", options);
+    if (unit === "usd") {
+      const amount = Math.abs(number).toLocaleString("en-US", options);
+      const [whole, decimals = ""] = amount.split(".");
+      return `${number < 0 ? "-" : ""}$${whole}.${decimals.padEnd(2, "0")}`;
+    }
+    const text = number.toLocaleString("en-US", options);
+    return unit === "rate" || unit === "pct" ? text + "%" : text;
+  }
+
   function parseAndValidateAnswer(question, rawInput) {
     const qType = question.questionType || question.type;
     const cfg = question.config || question;
@@ -285,7 +301,7 @@
         };
       }
 
-      const value = cfg.unit === "usd" ? strVal.replace(/^\$/, "")
+      const value = cfg.unit === "usd" ? strVal.replace(/^([+-]?)\$/, "$1")
         : cfg.unit === "rate" || cfg.unit === "pct" ? strVal.replace(/%$/, "") : strVal;
       const cleaned = /^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(value)
         ? value.replace(/,/g, "") : value;
@@ -477,6 +493,7 @@
     resolveApiBaseUrl,
     isNativeSubmissionSeason,
     formatCutoffDisplayET,
+    formatNumericEntry,
     isValidCalendarDate,
     parseAndValidateAnswer,
     evaluateSheetState,
