@@ -5,7 +5,7 @@ import path from "node:path";
 import { executeSqlScript, parseCliArgs, querySqlRows, sqlLiteral, validateScopedId } from "./_db-cli.mjs";
 import {
   assertStrictlyLocalOnly, detectMacLanIps, findMiniflareSqlitePath, getLocalPhonePaths,
-  isPrivateLanIpv4, isProcessAlive, LOCAL_COMPETITION_ID, readRuntimeState,
+  isPrivateLanIpv4, isProcessAlive, LOCAL_COMPETITION_ID, readRuntimeState, REVIEW_STATE_DIR,
 } from "./_local-phone-lib.mjs";
 import {
   createInvitationEmail, getJackTestRecipient, keychainSmtpTransport, privatePreviewTransport,
@@ -15,10 +15,12 @@ async function main() {
   const raw = process.argv.slice(2);
   assertStrictlyLocalOnly(raw);
   const { flags, positionals } = parseCliArgs(raw);
-  const paths = getLocalPhonePaths(flags.get("state-dir"));
+  const review = raw.includes("--review=true");
+  if (review && flags.has("send-test")) throw new Error("Reviewer email delivery is simulated.");
+  const paths = getLocalPhonePaths(review ? REVIEW_STATE_DIR : flags.get("state-dir"));
   const invitesDir = paths.invitationsDir;
   const sqlitePath = findMiniflareSqlitePath(paths.d1Dir);
-  if (!sqlitePath) throw new Error("Start npm run dev:local-phone to initialize the local invitation database.");
+  if (!sqlitePath) throw new Error(`Start ${review ? "npm run review" : "npm run dev:local-phone"} first.`);
   const db = { target: "sqlite", sqlitePath };
   const competition = sqlLiteral(LOCAL_COMPETITION_ID);
 
@@ -42,12 +44,15 @@ async function main() {
 
   const runtime = readRuntimeState(paths);
   if (!runtime || !isProcessAlive(runtime.pid) || runtime.sqlitePath !== sqlitePath
-    || !isPrivateLanIpv4(runtime.lanIp) || !detectMacLanIps().some(({ address }) => address === runtime.lanIp)
     || ![runtime.webPort, runtime.apiPort].every((port) => Number.isInteger(port) && port >= 1024 && port <= 65535)) {
-    throw new Error("Restart npm run dev:local-phone with an active private LAN address before creating an invitation.");
+    throw new Error("Start the local website and Worker before creating an invitation.");
   }
-  const web = `http://${runtime.lanIp}:${runtime.webPort}`;
-  const api = `http://${runtime.lanIp}:${runtime.apiPort}`;
+  const validLan = isPrivateLanIpv4(runtime.lanIp)
+    && detectMacLanIps().some(({ address }) => address === runtime.lanIp);
+  if (sendTest && !validLan) throw new Error("Real test email requires an active private LAN address.");
+  const host = validLan ? runtime.lanIp : "127.0.0.1";
+  const web = `http://${host}:${runtime.webPort}`;
+  const api = `http://${host}:${runtime.apiPort}`;
   const checks = await Promise.all([
     fetch(web, { redirect: "error", signal: AbortSignal.timeout(4000) }),
     fetch(`${api}/api/competitions/${LOCAL_COMPETITION_ID}`, {
@@ -57,7 +62,7 @@ async function main() {
   const detail = checks[1]?.ok ? await checks[1].json().catch(() => null) : null;
   if (!checks[0]?.ok || checks[1]?.headers.get("access-control-allow-origin") !== web
     || detail?.competition?.id !== LOCAL_COMPETITION_ID || !detail.competition.acceptingSubmissions) {
-    throw new Error("The local website and open GL27 API must be reachable on the LAN. Check local-phone:status and local-phone:open.");
+    throw new Error("The local website and GL27 API must be reachable and open for submissions.");
   }
 
   const roster = querySqlRows(db, `SELECT p.display_name, u.email FROM participants p JOIN users u ON u.id = p.user_id

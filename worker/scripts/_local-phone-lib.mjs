@@ -15,6 +15,8 @@ import {
 } from "./_db-cli.mjs";
 
 export const DEFAULT_STATE_DIR = path.join(REPO_ROOT, ".local-phone-state");
+export const REVIEW_STATE_DIR = path.join(REPO_ROOT, ".review-state");
+export const WRANGLER_CLI = path.join(WORKER_DIR, "node_modules", "wrangler", "bin", "wrangler.js");
 export const DEFAULT_WEB_PORT = 8000;
 export const DEFAULT_API_PORT = 8788;
 export const LOCAL_D1_BINDING = "gentlemens-lunch-local-synth";
@@ -246,11 +248,10 @@ function localMigrationsAreCurrent(sqlitePath) {
 
 function runWranglerLocalMigrations(d1Dir) {
   fs.mkdirSync(d1Dir, { recursive: true });
-  const npxCmd = process.platform === "win32" ? "npx.cmd" : "npx";
   execFileSync(
-    npxCmd,
+    process.execPath,
     [
-      "wrangler",
+      WRANGLER_CLI,
       "d1",
       "migrations",
       "apply",

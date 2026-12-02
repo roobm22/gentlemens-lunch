@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { spawn } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -7,6 +8,8 @@ import { REPO_ROOT, WORKER_DIR, parseCliArgs } from "./_db-cli.mjs";
 import {
   DEFAULT_API_PORT,
   DEFAULT_WEB_PORT,
+  REVIEW_STATE_DIR,
+  WRANGLER_CLI,
   assertStrictlyLocalOnly,
   ensureLocalPhoneDb,
   findAvailablePort,
@@ -20,6 +23,41 @@ import {
 
 const SITE_DIR = path.join(REPO_ROOT, "site");
 const OVERLAY_ALLOWED_PATHS = new Set(["/data/GL27.json", "/data/index.json"]);
+
+function prepareReview() {
+  const major = Number(process.versions.node.split(".")[0]);
+  if (major < 22 || major % 2) throw new Error("Install Node.js 22 or 24 LTS to run the review.");
+  for (const [command, args, hint] of [
+    ["python3", ["-c", "import sys; from zoneinfo import ZoneInfo; assert sys.version_info >= (3, 10); ZoneInfo('America/New_York')"], "Install Python 3.10 or newer and system time zone data."],
+    ["sqlite3", ["-json", ":memory:", "SELECT 1"], "Install the SQLite 3.38 or newer command-line tool."],
+  ]) {
+    try {
+      execFileSync(command, args, { stdio: "ignore" });
+    } catch {
+      throw new Error(hint);
+    }
+  }
+
+  const npm = process.env.npm_execpath;
+  if (!npm) throw new Error("Start the reviewer environment with npm run review.");
+  const lockfile = path.join(WORKER_DIR, "package-lock.json");
+  const stamp = path.join(WORKER_DIR, "node_modules", ".review-lock");
+  const fingerprint = createHash("sha256").update(fs.readFileSync(lockfile))
+    .update(`${process.platform}/${process.arch}/${major}`).digest("hex");
+  if (fs.existsSync(WRANGLER_CLI) && fs.existsSync(stamp) && fs.readFileSync(stamp, "utf8") === fingerprint) return;
+  console.log("Installing locked project dependencies (first run or dependency update)...");
+  execFileSync(process.execPath, [npm, "ci", "--include=dev", "--no-audit", "--no-fund"], {
+    cwd: WORKER_DIR, stdio: "inherit", env: sanitizedLocalChildEnv(),
+  });
+  fs.writeFileSync(stamp, fingerprint);
+}
+
+function openReviewBrowser(url) {
+  const command = process.platform === "darwin" ? "open" : "xdg-open";
+  execFile(command, [url], { timeout: 5000 }, (error) => {
+    if (error) console.log("Open the Local URL above in your browser.");
+  });
+}
 
 const MIME_TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -179,30 +217,38 @@ async function main() {
   assertStrictlyLocalOnly(rawArgv);
   const { flags } = parseCliArgs(rawArgv);
 
-  const paths = getLocalPhonePaths(flags.get("state-dir"));
+  const review = rawArgv.includes("--review=true");
+  if (review && !["darwin", "linux"].includes(process.platform)) {
+    throw new Error("Use macOS or Linux (including WSL2) for npm run review.");
+  }
+  const paths = getLocalPhonePaths(review ? REVIEW_STATE_DIR : flags.get("state-dir"));
   const existing = readRuntimeState(paths);
   if (existing && isProcessAlive(existing.pid)) {
     console.error(
       `Local phone test environment is already running (PID ${existing.pid}).\n` +
         `Desktop URL: ${existing.desktopUrl}\n` +
         `iPhone URL:  ${existing.phoneUrl || "(no LAN IP detected)"}\n` +
-        `Stop it first with: npm run local-phone:stop`,
+        `Stop it first with: ${review ? "npm run review:ctl -- stop" : "npm run local-phone:stop"}`,
     );
     process.exit(1);
   }
 
   const preferredWebPort = parsePositivePort(flags.get("web-port"), "web-port", DEFAULT_WEB_PORT);
   const preferredApiPort = parsePositivePort(flags.get("api-port"), "api-port", DEFAULT_API_PORT);
-  const { selected: lanChoice, all: allLanIps } = resolveLanIp(flags.get("lan-ip"));
+  const useLan = !review || flags.get("lan") === "true" || flags.has("lan-ip");
+  const { selected: lanChoice, all: allLanIps } = useLan
+    ? resolveLanIp(flags.get("lan-ip")) : { selected: null, all: [] };
+  const bindHost = lanChoice || !review ? "0.0.0.0" : "127.0.0.1";
 
+  if (review) prepareReview();
   console.log("Initializing local-only Gentlemen's Lunch test environment...");
   const { sqlitePath, initializedNow } = ensureLocalPhoneDb(paths, { forceReset: false });
   const overview = getCompetitionOverview(sqlitePath);
 
-  const webPort = await findAvailablePort(preferredWebPort, "0.0.0.0");
+  const webPort = await findAvailablePort(preferredWebPort, bindHost);
   const apiPort = await findAvailablePort(
     preferredApiPort === webPort ? preferredApiPort + 1 : preferredApiPort,
-    "0.0.0.0",
+    bindHost,
   );
 
   const allowedOrigins = [
@@ -222,25 +268,25 @@ async function main() {
   const staticServer = createStaticSiteServer(paths);
   await new Promise((resolve, reject) => {
     staticServer.once("error", reject);
-    staticServer.listen(webPort, "0.0.0.0", () => resolve());
+    staticServer.listen(webPort, bindHost, () => resolve());
   });
 
-  const npxCmd = process.platform === "win32" ? "npx.cmd" : "npx";
   let workerExited = false;
   let workerOutput = "";
 
   const workerChild = spawn(
-    npxCmd,
+    process.execPath,
     [
-      "wrangler",
+      WRANGLER_CLI,
       "dev",
       "--local",
       "--ip",
-      "0.0.0.0",
+      bindHost,
       "--port",
       String(apiPort),
       "--persist-to",
       paths.d1Dir,
+      ...(review ? ["--env-file", path.join(paths.stateDir, "review.env")] : []),
       "--var",
       "ENVIRONMENT:local_dev",
       "--var",
@@ -252,6 +298,10 @@ async function main() {
       env: sanitizedLocalChildEnv({
         X_LOCAL_EXPLORER: "false",
         X_LOCAL_OBSERVABILITY: "false",
+        ...(review ? {
+          CLOUDFLARE_LOAD_DEV_VARS_FROM_DOT_ENV: "false",
+          CLOUDFLARE_INCLUDE_PROCESS_ENV: "false",
+        } : {}),
       }),
       detached: process.platform !== "win32",
       stdio: ["ignore", "pipe", "pipe"],
@@ -355,12 +405,14 @@ async function main() {
   );
   console.log(`  CORS Allow:  ${allowedOrigins.join(", ")}`);
   console.log("");
-  console.log(`  Mac URL:     ${desktopUrl}`);
+  console.log(`  ${review ? "Local" : "Mac"} URL:   ${desktopUrl}`);
   if (phoneUrl) {
     console.log(`  iPhone URL:  ${phoneUrl}`);
     console.log(`               (Detected private LAN IP ${lanChoice.address} on ${lanChoice.interface})`);
   } else {
-    console.log("  iPhone URL:  (No private Wi-Fi/LAN IP detected; pass --lan-ip <private-ip>)");
+    console.log(review
+      ? "  iPhone URL:  Start with npm run review -- --lan to enable trusted Wi-Fi access."
+      : "  iPhone URL:  (No private Wi-Fi/LAN IP detected; pass --lan-ip <private-ip>)");
   }
   if (altIps.length > 0) {
     console.log(
@@ -368,6 +420,13 @@ async function main() {
     );
   }
   console.log("");
+  if (review) {
+    console.log("  Status: npm run review:ctl -- status");
+    console.log("  Private email preview: npm run review:invite -- --player jack");
+    console.log("  See REVIEW_GUIDE.md for lifecycle commands. Press Ctrl+C to stop.");
+    if (flags.get("no-browser") !== "true") openReviewBrowser(desktopUrl);
+    return;
+  }
   console.log("  Controls (run in another terminal):");
   console.log("    npm run local-phone:status      # Show URLs, state, and counts");
   console.log("    npm run local-phone:invite -- --player jack  # Create a private local preview");

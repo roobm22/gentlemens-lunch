@@ -15,6 +15,10 @@ Gentlemen’s Lunch tracks a family prediction pool in sports, markets and curre
 
 Current standings count only final categories. Projected standings also count interim awards. Winner/runner-up and exact matches use the question’s points. Closest guesses use absolute distance, and rankings use the sum of position errors. Tied distances or ranking errors share a tier and the next distinct error gets the next tier. Overall point totals use shared ranks with places skipped. The defending champion keeps the title in a qualifying first-place tie. [Scoring details and the GL26 ruling](docs/maintainer-notes.md#the-2026-record).
 
+## Try the proposed ballot
+
+Run `npm run review` from the repository root to start an independent review copy with synthetic GL27 data. The [review guide](REVIEW_GUIDE.md) covers setup, private email previews, and testing on your phone.
+
 ## Local build and checks
 
 From the repository root on macOS or Linux, use Python 3.12 as in Actions. Building reads the checked-in data offline and updates the local generated files.

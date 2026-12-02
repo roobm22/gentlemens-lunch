@@ -3,9 +3,11 @@ import fs from "node:fs";
 import { parseCliArgs, querySqlRows, sqlLiteral, validateScopedId } from "./_db-cli.mjs";
 import {
   LOCAL_COMPETITION_ID,
+  REVIEW_STATE_DIR,
   assertStrictlyLocalOnly,
   clearLocalOverlay,
   ensureLocalPhoneDb,
+  findMiniflareSqlitePath,
   getCompetitionOverview,
   getLocalPhonePaths,
   isProcessAlive,
@@ -85,7 +87,8 @@ function main() {
   const { flags, positionals } = parseCliArgs(rawArgv);
   const command = positionals[0] || "status";
   const asJson = flags.get("json") === "true";
-  const paths = getLocalPhonePaths(flags.get("state-dir"));
+  const review = rawArgv.includes("--review=true");
+  const paths = getLocalPhonePaths(review ? REVIEW_STATE_DIR : flags.get("state-dir"));
 
   if (command === "stop") {
     const result = stopRunningInstance(paths);
@@ -99,13 +102,14 @@ function main() {
     if (flags.get("confirm") !== "true") {
       throw new Error(
         "Resetting local synthetic submissions requires explicit confirmation.\n" +
-          "Re-run with: npm run local-phone:reset -- --confirm",
+          (review ? "Re-run with: npm run review:ctl -- reset --confirm"
+            : "Re-run with: npm run local-phone:reset -- --confirm"),
       );
     }
     const runtime = readRuntimeState(paths);
     if (runtime && isProcessAlive(runtime.pid)) {
       throw new Error(
-        `Local-phone server is currently running (PID ${runtime.pid}). Stop it first with 'npm run local-phone:stop' before resetting the local database.`,
+        `Stop the server (PID ${runtime.pid}) before resetting the local database.`,
       );
     }
     const { sqlitePath } = ensureLocalPhoneDb(paths, { forceReset: true });
@@ -127,7 +131,13 @@ function main() {
     return;
   }
 
-  const { sqlitePath } = ensureLocalPhoneDb(paths, { forceReset: false });
+  const sqlitePath = review ? findMiniflareSqlitePath(paths.d1Dir)
+    : ensureLocalPhoneDb(paths, { forceReset: false }).sqlitePath;
+  if (!sqlitePath) {
+    if (command !== "status") throw new Error("Run npm run review to initialize the database.");
+    console.log("Review has not started. Run npm run review.");
+    return;
+  }
   const target = { target: "sqlite", sqlitePath };
 
   if (command === "status") {
