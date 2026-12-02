@@ -285,7 +285,7 @@ body:has(.ballot-start) #foot { max-width: calc(26rem + 2 * var(--ballot-gutter)
 .q-row {
   display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
   grid-template-areas: "label value" "detail detail"; align-items: start;
-  column-gap: clamp(14px, 2.4vw, 24px); padding: 8px clamp(12px, 1.7vw, 18px); scroll-margin-top: 132px;
+  column-gap: clamp(14px, 2.4vw, 24px); padding: 8px clamp(12px, 1.7vw, 18px); scroll-margin-top: 155px;
 }
 .q-row + .q-row { border-top: 1px solid #eeebe2; }
 .q-label {
@@ -358,7 +358,12 @@ body:has(.ballot-start) #foot { max-width: calc(26rem + 2 * var(--ballot-gutter)
   padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--card);
   color: var(--ink); box-shadow: 0 16px 60px #18251c35;
 }
-.team-dialog[open] { display: flex; flex-direction: column; }
+.team-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
+.team-dialog[open].keyboard-limited {
+  position: fixed; inset-block-start: var(--keyboard-dialog-top); max-height: var(--keyboard-dialog-height); overflow-y: auto;
+}
+.keyboard-limited .team-options { min-height: var(--ballot-field-height); }
+.team-heading, .team-search-row, .team-extra { flex-shrink: 0; }
 .team-dialog::backdrop { background: #19291f65; }
 body:has(.team-dialog[open]) { overflow: hidden; }
 .team-heading {
@@ -394,10 +399,12 @@ body:has(.team-dialog[open]) { overflow: hidden; }
 .date-field:not(.has-date) input:not(:focus)::-webkit-datetime-edit { opacity: 0; }
 .date-field:not(.has-date) input:not(:focus)::-webkit-date-and-time-value { opacity: 0; }
 .date-field > span {
-  position: absolute; inset: 0 auto 0 12px; display: flex; align-items: center;
+  position: absolute; inset: 0 auto 0 12px; display: none; align-items: center;
   color: var(--muted); pointer-events: none; font-size: 16px;
 }
-.date-field.has-date > span, .date-field:focus-within > span { display: none; }
+@supports selector(::-webkit-date-and-time-value) or selector(::-webkit-datetime-edit) {
+  .date-field:not(.has-date):not(:focus-within) > span { display: flex; }
+}
 .fixed-choices {
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
   border: 1px solid var(--field-line); border-radius: 9px; background: var(--field);
@@ -428,8 +435,9 @@ body:has(.team-dialog[open]) { overflow: hidden; }
   border: 0; background: transparent; color: var(--green); font-size: 1.05rem;
   border-radius: 8px; min-height: var(--ballot-field-height); padding: 0; cursor: pointer;
 }
-.rank-handle { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.rank-handle { display: grid; place-items: center; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .rank-step[aria-disabled="true"] { opacity: .35; cursor: default; }
+[data-rank-selected="false"] .rank-tile { border-style: dashed; }
 .rank-dragging { position: relative; z-index: 1; background: var(--green-soft); box-shadow: var(--shadow); }
 .rank-dragging .rank-handle { cursor: grabbing; }
 .rank-actions { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: 8px; }

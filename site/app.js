@@ -459,6 +459,24 @@
        ${invited || sub.phase === "review" ? "" : '<button type="button" class="ballot-link" data-change-player aria-haspopup="dialog">Change</button>'}</div>`;
   }
 
+  function fitBallotDialog() {
+    const dialog = $("#team-dialog[open]");
+    const viewport = window.visualViewport;
+    if (!dialog || !viewport) return;
+    const keyboardLimited = viewport.height < window.innerHeight - 80;
+    dialog.classList.toggle("keyboard-limited", keyboardLimited);
+    if (keyboardLimited) {
+      dialog.style.setProperty("--keyboard-dialog-top", `${viewport.offsetTop + 8}px`);
+      dialog.style.setProperty("--keyboard-dialog-height", `${viewport.height - 16}px`);
+    } else {
+      dialog.style.removeProperty("--keyboard-dialog-top");
+      dialog.style.removeProperty("--keyboard-dialog-height");
+    }
+  }
+
+  window.visualViewport?.addEventListener("resize", fitBallotDialog);
+  window.visualViewport?.addEventListener("scroll", fitBallotDialog);
+
   function openContestantPicker() {
     const dialog = $("#team-dialog");
     dialog.innerHTML = `<div class="team-heading"><h3 id="team-title">Choose your name</h3>
@@ -467,6 +485,7 @@
         <button type="button" data-choose-player="${esc(person.participantId)}"${person.participantId === sub.participantId ? ' aria-current="true"' : ""}>${esc(person.displayName)}</button>
       </li>`).join("")}</ul>`;
     dialog.showModal();
+    fitBallotDialog();
   }
 
   function selectBallotContestant(participantId, keyboard) {
@@ -515,13 +534,13 @@
       return `<li class="rank-tile" data-ticker="${esc(ticker)}">
         <span class="rank-position">${idx + 1}</span>
         <span class="rank-company"><strong>${esc(name)}</strong><span>${esc(ticker)} · ${esc(cap)}</span></span>
-        <button type="button" class="rank-handle" aria-label="Reorder ${esc(name)}" aria-describedby="rank-hint-${id}" title="Drag to reorder">⠿</button>
+        <span class="rank-handle" aria-hidden="true" title="Drag to reorder">⠿</span>
         <button type="button" data-rank-step="-1" class="rank-step" aria-label="Move ${esc(name)} up" aria-disabled="${idx === 0}">↑</button>
         <button type="button" data-rank-step="1" class="rank-step" aria-label="Move ${esc(name)} down" aria-disabled="${idx === order.length - 1}">↓</button></li>`;
     }).join("");
-    return `<div class="rank-builder" id="q-rank-${id}">
+    return `<div class="rank-builder" id="q-rank-${id}" data-rank-selected="${Boolean(answer)}">
       <p class="rank-observation">${hasCaps ? `Market caps as of ${esc(fmtDate(pricesAsOf))} UTC` : "Market caps unavailable. Starting order is alphabetical."}</p>
-      <p id="rank-hint-${id}" class="rank-hint">Largest first. Drag a handle or use the arrow buttons.</p>
+      <p id="rank-hint-${id}" class="rank-hint"><strong data-rank-suggested${answer ? " hidden" : ""}>Suggested order only.</strong> Largest first. Drag a handle or use the arrow buttons.</p>
       <ol class="rank-list" role="list" data-rank-list="${id}" aria-label="Predicted company order">${tiles}</ol>
       <div class="rank-actions">
         <button type="button" class="btn-secondary rank-accept" data-rank-accept="${id}"${answer ? " hidden" : ""}>Use this order</button>
@@ -548,11 +567,13 @@
     const id = list.dataset.rankList;
     sub.answers[id] = rankTiles(list).map((tile) => tile.dataset.ticker);
     const builder = list.closest(".rank-builder");
+    builder.dataset.rankSelected = "true";
+    builder.querySelector("[data-rank-suggested]").hidden = true;
     builder.querySelector("[data-rank-accept]").hidden = true;
     builder.querySelector("[data-rank-clear]").hidden = false;
     builder.querySelector(".rank-saved").hidden = false;
     builder.querySelector("[data-rank-announcement]").textContent = moved
-      ? `${moved.dataset.ticker} moved to position ${rankTiles(list).indexOf(moved) + 1}.`
+      ? `${moved.querySelector("strong").textContent} moved to position ${rankTiles(list).indexOf(moved) + 1} of ${list.children.length}.`
       : "Ranking selected.";
     updateProgressAndStatus(id);
   }
@@ -580,14 +601,16 @@
   }
 
   let rankDrag = null;
-  function moveRankDrag() {
+  function moveRankDrag(now = performance.now()) {
     const drag = rankDrag;
     if (!drag?.active || !drag.list.isConnected) return;
     const viewport = window.visualViewport;
-    const top = Math.max(120, viewport?.offsetTop || 0);
+    const top = Math.max($("#gl-progress")?.getBoundingClientRect().bottom + 8 || 0, viewport?.offsetTop || 0);
     const bottom = viewport ? viewport.offsetTop + viewport.height : innerHeight;
-    if (drag.y < top || drag.y > bottom - 45) window.scrollBy(0, drag.y < top ? -8 : 8);
-    placeRankTile(drag, drag.y);
+    const elapsed = Math.max(0, Math.min(now - (drag.lastFrame ?? now), 34));
+    drag.lastFrame = now;
+    if (drag.y < top || drag.y > bottom - 45) window.scrollBy(0, elapsed * (drag.y < top ? -0.48 : 0.48));
+    placeRankTile(drag, drag.y - drag.grabOffset);
     const tile = drag.tile.getBoundingClientRect();
     const center = tile.top + tile.height / 2 - drag.offset;
     drag.offset = drag.y - drag.grabOffset - center;
@@ -632,7 +655,7 @@
       list.append(...initial);
       updateRankPositions(list);
     } else {
-      placeRankTile(drag, e.clientY);
+      placeRankTile(drag, e.clientY - drag.grabOffset);
       if (rankTiles(list).some((item, i) => item !== initial[i])) acceptRank(list, tile);
     }
   }
@@ -670,6 +693,7 @@
           <button class="ballot-link" type="submit">Use name</button></form>` : ""}
         ${current ? `<button type="button" class="ballot-link" data-team-pick="${esc(qid)}" data-val="">Clear pick</button>` : ""}</div>` : ""}`;
     dialog.showModal();
+    fitBallotDialog();
     if (matchMedia("(pointer: fine)").matches) dialog.querySelector("[data-team-search]").focus();
   }
 
@@ -682,6 +706,8 @@
     box.querySelector("button").focus({ preventScroll: true });
     updateProgressAndStatus(qid);
   }
+
+  const INVALID_DATE = "invalid date";
 
   function renderQuestionControl(meta, invalid = false) {
     const { q, cfg, name } = meta;
@@ -708,8 +734,9 @@
       </div>`;
     }
     if (q.questionType === "closest" && cfg.unit === "date") {
-      return `<div class="date-field${cur ? " has-date" : ""}">
-        <input type="date" class="q-input" ${attrs} ${label} value="${esc(cur)}">
+      const date = cur === INVALID_DATE ? "" : cur;
+      return `<div class="date-field${date ? " has-date" : ""}">
+        <input type="date" class="q-input" ${attrs} ${label} value="${esc(date)}">
         <span aria-hidden="true">Choose a date</span></div>`;
     }
     if (q.questionType === "closest") {
@@ -785,7 +812,9 @@
         <h3 tabindex="-1" id="ballot-review">Review picks</h3>
         <p>${changes.length} ${changes.length === 1 ? "pick" : "picks"} to save${ballot.incompleteIds.length
           ? ` · ${ballot.incompleteIds.length} blank on this ballot` : ""}.</p>
-        ${ballot.incompleteIds.length ? '<p class="review-note">Blank picks stay unanswered unless you already saved an answer.</p>' : ""}
+        ${ballot.incompleteIds.length ? `<p class="review-note">
+          ${ballot.incompleteIds.includes("mag7") ? "<strong>No Magnificent Seven order is included.</strong> " : ""}
+          Blank picks stay unanswered unless you already saved an answer.</p>` : ""}
         <ol class="review-list">${rows}</ol>
         ${errHtml}
         <div class="sub-actions">
@@ -817,7 +846,7 @@
     const row = document.getElementById(`q-${questionId}`);
     row.querySelector(".q-done").hidden = result.status !== "valid";
     row.querySelector(".q-err").textContent = questionFeedback(questionId, result);
-    row.querySelectorAll(".q-control input, .q-control select, .team-trigger").forEach((input) => {
+    row.querySelectorAll(".q-control input, .team-trigger").forEach((input) => {
       input.setAttribute("aria-invalid", String(showQuestionError(result)));
     });
   }
@@ -1268,8 +1297,9 @@
   function focusAndScrollQuestion(qid) {
     const row = document.getElementById(`q-${qid}`);
     if (!row) return;
-    row.scrollIntoView({ block: "center" });
-    const ctrl = row.querySelector(".q-control :is(input, button:not([hidden]))");
+    const rankAccept = row.querySelector("[data-rank-accept]:not([hidden])");
+    (rankAccept || row).scrollIntoView({ block: "center" });
+    const ctrl = rankAccept || row.querySelector(".q-control :is(input, button:not([hidden]))");
     if (ctrl && typeof ctrl.focus === "function") ctrl.focus({ preventScroll: true });
   }
 
@@ -1320,7 +1350,7 @@
       else delete sub.answers[id];
       const question = sub.apiDetail.questions.find((item) => item.questionId === id);
       t.closest(".rank-builder").outerHTML = renderRankingControl(question, mergeQuestionMeta(question).cfg, saved);
-      document.getElementById(`q-rank-${id}`).querySelector(saved ? ".rank-handle" : "[data-rank-accept]").focus({ preventScroll: true });
+      document.getElementById(`q-rank-${id}`).querySelector(saved ? ".rank-step" : "[data-rank-accept]").focus({ preventScroll: true });
       updateProgressAndStatus(id);
     } else if (t.dataset.details) {
       const panel = document.getElementById(`q-info-${t.dataset.details}`);
@@ -1388,15 +1418,14 @@
   });
 
   document.addEventListener("change", (e) => {
-    if (e.target.matches("input[type=date][data-q-input]") && sub.answers[e.target.dataset.qInput] !== e.target.value) {
-      updateBallotInput(e.target);
-    }
+    if (e.target.matches("input[type=date][data-q-input]")) updateBallotInput(e.target);
   });
 
   function updateBallotInput(input) {
     const qid = input.dataset.qInput;
-    sub.answers[qid] = input.value;
-    if (input.type === "date") input.parentElement.classList.toggle("has-date", Boolean(input.value));
+    const badDate = input.type === "date" && input.validity.badInput;
+    sub.answers[qid] = badDate ? INVALID_DATE : input.value;
+    if (input.type === "date") input.parentElement.classList.toggle("has-date", Boolean(input.value || badDate));
     updateProgressAndStatus(qid);
   }
 
@@ -1416,7 +1445,7 @@
   document.addEventListener("keydown", (e) => {
     const dialog = e.target.closest(".team-dialog[open]");
     if (!dialog) {
-      if (e.target.matches(".rank-handle") && ["ArrowUp", "ArrowDown"].includes(e.key)) {
+      if (e.target.matches(".rank-step") && ["ArrowUp", "ArrowDown"].includes(e.key)) {
         e.preventDefault();
         stepRank(e.target.closest(".rank-tile"), e.key === "ArrowUp" ? -1 : 1, e.target);
         return;
@@ -1460,6 +1489,10 @@
   });
 
   document.addEventListener("focusout", (e) => {
+    if (e.target.matches("input[type=date][data-q-input]") && e.target.validity.badInput) {
+      updateBallotInput(e.target);
+      return;
+    }
     if (!e.target.matches("[data-numeric-unit]")) return;
     const field = e.target;
     const unit = field.dataset.numericUnit;
