@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// Optional manual operator utility for verifying/decrypting ad-hoc encrypted D1 backups
+// created by backup-d1.mjs. Not required for automated Phase 4 operations.
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";

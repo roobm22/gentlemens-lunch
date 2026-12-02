@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// Optional manual operator utility for ad-hoc encrypted D1/SQLite snapshots.
+// Phase 4 approved backup strategy uses Cloudflare D1 Time Travel (complete DB recovery)
+// plus automated GitHub Actions monthly public backups and weekly standings snapshots.
+// No daily schedule, Mac mini runner, private backup repo, or external witness is required.
 import { execFileSync } from "node:child_process";
 import crypto from "node:crypto";
 import fs from "node:fs";

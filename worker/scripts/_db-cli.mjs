@@ -165,6 +165,18 @@ export function assertVerifiedBackupManifest(manifestPath) {
   return manifest;
 }
 
+const TIME_TRAVEL_BOOKMARK_PATTERN = /^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{8,32}){2,4}$/;
+
+export function assertValidTimeTravelBookmark(bookmark) {
+  if (typeof bookmark !== "string" || !TIME_TRAVEL_BOOKMARK_PATTERN.test(bookmark.trim())) {
+    throw new Error(
+      "Invalid --time-travel-bookmark value; capture a valid bookmark with " +
+        "'wrangler d1 time-travel info gentlemens-lunch-production --env production'.",
+    );
+  }
+  return bookmark.trim();
+}
+
 export function assertProductionWriteAuthorized(flags, targetConfig) {
   if (targetConfig.target !== "production") {
     return;
@@ -174,7 +186,21 @@ export function assertProductionWriteAuthorized(flags, targetConfig) {
       "Refusing write against 'production' without explicit --confirm-production flag.",
     );
   }
-  assertVerifiedBackupManifest(flags.get("backup-manifest"));
+  const bookmark = flags.get("time-travel-bookmark");
+  const manifestPath = flags.get("backup-manifest");
+  if (!bookmark && !manifestPath) {
+    throw new Error(
+      "Production writes require a pre-change recovery point: pass --time-travel-bookmark <bookmark> " +
+        "(captured via 'wrangler d1 time-travel info gentlemens-lunch-production --env production') " +
+        "or an optional SHA-256-verified --backup-manifest <path>.",
+    );
+  }
+  if (bookmark) {
+    assertValidTimeTravelBookmark(bookmark);
+  }
+  if (manifestPath) {
+    assertVerifiedBackupManifest(manifestPath);
+  }
 }
 
 function buildWranglerD1Args(targetConfig, extraArgs) {

@@ -1,4 +1,8 @@
 #!/usr/bin/env node
+// Optional manual pre-migration encrypted backup + restore verifier.
+// Under the Phase 4 approved strategy, standard production writes may instead capture a
+// Cloudflare D1 Time Travel bookmark (`wrangler d1 time-travel info ...`) and pass
+// `--confirm-production --time-travel-bookmark <bookmark>`.
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

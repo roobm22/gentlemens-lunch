@@ -1,0 +1,2273 @@
+{
+  "schema_version": "1.0.0",
+  "snapshot_type": "final_competition_snapshot",
+  "captured_at": "2026-12-02T00:31:52Z",
+  "competition": {
+    "id": "GL26",
+    "year": 2026,
+    "title": "Gentlemen's Lunch 2026",
+    "status": "final",
+    "picks_made_at": "Big Christmas 2025",
+    "settlement_date": "2026-11-25",
+    "settlement_holiday": "Big Thanksgiving 2026",
+    "tiebreak": "defending_champion",
+    "defending_champion": "bob",
+    "tiebreak_note": "Bob and Pablo tied at 45. Bob, the defending champion, keeps the title and the burgundy jacket, the way the Ryder Cup holder keeps the Cup on a tie (Commissioner's ruling, 2026-11-28).",
+    "settlement_note": "Markets settled at the 4:00 pm ET close on Wed 11/25/2026, except Bitcoin, which settled at 11:59 pm ET that night, for GL26 only (Commissioner's ruling, 2026-11-28). From GL27 on, Bitcoin settles at 4:00 pm ET.",
+    "players": [
+      "robert",
+      "carlos",
+      "jack",
+      "bob",
+      "pablo",
+      "max",
+      "tony",
+      "jose"
+    ],
+    "finalized_at": null,
+    "finalized_at_note": "Exact finalization timestamp not recorded in season.json; settlement_date=2026-11-25; history note: Tied with Pablo at 45; Bob kept the title as defending champion (Commissioner's ruling 2026-11-28). Max 44.",
+    "defending_champion_resolved": "bob",
+    "question_count": 26,
+    "completed_question_count": 26,
+    "cancelled_question_count": 0
+  },
+  "participants": [
+    {
+      "id": "robert",
+      "display_name": "Robert",
+      "role": "Commissioner"
+    },
+    {
+      "id": "carlos",
+      "display_name": "Carlos"
+    },
+    {
+      "id": "jack",
+      "display_name": "Jack"
+    },
+    {
+      "id": "bob",
+      "display_name": "Bob"
+    },
+    {
+      "id": "pablo",
+      "display_name": "Pablo",
+      "role": "Founder"
+    },
+    {
+      "id": "max",
+      "display_name": "Max"
+    },
+    {
+      "id": "tony",
+      "display_name": "Tony"
+    },
+    {
+      "id": "jose",
+      "display_name": "Jose"
+    }
+  ],
+  "official_champions": [
+    "bob"
+  ],
+  "official_winning_points": 45,
+  "history_record": {
+    "season": "GL26",
+    "champions": [
+      "bob"
+    ],
+    "points": 45,
+    "note": "Tied with Pablo at 45; Bob kept the title as defending champion (Commissioner's ruling 2026-11-28). Max 44."
+  },
+  "tiebreak": {
+    "rule": "defending_champion",
+    "holder": "bob",
+    "tied": [
+      "bob",
+      "pablo"
+    ],
+    "points": 45
+  },
+  "final_standings": [
+    {
+      "participant_id": "bob",
+      "display_name": "Bob",
+      "rank": 1,
+      "points": 45,
+      "points_by_question": {
+        "super_bowl": 5,
+        "sb_coin_flip": 0,
+        "cfp": 0,
+        "olympic_hockey": 3,
+        "wbc": 0,
+        "march_madness": 0,
+        "masters": 3,
+        "stanley_cup": 0,
+        "nba": 0,
+        "ucl": 3,
+        "wimbledon": 5,
+        "world_cup": 5,
+        "world_series": 0,
+        "house": 3,
+        "senate": 0,
+        "cabinet_first_out": 0,
+        "sp500": 5,
+        "gold": 0,
+        "oil": 0,
+        "bitcoin": 0,
+        "mag7": 5,
+        "unh": 1,
+        "nflx": 1,
+        "aapl": 5,
+        "ba": 1,
+        "cost": 0
+      }
+    },
+    {
+      "participant_id": "pablo",
+      "display_name": "Pablo",
+      "rank": 2,
+      "points": 45,
+      "points_by_question": {
+        "super_bowl": 0,
+        "sb_coin_flip": 1,
+        "cfp": 5,
+        "olympic_hockey": 3,
+        "wbc": 3,
+        "march_madness": 5,
+        "masters": 3,
+        "stanley_cup": 0,
+        "nba": 0,
+        "ucl": 0,
+        "wimbledon": 0,
+        "world_cup": 5,
+        "world_series": 0,
+        "house": 3,
+        "senate": 0,
+        "cabinet_first_out": 0,
+        "sp500": 0,
+        "gold": 0,
+        "oil": 0,
+        "bitcoin": 5,
+        "mag7": 1,
+        "unh": 0,
+        "nflx": 5,
+        "aapl": 3,
+        "ba": 0,
+        "cost": 3
+      }
+    },
+    {
+      "participant_id": "max",
+      "display_name": "Max",
+      "rank": 3,
+      "points": 44,
+      "points_by_question": {
+        "super_bowl": 0,
+        "sb_coin_flip": 1,
+        "cfp": 0,
+        "olympic_hockey": 5,
+        "wbc": 3,
+        "march_madness": 5,
+        "masters": 3,
+        "stanley_cup": 0,
+        "nba": 3,
+        "ucl": 0,
+        "wimbledon": 0,
+        "world_cup": 5,
+        "world_series": 0,
+        "house": 3,
+        "senate": 3,
+        "cabinet_first_out": 0,
+        "sp500": 0,
+        "gold": 3,
+        "oil": 0,
+        "bitcoin": 1,
+        "mag7": 1,
+        "unh": 5,
+        "nflx": 0,
+        "aapl": 0,
+        "ba": 3,
+        "cost": 0
+      }
+    },
+    {
+      "participant_id": "tony",
+      "display_name": "Tony",
+      "rank": 4,
+      "points": 38,
+      "points_by_question": {
+        "super_bowl": 0,
+        "sb_coin_flip": 1,
+        "cfp": 0,
+        "olympic_hockey": 3,
+        "wbc": 0,
+        "march_madness": 5,
+        "masters": 3,
+        "stanley_cup": 0,
+        "nba": 0,
+        "ucl": 0,
+        "wimbledon": 0,
+        "world_cup": 5,
+        "world_series": 0,
+        "house": 3,
+        "senate": 0,
+        "cabinet_first_out": 3,
+        "sp500": 0,
+        "gold": 0,
+        "oil": 1,
+        "bitcoin": 3,
+        "mag7": 0,
+        "unh": 3,
+        "nflx": 3,
+        "aapl": 0,
+        "ba": 5,
+        "cost": 0
+      }
+    },
+    {
+      "participant_id": "carlos",
+      "display_name": "Carlos",
+      "rank": 5,
+      "points": 37,
+      "points_by_question": {
+        "super_bowl": 0,
+        "sb_coin_flip": 1,
+        "cfp": 5,
+        "olympic_hockey": 3,
+        "wbc": 0,
+        "march_madness": 5,
+        "masters": 3,
+        "stanley_cup": 0,
+        "nba": 0,
+        "ucl": 3,
+        "wimbledon": 0,
+        "world_cup": 5,
+        "world_series": 0,
+        "house": 3,
+        "senate": 0,
+        "cabinet_first_out": 0,
+        "sp500": 1,
+        "gold": 5,
+        "oil": 1,
+        "bitcoin": 0,
+        "mag7": 0,
+        "unh": 0,
+        "nflx": 0,
+        "aapl": 1,
+        "ba": 0,
+        "cost": 1
+      }
+    },
+    {
+      "participant_id": "jose",
+      "display_name": "Jose",
+      "rank": 6,
+      "points": 35,
+      "points_by_question": {
+        "super_bowl": 5,
+        "sb_coin_flip": 0,
+        "cfp": 0,
+        "olympic_hockey": 3,
+        "wbc": 0,
+        "march_madness": 5,
+        "masters": 3,
+        "stanley_cup": 0,
+        "nba": 0,
+        "ucl": 3,
+        "wimbledon": 0,
+        "world_cup": 5,
+        "world_series": 0,
+        "house": 3,
+        "senate": 0,
+        "cabinet_first_out": 0,
+        "sp500": 0,
+        "gold": 0,
+        "oil": 5,
+        "bitcoin": 0,
+        "mag7": 3,
+        "unh": 0,
+        "nflx": 0,
+        "aapl": 0,
+        "ba": 0,
+        "cost": 0
+      }
+    },
+    {
+      "participant_id": "jack",
+      "display_name": "Jack",
+      "rank": 7,
+      "points": 29,
+      "points_by_question": {
+        "super_bowl": 0,
+        "sb_coin_flip": 0,
+        "cfp": 0,
+        "olympic_hockey": 3,
+        "wbc": 0,
+        "march_madness": 5,
+        "masters": 3,
+        "stanley_cup": 0,
+        "nba": 0,
+        "ucl": 0,
+        "wimbledon": 0,
+        "world_cup": 5,
+        "world_series": 0,
+        "house": 3,
+        "senate": 0,
+        "cabinet_first_out": 3,
+        "sp500": 0,
+        "gold": 0,
+        "oil": 0,
+        "bitcoin": 0,
+        "mag7": 3,
+        "unh": 0,
+        "nflx": 0,
+        "aapl": 1,
+        "ba": 0,
+        "cost": 3
+      }
+    },
+    {
+      "participant_id": "robert",
+      "display_name": "Robert",
+      "rank": 8,
+      "points": 22,
+      "points_by_question": {
+        "super_bowl": 0,
+        "sb_coin_flip": 0,
+        "cfp": 0,
+        "olympic_hockey": 3,
+        "wbc": 3,
+        "march_madness": 0,
+        "masters": 0,
+        "stanley_cup": 0,
+        "nba": 0,
+        "ucl": 0,
+        "wimbledon": 0,
+        "world_cup": 0,
+        "world_series": 0,
+        "house": 3,
+        "senate": 0,
+        "cabinet_first_out": 0,
+        "sp500": 3,
+        "gold": 1,
+        "oil": 3,
+        "bitcoin": 0,
+        "mag7": 0,
+        "unh": 0,
+        "nflx": 0,
+        "aapl": 0,
+        "ba": 1,
+        "cost": 5
+      }
+    }
+  ],
+  "revealed_predictions": {
+    "robert": {
+      "super_bowl": "Buffalo Bills",
+      "sb_coin_flip": "Tails",
+      "cfp": "Ohio State",
+      "olympic_hockey": "Canada",
+      "wbc": "United States",
+      "march_madness": "Alabama",
+      "masters": "Ludvig Aberg",
+      "stanley_cup": "Colorado Avalanche",
+      "nba": "Oklahoma City Thunder",
+      "ucl": "Bayern Munich",
+      "wimbledon": "Carlos Alcaraz",
+      "world_cup": "England",
+      "world_series": "Los Angeles Dodgers",
+      "house": "Democrat",
+      "senate": "Republican",
+      "cabinet_first_out": "Nobody",
+      "sp500": 6800,
+      "gold": 4300,
+      "oil": 78,
+      "bitcoin": 180000,
+      "mag7": "GOOG,NVDA,MSFT,AAPL,AMZN,TSLA,META",
+      "unh": 289,
+      "nflx": 140,
+      "aapl": 270,
+      "ba": 220,
+      "cost": 1050
+    },
+    "carlos": {
+      "super_bowl": "Los Angeles Rams",
+      "sb_coin_flip": "Heads",
+      "cfp": "Indiana",
+      "olympic_hockey": "Canada",
+      "wbc": "Japan",
+      "march_madness": "Michigan",
+      "masters": "Scottie Scheffler",
+      "stanley_cup": "Colorado Avalanche",
+      "nba": "Oklahoma City Thunder",
+      "ucl": "Arsenal",
+      "wimbledon": "Carlos Alcaraz",
+      "world_cup": "Spain",
+      "world_series": "Los Angeles Dodgers",
+      "house": "Democrat",
+      "senate": "Republican",
+      "cabinet_first_out": "Linda McMahon",
+      "sp500": 7800,
+      "gold": 3500,
+      "oil": 60,
+      "bitcoin": 100000,
+      "mag7": "NVDA,GOOG,MSFT,AAPL,TSLA,AMZN,META",
+      "unh": 440,
+      "nflx": 110,
+      "aapl": 315,
+      "ba": 295,
+      "cost": 950
+    },
+    "jack": {
+      "super_bowl": "Los Angeles Rams",
+      "sb_coin_flip": "Tails",
+      "cfp": "Ohio State",
+      "olympic_hockey": "Canada",
+      "wbc": "Japan",
+      "march_madness": "Michigan",
+      "masters": "Scottie Scheffler",
+      "stanley_cup": "Colorado Avalanche",
+      "nba": "Oklahoma City Thunder",
+      "ucl": "Bayern Munich",
+      "wimbledon": "Carlos Alcaraz",
+      "world_cup": "Spain",
+      "world_series": "Los Angeles Dodgers",
+      "house": "Democrat",
+      "senate": "Republican",
+      "cabinet_first_out": "Kristi Noem",
+      "sp500": 7951,
+      "gold": 4999,
+      "oil": 51.5,
+      "bitcoin": 150000,
+      "mag7": "NVDA,AAPL,GOOG,MSFT,AMZN,META,TSLA",
+      "unh": 408,
+      "nflx": 118,
+      "aapl": 315,
+      "ba": 241,
+      "cost": 999
+    },
+    "bob": {
+      "super_bowl": "Seattle Seahawks",
+      "sb_coin_flip": "Tails",
+      "cfp": "Ohio State",
+      "olympic_hockey": "Canada",
+      "wbc": "Dominican Republic",
+      "march_madness": "Duke",
+      "masters": "Scottie Scheffler",
+      "stanley_cup": "Colorado Avalanche",
+      "nba": "Oklahoma City Thunder",
+      "ucl": "Arsenal",
+      "wimbledon": "Jannik Sinner",
+      "world_cup": "Spain",
+      "world_series": "Los Angeles Dodgers",
+      "house": "Democrat",
+      "senate": "Republican",
+      "cabinet_first_out": "Chris Wright",
+      "sp500": 7410,
+      "gold": 4900,
+      "oil": 56,
+      "bitcoin": 128000,
+      "mag7": "AAPL,NVDA,GOOG,MSFT,AMZN,META,TSLA",
+      "unh": 400,
+      "nflx": 87,
+      "aapl": 333,
+      "ba": 220,
+      "cost": 920
+    },
+    "pablo": {
+      "super_bowl": "Buffalo Bills",
+      "sb_coin_flip": "Heads",
+      "cfp": "Indiana",
+      "olympic_hockey": "Canada",
+      "wbc": "United States",
+      "march_madness": "Michigan",
+      "masters": "Scottie Scheffler",
+      "stanley_cup": "Edmonton Oilers",
+      "nba": "Oklahoma City Thunder",
+      "ucl": "Bayern Munich",
+      "wimbledon": "Carlos Alcaraz",
+      "world_cup": "Spain",
+      "world_series": "Los Angeles Dodgers",
+      "house": "Democrat",
+      "senate": "Republican",
+      "cabinet_first_out": "Pete Hegseth",
+      "sp500": 7801,
+      "gold": 4801,
+      "oil": 52,
+      "bitcoin": 61000,
+      "mag7": "NVDA,GOOG,AAPL,MSFT,AMZN,META,TSLA",
+      "unh": 431,
+      "nflx": 81,
+      "aapl": 319,
+      "ba": 249,
+      "cost": 999
+    },
+    "max": {
+      "super_bowl": "Buffalo Bills",
+      "sb_coin_flip": "Heads",
+      "cfp": "Alabama",
+      "olympic_hockey": "United States",
+      "wbc": "United States",
+      "march_madness": "Michigan",
+      "masters": "Scottie Scheffler",
+      "stanley_cup": "Dallas Stars",
+      "nba": "San Antonio Spurs",
+      "ucl": "Real Madrid",
+      "wimbledon": "Carlos Alcaraz",
+      "world_cup": "Spain",
+      "world_series": "Philadelphia Phillies",
+      "house": "Democrat",
+      "senate": "Democrat",
+      "cabinet_first_out": "Pete Hegseth",
+      "sp500": 6500,
+      "gold": 3800,
+      "oil": 55,
+      "bitcoin": 91000,
+      "mag7": "NVDA,AAPL,GOOG,AMZN,MSFT,META,TSLA",
+      "unh": 370,
+      "nflx": 109,
+      "aapl": 290,
+      "ba": 200,
+      "cost": 925
+    },
+    "tony": {
+      "super_bowl": "Los Angeles Rams",
+      "sb_coin_flip": "Heads",
+      "cfp": "Georgia",
+      "olympic_hockey": "Canada",
+      "wbc": "Japan",
+      "march_madness": "Michigan",
+      "masters": "Scottie Scheffler",
+      "stanley_cup": "Colorado Avalanche",
+      "nba": "Oklahoma City Thunder",
+      "ucl": "Manchester City",
+      "wimbledon": "Carlos Alcaraz",
+      "world_cup": "Spain",
+      "world_series": "Seattle Mariners",
+      "house": "Democrat",
+      "senate": "Republican",
+      "cabinet_first_out": "Kristi Noem",
+      "sp500": 4800,
+      "gold": 5500,
+      "oil": 60,
+      "bitcoin": 60000,
+      "mag7": "MSFT,GOOG,AAPL,AMZN,META,TSLA,NVDA",
+      "unh": 305,
+      "nflx": 85,
+      "aapl": 230,
+      "ba": 190,
+      "cost": 732
+    },
+    "jose": {
+      "super_bowl": "Seattle Seahawks",
+      "sb_coin_flip": "Tails",
+      "cfp": "Georgia",
+      "olympic_hockey": "Canada",
+      "wbc": "Dominican Republic",
+      "march_madness": "Michigan",
+      "masters": "Scottie Scheffler",
+      "stanley_cup": "Colorado Avalanche",
+      "nba": "Oklahoma City Thunder",
+      "ucl": "Arsenal",
+      "wimbledon": "Carlos Alcaraz",
+      "world_cup": "Spain",
+      "world_series": "New York Yankees",
+      "house": "Democrat",
+      "senate": "Republican",
+      "cabinet_first_out": "Chris Wright",
+      "sp500": 6500,
+      "gold": 5300,
+      "oil": 83,
+      "bitcoin": 140000,
+      "mag7": "MSFT,NVDA,GOOG,AAPL,AMZN,META,TSLA",
+      "unh": 140,
+      "nflx": 130,
+      "aapl": 240,
+      "ba": 240,
+      "cost": 900
+    }
+  },
+  "official_outcomes": {
+    "super_bowl": {
+      "status": "final",
+      "winner": "Seattle Seahawks",
+      "runner_up": "New England Patriots",
+      "date": "2026-02-08",
+      "score": "29-13",
+      "source": "wikipedia.org/wiki/Super_Bowl_LX; cbssports.com"
+    },
+    "sb_coin_flip": {
+      "status": "final",
+      "answer": "Heads",
+      "date": "2026-02-08",
+      "source": "si.com; fansided.com",
+      "note": "Seattle called tails; Patriots won the toss and deferred"
+    },
+    "cfp": {
+      "status": "final",
+      "winner": "Indiana",
+      "runner_up": "Miami",
+      "date": "2026-01-19",
+      "score": "27-21",
+      "source": "wikipedia.org; AP via foxsports.com"
+    },
+    "olympic_hockey": {
+      "status": "final",
+      "winner": "United States",
+      "runner_up": "Canada",
+      "date": "2026-02-22",
+      "score": "2-1 OT",
+      "source": "nhl.com; wikipedia.org"
+    },
+    "wbc": {
+      "status": "final",
+      "winner": "Venezuela",
+      "runner_up": "United States",
+      "date": "2026-03-17",
+      "score": "3-2",
+      "source": "wikipedia.org; CBS News/AP"
+    },
+    "march_madness": {
+      "status": "final",
+      "winner": "Michigan",
+      "runner_up": "UConn",
+      "date": "2026-04-06",
+      "score": "69-63",
+      "source": "wikipedia.org; AP via fox13now.com"
+    },
+    "masters": {
+      "status": "final",
+      "winner": "Rory McIlroy",
+      "runner_up": "Scottie Scheffler",
+      "date": "2026-04-12",
+      "score": "-12, by one shot (Scheffler solo 2nd)",
+      "source": "golfchannel.com; cbsnews.com"
+    },
+    "ucl": {
+      "status": "final",
+      "winner": "Paris Saint-Germain",
+      "runner_up": "Arsenal",
+      "date": "2026-05-30",
+      "score": "1-1 aet, PSG 4-3 on penalties",
+      "source": "wikipedia.org; euronews.com"
+    },
+    "stanley_cup": {
+      "status": "final",
+      "winner": "Carolina Hurricanes",
+      "runner_up": "Vegas Golden Knights",
+      "date": "2026-06-14",
+      "score": "4-2 series",
+      "source": "wikipedia.org; AP via nbcsports.com"
+    },
+    "nba": {
+      "status": "final",
+      "winner": "New York Knicks",
+      "runner_up": "San Antonio Spurs",
+      "date": "2026-06-13",
+      "score": "4-1 series",
+      "source": "wikipedia.org; spectrumlocalnews.com"
+    },
+    "wimbledon": {
+      "status": "final",
+      "winner": "Jannik Sinner",
+      "runner_up": "Alexander Zverev",
+      "date": "2026-07-12",
+      "score": "6-7, 7-6, 6-3, 6-4",
+      "source": "wikipedia.org; aljazeera.com"
+    },
+    "world_cup": {
+      "status": "final",
+      "winner": "Spain",
+      "runner_up": "Argentina",
+      "date": "2026-07-19",
+      "score": "1-0 aet",
+      "source": "wikipedia.org; espn.com; fifa.com"
+    },
+    "world_series": {
+      "status": "final",
+      "winner": "Milwaukee Brewers",
+      "runner_up": "Tampa Bay Rays",
+      "date": "2026-10-28",
+      "score": "4-1 series",
+      "source": "wikipedia.org; mlb.com; cbssports.com"
+    },
+    "house": {
+      "status": "final",
+      "answer": "Democrat",
+      "date": "2026-11-04",
+      "source": "AP call via spectrumlocalnews.com; cbsnews.com",
+      "note": "Majority call final; some seats still uncalled as of 2026-11-09"
+    },
+    "senate": {
+      "status": "final",
+      "answer": "Democrat",
+      "date": "2026-11-03",
+      "source": "AP call via spectrumlocalnews.com; pbs.org",
+      "note": "D 54 (incl. 2 independents) - R 44; AK and MS uncalled"
+    },
+    "cabinet_first_out": {
+      "status": "final",
+      "answer": "Kristi Noem",
+      "date": "2026-03-05",
+      "source": "kptv.com; wikipedia.org (Second cabinet of Donald Trump); ballotpedia.org",
+      "note": "Removed as DHS Secretary (announced 2026-03-05, left 2026-03-24). No Cabinet departures in 2025, so the start date doesn't matter. Next: Bondi 2026-04-02."
+    },
+    "sp500": {
+      "status": "final",
+      "value": 7182.78,
+      "date": "2026-11-25",
+      "source": "Close on 2026-11-25 at 4:00 pm ET; MarketWatch, Nasdaq and Yahoo Finance agree (checked 2026-11-26, rechecked on Yahoo 2026-11-28)"
+    },
+    "gold": {
+      "status": "final",
+      "value": 3535.8,
+      "date": "2026-11-25",
+      "source": "Front-month futures daily close on 2026-11-25 (MarketWatch GC00 / Yahoo GC=F); MarketWatch and Yahoo Finance agree (checked 2026-11-26)"
+    },
+    "oil": {
+      "status": "final",
+      "value": 83.68,
+      "date": "2026-11-25",
+      "source": "Front-month futures daily close on 2026-11-25 (MarketWatch CL00 / Yahoo CL=F); MarketWatch and Yahoo Finance agree (checked 2026-11-26)"
+    },
+    "unh": {
+      "status": "final",
+      "value": 346.19,
+      "date": "2026-11-25",
+      "source": "Close on 2026-11-25 at 4:00 pm ET; MarketWatch, Nasdaq and Yahoo Finance agree (checked 2026-11-26, rechecked on Yahoo 2026-11-28)"
+    },
+    "nflx": {
+      "status": "final",
+      "value": 59.41,
+      "date": "2026-11-25",
+      "source": "Close on 2026-11-25 at 4:00 pm ET; MarketWatch, Nasdaq and Yahoo Finance agree (checked 2026-11-26, rechecked on Yahoo 2026-11-28)"
+    },
+    "aapl": {
+      "status": "final",
+      "value": 355.58,
+      "date": "2026-11-25",
+      "source": "Close on 2026-11-25 at 4:00 pm ET; MarketWatch, Nasdaq and Yahoo Finance agree (checked 2026-11-26, rechecked on Yahoo 2026-11-28)"
+    },
+    "ba": {
+      "status": "final",
+      "value": 164.53,
+      "date": "2026-11-25",
+      "source": "Close on 2026-11-25 at 4:00 pm ET; MarketWatch, Nasdaq and Yahoo Finance agree (checked 2026-11-26, rechecked on Yahoo 2026-11-28)"
+    },
+    "cost": {
+      "status": "final",
+      "value": 1086.81,
+      "date": "2026-11-25",
+      "source": "Close on 2026-11-25 at 4:00 pm ET; MarketWatch, Nasdaq and Yahoo Finance agree (checked 2026-11-26, rechecked on Yahoo 2026-11-28)"
+    },
+    "bitcoin": {
+      "status": "final",
+      "value": 60890.77,
+      "date": "2026-11-25",
+      "source": "BTC-USD price at 11:59 pm ET on 2026-11-25 (close of the 11:59 pm minute): Yahoo Finance and Coinbase 1-minute bars agree at $60,890.77 (checked 2026-11-28)",
+      "note": "GL26 only: Bitcoin settled at 11:59 pm ET, per the Commissioner's ruling on 2026-11-28 (the 4:00 pm price was about $60,180). From GL27 on, Bitcoin settles at 4:00 pm ET."
+    },
+    "mag7": {
+      "status": "final",
+      "order": [
+        "AAPL",
+        "MSFT",
+        "NVDA",
+        "GOOG",
+        "AMZN",
+        "META",
+        "TSLA"
+      ],
+      "date": "2026-11-25",
+      "caps": {
+        "AAPL": 5167000000000.0,
+        "MSFT": 3638000000000.0,
+        "NVDA": 3605000000000.0,
+        "GOOG": 3331000000000.0,
+        "AMZN": 2643000000000.0,
+        "META": 1559000000000.0,
+        "TSLA": 1503000000000.0
+      },
+      "source": "Market cap at the 2026-11-25 close (closing price x shares outstanding, Yahoo Finance); order checked against companiesmarketcap.com 2026-11-26"
+    }
+  },
+  "questions": [
+    {
+      "id": "super_bowl",
+      "name": "Super Bowl LX",
+      "question": "Winner of the 2026 Super Bowl",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2026-02-08",
+      "status": "final",
+      "official_outcome": {
+        "winner": "Seattle Seahawks",
+        "runner_up": "New England Patriots"
+      },
+      "result_meta": {
+        "date": "2026-02-08",
+        "score": "29-13",
+        "source": "wikipedia.org/wiki/Super_Bowl_LX; cbssports.com"
+      },
+      "revealed_predictions": {
+        "robert": "Buffalo Bills",
+        "carlos": "Los Angeles Rams",
+        "jack": "Los Angeles Rams",
+        "bob": "Seattle Seahawks",
+        "pablo": "Buffalo Bills",
+        "max": "Buffalo Bills",
+        "tony": "Los Angeles Rams",
+        "jose": "Seattle Seahawks"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 5
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "sb_coin_flip",
+      "name": "Super Bowl coin flip",
+      "question": "Super Bowl coin flip: Heads or Tails",
+      "group": "Sports",
+      "type": "exact",
+      "points_rule": 1,
+      "unit": null,
+      "date": "2026-02-08",
+      "status": "final",
+      "official_outcome": {
+        "answer": "Heads"
+      },
+      "result_meta": {
+        "date": "2026-02-08",
+        "source": "si.com; fansided.com",
+        "note": "Seattle called tails; Patriots won the toss and deferred"
+      },
+      "revealed_predictions": {
+        "robert": "Tails",
+        "carlos": "Heads",
+        "jack": "Tails",
+        "bob": "Tails",
+        "pablo": "Heads",
+        "max": "Heads",
+        "tony": "Heads",
+        "jose": "Tails"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 1,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 1,
+        "max": 1,
+        "tony": 1,
+        "jose": 0
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "cfp",
+      "name": "College Football Playoff",
+      "question": "NCAAF: College Football Champion 2026",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2026-01-19",
+      "status": "final",
+      "official_outcome": {
+        "winner": "Indiana",
+        "runner_up": "Miami"
+      },
+      "result_meta": {
+        "date": "2026-01-19",
+        "score": "27-21",
+        "source": "wikipedia.org; AP via foxsports.com"
+      },
+      "revealed_predictions": {
+        "robert": "Ohio State",
+        "carlos": "Indiana",
+        "jack": "Ohio State",
+        "bob": "Ohio State",
+        "pablo": "Indiana",
+        "max": "Alabama",
+        "tony": "Georgia",
+        "jose": "Georgia"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 5,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 5,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "olympic_hockey",
+      "name": "Olympic men's hockey",
+      "question": "2026 Winter Olympics: men's ice hockey champion",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2026-02-22",
+      "status": "final",
+      "official_outcome": {
+        "winner": "United States",
+        "runner_up": "Canada"
+      },
+      "result_meta": {
+        "date": "2026-02-22",
+        "score": "2-1 OT",
+        "source": "nhl.com; wikipedia.org"
+      },
+      "revealed_predictions": {
+        "robert": "Canada",
+        "carlos": "Canada",
+        "jack": "Canada",
+        "bob": "Canada",
+        "pablo": "Canada",
+        "max": "United States",
+        "tony": "Canada",
+        "jose": "Canada"
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 5,
+        "tony": 3,
+        "jose": 3
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "wbc",
+      "name": "World Baseball Classic",
+      "question": "2026 World Baseball Classic winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2026-03-17",
+      "status": "final",
+      "official_outcome": {
+        "winner": "Venezuela",
+        "runner_up": "United States"
+      },
+      "result_meta": {
+        "date": "2026-03-17",
+        "score": "3-2",
+        "source": "wikipedia.org; CBS News/AP"
+      },
+      "revealed_predictions": {
+        "robert": "United States",
+        "carlos": "Japan",
+        "jack": "Japan",
+        "bob": "Dominican Republic",
+        "pablo": "United States",
+        "max": "United States",
+        "tony": "Japan",
+        "jose": "Dominican Republic"
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 3,
+        "max": 3,
+        "tony": 0,
+        "jose": 0
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "march_madness",
+      "name": "March Madness",
+      "question": "2026 March Madness winner (NCAA men's)",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2026-04-06",
+      "status": "final",
+      "official_outcome": {
+        "winner": "Michigan",
+        "runner_up": "UConn"
+      },
+      "result_meta": {
+        "date": "2026-04-06",
+        "score": "69-63",
+        "source": "wikipedia.org; AP via fox13now.com"
+      },
+      "revealed_predictions": {
+        "robert": "Alabama",
+        "carlos": "Michigan",
+        "jack": "Michigan",
+        "bob": "Duke",
+        "pablo": "Michigan",
+        "max": "Michigan",
+        "tony": "Michigan",
+        "jose": "Michigan"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 5,
+        "jack": 5,
+        "bob": 0,
+        "pablo": 5,
+        "max": 5,
+        "tony": 5,
+        "jose": 5
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "masters",
+      "name": "The Masters",
+      "question": "2026 Masters winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2026-04-12",
+      "status": "final",
+      "official_outcome": {
+        "winner": "Rory McIlroy",
+        "runner_up": "Scottie Scheffler"
+      },
+      "result_meta": {
+        "date": "2026-04-12",
+        "score": "-12, by one shot (Scheffler solo 2nd)",
+        "source": "golfchannel.com; cbsnews.com"
+      },
+      "revealed_predictions": {
+        "robert": "Ludvig Aberg",
+        "carlos": "Scottie Scheffler",
+        "jack": "Scottie Scheffler",
+        "bob": "Scottie Scheffler",
+        "pablo": "Scottie Scheffler",
+        "max": "Scottie Scheffler",
+        "tony": "Scottie Scheffler",
+        "jose": "Scottie Scheffler"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 3,
+        "tony": 3,
+        "jose": 3
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "stanley_cup",
+      "name": "Stanley Cup",
+      "question": "2026 Stanley Cup champion",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2026-06-15",
+      "status": "final",
+      "official_outcome": {
+        "winner": "Carolina Hurricanes",
+        "runner_up": "Vegas Golden Knights"
+      },
+      "result_meta": {
+        "date": "2026-06-14",
+        "score": "4-2 series",
+        "source": "wikipedia.org; AP via nbcsports.com"
+      },
+      "revealed_predictions": {
+        "robert": "Colorado Avalanche",
+        "carlos": "Colorado Avalanche",
+        "jack": "Colorado Avalanche",
+        "bob": "Colorado Avalanche",
+        "pablo": "Edmonton Oilers",
+        "max": "Dallas Stars",
+        "tony": "Colorado Avalanche",
+        "jose": "Colorado Avalanche"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "nba",
+      "name": "NBA Finals",
+      "question": "2026 NBA champion",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2026-06-15",
+      "status": "final",
+      "official_outcome": {
+        "winner": "New York Knicks",
+        "runner_up": "San Antonio Spurs"
+      },
+      "result_meta": {
+        "date": "2026-06-13",
+        "score": "4-1 series",
+        "source": "wikipedia.org; spectrumlocalnews.com"
+      },
+      "revealed_predictions": {
+        "robert": "Oklahoma City Thunder",
+        "carlos": "Oklahoma City Thunder",
+        "jack": "Oklahoma City Thunder",
+        "bob": "Oklahoma City Thunder",
+        "pablo": "Oklahoma City Thunder",
+        "max": "San Antonio Spurs",
+        "tony": "Oklahoma City Thunder",
+        "jose": "Oklahoma City Thunder"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 3,
+        "tony": 0,
+        "jose": 0
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "ucl",
+      "name": "Champions League",
+      "question": "2026 UEFA Champions League winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2026-05-30",
+      "status": "final",
+      "official_outcome": {
+        "winner": "Paris Saint-Germain",
+        "runner_up": "Arsenal"
+      },
+      "result_meta": {
+        "date": "2026-05-30",
+        "score": "1-1 aet, PSG 4-3 on penalties",
+        "source": "wikipedia.org; euronews.com"
+      },
+      "revealed_predictions": {
+        "robert": "Bayern Munich",
+        "carlos": "Arsenal",
+        "jack": "Bayern Munich",
+        "bob": "Arsenal",
+        "pablo": "Bayern Munich",
+        "max": "Real Madrid",
+        "tony": "Manchester City",
+        "jose": "Arsenal"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 0,
+        "bob": 3,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 3
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "wimbledon",
+      "name": "Men's Wimbledon",
+      "question": "2026 Men's Wimbledon champion",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2026-07-12",
+      "status": "final",
+      "official_outcome": {
+        "winner": "Jannik Sinner",
+        "runner_up": "Alexander Zverev"
+      },
+      "result_meta": {
+        "date": "2026-07-12",
+        "score": "6-7, 7-6, 6-3, 6-4",
+        "source": "wikipedia.org; aljazeera.com"
+      },
+      "revealed_predictions": {
+        "robert": "Carlos Alcaraz",
+        "carlos": "Carlos Alcaraz",
+        "jack": "Carlos Alcaraz",
+        "bob": "Jannik Sinner",
+        "pablo": "Carlos Alcaraz",
+        "max": "Carlos Alcaraz",
+        "tony": "Carlos Alcaraz",
+        "jose": "Carlos Alcaraz"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "world_cup",
+      "name": "FIFA World Cup",
+      "question": "2026 FIFA World Cup champion",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2026-07-19",
+      "status": "final",
+      "official_outcome": {
+        "winner": "Spain",
+        "runner_up": "Argentina"
+      },
+      "result_meta": {
+        "date": "2026-07-19",
+        "score": "1-0 aet",
+        "source": "wikipedia.org; espn.com; fifa.com"
+      },
+      "revealed_predictions": {
+        "robert": "England",
+        "carlos": "Spain",
+        "jack": "Spain",
+        "bob": "Spain",
+        "pablo": "Spain",
+        "max": "Spain",
+        "tony": "Spain",
+        "jose": "Spain"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 5,
+        "jack": 5,
+        "bob": 5,
+        "pablo": 5,
+        "max": 5,
+        "tony": 5,
+        "jose": 5
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "world_series",
+      "name": "World Series",
+      "question": "2026 World Series champion",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2026-11-01",
+      "status": "final",
+      "official_outcome": {
+        "winner": "Milwaukee Brewers",
+        "runner_up": "Tampa Bay Rays"
+      },
+      "result_meta": {
+        "date": "2026-10-28",
+        "score": "4-1 series",
+        "source": "wikipedia.org; mlb.com; cbssports.com"
+      },
+      "revealed_predictions": {
+        "robert": "Los Angeles Dodgers",
+        "carlos": "Los Angeles Dodgers",
+        "jack": "Los Angeles Dodgers",
+        "bob": "Los Angeles Dodgers",
+        "pablo": "Los Angeles Dodgers",
+        "max": "Philadelphia Phillies",
+        "tony": "Seattle Mariners",
+        "jose": "New York Yankees"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "house",
+      "name": "Midterms: House",
+      "question": "Midterm elections: House majority (Republican or Democrat)",
+      "group": "Politics",
+      "type": "exact",
+      "points_rule": 3,
+      "unit": null,
+      "date": "2026-11-03",
+      "status": "final",
+      "official_outcome": {
+        "answer": "Democrat"
+      },
+      "result_meta": {
+        "date": "2026-11-04",
+        "source": "AP call via spectrumlocalnews.com; cbsnews.com",
+        "note": "Majority call final; some seats still uncalled as of 2026-11-09"
+      },
+      "revealed_predictions": {
+        "robert": "Democrat",
+        "carlos": "Democrat",
+        "jack": "Democrat",
+        "bob": "Democrat",
+        "pablo": "Democrat",
+        "max": "Democrat",
+        "tony": "Democrat",
+        "jose": "Democrat"
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 3,
+        "tony": 3,
+        "jose": 3
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "senate",
+      "name": "Midterms: Senate",
+      "question": "Midterm elections: Senate majority (Republican or Democrat)",
+      "group": "Politics",
+      "type": "exact",
+      "points_rule": 3,
+      "unit": null,
+      "date": "2026-11-03",
+      "status": "final",
+      "official_outcome": {
+        "answer": "Democrat"
+      },
+      "result_meta": {
+        "date": "2026-11-03",
+        "source": "AP call via spectrumlocalnews.com; pbs.org",
+        "note": "D 54 (incl. 2 independents) - R 44; AK and MS uncalled"
+      },
+      "revealed_predictions": {
+        "robert": "Republican",
+        "carlos": "Republican",
+        "jack": "Republican",
+        "bob": "Republican",
+        "pablo": "Republican",
+        "max": "Democrat",
+        "tony": "Republican",
+        "jose": "Republican"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 3,
+        "tony": 0,
+        "jose": 0
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "cabinet_first_out",
+      "name": "First to leave Trump's Cabinet",
+      "question": "Who will be the first to leave Trump's Cabinet?",
+      "group": "Politics",
+      "type": "exact",
+      "points_rule": 3,
+      "unit": null,
+      "date": "2026-11-25",
+      "status": "final",
+      "official_outcome": {
+        "answer": "Kristi Noem"
+      },
+      "result_meta": {
+        "date": "2026-03-05",
+        "source": "kptv.com; wikipedia.org (Second cabinet of Donald Trump); ballotpedia.org",
+        "note": "Removed as DHS Secretary (announced 2026-03-05, left 2026-03-24). No Cabinet departures in 2025, so the start date doesn't matter. Next: Bondi 2026-04-02."
+      },
+      "revealed_predictions": {
+        "robert": "Nobody",
+        "carlos": "Linda McMahon",
+        "jack": "Kristi Noem",
+        "bob": "Chris Wright",
+        "pablo": "Pete Hegseth",
+        "max": "Pete Hegseth",
+        "tony": "Kristi Noem",
+        "jose": "Chris Wright"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 3,
+        "jose": 0
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "sp500",
+      "name": "S&P 500",
+      "question": "S&P 500 close on 11/25/2026",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "date": "2026-11-25",
+      "status": "final",
+      "official_outcome": {
+        "value": 7182.78
+      },
+      "result_meta": {
+        "date": "2026-11-25",
+        "source": "Close on 2026-11-25 at 4:00 pm ET; MarketWatch, Nasdaq and Yahoo Finance agree (checked 2026-11-26, rechecked on Yahoo 2026-11-28)"
+      },
+      "revealed_predictions": {
+        "robert": 6800,
+        "carlos": 7800,
+        "jack": 7951,
+        "bob": 7410,
+        "pablo": 7801,
+        "max": 6500,
+        "tony": 4800,
+        "jose": 6500
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 1,
+        "jack": 0,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "scoring_detail": {
+        "robert": {
+          "distance": 382.77999999999975
+        },
+        "carlos": {
+          "distance": 617.2200000000003
+        },
+        "jack": {
+          "distance": 768.2200000000003
+        },
+        "bob": {
+          "distance": 227.22000000000025
+        },
+        "pablo": {
+          "distance": 618.2200000000003
+        },
+        "max": {
+          "distance": 682.7799999999997
+        },
+        "tony": {
+          "distance": 2382.7799999999997
+        },
+        "jose": {
+          "distance": 682.7799999999997
+        }
+      }
+    },
+    {
+      "id": "gold",
+      "name": "Gold",
+      "question": "Price of gold (GC00, marketwatch.com) on 11/25/2026",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "date": "2026-11-25",
+      "status": "final",
+      "official_outcome": {
+        "value": 3535.8
+      },
+      "result_meta": {
+        "date": "2026-11-25",
+        "source": "Front-month futures daily close on 2026-11-25 (MarketWatch GC00 / Yahoo GC=F); MarketWatch and Yahoo Finance agree (checked 2026-11-26)"
+      },
+      "revealed_predictions": {
+        "robert": 4300,
+        "carlos": 3500,
+        "jack": 4999,
+        "bob": 4900,
+        "pablo": 4801,
+        "max": 3800,
+        "tony": 5500,
+        "jose": 5300
+      },
+      "points_awarded": {
+        "robert": 1,
+        "carlos": 5,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 3,
+        "tony": 0,
+        "jose": 0
+      },
+      "scoring_detail": {
+        "robert": {
+          "distance": 764.1999999999998
+        },
+        "carlos": {
+          "distance": 35.80000000000018
+        },
+        "jack": {
+          "distance": 1463.1999999999998
+        },
+        "bob": {
+          "distance": 1364.1999999999998
+        },
+        "pablo": {
+          "distance": 1265.1999999999998
+        },
+        "max": {
+          "distance": 264.1999999999998
+        },
+        "tony": {
+          "distance": 1964.1999999999998
+        },
+        "jose": {
+          "distance": 1764.1999999999998
+        }
+      }
+    },
+    {
+      "id": "oil",
+      "name": "Crude oil",
+      "question": "Price of crude oil (CL00, marketwatch.com) on 11/25/2026",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "date": "2026-11-25",
+      "status": "final",
+      "official_outcome": {
+        "value": 83.68
+      },
+      "result_meta": {
+        "date": "2026-11-25",
+        "source": "Front-month futures daily close on 2026-11-25 (MarketWatch CL00 / Yahoo CL=F); MarketWatch and Yahoo Finance agree (checked 2026-11-26)"
+      },
+      "revealed_predictions": {
+        "robert": 78,
+        "carlos": 60,
+        "jack": 51.5,
+        "bob": 56,
+        "pablo": 52,
+        "max": 55,
+        "tony": 60,
+        "jose": 83
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 1,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 1,
+        "jose": 5
+      },
+      "scoring_detail": {
+        "robert": {
+          "distance": 5.680000000000007
+        },
+        "carlos": {
+          "distance": 23.680000000000007
+        },
+        "jack": {
+          "distance": 32.18000000000001
+        },
+        "bob": {
+          "distance": 27.680000000000007
+        },
+        "pablo": {
+          "distance": 31.680000000000007
+        },
+        "max": {
+          "distance": 28.680000000000007
+        },
+        "tony": {
+          "distance": 23.680000000000007
+        },
+        "jose": {
+          "distance": 0.6800000000000068
+        }
+      }
+    },
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin",
+      "question": "Price of Bitcoin (marketwatch.com) on 11/25/2026",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "date": "2026-11-25",
+      "status": "final",
+      "official_outcome": {
+        "value": 60890.77
+      },
+      "result_meta": {
+        "date": "2026-11-25",
+        "source": "BTC-USD price at 11:59 pm ET on 2026-11-25 (close of the 11:59 pm minute): Yahoo Finance and Coinbase 1-minute bars agree at $60,890.77 (checked 2026-11-28)",
+        "note": "GL26 only: Bitcoin settled at 11:59 pm ET, per the Commissioner's ruling on 2026-11-28 (the 4:00 pm price was about $60,180). From GL27 on, Bitcoin settles at 4:00 pm ET."
+      },
+      "revealed_predictions": {
+        "robert": 180000,
+        "carlos": 100000,
+        "jack": 150000,
+        "bob": 128000,
+        "pablo": 61000,
+        "max": 91000,
+        "tony": 60000,
+        "jose": 140000
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 5,
+        "max": 1,
+        "tony": 3,
+        "jose": 0
+      },
+      "scoring_detail": {
+        "robert": {
+          "distance": 119109.23000000001
+        },
+        "carlos": {
+          "distance": 39109.23
+        },
+        "jack": {
+          "distance": 89109.23000000001
+        },
+        "bob": {
+          "distance": 67109.23000000001
+        },
+        "pablo": {
+          "distance": 109.2300000000032
+        },
+        "max": {
+          "distance": 30109.230000000003
+        },
+        "tony": {
+          "distance": 890.7699999999968
+        },
+        "jose": {
+          "distance": 79109.23000000001
+        }
+      }
+    },
+    {
+      "id": "mag7",
+      "name": "Magnificent 7 ranking",
+      "question": "Rank the Magnificent 7 from highest market cap (1) to lowest (7) on 11/25/2026",
+      "group": "Markets",
+      "type": "ranking",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": null,
+      "date": "2026-11-25",
+      "status": "final",
+      "official_outcome": {
+        "order": [
+          "AAPL",
+          "MSFT",
+          "NVDA",
+          "GOOG",
+          "AMZN",
+          "META",
+          "TSLA"
+        ]
+      },
+      "result_meta": {
+        "date": "2026-11-25",
+        "source": "Market cap at the 2026-11-25 close (closing price x shares outstanding, Yahoo Finance); order checked against companiesmarketcap.com 2026-11-26"
+      },
+      "revealed_predictions": {
+        "robert": "GOOG,NVDA,MSFT,AAPL,AMZN,TSLA,META",
+        "carlos": "NVDA,GOOG,MSFT,AAPL,TSLA,AMZN,META",
+        "jack": "NVDA,AAPL,GOOG,MSFT,AMZN,META,TSLA",
+        "bob": "AAPL,NVDA,GOOG,MSFT,AMZN,META,TSLA",
+        "pablo": "NVDA,GOOG,AAPL,MSFT,AMZN,META,TSLA",
+        "max": "NVDA,AAPL,GOOG,AMZN,MSFT,META,TSLA",
+        "tony": "MSFT,GOOG,AAPL,AMZN,META,TSLA,NVDA",
+        "jose": "MSFT,NVDA,GOOG,AAPL,AMZN,META,TSLA"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 5,
+        "pablo": 1,
+        "max": 1,
+        "tony": 0,
+        "jose": 3
+      },
+      "scoring_detail": {
+        "robert": {
+          "score": 10
+        },
+        "carlos": {
+          "score": 12
+        },
+        "jack": {
+          "score": 6
+        },
+        "bob": {
+          "score": 4
+        },
+        "pablo": {
+          "score": 8
+        },
+        "max": {
+          "score": 8
+        },
+        "tony": {
+          "score": 12
+        },
+        "jose": {
+          "score": 6
+        }
+      }
+    },
+    {
+      "id": "unh",
+      "name": "UnitedHealth (UNH)",
+      "question": "UnitedHealth stock price on 11/25/2026",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "date": "2026-11-25",
+      "status": "final",
+      "official_outcome": {
+        "value": 346.19
+      },
+      "result_meta": {
+        "date": "2026-11-25",
+        "source": "Close on 2026-11-25 at 4:00 pm ET; MarketWatch, Nasdaq and Yahoo Finance agree (checked 2026-11-26, rechecked on Yahoo 2026-11-28)"
+      },
+      "revealed_predictions": {
+        "robert": 289,
+        "carlos": 440,
+        "jack": 408,
+        "bob": 400,
+        "pablo": 431,
+        "max": 370,
+        "tony": 305,
+        "jose": 140
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 1,
+        "pablo": 0,
+        "max": 5,
+        "tony": 3,
+        "jose": 0
+      },
+      "scoring_detail": {
+        "robert": {
+          "distance": 57.19
+        },
+        "carlos": {
+          "distance": 93.81
+        },
+        "jack": {
+          "distance": 61.81
+        },
+        "bob": {
+          "distance": 53.81
+        },
+        "pablo": {
+          "distance": 84.81
+        },
+        "max": {
+          "distance": 23.810000000000002
+        },
+        "tony": {
+          "distance": 41.19
+        },
+        "jose": {
+          "distance": 206.19
+        }
+      }
+    },
+    {
+      "id": "nflx",
+      "name": "Netflix (NFLX)",
+      "question": "Netflix stock price on 11/25/2026",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "date": "2026-11-25",
+      "status": "final",
+      "official_outcome": {
+        "value": 59.41
+      },
+      "result_meta": {
+        "date": "2026-11-25",
+        "source": "Close on 2026-11-25 at 4:00 pm ET; MarketWatch, Nasdaq and Yahoo Finance agree (checked 2026-11-26, rechecked on Yahoo 2026-11-28)"
+      },
+      "revealed_predictions": {
+        "robert": 140,
+        "carlos": 110,
+        "jack": 118,
+        "bob": 87,
+        "pablo": 81,
+        "max": 109,
+        "tony": 85,
+        "jose": 130
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 1,
+        "pablo": 5,
+        "max": 0,
+        "tony": 3,
+        "jose": 0
+      },
+      "scoring_detail": {
+        "robert": {
+          "distance": 80.59
+        },
+        "carlos": {
+          "distance": 50.59
+        },
+        "jack": {
+          "distance": 58.59
+        },
+        "bob": {
+          "distance": 27.590000000000003
+        },
+        "pablo": {
+          "distance": 21.590000000000003
+        },
+        "max": {
+          "distance": 49.59
+        },
+        "tony": {
+          "distance": 25.590000000000003
+        },
+        "jose": {
+          "distance": 70.59
+        }
+      }
+    },
+    {
+      "id": "aapl",
+      "name": "Apple (AAPL)",
+      "question": "Apple stock price on 11/25/2026",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "date": "2026-11-25",
+      "status": "final",
+      "official_outcome": {
+        "value": 355.58
+      },
+      "result_meta": {
+        "date": "2026-11-25",
+        "source": "Close on 2026-11-25 at 4:00 pm ET; MarketWatch, Nasdaq and Yahoo Finance agree (checked 2026-11-26, rechecked on Yahoo 2026-11-28)"
+      },
+      "revealed_predictions": {
+        "robert": 270,
+        "carlos": 315,
+        "jack": 315,
+        "bob": 333,
+        "pablo": 319,
+        "max": 290,
+        "tony": 230,
+        "jose": 240
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 1,
+        "jack": 1,
+        "bob": 5,
+        "pablo": 3,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "scoring_detail": {
+        "robert": {
+          "distance": 85.57999999999998
+        },
+        "carlos": {
+          "distance": 40.579999999999984
+        },
+        "jack": {
+          "distance": 40.579999999999984
+        },
+        "bob": {
+          "distance": 22.579999999999984
+        },
+        "pablo": {
+          "distance": 36.579999999999984
+        },
+        "max": {
+          "distance": 65.57999999999998
+        },
+        "tony": {
+          "distance": 125.57999999999998
+        },
+        "jose": {
+          "distance": 115.57999999999998
+        }
+      }
+    },
+    {
+      "id": "ba",
+      "name": "Boeing (BA)",
+      "question": "Boeing stock price on 11/25/2026",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "date": "2026-11-25",
+      "status": "final",
+      "official_outcome": {
+        "value": 164.53
+      },
+      "result_meta": {
+        "date": "2026-11-25",
+        "source": "Close on 2026-11-25 at 4:00 pm ET; MarketWatch, Nasdaq and Yahoo Finance agree (checked 2026-11-26, rechecked on Yahoo 2026-11-28)"
+      },
+      "revealed_predictions": {
+        "robert": 220,
+        "carlos": 295,
+        "jack": 241,
+        "bob": 220,
+        "pablo": 249,
+        "max": 200,
+        "tony": 190,
+        "jose": 240
+      },
+      "points_awarded": {
+        "robert": 1,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 1,
+        "pablo": 0,
+        "max": 3,
+        "tony": 5,
+        "jose": 0
+      },
+      "scoring_detail": {
+        "robert": {
+          "distance": 55.47
+        },
+        "carlos": {
+          "distance": 130.47
+        },
+        "jack": {
+          "distance": 76.47
+        },
+        "bob": {
+          "distance": 55.47
+        },
+        "pablo": {
+          "distance": 84.47
+        },
+        "max": {
+          "distance": 35.47
+        },
+        "tony": {
+          "distance": 25.47
+        },
+        "jose": {
+          "distance": 75.47
+        }
+      }
+    },
+    {
+      "id": "cost",
+      "name": "Costco (COST)",
+      "question": "Costco stock price on 11/25/2026",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "date": "2026-11-25",
+      "status": "final",
+      "official_outcome": {
+        "value": 1086.81
+      },
+      "result_meta": {
+        "date": "2026-11-25",
+        "source": "Close on 2026-11-25 at 4:00 pm ET; MarketWatch, Nasdaq and Yahoo Finance agree (checked 2026-11-26, rechecked on Yahoo 2026-11-28)"
+      },
+      "revealed_predictions": {
+        "robert": 1050,
+        "carlos": 950,
+        "jack": 999,
+        "bob": 920,
+        "pablo": 999,
+        "max": 925,
+        "tony": 732,
+        "jose": 900
+      },
+      "points_awarded": {
+        "robert": 5,
+        "carlos": 1,
+        "jack": 3,
+        "bob": 0,
+        "pablo": 3,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "scoring_detail": {
+        "robert": {
+          "distance": 36.809999999999945
+        },
+        "carlos": {
+          "distance": 136.80999999999995
+        },
+        "jack": {
+          "distance": 87.80999999999995
+        },
+        "bob": {
+          "distance": 166.80999999999995
+        },
+        "pablo": {
+          "distance": 87.80999999999995
+        },
+        "max": {
+          "distance": 161.80999999999995
+        },
+        "tony": {
+          "distance": 354.80999999999995
+        },
+        "jose": {
+          "distance": 186.80999999999995
+        }
+      }
+    }
+  ],
+  "historical_reconciliation": {
+    "year": 2026,
+    "official_source": "seasons/GL26/* + history.json#GL26",
+    "official_champions": [
+      "bob"
+    ],
+    "official_winning_points": 45,
+    "official_tiebreak_note": "Tied with Pablo at 45; Bob kept the title as defending champion (Commissioner's ruling 2026-11-28). Max 44.",
+    "external_sources_checked": [
+      "external:Molina-2026-Full-Scoring-Audit.pdf (finalized Nov 26, 2026 17:01:46 UTC; 26 items, 208 picks, 292 pts)",
+      "external:molina-launch-source/source-6d187e0f2997a6ba958e36d3.json (mid-season snapshot only: 14/26 settled)"
+    ],
+    "matching_categories_vs_audit_pdf": 23,
+    "total_categories": 26,
+    "champion_agrees": true,
+    "discrepancies_vs_audit_pdf": [
+      {
+        "category_id": "bitcoin",
+        "name": "Bitcoin (BTC/USD) 11/25/2026",
+        "repo_official": {
+          "result": 60890.77,
+          "points": {
+            "pablo": 5,
+            "tony": 3,
+            "max": 1
+          }
+        },
+        "external_audit_pdf": {
+          "result": 59995.9590409117,
+          "source": "Coin Metrics 4:00 p.m. EST fixing",
+          "points": {
+            "tony": 5,
+            "pablo": 3,
+            "max": 1
+          }
+        },
+        "impact": "Pablo -2, Tony +2 under Coin Metrics fixing."
+      },
+      {
+        "category_id": "mag7",
+        "name": "Magnificent 7 Market-Cap Ranking 11/25/2026",
+        "repo_official": {
+          "rule": "dense_tier",
+          "points": {
+            "bob": 5,
+            "jack": 3,
+            "jose": 3,
+            "pablo": 1,
+            "max": 1
+          }
+        },
+        "external_audit_pdf": {
+          "rule": "standard_competition_ranking (skip occupied rank 3)",
+          "points": {
+            "bob": 5,
+            "jack": 3,
+            "jose": 3,
+            "pablo": 0,
+            "max": 0
+          }
+        },
+        "impact": "Pablo -1, Max -1 under standard competition ranking."
+      },
+      {
+        "category_id": "cost",
+        "name": "Costco (COST) 11/25/2026",
+        "repo_official": {
+          "rule": "dense_tier",
+          "points": {
+            "robert": 5,
+            "jack": 3,
+            "pablo": 3,
+            "carlos": 1
+          }
+        },
+        "external_audit_pdf": {
+          "rule": "standard_competition_ranking (skip occupied rank 3)",
+          "points": {
+            "robert": 5,
+            "jack": 3,
+            "pablo": 3,
+            "carlos": 0
+          }
+        },
+        "impact": "Carlos -1 under standard competition ranking."
+      }
+    ],
+    "total_reconciliation_check": "Zero unexplained differences: gentlemens-lunch total 295 pts (Bob 45, Pablo 45, Max 44, Tony 38, Carlos 37, Jose 35, Jack 29, Robert 22) minus Pablo(-3), Max(-1), Carlos(-1), plus Tony(+2) = Molina 2026 Audit PDF total 292 pts (Bob 45, Max 43, Pablo 42, Tony 40, Carlos 36, Jose 35, Jack 29, Robert 22). Bob Heaps is Champion at 45 pts in both.",
+    "recovered_primary_sources": [
+      "archive/historical-sources/GL26/2026 Picks.docx",
+      "2026-11-26 Thanksgiving Bitcoin settlement debate emails"
+    ],
+    "workbook_vs_repo_status": "exact_100_percent_match",
+    "workbook_vs_repo_notes": "Compiled 2026 Picks.docx (Jan 2 and Nov 26 copies text-identical) and Nov 26 debate emails preserve the Option A (4:00 pm ET $60,180) vs Option B (11:59 pm ET $60,890) Bitcoin settlement history; seasons/GL26/* reflects the official 11:59 pm ruling ($60,890.77) and Bob's defending-champion tiebreak over Pablo (45-45)."
+  },
+  "integrity": {
+    "content_sha256": "69d0096bc7fcb47fb0ab75a35947c1ce1f615ee03db52abbf066b3c15979a90e",
+    "privacy_checks_passed": true
+  }
+}

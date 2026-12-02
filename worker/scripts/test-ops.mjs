@@ -6,6 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { assertProductionWriteAuthorized } from "./_db-cli.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WORKER_DIR = path.resolve(__dirname, "..");
@@ -468,6 +469,46 @@ function main() {
     assert.equal(dailyOut.status, "ok");
     assert(fs.existsSync(preMigOut.backup.manifestPath), "pre-migration backup must never be pruned");
 
+    // 5. Phase 4 production write gate: accepts Cloudflare D1 Time Travel bookmark OR optional backup manifest
+    const prodTarget = { target: "production", sqlitePath: null, persistTo: null };
+    assert.throws(
+      () => assertProductionWriteAuthorized(new Map(), prodTarget),
+      /--confirm-production/,
+    );
+    assert.throws(
+      () => assertProductionWriteAuthorized(new Map([["confirm-production", "true"]]), prodTarget),
+      /--time-travel-bookmark/,
+    );
+    assert.throws(
+      () =>
+        assertProductionWriteAuthorized(
+          new Map([
+            ["confirm-production", "true"],
+            ["time-travel-bookmark", "not-a-valid-bookmark"],
+          ]),
+          prodTarget,
+        ),
+      /Invalid --time-travel-bookmark/,
+    );
+    assert.doesNotThrow(() =>
+      assertProductionWriteAuthorized(
+        new Map([
+          ["confirm-production", "true"],
+          ["time-travel-bookmark", "00000004-00000000-00005135-a8d49620154614b131abb5f182f34c2b"],
+        ]),
+        prodTarget,
+      ),
+    );
+    assert.doesNotThrow(() =>
+      assertProductionWriteAuthorized(
+        new Map([
+          ["confirm-production", "true"],
+          ["backup-manifest", preMigOut.backup.manifestPath],
+        ]),
+        prodTarget,
+      ),
+    );
+
     process.stdout.write(
       JSON.stringify({
         ok: true,
@@ -479,6 +520,7 @@ function main() {
           "encrypted_backup_hmac_checkpoint_and_restore_verify",
           "tamper_and_wrong_key_detection",
           "health_check_and_retention_pruning",
+          "production_time_travel_and_manifest_gate",
         ],
       }) + "\n",
     );

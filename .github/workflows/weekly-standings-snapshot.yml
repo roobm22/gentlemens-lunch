@@ -1,0 +1,145 @@
+name: Weekly standings snapshot
+
+on:
+  schedule:
+    # Every Sunday at 20:00 America/New_York (automatically tracks EST/EDT DST
+    # and runs 2.5–3.5 hours after Sunday's 21:30 UTC daily price refresh).
+    - cron: "0 20 * * 0"
+      timezone: "America/New_York"
+  workflow_dispatch:
+    inputs:
+      season:
+        description: "Optional season ID (e.g., GL27; defaults to active/upcoming non-final season)"
+        required: false
+        type: string
+      period_date:
+        description: "Optional Sunday period date YYYY-MM-DD (defaults to current America/New_York Sunday)"
+        required: false
+        type: string
+      dry_run:
+        description: "Validate and build snapshot without committing to the repository"
+        required: false
+        default: false
+        type: boolean
+      force:
+        description: "Overwrite an existing snapshot for the target season and period"
+        required: false
+        default: false
+        type: boolean
+
+# Minimal write scope: commits verified public weekly snapshots only.
+# Never requests GitHub Pages write permissions or Cloudflare credentials.
+permissions:
+  contents: write
+
+# Shared archive writer lock prevents concurrent push collisions with monthly backups.
+concurrency:
+  group: archive-write-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  weekly-snapshot:
+    name: Capture, validate, and commit weekly standings snapshot
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Capture weekly standings snapshot
+        id: snapshot
+        env:
+          INPUT_SEASON: ${{ inputs.season || '' }}
+          INPUT_PERIOD_DATE: ${{ inputs.period_date || '' }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run || false }}
+          INPUT_FORCE: ${{ inputs.force || false }}
+          GITHUB_REF_NAME: ${{ github.ref }}
+        run: |
+          ARGS=()
+          if [ -n "$INPUT_SEASON" ]; then
+            ARGS+=(--season "$INPUT_SEASON")
+          fi
+          if [ -n "$INPUT_PERIOD_DATE" ]; then
+            ARGS+=(--period-date "$INPUT_PERIOD_DATE")
+          fi
+          if [ "$INPUT_DRY_RUN" = "true" ] || [ "$GITHUB_REF_NAME" != "refs/heads/main" ]; then
+            ARGS+=(--dry-run)
+          fi
+          if [ "$INPUT_FORCE" = "true" ]; then
+            ARGS+=(--force)
+          fi
+          OUT_JSON="$(mktemp)"
+          trap 'rm -f "$OUT_JSON"' EXIT
+          python3 scripts/weekly_snapshot.py "${ARGS[@]}" | tee "$OUT_JSON"
+          python3 - "$OUT_JSON" >> "$GITHUB_OUTPUT" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1]))
+          print(f"status={data.get('status', 'unknown')}")
+          print(f"season={data.get('season_id', '')}")
+          print(f"period_date={data.get('period_date', '')}")
+          print(f"changed={'true' if data.get('changed') else 'false'}")
+          print(f"freshness={data.get('data_freshness', '')}")
+          print(f"completeness={data.get('completeness', '')}")
+          print(f"sha256={data.get('payload_sha256', '')}")
+          PY
+
+      - name: Verify stored weekly snapshots and privacy guards
+        run: |
+          python3 scripts/weekly_snapshot.py --verify
+          python3 -m unittest discover -s scripts/tests -p "test_backups_*.py" -v
+
+      - name: Commit and push verified weekly snapshot
+        if: >-
+          steps.snapshot.outputs.changed == 'true' &&
+          github.ref == 'refs/heads/main' &&
+          inputs.dry_run != true
+        env:
+          SNAP_SEASON: ${{ steps.snapshot.outputs.season }}
+          SNAP_DATE: ${{ steps.snapshot.outputs.period_date }}
+        run: |
+          git config user.name "gl-bot"
+          git config user.email "gl-bot@users.noreply.github.com"
+          git add archive/weekly-snapshots archive/backup-health.json
+          if git diff --cached --quiet; then
+            echo "No snapshot changes to commit."
+            exit 0
+          fi
+          git commit -m "Weekly standings snapshot (${SNAP_SEASON} ${SNAP_DATE})"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            echo "Push attempt ${attempt} failed; rebasing onto origin/main and retrying..."
+            git pull --rebase origin main
+          done
+          echo "Failed to push weekly snapshot after 3 attempts." >&2
+          exit 1
+
+      - name: Write workflow summary
+        if: always()
+        env:
+          SNAP_STATUS: ${{ steps.snapshot.outputs.status }}
+          SNAP_SEASON: ${{ steps.snapshot.outputs.season }}
+          SNAP_DATE: ${{ steps.snapshot.outputs.period_date }}
+          SNAP_FRESHNESS: ${{ steps.snapshot.outputs.freshness }}
+          SNAP_COMPLETENESS: ${{ steps.snapshot.outputs.completeness }}
+          SNAP_SHA: ${{ steps.snapshot.outputs.sha256 }}
+          SNAP_CHANGED: ${{ steps.snapshot.outputs.changed }}
+        run: |
+          {
+            echo "### Weekly Standings Snapshot"
+            echo ""
+            echo "- **Season:** \`${SNAP_SEASON}\`"
+            echo "- **Scheduled Sunday (America/New_York):** \`${SNAP_DATE}\`"
+            echo "- **Status:** \`${SNAP_STATUS}\`"
+            echo "- **Freshness / Completeness:** \`${SNAP_FRESHNESS}\` / \`${SNAP_COMPLETENESS}\`"
+            echo "- **Files changed:** \`${SNAP_CHANGED}\`"
+            echo "- **Payload SHA-256:** \`${SNAP_SHA}\`"
+            echo "- **Note:** GitHub disables scheduled workflows on public repositories after 60 days without repository activity; re-enable in Actions if paused."
+          } >> "$GITHUB_STEP_SUMMARY"

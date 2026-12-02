@@ -11,6 +11,7 @@ Gentlemen’s Lunch tracks a family prediction pool in sports, markets and curre
 | [players.json](players.json), [aliases.json](aliases.json), [history.json](history.json) | Display names, accepted answer spellings and the curated list of past champions. Detailed season standings are calculated separately. |
 | [scripts/glcore.py](scripts/glcore.py), [scripts/build.py](scripts/build.py) | Score every indexed season and write [site/data/](site/data/). The build also copies available printable HTML/PDF sheets into [site/sheets/](site/sheets/). |
 | [site/](site/) | GitHub Pages serves this directory. The browser loads the index and selected season’s JSON and renders the tabs with plain JavaScript. |
+| [archive/](archive/) | Privacy-cleared historical records (`GL16`–`GL26`), permanent finalized-season snapshots, automated monthly public backups, and weekly standings snapshots. Excluded from GitHub Pages. [Backup & snapshot guide](docs/backup-and-snapshots.md). |
 
 Current standings count only final categories. Projected standings also count interim awards. Winner/runner-up and exact matches use the question’s points. Closest guesses use absolute distance, and rankings use the sum of position errors. Tied distances or ranking errors share a tier and the next distinct error gets the next tier. Overall point totals use shared ranks with places skipped. The defending champion keeps the title in a qualifying first-place tie. [Scoring details and the GL26 ruling](docs/maintainer-notes.md#the-2026-record).
 
