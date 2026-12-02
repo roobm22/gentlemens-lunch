@@ -63,3 +63,40 @@ jobs:
           npx wrangler deploy --dry-run --env="" --outdir "$OUT_DIR/local"
           npx wrangler deploy --dry-run --env staging --outdir "$OUT_DIR/staging"
           npx wrangler deploy --dry-run --env production --outdir "$OUT_DIR/production"
+
+  validate-python-backups:
+    name: Validate Python scoring, public backups & weekly snapshots
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run portable Python scoring regression tests
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys, types
+          from runpy import run_path
+          sys.path.insert(0, str(pathlib.Path("scripts").resolve()))
+          sys.modules["openpyxl"] = types.ModuleType("openpyxl")
+          tests = run_path("scripts/tests/test_scoring.py")
+          for name, check in tests.items():
+              if name.startswith("test_") and name != "test_gl25_workbook":
+                  check()
+                  print("ok", name)
+          PY
+
+      - name: Run Phase 4 backup, snapshot, privacy & recovery test suite
+        run: python3 -m unittest discover -s scripts/tests -p "test_backups_*.py" -v
+
+      - name: Verify stored archives and dry-run monthly & weekly workflows
+        run: |
+          python3 scripts/final_snapshot.py --verify
+          python3 scripts/monthly_backup.py --verify
+          python3 scripts/weekly_snapshot.py --verify
+          python3 scripts/monthly_backup.py --dry-run
+          python3 scripts/weekly_snapshot.py --dry-run
