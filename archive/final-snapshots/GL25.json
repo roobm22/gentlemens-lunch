@@ -1,0 +1,1850 @@
+{
+  "schema_version": "1.0.0",
+  "snapshot_type": "final_competition_snapshot",
+  "captured_at": "2026-12-02T00:31:52Z",
+  "competition": {
+    "id": "GL25",
+    "year": 2025,
+    "title": "Gentlemen's Lunch 2025",
+    "status": "final",
+    "picks_made_at": "Big Thanksgiving 2024",
+    "picks_close": "2024-12-27",
+    "settlement_date": "2025-12-24",
+    "settlement_holiday": "Big Christmas 2025",
+    "players": [
+      "robert",
+      "carlos",
+      "jack",
+      "bob",
+      "pablo",
+      "max",
+      "tony",
+      "jose"
+    ],
+    "finalized_at": null,
+    "finalized_at_note": "Exact finalization timestamp not recorded in season.json; settlement_date=2025-12-24; history note: Confirmed by Robert 2026-11-09",
+    "defending_champion_resolved": "jack",
+    "question_count": 21,
+    "completed_question_count": 21,
+    "cancelled_question_count": 0
+  },
+  "participants": [
+    {
+      "id": "robert",
+      "display_name": "Robert",
+      "role": "Commissioner"
+    },
+    {
+      "id": "carlos",
+      "display_name": "Carlos"
+    },
+    {
+      "id": "jack",
+      "display_name": "Jack"
+    },
+    {
+      "id": "bob",
+      "display_name": "Bob"
+    },
+    {
+      "id": "pablo",
+      "display_name": "Pablo",
+      "role": "Founder"
+    },
+    {
+      "id": "max",
+      "display_name": "Max"
+    },
+    {
+      "id": "tony",
+      "display_name": "Tony"
+    },
+    {
+      "id": "jose",
+      "display_name": "Jose"
+    }
+  ],
+  "official_champions": [
+    "bob"
+  ],
+  "official_winning_points": 32,
+  "history_record": {
+    "season": "GL25",
+    "champions": [
+      "bob"
+    ],
+    "points": 32,
+    "note": "Confirmed by Robert 2026-11-09"
+  },
+  "tiebreak": null,
+  "final_standings": [
+    {
+      "participant_id": "bob",
+      "display_name": "Bob",
+      "rank": 1,
+      "points": 32,
+      "points_by_question": {
+        "approval": 1,
+        "super_bowl": 0,
+        "sb_coin_flip": 1,
+        "cfp": 5,
+        "march_madness": 0,
+        "masters": 0,
+        "stanley_cup": 3,
+        "nba": 0,
+        "ucl": 0,
+        "wimbledon": 3,
+        "world_series": 5,
+        "sp500": 5,
+        "gold": 0,
+        "oil": 0,
+        "bitcoin": 0,
+        "top_mcap": 0,
+        "tgt": 0,
+        "tsla": 1,
+        "coin": 3,
+        "cmg": 0,
+        "aapl": 5
+      }
+    },
+    {
+      "participant_id": "jose",
+      "display_name": "Jose",
+      "rank": 2,
+      "points": 25,
+      "points_by_question": {
+        "approval": 0,
+        "super_bowl": 0,
+        "sb_coin_flip": 1,
+        "cfp": 0,
+        "march_madness": 5,
+        "masters": 0,
+        "stanley_cup": 0,
+        "nba": 0,
+        "ucl": 0,
+        "wimbledon": 3,
+        "world_series": 0,
+        "sp500": 0,
+        "gold": 3,
+        "oil": 0,
+        "bitcoin": 0,
+        "top_mcap": 3,
+        "tgt": 0,
+        "tsla": 5,
+        "coin": 0,
+        "cmg": 5,
+        "aapl": 0
+      }
+    },
+    {
+      "participant_id": "carlos",
+      "display_name": "Carlos",
+      "rank": 3,
+      "points": 24,
+      "points_by_question": {
+        "approval": 3,
+        "super_bowl": 0,
+        "sb_coin_flip": 0,
+        "cfp": 0,
+        "march_madness": 0,
+        "masters": 0,
+        "stanley_cup": 3,
+        "nba": 0,
+        "ucl": 0,
+        "wimbledon": 3,
+        "world_series": 5,
+        "sp500": 0,
+        "gold": 3,
+        "oil": 3,
+        "bitcoin": 3,
+        "top_mcap": 0,
+        "tgt": 1,
+        "tsla": 0,
+        "coin": 0,
+        "cmg": 0,
+        "aapl": 0
+      }
+    },
+    {
+      "participant_id": "jack",
+      "display_name": "Jack",
+      "rank": 4,
+      "points": 23,
+      "points_by_question": {
+        "approval": 1,
+        "super_bowl": 0,
+        "sb_coin_flip": 1,
+        "cfp": 0,
+        "march_madness": 0,
+        "masters": 0,
+        "stanley_cup": 3,
+        "nba": 0,
+        "ucl": 0,
+        "wimbledon": 3,
+        "world_series": 5,
+        "sp500": 3,
+        "gold": 1,
+        "oil": 0,
+        "bitcoin": 0,
+        "top_mcap": 0,
+        "tgt": 0,
+        "tsla": 3,
+        "coin": 0,
+        "cmg": 0,
+        "aapl": 3
+      }
+    },
+    {
+      "participant_id": "max",
+      "display_name": "Max",
+      "rank": 4,
+      "points": 23,
+      "points_by_question": {
+        "approval": 0,
+        "super_bowl": 0,
+        "sb_coin_flip": 0,
+        "cfp": 0,
+        "march_madness": 0,
+        "masters": 0,
+        "stanley_cup": 0,
+        "nba": 0,
+        "ucl": 0,
+        "wimbledon": 3,
+        "world_series": 5,
+        "sp500": 0,
+        "gold": 5,
+        "oil": 1,
+        "bitcoin": 5,
+        "top_mcap": 0,
+        "tgt": 0,
+        "tsla": 0,
+        "coin": 1,
+        "cmg": 3,
+        "aapl": 0
+      }
+    },
+    {
+      "participant_id": "pablo",
+      "display_name": "Pablo",
+      "rank": 6,
+      "points": 20,
+      "points_by_question": {
+        "approval": 0,
+        "super_bowl": 5,
+        "sb_coin_flip": 1,
+        "cfp": 0,
+        "march_madness": 0,
+        "masters": 0,
+        "stanley_cup": 3,
+        "nba": 0,
+        "ucl": 0,
+        "wimbledon": 5,
+        "world_series": 0,
+        "sp500": 0,
+        "gold": 0,
+        "oil": 0,
+        "bitcoin": 1,
+        "top_mcap": 0,
+        "tgt": 0,
+        "tsla": 0,
+        "coin": 5,
+        "cmg": 0,
+        "aapl": 0
+      }
+    },
+    {
+      "participant_id": "tony",
+      "display_name": "Tony",
+      "rank": 6,
+      "points": 20,
+      "points_by_question": {
+        "approval": 5,
+        "super_bowl": 0,
+        "sb_coin_flip": 0,
+        "cfp": 5,
+        "march_madness": 0,
+        "masters": 0,
+        "stanley_cup": 0,
+        "nba": 0,
+        "ucl": 0,
+        "wimbledon": 0,
+        "world_series": 0,
+        "sp500": 1,
+        "gold": 0,
+        "oil": 5,
+        "bitcoin": 0,
+        "top_mcap": 0,
+        "tgt": 3,
+        "tsla": 0,
+        "coin": 0,
+        "cmg": 0,
+        "aapl": 1
+      }
+    },
+    {
+      "participant_id": "robert",
+      "display_name": "Robert",
+      "rank": 8,
+      "points": 7,
+      "points_by_question": {
+        "approval": 0,
+        "super_bowl": 0,
+        "sb_coin_flip": 1,
+        "cfp": 0,
+        "march_madness": 0,
+        "masters": 0,
+        "stanley_cup": 0,
+        "nba": 0,
+        "ucl": 0,
+        "wimbledon": 0,
+        "world_series": 0,
+        "sp500": 0,
+        "gold": 0,
+        "oil": 0,
+        "bitcoin": 0,
+        "top_mcap": 0,
+        "tgt": 5,
+        "tsla": 0,
+        "coin": 0,
+        "cmg": 1,
+        "aapl": 0
+      }
+    }
+  ],
+  "revealed_predictions": {
+    "robert": {
+      "approval": 0.409,
+      "super_bowl": "Washington Commanders",
+      "sb_coin_flip": "Tails",
+      "cfp": "Indiana",
+      "march_madness": "Alabama",
+      "masters": "Viktor Hovland",
+      "stanley_cup": "Washington Capitals",
+      "nba": "Denver Nuggets",
+      "ucl": "Arsenal",
+      "wimbledon": "Casper Ruud",
+      "world_series": "Baltimore Orioles",
+      "sp500": 5499.0,
+      "gold": 2601.0,
+      "oil": 74.23,
+      "bitcoin": 280000.0,
+      "top_mcap": "Google",
+      "tgt": 134.99,
+      "tsla": 301.99,
+      "coin": 420.69,
+      "cmg": 58.7,
+      "aapl": 179.2
+    },
+    "carlos": {
+      "approval": 0.47,
+      "super_bowl": "Detroit Lions",
+      "sb_coin_flip": "Heads",
+      "cfp": "Oregon",
+      "march_madness": "Auburn",
+      "masters": "Scottie Scheffler",
+      "stanley_cup": "Edmonton Oilers",
+      "nba": "Boston Celtics",
+      "ucl": "Liverpool",
+      "wimbledon": "Carlos Alcaraz",
+      "world_series": "Los Angeles Dodgers",
+      "sp500": 6100.0,
+      "gold": 3000.0,
+      "oil": 60.0,
+      "bitcoin": 105000.0,
+      "top_mcap": "Microsoft",
+      "tgt": 145.0,
+      "tsla": 400.0,
+      "coin": 350.0,
+      "cmg": 65.0,
+      "aapl": 260.0
+    },
+    "jack": {
+      "approval": 0.48,
+      "super_bowl": "Detroit Lions",
+      "sb_coin_flip": "Tails",
+      "cfp": "Oregon",
+      "march_madness": "Auburn",
+      "masters": "Scottie Scheffler",
+      "stanley_cup": "Edmonton Oilers",
+      "nba": "Boston Celtics",
+      "ucl": "Liverpool",
+      "wimbledon": "Carlos Alcaraz",
+      "world_series": "Los Angeles Dodgers",
+      "sp500": 7001.0,
+      "gold": 2950.0,
+      "oil": 66.7,
+      "bitcoin": 170001.0,
+      "top_mcap": "Apple",
+      "tgt": 179.0,
+      "tsla": 527.0,
+      "coin": 321.0,
+      "cmg": 79.61,
+      "aapl": 272.16
+    },
+    "bob": {
+      "approval": 0.42,
+      "super_bowl": "Buffalo Bills",
+      "sb_coin_flip": "Tails",
+      "cfp": "Ohio State",
+      "march_madness": "Duke",
+      "masters": "Scottie Scheffler",
+      "stanley_cup": "Edmonton Oilers",
+      "nba": "Boston Celtics",
+      "ucl": "Liverpool",
+      "wimbledon": "Carlos Alcaraz",
+      "world_series": "Los Angeles Dodgers",
+      "sp500": 6900.0,
+      "gold": 2350.0,
+      "oil": 71.0,
+      "bitcoin": 150000.0,
+      "top_mcap": "Apple",
+      "tgt": 150.0,
+      "tsla": 567.0,
+      "coin": 212.0,
+      "cmg": 76.0,
+      "aapl": 275.0
+    },
+    "pablo": {
+      "approval": 0.54,
+      "super_bowl": "Philadelphia Eagles",
+      "sb_coin_flip": "Tails",
+      "cfp": "Oregon",
+      "march_madness": "Duke",
+      "masters": "Scottie Scheffler",
+      "stanley_cup": "Edmonton Oilers",
+      "nba": "Boston Celtics",
+      "ucl": "Liverpool",
+      "wimbledon": "Jannik Sinner",
+      "world_series": "Philadelphia Phillies",
+      "sp500": 6522.0,
+      "gold": 2249.0,
+      "oil": 61.32,
+      "bitcoin": 51000.0,
+      "top_mcap": "Apple",
+      "tgt": 171.0,
+      "tsla": 289.0,
+      "coin": 249.0,
+      "cmg": 70.0,
+      "aapl": 261.0
+    },
+    "max": {
+      "approval": 0.4,
+      "super_bowl": "Buffalo Bills",
+      "sb_coin_flip": "Heads",
+      "cfp": "Oregon",
+      "march_madness": "Kansas",
+      "masters": "Ludvig Aberg",
+      "stanley_cup": "Carolina Hurricanes",
+      "nba": "Cleveland Cavaliers",
+      "ucl": "Liverpool",
+      "wimbledon": "Carlos Alcaraz",
+      "world_series": "Los Angeles Dodgers",
+      "sp500": 6650.0,
+      "gold": 3050.0,
+      "oil": 61.0,
+      "bitcoin": 86000.0,
+      "top_mcap": "Apple",
+      "tgt": 155.0,
+      "tsla": 261.0,
+      "coin": 203.0,
+      "cmg": 52.0,
+      "aapl": 192.0
+    },
+    "tony": {
+      "approval": 0.45,
+      "super_bowl": "Buffalo Bills",
+      "sb_coin_flip": "Heads",
+      "cfp": "Ohio State",
+      "march_madness": "Duke",
+      "masters": "Ludvig Aberg",
+      "stanley_cup": "Colorado Avalanche",
+      "nba": "Dallas Mavericks",
+      "ucl": "Liverpool",
+      "wimbledon": "Novak Djokovic",
+      "world_series": "Philadelphia Phillies",
+      "sp500": 6810.0,
+      "gold": 2934.0,
+      "oil": 58.0,
+      "bitcoin": 145000.0,
+      "top_mcap": "Microsoft",
+      "tgt": 142.0,
+      "tsla": 321.0,
+      "coin": 362.0,
+      "cmg": 74.0,
+      "aapl": 281.0
+    },
+    "jose": {
+      "approval": 0.38,
+      "super_bowl": "Detroit Lions",
+      "sb_coin_flip": "Tails",
+      "cfp": "Georgia",
+      "march_madness": "Florida",
+      "masters": "Scottie Scheffler",
+      "stanley_cup": "Winnipeg Jets",
+      "nba": "Cleveland Cavaliers",
+      "ucl": "Barcelona",
+      "wimbledon": "Carlos Alcaraz",
+      "world_series": "Baltimore Orioles",
+      "sp500": 6000.0,
+      "gold": 3000.0,
+      "oil": 55.0,
+      "bitcoin": 50000.0,
+      "top_mcap": "Nvidia",
+      "tgt": 175.0,
+      "tsla": 500.0,
+      "coin": 175.0,
+      "cmg": 50.0,
+      "aapl": 200.0
+    }
+  },
+  "official_outcomes": {
+    "super_bowl": {
+      "status": "final",
+      "winner": "Philadelphia Eagles",
+      "runner_up": "Kansas City Chiefs",
+      "date": "2025-02-09",
+      "source": "GL25 workbook (Robert)"
+    },
+    "sb_coin_flip": {
+      "status": "final",
+      "answer": "Tails",
+      "date": "2025-02-09",
+      "source": "GL25 workbook (Robert)"
+    },
+    "cfp": {
+      "status": "final",
+      "winner": "Ohio State",
+      "runner_up": "Notre Dame",
+      "date": "2025-01-20",
+      "source": "GL25 workbook (Robert)"
+    },
+    "march_madness": {
+      "status": "final",
+      "winner": "Florida",
+      "runner_up": "Houston",
+      "date": "2025-04-07",
+      "source": "GL25 workbook (Robert)"
+    },
+    "masters": {
+      "status": "final",
+      "winner": "Rory McIlroy",
+      "runner_up": "Justin Rose",
+      "date": "2025-04-13",
+      "source": "GL25 workbook (Robert)"
+    },
+    "stanley_cup": {
+      "status": "final",
+      "winner": "Florida Panthers",
+      "runner_up": "Edmonton Oilers",
+      "date": "2025-06-17",
+      "source": "GL25 workbook (Robert)"
+    },
+    "nba": {
+      "status": "final",
+      "winner": "Oklahoma City Thunder",
+      "runner_up": "Indiana Pacers",
+      "date": "2025-06-22",
+      "source": "GL25 workbook (Robert)"
+    },
+    "ucl": {
+      "status": "final",
+      "winner": "Paris Saint-Germain",
+      "runner_up": "Inter Milan",
+      "date": "2025-05-31",
+      "source": "GL25 workbook (Robert)"
+    },
+    "wimbledon": {
+      "status": "final",
+      "winner": "Jannik Sinner",
+      "runner_up": "Carlos Alcaraz",
+      "date": "2025-07-13",
+      "source": "GL25 workbook (Robert)"
+    },
+    "world_series": {
+      "status": "final",
+      "winner": "Los Angeles Dodgers",
+      "runner_up": "Toronto Blue Jays",
+      "date": "2025-11-01",
+      "source": "GL25 workbook (Robert)"
+    },
+    "sp500": {
+      "status": "final",
+      "value": 6932.05,
+      "date": "2025-12-24",
+      "source": "Yahoo Finance daily close via yfinance (spot-check vs MarketWatch pending)"
+    },
+    "gold": {
+      "status": "final",
+      "value": 4502.8,
+      "date": "2025-12-24",
+      "source": "Yahoo Finance daily close via yfinance (spot-check vs MarketWatch pending)"
+    },
+    "oil": {
+      "status": "final",
+      "value": 58.35,
+      "date": "2025-12-24",
+      "source": "Yahoo Finance daily close via yfinance (spot-check vs MarketWatch pending)"
+    },
+    "bitcoin": {
+      "status": "final",
+      "value": 87611.96,
+      "date": "2025-12-24",
+      "source": "Yahoo Finance BTC-USD daily close (00:00 UTC next day = 7 pm ET); settlement time TBD (CLAUDE.md §12 #2)"
+    },
+    "tgt": {
+      "status": "final",
+      "value": 96.53,
+      "date": "2025-12-24",
+      "source": "Yahoo Finance daily close via yfinance (spot-check vs MarketWatch pending)"
+    },
+    "tsla": {
+      "status": "final",
+      "value": 485.4,
+      "date": "2025-12-24",
+      "source": "Yahoo Finance daily close via yfinance (spot-check vs MarketWatch pending)"
+    },
+    "coin": {
+      "status": "final",
+      "value": 239.73,
+      "date": "2025-12-24",
+      "source": "Yahoo Finance daily close via yfinance (spot-check vs MarketWatch pending)"
+    },
+    "cmg": {
+      "status": "final",
+      "value": 37.9,
+      "date": "2025-12-24",
+      "source": "Yahoo Finance daily close via yfinance (spot-check vs MarketWatch pending)"
+    },
+    "aapl": {
+      "status": "final",
+      "value": 273.81,
+      "date": "2025-12-24",
+      "source": "Yahoo Finance daily close via yfinance (spot-check vs MarketWatch pending)"
+    },
+    "approval": {
+      "status": "final",
+      "value": 0.45,
+      "date": "2025-12-24",
+      "source": "Rasmussen Reports daily tracking poll, archived 2025-12-24 (web.archive.org)",
+      "note": "Robert's Dec-16 workbook had 47%; the 12/24 daily reading was 45%"
+    },
+    "top_mcap": {
+      "status": "final",
+      "answer": "Nvidia",
+      "date": "2025-12-24",
+      "source": "companiesmarketcap.com (archived 2025-12-25); Yahoo close x SEC shares",
+      "note": "Nvidia ~$4.59T vs Apple ~$4.06T"
+    }
+  },
+  "questions": [
+    {
+      "id": "approval",
+      "name": "Trump approval (Rasmussen)",
+      "question": "Donald Trump approval rating on 12/24/2025 (Rasmussen Reports daily tracking poll, 'Total Approve')",
+      "group": "Politics",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "pct",
+      "date": "2025-12-24",
+      "status": "final",
+      "official_outcome": {
+        "value": 0.45
+      },
+      "result_meta": {
+        "date": "2025-12-24",
+        "source": "Rasmussen Reports daily tracking poll, archived 2025-12-24 (web.archive.org)",
+        "note": "Robert's Dec-16 workbook had 47%; the 12/24 daily reading was 45%"
+      },
+      "revealed_predictions": {
+        "robert": 0.409,
+        "carlos": 0.47,
+        "jack": 0.48,
+        "bob": 0.42,
+        "pablo": 0.54,
+        "max": 0.4,
+        "tony": 0.45,
+        "jose": 0.38
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 1,
+        "bob": 1,
+        "pablo": 0,
+        "max": 0,
+        "tony": 5,
+        "jose": 0
+      },
+      "scoring_detail": {
+        "robert": {
+          "distance": 0.041000000000000036
+        },
+        "carlos": {
+          "distance": 0.019999999999999962
+        },
+        "jack": {
+          "distance": 0.02999999999999997
+        },
+        "bob": {
+          "distance": 0.030000000000000027
+        },
+        "pablo": {
+          "distance": 0.09000000000000002
+        },
+        "max": {
+          "distance": 0.04999999999999999
+        },
+        "tony": {
+          "distance": 0.0
+        },
+        "jose": {
+          "distance": 0.07
+        }
+      }
+    },
+    {
+      "id": "super_bowl",
+      "name": "Super Bowl LIX",
+      "question": "Winner of the 2025 Super Bowl",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2025-02-09",
+      "status": "final",
+      "official_outcome": {
+        "winner": "Philadelphia Eagles",
+        "runner_up": "Kansas City Chiefs"
+      },
+      "result_meta": {
+        "date": "2025-02-09",
+        "source": "GL25 workbook (Robert)"
+      },
+      "revealed_predictions": {
+        "robert": "Washington Commanders",
+        "carlos": "Detroit Lions",
+        "jack": "Detroit Lions",
+        "bob": "Buffalo Bills",
+        "pablo": "Philadelphia Eagles",
+        "max": "Buffalo Bills",
+        "tony": "Buffalo Bills",
+        "jose": "Detroit Lions"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 5,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "sb_coin_flip",
+      "name": "Super Bowl coin flip",
+      "question": "Super Bowl coin flip: Heads or Tails",
+      "group": "Sports",
+      "type": "exact",
+      "points_rule": 1,
+      "unit": null,
+      "date": "2025-02-09",
+      "status": "final",
+      "official_outcome": {
+        "answer": "Tails"
+      },
+      "result_meta": {
+        "date": "2025-02-09",
+        "source": "GL25 workbook (Robert)"
+      },
+      "revealed_predictions": {
+        "robert": "Tails",
+        "carlos": "Heads",
+        "jack": "Tails",
+        "bob": "Tails",
+        "pablo": "Tails",
+        "max": "Heads",
+        "tony": "Heads",
+        "jose": "Tails"
+      },
+      "points_awarded": {
+        "robert": 1,
+        "carlos": 0,
+        "jack": 1,
+        "bob": 1,
+        "pablo": 1,
+        "max": 0,
+        "tony": 0,
+        "jose": 1
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "cfp",
+      "name": "College Football Playoff",
+      "question": "NCAAF: College Football Champion 2025",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2025-01-20",
+      "status": "final",
+      "official_outcome": {
+        "winner": "Ohio State",
+        "runner_up": "Notre Dame"
+      },
+      "result_meta": {
+        "date": "2025-01-20",
+        "source": "GL25 workbook (Robert)"
+      },
+      "revealed_predictions": {
+        "robert": "Indiana",
+        "carlos": "Oregon",
+        "jack": "Oregon",
+        "bob": "Ohio State",
+        "pablo": "Oregon",
+        "max": "Oregon",
+        "tony": "Ohio State",
+        "jose": "Georgia"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 5,
+        "jose": 0
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "march_madness",
+      "name": "March Madness",
+      "question": "2025 March Madness winner (NCAA men's)",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2025-04-07",
+      "status": "final",
+      "official_outcome": {
+        "winner": "Florida",
+        "runner_up": "Houston"
+      },
+      "result_meta": {
+        "date": "2025-04-07",
+        "source": "GL25 workbook (Robert)"
+      },
+      "revealed_predictions": {
+        "robert": "Alabama",
+        "carlos": "Auburn",
+        "jack": "Auburn",
+        "bob": "Duke",
+        "pablo": "Duke",
+        "max": "Kansas",
+        "tony": "Duke",
+        "jose": "Florida"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 5
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "masters",
+      "name": "The Masters",
+      "question": "2025 Masters winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2025-04-13",
+      "status": "final",
+      "official_outcome": {
+        "winner": "Rory McIlroy",
+        "runner_up": "Justin Rose"
+      },
+      "result_meta": {
+        "date": "2025-04-13",
+        "source": "GL25 workbook (Robert)"
+      },
+      "revealed_predictions": {
+        "robert": "Viktor Hovland",
+        "carlos": "Scottie Scheffler",
+        "jack": "Scottie Scheffler",
+        "bob": "Scottie Scheffler",
+        "pablo": "Scottie Scheffler",
+        "max": "Ludvig Aberg",
+        "tony": "Ludvig Aberg",
+        "jose": "Scottie Scheffler"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "stanley_cup",
+      "name": "Stanley Cup",
+      "question": "2025 Stanley Cup champion",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2025-06-17",
+      "status": "final",
+      "official_outcome": {
+        "winner": "Florida Panthers",
+        "runner_up": "Edmonton Oilers"
+      },
+      "result_meta": {
+        "date": "2025-06-17",
+        "source": "GL25 workbook (Robert)"
+      },
+      "revealed_predictions": {
+        "robert": "Washington Capitals",
+        "carlos": "Edmonton Oilers",
+        "jack": "Edmonton Oilers",
+        "bob": "Edmonton Oilers",
+        "pablo": "Edmonton Oilers",
+        "max": "Carolina Hurricanes",
+        "tony": "Colorado Avalanche",
+        "jose": "Winnipeg Jets"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "nba",
+      "name": "NBA Finals",
+      "question": "2025 NBA champion",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2025-06-22",
+      "status": "final",
+      "official_outcome": {
+        "winner": "Oklahoma City Thunder",
+        "runner_up": "Indiana Pacers"
+      },
+      "result_meta": {
+        "date": "2025-06-22",
+        "source": "GL25 workbook (Robert)"
+      },
+      "revealed_predictions": {
+        "robert": "Denver Nuggets",
+        "carlos": "Boston Celtics",
+        "jack": "Boston Celtics",
+        "bob": "Boston Celtics",
+        "pablo": "Boston Celtics",
+        "max": "Cleveland Cavaliers",
+        "tony": "Dallas Mavericks",
+        "jose": "Cleveland Cavaliers"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "ucl",
+      "name": "Champions League",
+      "question": "2025 UEFA Champions League winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2025-05-31",
+      "status": "final",
+      "official_outcome": {
+        "winner": "Paris Saint-Germain",
+        "runner_up": "Inter Milan"
+      },
+      "result_meta": {
+        "date": "2025-05-31",
+        "source": "GL25 workbook (Robert)"
+      },
+      "revealed_predictions": {
+        "robert": "Arsenal",
+        "carlos": "Liverpool",
+        "jack": "Liverpool",
+        "bob": "Liverpool",
+        "pablo": "Liverpool",
+        "max": "Liverpool",
+        "tony": "Liverpool",
+        "jose": "Barcelona"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "wimbledon",
+      "name": "Men's Wimbledon",
+      "question": "2025 Men's Wimbledon champion",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2025-07-13",
+      "status": "final",
+      "official_outcome": {
+        "winner": "Jannik Sinner",
+        "runner_up": "Carlos Alcaraz"
+      },
+      "result_meta": {
+        "date": "2025-07-13",
+        "source": "GL25 workbook (Robert)"
+      },
+      "revealed_predictions": {
+        "robert": "Casper Ruud",
+        "carlos": "Carlos Alcaraz",
+        "jack": "Carlos Alcaraz",
+        "bob": "Carlos Alcaraz",
+        "pablo": "Jannik Sinner",
+        "max": "Carlos Alcaraz",
+        "tony": "Novak Djokovic",
+        "jose": "Carlos Alcaraz"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 5,
+        "max": 3,
+        "tony": 0,
+        "jose": 3
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "world_series",
+      "name": "World Series",
+      "question": "2025 World Series champion",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "date": "2025-11-01",
+      "status": "final",
+      "official_outcome": {
+        "winner": "Los Angeles Dodgers",
+        "runner_up": "Toronto Blue Jays"
+      },
+      "result_meta": {
+        "date": "2025-11-01",
+        "source": "GL25 workbook (Robert)"
+      },
+      "revealed_predictions": {
+        "robert": "Baltimore Orioles",
+        "carlos": "Los Angeles Dodgers",
+        "jack": "Los Angeles Dodgers",
+        "bob": "Los Angeles Dodgers",
+        "pablo": "Philadelphia Phillies",
+        "max": "Los Angeles Dodgers",
+        "tony": "Philadelphia Phillies",
+        "jose": "Baltimore Orioles"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 5,
+        "jack": 5,
+        "bob": 5,
+        "pablo": 0,
+        "max": 5,
+        "tony": 0,
+        "jose": 0
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "sp500",
+      "name": "S&P 500",
+      "question": "S&P 500 close on 12/24/2025",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "date": "2025-12-24",
+      "status": "final",
+      "official_outcome": {
+        "value": 6932.05
+      },
+      "result_meta": {
+        "date": "2025-12-24",
+        "source": "Yahoo Finance daily close via yfinance (spot-check vs MarketWatch pending)"
+      },
+      "revealed_predictions": {
+        "robert": 5499.0,
+        "carlos": 6100.0,
+        "jack": 7001.0,
+        "bob": 6900.0,
+        "pablo": 6522.0,
+        "max": 6650.0,
+        "tony": 6810.0,
+        "jose": 6000.0
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 1,
+        "jose": 0
+      },
+      "scoring_detail": {
+        "robert": {
+          "distance": 1433.0500000000002
+        },
+        "carlos": {
+          "distance": 832.0500000000002
+        },
+        "jack": {
+          "distance": 68.94999999999982
+        },
+        "bob": {
+          "distance": 32.05000000000018
+        },
+        "pablo": {
+          "distance": 410.0500000000002
+        },
+        "max": {
+          "distance": 282.0500000000002
+        },
+        "tony": {
+          "distance": 122.05000000000018
+        },
+        "jose": {
+          "distance": 932.0500000000002
+        }
+      }
+    },
+    {
+      "id": "gold",
+      "name": "Gold",
+      "question": "Price of gold (GC00, marketwatch.com) on 12/24/2025",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "date": "2025-12-24",
+      "status": "final",
+      "official_outcome": {
+        "value": 4502.8
+      },
+      "result_meta": {
+        "date": "2025-12-24",
+        "source": "Yahoo Finance daily close via yfinance (spot-check vs MarketWatch pending)"
+      },
+      "revealed_predictions": {
+        "robert": 2601.0,
+        "carlos": 3000.0,
+        "jack": 2950.0,
+        "bob": 2350.0,
+        "pablo": 2249.0,
+        "max": 3050.0,
+        "tony": 2934.0,
+        "jose": 3000.0
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 1,
+        "bob": 0,
+        "pablo": 0,
+        "max": 5,
+        "tony": 0,
+        "jose": 3
+      },
+      "scoring_detail": {
+        "robert": {
+          "distance": 1901.8000000000002
+        },
+        "carlos": {
+          "distance": 1502.8000000000002
+        },
+        "jack": {
+          "distance": 1552.8000000000002
+        },
+        "bob": {
+          "distance": 2152.8
+        },
+        "pablo": {
+          "distance": 2253.8
+        },
+        "max": {
+          "distance": 1452.8000000000002
+        },
+        "tony": {
+          "distance": 1568.8000000000002
+        },
+        "jose": {
+          "distance": 1502.8000000000002
+        }
+      }
+    },
+    {
+      "id": "oil",
+      "name": "Crude oil",
+      "question": "Price of crude oil (CL00, marketwatch.com) on 12/24/2025",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "date": "2025-12-24",
+      "status": "final",
+      "official_outcome": {
+        "value": 58.35
+      },
+      "result_meta": {
+        "date": "2025-12-24",
+        "source": "Yahoo Finance daily close via yfinance (spot-check vs MarketWatch pending)"
+      },
+      "revealed_predictions": {
+        "robert": 74.23,
+        "carlos": 60.0,
+        "jack": 66.7,
+        "bob": 71.0,
+        "pablo": 61.32,
+        "max": 61.0,
+        "tony": 58.0,
+        "jose": 55.0
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 1,
+        "tony": 5,
+        "jose": 0
+      },
+      "scoring_detail": {
+        "robert": {
+          "distance": 15.880000000000003
+        },
+        "carlos": {
+          "distance": 1.6499999999999986
+        },
+        "jack": {
+          "distance": 8.350000000000001
+        },
+        "bob": {
+          "distance": 12.649999999999999
+        },
+        "pablo": {
+          "distance": 2.969999999999999
+        },
+        "max": {
+          "distance": 2.6499999999999986
+        },
+        "tony": {
+          "distance": 0.3500000000000014
+        },
+        "jose": {
+          "distance": 3.3500000000000014
+        }
+      }
+    },
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin",
+      "question": "Price of Bitcoin (marketwatch.com) on 12/24/2025",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "date": "2025-12-24",
+      "status": "final",
+      "official_outcome": {
+        "value": 87611.96
+      },
+      "result_meta": {
+        "date": "2025-12-24",
+        "source": "Yahoo Finance BTC-USD daily close (00:00 UTC next day = 7 pm ET); settlement time TBD (CLAUDE.md §12 #2)"
+      },
+      "revealed_predictions": {
+        "robert": 280000.0,
+        "carlos": 105000.0,
+        "jack": 170001.0,
+        "bob": 150000.0,
+        "pablo": 51000.0,
+        "max": 86000.0,
+        "tony": 145000.0,
+        "jose": 50000.0
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 1,
+        "max": 5,
+        "tony": 0,
+        "jose": 0
+      },
+      "scoring_detail": {
+        "robert": {
+          "distance": 192388.03999999998
+        },
+        "carlos": {
+          "distance": 17388.039999999994
+        },
+        "jack": {
+          "distance": 82389.04
+        },
+        "bob": {
+          "distance": 62388.03999999999
+        },
+        "pablo": {
+          "distance": 36611.96000000001
+        },
+        "max": {
+          "distance": 1611.9600000000064
+        },
+        "tony": {
+          "distance": 57388.03999999999
+        },
+        "jose": {
+          "distance": 37611.96000000001
+        }
+      }
+    },
+    {
+      "id": "top_mcap",
+      "name": "Top US company by market cap",
+      "question": "Top US company by market cap on 12/24/2025",
+      "group": "Markets",
+      "type": "exact",
+      "points_rule": 3,
+      "unit": null,
+      "date": "2025-12-24",
+      "status": "final",
+      "official_outcome": {
+        "answer": "Nvidia"
+      },
+      "result_meta": {
+        "date": "2025-12-24",
+        "source": "companiesmarketcap.com (archived 2025-12-25); Yahoo close x SEC shares",
+        "note": "Nvidia ~$4.59T vs Apple ~$4.06T"
+      },
+      "revealed_predictions": {
+        "robert": "Google",
+        "carlos": "Microsoft",
+        "jack": "Apple",
+        "bob": "Apple",
+        "pablo": "Apple",
+        "max": "Apple",
+        "tony": "Microsoft",
+        "jose": "Nvidia"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 3
+      },
+      "scoring_detail": {}
+    },
+    {
+      "id": "tgt",
+      "name": "Target (TGT)",
+      "question": "Target stock price on 12/24/2025",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "date": "2025-12-24",
+      "status": "final",
+      "official_outcome": {
+        "value": 96.53
+      },
+      "result_meta": {
+        "date": "2025-12-24",
+        "source": "Yahoo Finance daily close via yfinance (spot-check vs MarketWatch pending)"
+      },
+      "revealed_predictions": {
+        "robert": 134.99,
+        "carlos": 145.0,
+        "jack": 179.0,
+        "bob": 150.0,
+        "pablo": 171.0,
+        "max": 155.0,
+        "tony": 142.0,
+        "jose": 175.0
+      },
+      "points_awarded": {
+        "robert": 5,
+        "carlos": 1,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 3,
+        "jose": 0
+      },
+      "scoring_detail": {
+        "robert": {
+          "distance": 38.46000000000001
+        },
+        "carlos": {
+          "distance": 48.47
+        },
+        "jack": {
+          "distance": 82.47
+        },
+        "bob": {
+          "distance": 53.47
+        },
+        "pablo": {
+          "distance": 74.47
+        },
+        "max": {
+          "distance": 58.47
+        },
+        "tony": {
+          "distance": 45.47
+        },
+        "jose": {
+          "distance": 78.47
+        }
+      }
+    },
+    {
+      "id": "tsla",
+      "name": "Tesla (TSLA)",
+      "question": "Tesla stock price on 12/24/2025",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "date": "2025-12-24",
+      "status": "final",
+      "official_outcome": {
+        "value": 485.4
+      },
+      "result_meta": {
+        "date": "2025-12-24",
+        "source": "Yahoo Finance daily close via yfinance (spot-check vs MarketWatch pending)"
+      },
+      "revealed_predictions": {
+        "robert": 301.99,
+        "carlos": 400.0,
+        "jack": 527.0,
+        "bob": 567.0,
+        "pablo": 289.0,
+        "max": 261.0,
+        "tony": 321.0,
+        "jose": 500.0
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 1,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 5
+      },
+      "scoring_detail": {
+        "robert": {
+          "distance": 183.40999999999997
+        },
+        "carlos": {
+          "distance": 85.39999999999998
+        },
+        "jack": {
+          "distance": 41.60000000000002
+        },
+        "bob": {
+          "distance": 81.60000000000002
+        },
+        "pablo": {
+          "distance": 196.39999999999998
+        },
+        "max": {
+          "distance": 224.39999999999998
+        },
+        "tony": {
+          "distance": 164.39999999999998
+        },
+        "jose": {
+          "distance": 14.600000000000023
+        }
+      }
+    },
+    {
+      "id": "coin",
+      "name": "Coinbase (COIN)",
+      "question": "Coinbase stock price on 12/24/2025",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "date": "2025-12-24",
+      "status": "final",
+      "official_outcome": {
+        "value": 239.73
+      },
+      "result_meta": {
+        "date": "2025-12-24",
+        "source": "Yahoo Finance daily close via yfinance (spot-check vs MarketWatch pending)"
+      },
+      "revealed_predictions": {
+        "robert": 420.69,
+        "carlos": 350.0,
+        "jack": 321.0,
+        "bob": 212.0,
+        "pablo": 249.0,
+        "max": 203.0,
+        "tony": 362.0,
+        "jose": 175.0
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 3,
+        "pablo": 5,
+        "max": 1,
+        "tony": 0,
+        "jose": 0
+      },
+      "scoring_detail": {
+        "robert": {
+          "distance": 180.96
+        },
+        "carlos": {
+          "distance": 110.27000000000001
+        },
+        "jack": {
+          "distance": 81.27000000000001
+        },
+        "bob": {
+          "distance": 27.72999999999999
+        },
+        "pablo": {
+          "distance": 9.27000000000001
+        },
+        "max": {
+          "distance": 36.72999999999999
+        },
+        "tony": {
+          "distance": 122.27000000000001
+        },
+        "jose": {
+          "distance": 64.72999999999999
+        }
+      }
+    },
+    {
+      "id": "cmg",
+      "name": "Chipotle (CMG)",
+      "question": "Chipotle stock price on 12/24/2025",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "date": "2025-12-24",
+      "status": "final",
+      "official_outcome": {
+        "value": 37.9
+      },
+      "result_meta": {
+        "date": "2025-12-24",
+        "source": "Yahoo Finance daily close via yfinance (spot-check vs MarketWatch pending)"
+      },
+      "revealed_predictions": {
+        "robert": 58.7,
+        "carlos": 65.0,
+        "jack": 79.61,
+        "bob": 76.0,
+        "pablo": 70.0,
+        "max": 52.0,
+        "tony": 74.0,
+        "jose": 50.0
+      },
+      "points_awarded": {
+        "robert": 1,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 3,
+        "tony": 0,
+        "jose": 5
+      },
+      "scoring_detail": {
+        "robert": {
+          "distance": 20.800000000000004
+        },
+        "carlos": {
+          "distance": 27.1
+        },
+        "jack": {
+          "distance": 41.71
+        },
+        "bob": {
+          "distance": 38.1
+        },
+        "pablo": {
+          "distance": 32.1
+        },
+        "max": {
+          "distance": 14.100000000000001
+        },
+        "tony": {
+          "distance": 36.1
+        },
+        "jose": {
+          "distance": 12.100000000000001
+        }
+      }
+    },
+    {
+      "id": "aapl",
+      "name": "Apple (AAPL)",
+      "question": "Apple stock price on 12/24/2025",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "date": "2025-12-24",
+      "status": "final",
+      "official_outcome": {
+        "value": 273.81
+      },
+      "result_meta": {
+        "date": "2025-12-24",
+        "source": "Yahoo Finance daily close via yfinance (spot-check vs MarketWatch pending)"
+      },
+      "revealed_predictions": {
+        "robert": 179.2,
+        "carlos": 260.0,
+        "jack": 272.16,
+        "bob": 275.0,
+        "pablo": 261.0,
+        "max": 192.0,
+        "tony": 281.0,
+        "jose": 200.0
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 1,
+        "jose": 0
+      },
+      "scoring_detail": {
+        "robert": {
+          "distance": 94.61000000000001
+        },
+        "carlos": {
+          "distance": 13.810000000000002
+        },
+        "jack": {
+          "distance": 1.6499999999999773
+        },
+        "bob": {
+          "distance": 1.1899999999999977
+        },
+        "pablo": {
+          "distance": 12.810000000000002
+        },
+        "max": {
+          "distance": 81.81
+        },
+        "tony": {
+          "distance": 7.189999999999998
+        },
+        "jose": {
+          "distance": 73.81
+        }
+      }
+    }
+  ],
+  "historical_reconciliation": {
+    "year": 2025,
+    "official_source": "seasons/GL25/* + history.json#GL25",
+    "official_champions": [
+      "bob"
+    ],
+    "official_winning_points": 32,
+    "external_sources_checked": [
+      "external:molina-launch-source/source-6d187e0f2997a6ba958e36d3.json (21 items, 168 guesses, 168 scores)",
+      "external:family-bets/instance/2025_import.json"
+    ],
+    "matching_categories": 19,
+    "total_categories": 21,
+    "champion_agrees": true,
+    "discrepancies": [
+      {
+        "category_id": "approval",
+        "name": "Donald Trump Approval Rating 12/24/2025 (Rasmussen)",
+        "repo_official": {
+          "tony": 5,
+          "carlos": 3,
+          "jack": 1,
+          "bob": 1
+        },
+        "external_legacy_db": {
+          "carlos": 5,
+          "jack": 3,
+          "tony": 1,
+          "bob": 0
+        },
+        "impact": "Different Rasmussen observation value + dense tier tie for 3rd (Jack/Bob 1). Official repo champion Bob 32 confirmed by Robert 2026-11-09 vs legacy DB Bob 31."
+      },
+      {
+        "category_id": "gold",
+        "name": "Gold GC00 12/24/2025",
+        "repo_official": {
+          "max": 5,
+          "jose": 3,
+          "carlos": 3,
+          "jack": 1
+        },
+        "external_legacy_db": {
+          "max": 5,
+          "jose": 3,
+          "carlos": 1,
+          "jack": 0
+        },
+        "impact": "Pure tie-ranking rule difference: dense tier ranking (Jose/Carlos tie for 2nd -> 3 each, Jack 1) vs legacy DB arbitrary tie-break."
+      }
+    ],
+    "recovered_primary_sources": [
+      "archive/historical-sources/GL25/Gentlemen's Luncheon 2025.docx",
+      "archive/historical-sources/GL25/GL Standings 2025.xlsx",
+      "2025-12-24 official final standings email"
+    ],
+    "workbook_vs_repo_status": "exact_100_percent_match",
+    "workbook_vs_repo_notes": "Dec 16, 2025 snapshot workbook matches scripts/glcore.py on all 168/168 cells (21 categories x 8 players; current Bob 17, projected Jose 30 / Bob 28). Dec 24, 2025 final email (Bob 32, Jose 25, Carlos 24, Jack 23, Max 23, Pablo 20, Tony 20, Robert 7) matches seasons/GL25/* and site/data/GL25.json 100%."
+  },
+  "integrity": {
+    "content_sha256": "277a8cb70053983d48b523b8ef2cb512a31f7ca426cf8284f1ad616da5b1b0a6",
+    "privacy_checks_passed": true
+  }
+}
