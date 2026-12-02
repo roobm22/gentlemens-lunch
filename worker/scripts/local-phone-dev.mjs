@@ -244,6 +244,10 @@ async function main() {
   console.log("Initializing local-only Gentlemen's Lunch test environment...");
   const { sqlitePath, initializedNow } = ensureLocalPhoneDb(paths, { forceReset: false });
   const overview = getCompetitionOverview(sqlitePath);
+  const reviewEnvFile = path.join(paths.stateDir, "review.env");
+  // Wrangler's Node bootstrap requires this file to exist and skips .dev.vars
+  // when a specific env file is supplied.
+  if (review) fs.writeFileSync(reviewEnvFile, "", { mode: 0o600 });
 
   const webPort = await findAvailablePort(preferredWebPort, bindHost);
   const apiPort = await findAvailablePort(
@@ -286,7 +290,7 @@ async function main() {
       String(apiPort),
       "--persist-to",
       paths.d1Dir,
-      ...(review ? ["--env-file", path.join(paths.stateDir, "review.env")] : []),
+      ...(review ? ["--env-file", reviewEnvFile] : []),
       "--var",
       "ENVIRONMENT:local_dev",
       "--var",
