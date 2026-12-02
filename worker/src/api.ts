@@ -1,5 +1,6 @@
 import { createSelfSelectedParticipantActor, isVerifiedLocalTestRuntime } from "./auth.js";
 import { MutationError } from "./errors.js";
+import { allowsInvitationOperator, runInvitationOperator } from "./invitation-operator.js";
 import {
   INVITATION_HEADER,
   assertInvitationScope,
@@ -271,6 +272,10 @@ export async function handleWorkerRequest(
   const url = new URL(request.url);
   const pathname = url.pathname;
   const method = request.method.toUpperCase();
+  const invitationOperator = pathname === "/api/operator/invitations";
+  if (invitationOperator && !allowsInvitationOperator(request, env)) {
+    return jsonResponse(404, { error: "NOT_FOUND", message: "Route not found." });
+  }
 
   if (method === "OPTIONS") {
     if (originHeader !== null && !isAllowedOrigin) {
@@ -340,6 +345,12 @@ export async function handleWorkerRequest(
     });
 
   try {
+    if (invitationOperator) {
+      const command = await parseJsonObjectBody(request);
+      const result = await runInvitationOperator(command, env, service);
+      return jsonResponse(result.status, result.body);
+    }
+
     if (method === "GET" && pathname === "/api/competitions") {
       const competitions = await service.listPublicCompetitions();
       return jsonResponse(200, { competitions }, corsHeaders);

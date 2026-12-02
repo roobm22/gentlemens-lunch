@@ -31,7 +31,7 @@ python scripts/build.py
 git diff --check
 ```
 
-To preview, run `python -m http.server 8000 --bind 127.0.0.1 --directory site` and open `http://127.0.0.1:8000/`. For full local website + Worker + iPhone testing over trusted Wi-Fi (with disposable local D1 and synthetic GL27 data), run `npm run dev:local-phone` with optional private invitation previews and a Keychain-backed test email. See the [local website & mobile testing guide](docs/local-mobile-testing.md). Inspect generated diffs before staging. The build stamps its output with the current time.
+To preview, run `python -m http.server 8000 --bind 127.0.0.1 --directory site` and open `http://127.0.0.1:8000/`. For full local website + Worker + iPhone testing over trusted Wi-Fi (with disposable local D1 and synthetic GL27 data), run `npm run dev:local-phone` with optional private invitation previews and a separately approved Resend test email. See the [local website & mobile testing guide](docs/local-mobile-testing.md). Inspect generated diffs before staging. The build stamps its output with the current time.
 
 Run the Worker, frontend, local-phone, and D1-to-Python checks for Phases 5 through 5.6.
 

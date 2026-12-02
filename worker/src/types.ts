@@ -322,4 +322,8 @@ export interface Env {
   readonly DB: D1Database;
   readonly ENVIRONMENT?: string;
   readonly ALLOWED_ORIGINS?: string;
+  readonly INVITATION_EMAIL_ENABLED?: string;
+  readonly INVITATION_OPERATOR_TOKEN?: string;
+  readonly INVITATION_TOKEN_SECRET?: string;
+  readonly RESEND_API_KEY?: string;
 }

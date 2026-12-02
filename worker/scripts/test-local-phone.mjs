@@ -258,7 +258,7 @@ async function main() {
       const file = path.join(tempStateDir, "invitations", `${id}.html`);
       assert.equal(fs.statSync(file).mode & 0o777, 0o600);
       const preview = fs.readFileSync(file, "utf8");
-      assert(preview.includes("Enter Your Picks") && preview.includes("ET"));
+      assert(preview.includes("Make Your Picks") && preview.includes("Eastern time (ET)"));
       const href = preview.match(/href="([^"]+)"/)?.[1];
       assert(href, "The email preview should have a private link.");
       const link = new URL(href);

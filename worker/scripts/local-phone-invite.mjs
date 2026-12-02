@@ -8,8 +8,14 @@ import {
   isPrivateLanIpv4, isProcessAlive, LOCAL_COMPETITION_ID, readRuntimeState, REVIEW_STATE_DIR,
 } from "./_local-phone-lib.mjs";
 import {
-  createInvitationEmail, getJackTestRecipient, keychainSmtpTransport, privatePreviewTransport,
+  getJackTestRecipient, readLocalResendKey, readPrivateFile, writeInvitationPreview,
 } from "./_invitation-mail.mjs";
+import {
+  buildResendPayload, createInvitationEmail, InvitationDeliveryError, sendResendInvitation,
+} from "../src/invitation-email.mjs";
+
+const digestToken = (token) => createHash("sha256")
+  .update(`gentlemens-lunch.invitation.v1:${token}`).digest("hex");
 
 async function main() {
   const raw = process.argv.slice(2);
@@ -40,6 +46,7 @@ async function main() {
   if (positionals.length) throw new Error("Unknown invitation command.");
   const player = validateScopedId(flags.get("player"), "contestant ID");
   const sendTest = flags.get("send-test") === "true";
+  if (!sendTest && flags.has("send-test")) throw new Error("Use --send-test with --id and --confirm to deliver a reviewed test.");
   if (sendTest && player !== "jack") throw new Error("Real test email is restricted to Jack’s protected roster record.");
 
   const runtime = readRuntimeState(paths);
@@ -68,33 +75,63 @@ async function main() {
   const roster = querySqlRows(db, `SELECT p.display_name, u.email FROM participants p JOIN users u ON u.id = p.user_id
     WHERE p.competition_id = ${competition} AND p.participant_id = ${sqlLiteral(player)} AND u.is_active = 1;`);
   if (!roster[0]?.email?.endsWith("@gl-synth.example")) throw new Error("Invitations require an active synthetic local contestant.");
-  const to = sendTest ? getJackTestRecipient() : undefined;
-  const transport = sendTest ? keychainSmtpTransport() : privatePreviewTransport(invitesDir);
+
+  const cutoff = detail.competition.exclusiveCutoffAt;
+  const makeEmail = (token) => {
+    const link = new URL(web);
+    link.searchParams.set("api", api);
+    link.hash = `invite/${LOCAL_COMPETITION_ID}/${token}`;
+    return createInvitationEmail({
+      name: roster[0].display_name, link: link.href, cutoff, year: detail.competition.year, localTest: true,
+    });
+  };
+  if (sendTest) {
+    const id = validateScopedId(flags.get("id"), "invitation ID");
+    if (flags.get("confirm") !== "true") throw new Error("Approve the exact local preview before sending with --confirm.");
+    const row = querySqlRows(db, `SELECT token_digest FROM participant_invitations
+      WHERE id = ${sqlLiteral(id)} AND competition_id = ${competition} AND participant_id = 'jack'
+      AND expires_at = ${sqlLiteral(cutoff)} AND revoked_at IS NULL;`)[0];
+    if (!row) throw new Error("Create and review a current local invitation for Jack first.");
+    const preview = readPrivateFile(path.join(invitesDir, `${id}.html`), "invitation preview");
+    const token = preview.match(/#invite\/GL27\/([A-Za-z0-9_-]{43})"/)?.[1];
+    if (!token || digestToken(token) !== row.token_digest) throw new Error("The preview does not match the invitation.");
+    const email = makeEmail(token);
+    if (email.html !== preview) throw new Error("The preview changed. Create and review a new preview.");
+    const apiKey = readLocalResendKey();
+    const recipient = getJackTestRecipient();
+    const marker = path.join(invitesDir, `${id}.resend-attempt`);
+    try {
+      fs.writeFileSync(marker, new Date().toISOString() + "\n", { flag: "wx", mode: 0o600 });
+    } catch (error) {
+      if (error.code === "EEXIST") throw new Error("Test already attempted. Check Resend before taking further action.");
+      throw error;
+    }
+    const providerId = await sendResendInvitation({
+      apiKey, payload: buildResendPayload(email, recipient), idempotencyKey: `local-test/${id}`,
+    });
+    fs.appendFileSync(marker, providerId + "\n");
+    console.log(`Resend accepted the single local test invitation. Email ID: ${providerId}`);
+    return;
+  }
 
   const id = `invite-${randomUUID()}`;
   const token = randomBytes(32).toString("base64url");
-  const digest = createHash("sha256").update(`gentlemens-lunch.invitation.v1:${token}`).digest("hex");
-  const cutoff = detail.competition.exclusiveCutoffAt;
+  const digest = digestToken(token);
   const now = new Date().toISOString();
-  const link = new URL(web);
-  link.searchParams.set("api", api);
-  link.hash = `invite/${LOCAL_COMPETITION_ID}/${token}`;
-  const email = createInvitationEmail({ name: roster[0].display_name, link: link.href, cutoff });
+  const email = makeEmail(token);
 
   executeSqlScript(db, [
     `INSERT INTO participant_invitations (id, competition_id, participant_id, token_digest, created_at, expires_at)
      VALUES (${[id, LOCAL_COMPETITION_ID, player, digest, now, cutoff].map(sqlLiteral).join(", ")});`,
   ]);
   console.log(`Local invitation ID: ${id}`);
-  const result = await transport.send(email, { to, id });
-  console.log(result.accepted
-    ? "SMTP provider accepted one test invitation. Check the inbox to confirm receipt."
-    : `Private email preview: ${result.previewFile}`);
+  console.log(`Private email preview: ${writeInvitationPreview(invitesDir, id, email)}`);
 }
 
 main().catch((error) => {
   // SQLite/stdout errors can contain SQL details. Report only our explicit errors.
-  const safe = error?.constructor === Error && !error.code && !error.stderr && !error.stdout;
+  const safe = error instanceof InvitationDeliveryError
+    || (error?.constructor === Error && !error.code && !error.stderr && !error.stdout);
   console.error(safe ? error.message : "Local invitation operation failed. Check the local server and mail settings.");
   process.exitCode = 1;
 });

@@ -12,7 +12,7 @@ npm run dev:local-phone
 
 What it does automatically:
 - Initializes a disposable, gitignored local D1 SQLite store under `.local-phone-state/d1/` (never touching staging or production Cloudflare credentials).
-- Applies migrations `0001`–`0004`, imports the sanitized historical archive (`GL16`–`GL26`), seeds a synthetic 9-contestant / 23-question `GL27` competition using synthetic `@gl-synth.example` addresses only, and opens `GL27` for submissions.
+- Applies all local migrations, imports the sanitized historical archive (`GL16`–`GL26`), seeds a synthetic 9-contestant / 23-question `GL27` competition using synthetic `@gl-synth.example` addresses only, and opens `GL27` for submissions.
 - Applies pending migrations to an existing local database on restart and preserves your synthetic submissions unless you explicitly run a confirmed reset.
 - Detects your Mac’s active private RFC-1918 LAN IP (e.g. `192.168.x.x` on `en0`, skipping Tailscale/VPN `utun*` interfaces), binds both servers to `0.0.0.0`, and configures exact `ALLOWED_ORIGINS` (zero wildcard `*`).
 - Prints the exact Mac URL and iPhone URL to open in Safari.
@@ -35,7 +35,7 @@ Run these in a second terminal while `npm run dev:local-phone` is running (all c
 | `npm run local-phone:inspect` | Inspect active submitted synthetic predictions (optional `-- --player mike`) |
 | `npm run local-phone:history` | Inspect full prediction revision history (optional `-- --player mike --question sp500`) |
 | `npm run local-phone:invite -- --player jack` | Create a reusable synthetic invitation and save a private email preview |
-| `npm run local-phone:invite -- --player jack --send-test` | Send one test invitation to Jack’s protected roster address using configured TLS SMTP |
+| `npm run local-phone:invite -- --player jack --send-test --id INVITATION_ID --confirm` | After explicit approval, deliver the reviewed local preview to Jack through Resend |
 | `npm run local-phone:revoke -- --id <invitation-id>` | Revoke a local invitation using the printed ID and remove its preview |
 | `npm run local-phone:withdrawn` | Inspect withdrawn predictions |
 | `npm run local-phone:audit` | Verify full SHA-256 `audit_events` hash-chain integrity |
@@ -59,26 +59,7 @@ npm run local-phone:invite -- --player jack
 
 Open the printed preview file on your Mac. To test the same link on your iPhone, use a private channel such as AirDrop to send the URL to yourself. The preview file is owner-only and stored beneath the gitignored local state directory. The command only prints the file path and invitation ID.
 
-For real delivery, supply an SMTP account you are authorized to use and its provider-issued SMTP or app password. Use the provider's TLS endpoint and verified From address. Keep the account settings in `~/.config/gentlemens-lunch/invitation-smtp.json` with mode `600`.
-
-```json
-{
-  "smtpUrl": "smtps://smtp.example.com:465",
-  "username": "your-smtp-login",
-  "from": "you@example.com"
-}
-```
-
-Use `smtp://…:587` if your provider specifies STARTTLS. The transport requires certificate-validated TLS in either mode. Put the password in macOS **Keychain Access** using **File → New Password Item**. Name the item `gentlemens-lunch-invitation-smtp` and set **Account Name** to the JSON `username`. Enter the password in Keychain Access. The settings file holds the server, login and From address.
-
-Keep the existing roster file `~/.config/gentlemens-lunch/gl27-roster.private.json` owner-only as well. The command reads only Jack’s recipient record for the test send and leaves the synthetic D1 roster in place.
-
-```sh
-chmod 600 ~/.config/gentlemens-lunch/invitation-smtp.json ~/.config/gentlemens-lunch/gl27-roster.private.json
-npm run local-phone:invite -- --player jack --send-test
-```
-
-SMTP acceptance means the sending server accepted the message. Confirm inbox receipt on the iPhone. Open **Enter Your Picks** while the phone is on the same Wi-Fi as the Mac. The link contains the current LAN address and both active ports. Reissue it if those change. If your mail client rewrites or blocks private LAN links, use the full link in the message or send yourself the local preview link privately. Use the original invitation to return after reloading or closing the page. The browser keeps the invitation in memory for the open page and removes the credential from the address bar.
+The preview is simulated by default. A maintainer can send one separately approved test to Jack through a verified Resend domain. Follow the [invitation operations guide](invitation-email.md) for setup and the test procedure. Open **Make Your Picks** on the same trusted Wi-Fi as the local server. The preview expires if the test cutoff, address, or ports change; create a new preview if needed. Use the original invitation to return after reloading or closing the page. The browser keeps the invitation in memory for the open page and removes the credential from the address bar.
 
 The link grants access to the named contestant’s picks to anyone who holds it. Name selection remains available from the regular Picks tab and opens an empty form. Each invitation expires at the local submission cutoff and may be revoked earlier. The local runner uses HTTP on trusted Wi-Fi with synthetic picks.
 

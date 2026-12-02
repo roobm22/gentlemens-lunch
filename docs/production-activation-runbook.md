@@ -162,3 +162,7 @@ If maintainers decide to keep Google Forms authoritative for GL27:
    npx wrangler d1 time-travel restore gentlemens-lunch-production --bookmark="<PRE_CHANGE_BOOKMARK>" --env production
    ```
 4. **Public archive verification:** Run `python3 scripts/monthly_backup.py --verify`, `python3 scripts/weekly_snapshot.py --verify`, and `python3 scripts/final_snapshot.py --verify` to confirm public repository archives match official champions (`GL16`–`GL26`).
+
+## Private invitation delivery
+
+Complete the [invitation email operations](invitation-email.md) checks and obtain explicit authorization before activating Resend. Native submissions, Google Forms cutover and invitation delivery have separate approvals.

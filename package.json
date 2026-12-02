@@ -22,6 +22,7 @@
     "review": "node worker/scripts/local-phone-dev.mjs --review=true",
     "review:ctl": "node worker/scripts/local-phone-ctl.mjs --review=true",
     "review:invite": "node worker/scripts/local-phone-invite.mjs --review=true",
-    "review:revoke": "node worker/scripts/local-phone-invite.mjs revoke --review=true"
+    "review:revoke": "node worker/scripts/local-phone-invite.mjs revoke --review=true",
+    "invitations:operator": "node worker/scripts/invitation-operator.mjs"
   }
 }
