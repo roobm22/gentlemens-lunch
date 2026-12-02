@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T01:37+00:00",
+  "generated_at": "2026-12-02T23:41+00:00",
   "season": {
     "id": "GL27",
     "year": 2027,
@@ -711,7 +711,7 @@
       "sheet_settles": "Official close at 4:00 pm ET.",
       "status": "live",
       "result": {
-        "value": 7344.73
+        "value": 7406.8999
       },
       "points_awarded": {
         "robert": 0,
@@ -740,7 +740,7 @@
       "market": {
         "symbol": "^GSPC",
         "start": null,
-        "latest": 7344.73
+        "latest": 7406.8999
       }
     },
     {
@@ -764,7 +764,7 @@
       "sheet_settles": "MarketWatch GC00 daily close = COMEX futures settlement, about 1:30 pm ET.",
       "status": "live",
       "result": {
-        "value": 3672.5
+        "value": 3667.8
       },
       "points_awarded": {
         "robert": 0,
@@ -793,7 +793,7 @@
       "market": {
         "symbol": "GC=F",
         "start": null,
-        "latest": 3672.5
+        "latest": 3667.8
       }
     },
     {
@@ -817,7 +817,7 @@
       "sheet_settles": "MarketWatch CL00 daily close = NYMEX WTI futures settlement, about 2:30 pm ET.",
       "status": "live",
       "result": {
-        "value": 83.23
+        "value": 86.73
       },
       "points_awarded": {
         "robert": 0,
@@ -846,7 +846,7 @@
       "market": {
         "symbol": "CL=F",
         "start": null,
-        "latest": 83.23
+        "latest": 86.73
       }
     },
     {
@@ -870,7 +870,7 @@
       "sheet_settles": "MarketWatch BTCUSD at 4:00 pm ET (its daily close). Not midnight.",
       "status": "live",
       "result": {
-        "value": 60933.0391
+        "value": 59693.1484
       },
       "points_awarded": {
         "robert": 0,
@@ -899,7 +899,7 @@
       "market": {
         "symbol": "BTC-USD",
         "start": null,
-        "latest": 60933.0391
+        "latest": 59693.1484
       }
     },
     {
@@ -923,7 +923,7 @@
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
-        "value": 354.0
+        "value": 351.19
       },
       "points_awarded": {
         "robert": 0,
@@ -952,7 +952,7 @@
       "market": {
         "symbol": "AAPL",
         "start": null,
-        "latest": 354.0
+        "latest": 351.19
       }
     },
     {
@@ -976,7 +976,7 @@
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
-        "value": 137.92
+        "value": 138.14
       },
       "points_awarded": {
         "robert": 0,
@@ -1005,7 +1005,7 @@
       "market": {
         "symbol": "SPCX",
         "start": null,
-        "latest": 137.92
+        "latest": 138.14
       }
     },
     {
@@ -1029,7 +1029,7 @@
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
-        "value": 106.45
+        "value": 107.96
       },
       "points_awarded": {
         "robert": 0,
@@ -1058,7 +1058,7 @@
       "market": {
         "symbol": "ANT",
         "start": null,
-        "latest": 106.45
+        "latest": 107.96
       }
     },
     {
@@ -1082,7 +1082,7 @@
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
-        "value": 152.55
+        "value": 151.82
       },
       "points_awarded": {
         "robert": 0,
@@ -1111,7 +1111,7 @@
       "market": {
         "symbol": "NVDA",
         "start": null,
-        "latest": 152.55
+        "latest": 151.82
       }
     },
     {
@@ -1145,8 +1145,8 @@
         "order": [
           "AAPL",
           "NVDA",
-          "MSFT",
           "GOOG",
+          "MSFT",
           "AMZN",
           "TSLA",
           "META"
@@ -1452,28 +1452,28 @@
   ],
   "tiebreak": null,
   "tiebreak_projected": null,
-  "prices_as_of": "2026-12-01T10:06+00:00",
+  "prices_as_of": "2026-12-02T16:58+00:00",
   "prices_start_date": null,
   "market_caps": {
-    "AAPL": 5144392428000,
-    "AMZN": 2797791299697,
-    "GOOG": 3587143304992,
-    "META": 1619302071648,
-    "MSFT": 3618042076386,
-    "NVDA": 3683624923690,
-    "TSLA": 1635374588424
+    "AAPL": 5103557032058,
+    "AMZN": 2845044661296,
+    "GOOG": 3563723250000,
+    "META": 1647208693456,
+    "MSFT": 3504792609468,
+    "NVDA": 3665997716857,
+    "TSLA": 1671996828067
   },
   "today": {
     "ryder_cup": "Europe won in 2025",
-    "sp500": "7,345",
-    "gold": "$3,672",
-    "oil": "$83.23",
-    "bitcoin": "$60,933",
-    "aapl": "$354.00",
-    "spcx": "$137.92",
-    "ant": "$106.45",
-    "nvda": "$152.55",
-    "mag7": "AAPL > NVDA > MSFT > GOOG > AMZN > TSLA > META",
+    "sp500": "7,407",
+    "gold": "$3,668",
+    "oil": "$86.73",
+    "bitcoin": "$59,693",
+    "aapl": "$351.19",
+    "spcx": "$138.14",
+    "ant": "$107.96",
+    "nvda": "$151.82",
+    "mag7": "AAPL > NVDA > GOOG > MSFT > AMZN > TSLA > META",
     "fed_rate": "4.00% (range 3.75-4.00%)",
     "mlb_opening": "Scheduled Wed 3/24/2027 (labor deal expires 12/1/2026)",
     "scotus": "No vacancy now; Thomas is 78, Alito 76"
