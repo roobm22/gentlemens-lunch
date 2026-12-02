@@ -255,7 +255,7 @@ body:has(.ballot-start) #foot { max-width: calc(26rem + 2 * var(--ballot-gutter)
   border-radius: var(--ballot-radius); background: var(--card);
 }
 .ballot-start .ballot-intro {
-  display: block; max-width: 26rem; margin-inline: auto;
+  display: block; max-width: 26rem; margin: 0 auto;
   padding: clamp(16px, 4vw, 28px); background: var(--card);
   border: 1px solid var(--line); border-radius: var(--ballot-radius);
 }
@@ -391,7 +391,8 @@ body:has(.team-dialog[open]) { overflow: hidden; }
   inline-size: 100%; min-inline-size: 0; max-inline-size: 100%; height: var(--ballot-field-height);
 }
 .date-field input::-webkit-date-and-time-value { min-width: 0; text-align: left; }
-.date-field:not(.has-date) input:not(:focus)::-webkit-datetime-edit { color: transparent; }
+.date-field:not(.has-date) input:not(:focus)::-webkit-datetime-edit { opacity: 0; }
+.date-field:not(.has-date) input:not(:focus)::-webkit-date-and-time-value { opacity: 0; }
 .date-field > span {
   position: absolute; inset: 0 auto 0 12px; display: flex; align-items: center;
   color: var(--muted); pointer-events: none; font-size: 16px;
@@ -407,7 +408,7 @@ body:has(.team-dialog[open]) { overflow: hidden; }
 }
 .fixed-choices button + button { border-left: 1px solid var(--field-line); }
 .fixed-choices button[aria-pressed="true"] { background: var(--green-soft); color: var(--green); font-weight: 600; }
-.rank-builder { width: min(100%, 540px); margin-inline: auto; }
+.rank-builder { width: min(100%, 540px); }
 .rank-hint, .rank-observation { font-size: .82rem; color: var(--muted); margin: 0 0 6px; }
 .rank-observation { color: var(--green); font-weight: 600; }
 .rank-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }

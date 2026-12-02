@@ -567,6 +567,18 @@
     acceptRank(list, tile);
   }
 
+  function placeRankTile(drag, y) {
+    const before = rankTiles(drag.list).find((tile) => {
+      if (tile === drag.tile) return false;
+      const box = tile.getBoundingClientRect();
+      return y < box.top + box.height / 2;
+    }) || null;
+    if (drag.tile.nextElementSibling !== before) {
+      drag.list.insertBefore(drag.tile, before);
+      updateRankPositions(drag.list);
+    }
+  }
+
   let rankDrag = null;
   function moveRankDrag() {
     const drag = rankDrag;
@@ -575,15 +587,7 @@
     const top = Math.max(120, viewport?.offsetTop || 0);
     const bottom = viewport ? viewport.offsetTop + viewport.height : innerHeight;
     if (drag.y < top || drag.y > bottom - 45) window.scrollBy(0, drag.y < top ? -8 : 8);
-    const before = rankTiles(drag.list).find((tile) => {
-      if (tile === drag.tile) return false;
-      const box = tile.getBoundingClientRect();
-      return drag.y < box.top + box.height / 2;
-    }) || null;
-    if (drag.tile.nextElementSibling !== before) {
-      drag.list.insertBefore(drag.tile, before);
-      updateRankPositions(drag.list);
-    }
+    placeRankTile(drag, drag.y);
     const tile = drag.tile.getBoundingClientRect();
     const center = tile.top + tile.height / 2 - drag.offset;
     drag.offset = drag.y - drag.grabOffset - center;
@@ -616,7 +620,8 @@
 
   function finishRankDrag(e) {
     if (rankDrag?.id !== e.pointerId) return;
-    const { list, tile, initial, frame, active } = rankDrag;
+    const drag = rankDrag;
+    const { list, tile, initial, frame, active } = drag;
     rankDrag = null;
     if (!active) return;
     cancelAnimationFrame(frame);
@@ -626,8 +631,9 @@
     if (e.type !== "pointerup") {
       list.append(...initial);
       updateRankPositions(list);
-    } else if (rankTiles(list).some((item, i) => item !== initial[i])) {
-      acceptRank(list, tile);
+    } else {
+      placeRankTile(drag, e.clientY);
+      if (rankTiles(list).some((item, i) => item !== initial[i])) acceptRank(list, tile);
     }
   }
 
@@ -1435,9 +1441,10 @@
     if (search && e.target === search && e.key === "Enter" && !e.isComposing && matches.length === 1) {
       e.preventDefault();
       matches[0].click();
-    } else if (e.key === "ArrowDown" && (e.target === search || current >= 0)) {
+    } else if (e.key === "ArrowDown" && (e.target === search || current >= 0 || e.target.matches("[data-team-close]"))) {
       e.preventDefault();
-      matches[current + 1]?.focus();
+      const next = e.target.matches("[data-team-close]") && search ? search : matches[current + 1];
+      next?.focus();
     } else if (e.key === "ArrowUp" && current >= 0) {
       e.preventDefault();
       (matches[current - 1] || search || dialog.querySelector("[data-team-close]")).focus();
