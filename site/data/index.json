@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T10:06+00:00",
+  "generated_at": "2026-12-01T22:29+00:00",
   "active": "GL26",
   "seasons": [
     {
@@ -100,7 +100,55 @@
         "jack"
       ],
       "points": 40,
-      "note": "From Robert's 2022 standings workbook (Pablo and Carlos 37)"
+      "note": "From Robert's official final 2022 standings workbook (Carlos 39, Pablo 35)"
+    },
+    {
+      "season": "GL21",
+      "champions": [
+        "jack"
+      ],
+      "points": 37,
+      "note": "Confirmed by Robert's 2021-12-26 final standings email and workbook (Robert 32, Carlos 26)"
+    },
+    {
+      "season": "GL20",
+      "champions": [
+        "pablo"
+      ],
+      "points": 26,
+      "note": "Confirmed by 2020-11-27 winner payout and 2021-01-10 launch email (Robert 24, Carlos 21)"
+    },
+    {
+      "season": "GL19",
+      "champions": [
+        "pablo"
+      ],
+      "points": 31,
+      "note": "Confirmed by Pablo's 2019-12-23 final standings email and payout (Bob 30, Max 30)"
+    },
+    {
+      "season": "GL18",
+      "champions": [
+        "bob"
+      ],
+      "points": 36,
+      "note": "Confirmed by Pablo's 2018-11-21 final standings email and GL19 Welcome doc (Robert 31, Jack 27; Max DNP)"
+    },
+    {
+      "season": "GL17",
+      "champions": [
+        "pablo"
+      ],
+      "points": 27,
+      "note": "Confirmed by Pablo's 2017-11-25 final email and GL18 header (Bob 19, Robert 19)"
+    },
+    {
+      "season": "GL16",
+      "champions": [
+        "carlos"
+      ],
+      "points": null,
+      "note": "1st Annual contest; confirmed in GL17 Welcome doc ('landslide victory'; exact final score unrecovered)"
     }
   ],
   "settlement_rules": {

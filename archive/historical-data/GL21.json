@@ -1,0 +1,2546 @@
+{
+  "schema_version": 3,
+  "id": "GL21",
+  "year": 2021,
+  "title": "Gentlemen's Lunch 2021",
+  "edition": "6th Annual Contest",
+  "venue": null,
+  "picks_close": null,
+  "settlement_date": "2021-12-23",
+  "completeness": {
+    "picks": "complete_with_category_15_redacted_for_privacy",
+    "results": "complete_with_category_15_redacted_for_privacy",
+    "standings": "complete",
+    "official_champion": "confirmed"
+  },
+  "provenance": "partial_archive",
+  "source_documents": [
+    "private_offline_archive:GL21/Welcome to the 6th annual Molina Gentleman's Luncheon.docx (sha256: c6a5acf6d847; withheld from public Git for privacy)",
+    "private_offline_archive:GL21/Gentlemen's Luncheon 2021 Picks.docx (sha256: 19cb8ee58cdc; withheld from public Git for privacy)",
+    "private_offline_archive:GL21/GP Standings 2021.xlsx (sha256: d209fe0db68e; withheld from public Git for privacy)",
+    "Contemporaneous dated 2021 commissioner emails (2021-02-12, 2021-04-19, 2021-08-09, 2021-12-26 final standings)"
+  ],
+  "players": [
+    "robert",
+    "carlos",
+    "jack",
+    "bob",
+    "pablo",
+    "max",
+    "tony",
+    "jose"
+  ],
+  "historical_display_names": {
+    "carlos": "Carlos",
+    "jose": "Jose",
+    "max": "Max",
+    "jack": "Jack Heaps",
+    "pablo": "Pablo",
+    "robert": "Robert",
+    "tony": "Anthony Joseph Molina",
+    "bob": "Bob Heaps"
+  },
+  "official_champions": [
+    "jack"
+  ],
+  "official_winning_points": 37,
+  "champion_confirmation_status": "confirmed_contemporaneous_email_and_workbook",
+  "champion_notes": "Confirmed by Robert's 2021-12-26 official final standings email, offline GP Standings 2021.xlsx, and winner payouts: Jack Heaps won GL21 with 37 official points (Robert 32, Carlos 26, Bob 24, Jose 24, Pablo 24, Max 22, Tony 21). Independent verification identifies 4 workbook cell errors (including a 1-column shift on Category 15 that gave Max's 3 pts to Jack), yielding verified standings Jack 34, Robert 32, Carlos 29, Max 25, Bob 24, Pablo 24, Jose 23, Tony 22 \u2014 Jack Heaps still wins cleanly.",
+  "legacy_recorded_standings": [
+    {
+      "player": "jack",
+      "points": 37,
+      "rank": 1
+    },
+    {
+      "player": "robert",
+      "points": 32,
+      "rank": 2
+    },
+    {
+      "player": "carlos",
+      "points": 26,
+      "rank": 3
+    },
+    {
+      "player": "bob",
+      "points": 24,
+      "rank": 4
+    },
+    {
+      "player": "jose",
+      "points": 24,
+      "rank": 4
+    },
+    {
+      "player": "pablo",
+      "points": 24,
+      "rank": 4
+    },
+    {
+      "player": "max",
+      "points": 22,
+      "rank": 7
+    },
+    {
+      "player": "tony",
+      "points": 21,
+      "rank": 8
+    }
+  ],
+  "legacy_unscored_players": [],
+  "independent_verification": {
+    "status": "verified_matches_official_champion_with_4_non_outcome_changing_workbook_errors",
+    "scoring_rule_applied": "2021 dense-tier tie ranking on 12/23/2021 closes and verified sports/email outcomes",
+    "champion_verified": [
+      "jack"
+    ],
+    "winning_points_verified": 34,
+    "standings": [
+      {
+        "player": "jack",
+        "points": 34,
+        "rank": 1
+      },
+      {
+        "player": "robert",
+        "points": 32,
+        "rank": 2
+      },
+      {
+        "player": "carlos",
+        "points": 29,
+        "rank": 3
+      },
+      {
+        "player": "max",
+        "points": 25,
+        "rank": 4
+      },
+      {
+        "player": "bob",
+        "points": 24,
+        "rank": 5
+      },
+      {
+        "player": "pablo",
+        "points": 24,
+        "rank": 5
+      },
+      {
+        "player": "jose",
+        "points": 23,
+        "rank": 7
+      },
+      {
+        "player": "tony",
+        "points": 22,
+        "rank": 8
+      }
+    ],
+    "standings_using_workbook_rounded_175_aapl": [
+      {
+        "player": "jack",
+        "points": 34,
+        "rank": 1
+      },
+      {
+        "player": "robert",
+        "points": 32,
+        "rank": 2
+      },
+      {
+        "player": "carlos",
+        "points": 29,
+        "rank": 3
+      },
+      {
+        "player": "bob",
+        "points": 25,
+        "rank": 4
+      },
+      {
+        "player": "max",
+        "points": 25,
+        "rank": 4
+      },
+      {
+        "player": "jose",
+        "points": 24,
+        "rank": 6
+      },
+      {
+        "player": "pablo",
+        "points": 24,
+        "rank": 6
+      },
+      {
+        "player": "tony",
+        "points": 22,
+        "rank": 8
+      }
+    ],
+    "discrepancies": [
+      {
+        "category_id": "family_milestone_date_redacted",
+        "scope": "workbook_column_shift_error_non_champion_changing",
+        "detail": "Robert's 2021-04-19 email explicitly confirmed Carlos (5), Max (3), Bob (1), Jack (0) on Category 15 (redacted personal milestone date). In offline GP Standings 2021.xlsx Row 17, the '3' was entered in column G (Jack) instead of column F (Max). Correcting shifts Jack 37->34 and Max 22->25; Jack still wins over Robert (32)."
+      },
+      {
+        "category_id": "djia",
+        "scope": "workbook_missing_tie_entry_non_champion_changing",
+        "detail": "GP Standings 2021.xlsx lookup cell W33 correctly lists 'Jose/Carlos' ($33,000) tied for 2nd behind Jack ($33,334.45), but Row 19 awarded 3 to Jose (E19) and left Carlos (D19) blank. Correcting adds +3 to Carlos (26->29)."
+      },
+      {
+        "category_id": "tsla",
+        "scope": "workbook_missing_tie_entry_non_champion_changing",
+        "detail": "GP Standings 2021.xlsx lookup cell Y37 correctly lists 'Anthony/Robert' ($1,000) tied for 3rd behind Bob ($1,075) and Jack ($1,079.43), but Row 23 awarded 1 to Robert (I23) and left Tony (J23) blank. Correcting adds +1 to Tony (21->22)."
+      },
+      {
+        "category_id": "aapl",
+        "scope": "workbook_missing_tie_and_rounding_non_champion_changing",
+        "detail": "GP Standings 2021.xlsx row 38 rounded AAPL 12/23/2021 close to $175 and lookup Y38 listed 'Jose/Bob/Anthony' ($150/$150/$200), yet Row 24 left Bob (K24) blank. Against AAPL's exact unadjusted 12/23/2021 close ($176.28), Anthony ($200, diff $23.72) was solo 3rd ahead of Jose and Bob ($150, diff $26.28), moving Jose 24->23 (or under rounded $175, Bob 24->25 and Jose stays 24)."
+      }
+    ]
+  },
+  "categories": [
+    {
+      "id": "super_bowl",
+      "sort_order": 1,
+      "name": "2021 Super Bowl",
+      "question": "Winner of 2021 Super Bowl",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        3,
+        1
+      ],
+      "date": "2021-02-07",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Tampa Bay Buccaneers",
+        "runner_up": "Kansas City Chiefs",
+        "date": "2021-02-07",
+        "score": "31-9",
+        "source": "NFL Super Bowl LV; confirmed in 2021-02-12 email"
+      },
+      "picks": {
+        "robert": {
+          "raw": "Chiefs",
+          "normalized": "Chiefs",
+          "source_table_row": 1
+        },
+        "carlos": {
+          "raw": "Chiefs",
+          "normalized": "Chiefs",
+          "source_table_row": 1
+        },
+        "jack": {
+          "raw": "Chiefs",
+          "normalized": "Chiefs",
+          "source_table_row": 1
+        },
+        "bob": {
+          "raw": "Buffalo",
+          "normalized": "Buffalo",
+          "source_table_row": 1
+        },
+        "pablo": {
+          "raw": "Green Bay Packers",
+          "normalized": "Green Bay Packers",
+          "source_table_row": 1
+        },
+        "max": {
+          "raw": "Ravens",
+          "normalized": "Ravens",
+          "source_table_row": 1
+        },
+        "tony": {
+          "raw": "Packers",
+          "normalized": "Packers",
+          "source_table_row": 1
+        },
+        "jose": {
+          "raw": "Packers",
+          "normalized": "Packers",
+          "source_table_row": 1
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 1,
+        "carlos": 1,
+        "jack": 1,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 1,
+        "carlos": 1,
+        "jack": 1,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 1,
+        "carlos": 1,
+        "jack": 1,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "sb_coin_flip",
+      "sort_order": 2,
+      "name": "Super Bowl Coin Flip",
+      "question": "Super Bowl Coin Flip: Heads or Tails",
+      "group": "Sports",
+      "type": "exact",
+      "points": 1,
+      "date": "2021-02-07",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "answer": "Heads",
+        "date": "2021-02-07",
+        "source": "Super Bowl LV coin toss; confirmed in 2021-02-12 email"
+      },
+      "picks": {
+        "robert": {
+          "raw": "Heads",
+          "normalized": "Heads",
+          "source_table_row": 2
+        },
+        "carlos": {
+          "raw": "Heads",
+          "normalized": "Heads",
+          "source_table_row": 2
+        },
+        "jack": {
+          "raw": "Tails",
+          "normalized": "Tails",
+          "source_table_row": 2
+        },
+        "bob": {
+          "raw": "Tails",
+          "normalized": "Tails",
+          "source_table_row": 2
+        },
+        "pablo": {
+          "raw": "Heads",
+          "normalized": "Heads",
+          "source_table_row": 2
+        },
+        "max": {
+          "raw": "Heads",
+          "normalized": "Heads",
+          "source_table_row": 2
+        },
+        "tony": {
+          "raw": "Heads",
+          "normalized": "Heads",
+          "source_table_row": 2
+        },
+        "jose": {
+          "raw": "Tails",
+          "normalized": "Tails",
+          "source_table_row": 2
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 1,
+        "carlos": 1,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 1,
+        "max": 1,
+        "tony": 1,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 1,
+        "carlos": 1,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 1,
+        "max": 1,
+        "tony": 1,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 1,
+        "carlos": 1,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 1,
+        "max": 1,
+        "tony": 1,
+        "jose": 0
+      }
+    },
+    {
+      "id": "sb_fg_ou",
+      "sort_order": 3,
+      "name": "Super Bowl Longest FG O/U 47.5",
+      "question": "Super Bowl Over/Under 47.5 yards on the longest field goal of the game",
+      "group": "Sports",
+      "type": "exact",
+      "points": 1,
+      "date": "2021-02-07",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "answer": "Over",
+        "date": "2021-02-07",
+        "note": "Ryan Succop 52-yard FG (line 47.5); confirmed in 2021-02-12 email"
+      },
+      "picks": {
+        "robert": {
+          "raw": "Under",
+          "normalized": "Under",
+          "source_table_row": 3
+        },
+        "carlos": {
+          "raw": "over",
+          "normalized": "over",
+          "source_table_row": 3
+        },
+        "jack": {
+          "raw": "Under",
+          "normalized": "Under",
+          "source_table_row": 3
+        },
+        "bob": {
+          "raw": "Over",
+          "normalized": "Over",
+          "source_table_row": 3
+        },
+        "pablo": {
+          "raw": "Under",
+          "normalized": "Under",
+          "source_table_row": 3
+        },
+        "max": {
+          "raw": "Over",
+          "normalized": "Over",
+          "source_table_row": 3
+        },
+        "tony": {
+          "raw": "Under",
+          "normalized": "Under",
+          "source_table_row": 3
+        },
+        "jose": {
+          "raw": "Over",
+          "normalized": "Over",
+          "source_table_row": 3
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 1,
+        "jack": 0,
+        "bob": 1,
+        "pablo": 0,
+        "max": 1,
+        "tony": 0,
+        "jose": 1
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 1,
+        "jack": 0,
+        "bob": 1,
+        "pablo": 0,
+        "max": 1,
+        "tony": 0,
+        "jose": 1
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 1,
+        "jack": 0,
+        "bob": 1,
+        "pablo": 0,
+        "max": 1,
+        "tony": 0,
+        "jose": 1
+      }
+    },
+    {
+      "id": "march_madness",
+      "sort_order": 4,
+      "name": "2021 March Madness",
+      "question": "2021 March Madness Winner (NCAA men's)",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2021-04-05",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Baylor",
+        "runner_up": "Gonzaga",
+        "date": "2021-04-05",
+        "score": "86-70",
+        "source": "NCAA; confirmed in 2021-04-19 email"
+      },
+      "picks": {
+        "robert": {
+          "raw": "Baylor",
+          "normalized": "Baylor",
+          "source_table_row": 4
+        },
+        "carlos": {
+          "raw": "Gonzaga",
+          "normalized": "Gonzaga",
+          "source_table_row": 4
+        },
+        "jack": {
+          "raw": "Gonzaga",
+          "normalized": "Gonzaga",
+          "source_table_row": 4
+        },
+        "bob": {
+          "raw": "Gonzaga",
+          "normalized": "Gonzaga",
+          "source_table_row": 4
+        },
+        "pablo": {
+          "raw": "Gonzaga",
+          "normalized": "Gonzaga",
+          "source_table_row": 4
+        },
+        "max": {
+          "raw": "Gonzaga",
+          "normalized": "Gonzaga",
+          "source_table_row": 4
+        },
+        "tony": {
+          "raw": "Baylor",
+          "normalized": "Baylor",
+          "source_table_row": 4
+        },
+        "jose": {
+          "raw": "University of Michigan",
+          "normalized": "University of Michigan",
+          "source_table_row": 4
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 5,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 3,
+        "tony": 5,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 5,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 3,
+        "tony": 5,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 5,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 3,
+        "tony": 5,
+        "jose": 0
+      }
+    },
+    {
+      "id": "masters",
+      "sort_order": 5,
+      "name": "2021 Masters",
+      "question": "2021 Masters Winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2021-04-11",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Hideki Matsuyama",
+        "runner_up": "Will Zalatoris",
+        "date": "2021-04-11",
+        "score": "-10 by 1",
+        "source": "Masters.com; confirmed in 2021-04-19 email"
+      },
+      "picks": {
+        "robert": {
+          "raw": "Dustin Johnson",
+          "normalized": "Dustin Johnson",
+          "source_table_row": 5
+        },
+        "carlos": {
+          "raw": "Dustin Johnson",
+          "normalized": "Dustin Johnson",
+          "source_table_row": 5
+        },
+        "jack": {
+          "raw": "Dustin Johnson",
+          "normalized": "Dustin Johnson",
+          "source_table_row": 5
+        },
+        "bob": {
+          "raw": "Brooks Koepka",
+          "normalized": "Brooks Koepka",
+          "source_table_row": 5
+        },
+        "pablo": {
+          "raw": "Bryson DeChambeau",
+          "normalized": "Bryson DeChambeau",
+          "source_table_row": 5
+        },
+        "max": {
+          "raw": "DJ",
+          "normalized": "DJ",
+          "source_table_row": 5
+        },
+        "tony": {
+          "raw": "Dustin Johnson",
+          "normalized": "Dustin Johnson",
+          "source_table_row": 5
+        },
+        "jose": {
+          "raw": "D. Johnson",
+          "normalized": "D. Johnson",
+          "source_table_row": 5
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "us_open_golf",
+      "sort_order": 6,
+      "name": "2021 US Open Golf",
+      "question": "2021 US Open Golf Winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2021-06-20",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Jon Rahm",
+        "runner_up": "Louis Oosthuizen",
+        "date": "2021-06-20",
+        "score": "-6 by 1",
+        "source": "USGA"
+      },
+      "picks": {
+        "robert": {
+          "raw": "Dustin Johnson",
+          "normalized": "Dustin Johnson",
+          "source_table_row": 6
+        },
+        "carlos": {
+          "raw": "Dustin Johnson",
+          "normalized": "Dustin Johnson",
+          "source_table_row": 6
+        },
+        "jack": {
+          "raw": "Rory",
+          "normalized": "Rory",
+          "source_table_row": 6
+        },
+        "bob": {
+          "raw": "Dustin Johnson",
+          "normalized": "Dustin Johnson",
+          "source_table_row": 6
+        },
+        "pablo": {
+          "raw": "Dustin Johnson",
+          "normalized": "Dustin Johnson",
+          "source_table_row": 6
+        },
+        "max": {
+          "raw": "Brooks Koepka",
+          "normalized": "Brooks Koepka",
+          "source_table_row": 6
+        },
+        "tony": {
+          "raw": "Dustin Johnson",
+          "normalized": "Dustin Johnson",
+          "source_table_row": 6
+        },
+        "jose": {
+          "raw": "D. Johnson",
+          "normalized": "D. Johnson",
+          "source_table_row": 6
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "stanley_cup",
+      "sort_order": 7,
+      "name": "2021 Stanley Cup",
+      "question": "2021 Stanley Cup Champs",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2021-07-07",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Tampa Bay Lightning",
+        "runner_up": "Montreal Canadiens",
+        "date": "2021-07-07",
+        "score": "4-1 series",
+        "source": "NHL"
+      },
+      "picks": {
+        "robert": {
+          "raw": "Vegas Golden Knights",
+          "normalized": "Vegas Golden Knights",
+          "source_table_row": 7
+        },
+        "carlos": {
+          "raw": "Colorado avalanche",
+          "normalized": "Colorado avalanche",
+          "source_table_row": 7
+        },
+        "jack": {
+          "raw": "Toronto",
+          "normalized": "Toronto",
+          "source_table_row": 7
+        },
+        "bob": {
+          "raw": "Bruins",
+          "normalized": "Bruins",
+          "source_table_row": 7
+        },
+        "pablo": {
+          "raw": "Washington Capitals",
+          "normalized": "Washington Capitals",
+          "source_table_row": 7
+        },
+        "max": {
+          "raw": "Capitals",
+          "normalized": "Capitals",
+          "source_table_row": 7
+        },
+        "tony": {
+          "raw": "Golden Knights",
+          "normalized": "Golden Knights",
+          "source_table_row": 7
+        },
+        "jose": {
+          "raw": "Maple Leafs",
+          "normalized": "Maple Leafs",
+          "source_table_row": 7
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "nba",
+      "sort_order": 8,
+      "name": "2021 NBA Finals",
+      "question": "2021 NBA Champs",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2021-07-20",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Milwaukee Bucks",
+        "runner_up": "Phoenix Suns",
+        "date": "2021-07-20",
+        "score": "4-2 series",
+        "source": "NBA"
+      },
+      "picks": {
+        "robert": {
+          "raw": "Lakers",
+          "normalized": "Lakers",
+          "source_table_row": 8
+        },
+        "carlos": {
+          "raw": "La Lakers",
+          "normalized": "La Lakers",
+          "source_table_row": 8
+        },
+        "jack": {
+          "raw": "Brooklyn Nets",
+          "normalized": "Brooklyn Nets",
+          "source_table_row": 8
+        },
+        "bob": {
+          "raw": "Celtics",
+          "normalized": "Celtics",
+          "source_table_row": 8
+        },
+        "pablo": {
+          "raw": "Los Angeles Lakers",
+          "normalized": "Los Angeles Lakers",
+          "source_table_row": 8
+        },
+        "max": {
+          "raw": "Lakers",
+          "normalized": "Lakers",
+          "source_table_row": 8
+        },
+        "tony": {
+          "raw": "Lakers",
+          "normalized": "Lakers",
+          "source_table_row": 8
+        },
+        "jose": {
+          "raw": "Nets",
+          "normalized": "Nets",
+          "source_table_row": 8
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "wimbledon",
+      "sort_order": 9,
+      "name": "2021 Men's Wimbledon",
+      "question": "2021 Men's Wimbledon Champ",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2021-07-11",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Novak Djokovic",
+        "runner_up": "Matteo Berrettini",
+        "date": "2021-07-11",
+        "score": "6-7, 6-4, 6-4, 6-3",
+        "source": "Wimbledon"
+      },
+      "picks": {
+        "robert": {
+          "raw": "Novak Djokovic",
+          "normalized": "Novak Djokovic",
+          "source_table_row": 9
+        },
+        "carlos": {
+          "raw": "Stafanos Tsitsipas",
+          "normalized": "Stafanos Tsitsipas",
+          "source_table_row": 9
+        },
+        "jack": {
+          "raw": "Djokovic",
+          "normalized": "Djokovic",
+          "source_table_row": 9
+        },
+        "bob": {
+          "raw": "Djokovic",
+          "normalized": "Djokovic",
+          "source_table_row": 9
+        },
+        "pablo": {
+          "raw": "Djokovic",
+          "normalized": "Djokovic",
+          "source_table_row": 9
+        },
+        "max": {
+          "raw": "Nadal",
+          "normalized": "Nadal",
+          "source_table_row": 9
+        },
+        "tony": {
+          "raw": "Djokovic",
+          "normalized": "Djokovic",
+          "source_table_row": 9
+        },
+        "jose": {
+          "raw": "Djokovich",
+          "normalized": "Djokovich",
+          "source_table_row": 9
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 5,
+        "carlos": 0,
+        "jack": 5,
+        "bob": 5,
+        "pablo": 5,
+        "max": 0,
+        "tony": 5,
+        "jose": 5
+      },
+      "independent_verified_scores": {
+        "robert": 5,
+        "carlos": 0,
+        "jack": 5,
+        "bob": 5,
+        "pablo": 5,
+        "max": 0,
+        "tony": 5,
+        "jose": 5
+      },
+      "official_recorded_scores": {
+        "robert": 5,
+        "carlos": 0,
+        "jack": 5,
+        "bob": 5,
+        "pablo": 5,
+        "max": 0,
+        "tony": 5,
+        "jose": 5
+      }
+    },
+    {
+      "id": "british_open",
+      "sort_order": 10,
+      "name": "2021 British Open",
+      "question": "2021 British Open Champ",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2021-07-18",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Collin Morikawa",
+        "runner_up": "Jordan Spieth",
+        "date": "2021-07-18",
+        "score": "-15 by 2",
+        "source": "The Open"
+      },
+      "picks": {
+        "robert": {
+          "raw": "Jon Rahm",
+          "normalized": "Jon Rahm",
+          "source_table_row": 10
+        },
+        "carlos": {
+          "raw": "Rory Mcilroy",
+          "normalized": "Rory Mcilroy",
+          "source_table_row": 10
+        },
+        "jack": {
+          "raw": "Dustin Johnson",
+          "normalized": "Dustin Johnson",
+          "source_table_row": 10
+        },
+        "bob": {
+          "raw": "Molinari",
+          "normalized": "Molinari",
+          "source_table_row": 10
+        },
+        "pablo": {
+          "raw": "Rory McIlroy",
+          "normalized": "Rory McIlroy",
+          "source_table_row": 10
+        },
+        "max": {
+          "raw": "Jon Rahm",
+          "normalized": "Jon Rahm",
+          "source_table_row": 10
+        },
+        "tony": {
+          "raw": "Dustin Johnson",
+          "normalized": "Dustin Johnson",
+          "source_table_row": 10
+        },
+        "jose": {
+          "raw": "D. Johnson",
+          "normalized": "D. Johnson",
+          "source_table_row": 10
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "ucl",
+      "sort_order": 11,
+      "name": "2021 UEFA Champions League",
+      "question": "2021 UEFA Champions League Winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2021-05-29",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Chelsea",
+        "runner_up": "Manchester City",
+        "date": "2021-05-29",
+        "score": "1-0",
+        "source": "UEFA (note: Jose's 'Manchester' pick was not awarded partial credit)"
+      },
+      "picks": {
+        "robert": {
+          "raw": "Bayern Munich",
+          "normalized": "Bayern Munich",
+          "source_table_row": 11
+        },
+        "carlos": {
+          "raw": "Man City",
+          "normalized": "Man City",
+          "source_table_row": 11
+        },
+        "jack": {
+          "raw": "Bayern",
+          "normalized": "Bayern",
+          "source_table_row": 11
+        },
+        "bob": {
+          "raw": "Bayer Munich",
+          "normalized": "Bayer Munich",
+          "source_table_row": 11
+        },
+        "pablo": {
+          "raw": "Atletico Madrid",
+          "normalized": "Atletico Madrid",
+          "source_table_row": 11
+        },
+        "max": {
+          "raw": "Manchester City",
+          "normalized": "Manchester City",
+          "source_table_row": 11
+        },
+        "tony": {
+          "raw": "Bayer Munich",
+          "normalized": "Bayer Munich",
+          "source_table_row": 11
+        },
+        "jose": {
+          "raw": "Manchester",
+          "normalized": "Manchester",
+          "source_table_row": 11
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 3,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 3,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 3,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "world_series",
+      "sort_order": 12,
+      "name": "2021 World Series",
+      "question": "2021 World Series Champion",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2021-11-02",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Atlanta Braves",
+        "runner_up": "Houston Astros",
+        "date": "2021-11-02",
+        "score": "4-2 series",
+        "source": "MLB"
+      },
+      "picks": {
+        "robert": {
+          "raw": "Padres",
+          "normalized": "Padres",
+          "source_table_row": 12
+        },
+        "carlos": {
+          "raw": "NY Yankees",
+          "normalized": "NY Yankees",
+          "source_table_row": 12
+        },
+        "jack": {
+          "raw": "LA Dodgers",
+          "normalized": "LA Dodgers",
+          "source_table_row": 12
+        },
+        "bob": {
+          "raw": "LA Dodgers",
+          "normalized": "LA Dodgers",
+          "source_table_row": 12
+        },
+        "pablo": {
+          "raw": "New York Yankees",
+          "normalized": "New York Yankees",
+          "source_table_row": 12
+        },
+        "max": {
+          "raw": "San Diego",
+          "normalized": "San Diego",
+          "source_table_row": 12
+        },
+        "tony": {
+          "raw": "LA Dodgers",
+          "normalized": "LA Dodgers",
+          "source_table_row": 12
+        },
+        "jose": {
+          "raw": "Blue Jays",
+          "normalized": "Blue Jays",
+          "source_table_row": 12
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "ryder_cup",
+      "sort_order": 13,
+      "name": "2021 Ryder Cup",
+      "question": "2021 Ryder Cup Winner",
+      "group": "Sports",
+      "type": "exact",
+      "points": 3,
+      "date": "2021-09-26",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "answer": "USA",
+        "date": "2021-09-26",
+        "score": "19-9",
+        "source": "Ryder Cup"
+      },
+      "picks": {
+        "robert": {
+          "raw": "USA",
+          "normalized": "USA",
+          "source_table_row": 13
+        },
+        "carlos": {
+          "raw": "USA",
+          "normalized": "USA",
+          "source_table_row": 13
+        },
+        "jack": {
+          "raw": "USA",
+          "normalized": "USA",
+          "source_table_row": 13
+        },
+        "bob": {
+          "raw": "USA",
+          "normalized": "USA",
+          "source_table_row": 13
+        },
+        "pablo": {
+          "raw": "US",
+          "normalized": "US",
+          "source_table_row": 13
+        },
+        "max": {
+          "raw": "USA",
+          "normalized": "USA",
+          "source_table_row": 13
+        },
+        "tony": {
+          "raw": "USA",
+          "normalized": "USA",
+          "source_table_row": 13
+        },
+        "jose": {
+          "raw": "USA",
+          "normalized": "USA",
+          "source_table_row": 13
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 3,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 3,
+        "tony": 3,
+        "jose": 3
+      },
+      "independent_verified_scores": {
+        "robert": 3,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 3,
+        "tony": 3,
+        "jose": 3
+      },
+      "official_recorded_scores": {
+        "robert": 3,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 3,
+        "tony": 3,
+        "jose": 3
+      }
+    },
+    {
+      "id": "olympics_us_medals",
+      "sort_order": 14,
+      "name": "2021 Tokyo Olympics US Medal Count",
+      "question": "2021 Tokyo Olympics Total US Medal Count",
+      "group": "Sports",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2021-08-08",
+      "unit": "count",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 113,
+        "date": "2021-08-08",
+        "source": "IOC Tokyo 2020 Olympics final US medal count (113); confirmed in 2021-08-09 email"
+      },
+      "picks": {
+        "robert": {
+          "raw": "129",
+          "normalized": 129.0,
+          "source_table_row": 14
+        },
+        "carlos": {
+          "raw": "50",
+          "normalized": 50.0,
+          "source_table_row": 14
+        },
+        "jack": {
+          "raw": "112",
+          "normalized": 112.0,
+          "source_table_row": 14
+        },
+        "bob": {
+          "raw": "Canceled",
+          "normalized": null,
+          "source_table_row": 14
+        },
+        "pablo": {
+          "raw": "115",
+          "normalized": 115.0,
+          "source_table_row": 14
+        },
+        "max": {
+          "raw": "70",
+          "normalized": 70.0,
+          "source_table_row": 14
+        },
+        "tony": {
+          "raw": "46",
+          "normalized": 46.0,
+          "source_table_row": 14
+        },
+        "jose": {
+          "raw": "120",
+          "normalized": 120.0,
+          "source_table_row": 14
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 5,
+        "bob": 0,
+        "pablo": 3,
+        "max": 0,
+        "tony": 0,
+        "jose": 1
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 5,
+        "bob": 0,
+        "pablo": 3,
+        "max": 0,
+        "tony": 0,
+        "jose": 1
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 5,
+        "bob": 0,
+        "pablo": 3,
+        "max": 0,
+        "tony": 0,
+        "jose": 1
+      }
+    },
+    {
+      "id": "family_milestone_date_redacted",
+      "sort_order": 15,
+      "name": "Redacted Personal Milestone Date (Non-Contestant)",
+      "question": "Redacted personal milestone date (non-contestant family member; details withheld from public Git)",
+      "group": "Novelty",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2021-12-24",
+      "unit": "date",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value_redacted_for_privacy": true,
+        "source": "Verified privately from commissioner's 2021-04-19 scoring email (non-contestant personal details and date omitted from public repository)",
+        "awarded_order_verified": "Carlos 1st (5), Max 2nd (3), Bob 3rd (1); offline GP Standings 2021.xlsx Row 17 shifted 2nd place one column right from Max (F17) to Jack (G17)."
+      },
+      "picks": {
+        "robert": {
+          "raw": null,
+          "normalized": null,
+          "note": "Redacted from public repository to prevent triangulating a non-contestant's personal milestone date."
+        },
+        "carlos": {
+          "raw": null,
+          "normalized": null,
+          "note": "Redacted from public repository to prevent triangulating a non-contestant's personal milestone date."
+        },
+        "jack": {
+          "raw": null,
+          "normalized": null,
+          "note": "Redacted from public repository to prevent triangulating a non-contestant's personal milestone date."
+        },
+        "bob": {
+          "raw": null,
+          "normalized": null,
+          "note": "Redacted from public repository to prevent triangulating a non-contestant's personal milestone date."
+        },
+        "pablo": {
+          "raw": null,
+          "normalized": null,
+          "note": "Redacted from public repository to prevent triangulating a non-contestant's personal milestone date."
+        },
+        "max": {
+          "raw": null,
+          "normalized": null,
+          "note": "Redacted from public repository to prevent triangulating a non-contestant's personal milestone date."
+        },
+        "tony": {
+          "raw": null,
+          "normalized": null,
+          "note": "Redacted from public repository to prevent triangulating a non-contestant's personal milestone date."
+        },
+        "jose": {
+          "raw": null,
+          "normalized": null,
+          "note": "Redacted from public repository to prevent triangulating a non-contestant's personal milestone date."
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 5,
+        "jack": 3,
+        "bob": 1,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 5,
+        "jack": 0,
+        "bob": 1,
+        "pablo": 0,
+        "max": 3,
+        "tony": 0,
+        "jose": 0
+      },
+      "notes": "Category prompt, outcome date, and individual date guesses are redacted from the public repository to protect a non-contestant family member's privacy; official and independently verified point awards are preserved verbatim.",
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 5,
+        "jack": 3,
+        "bob": 1,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "nasdaq",
+      "sort_order": 16,
+      "name": "NASDAQ Close (12/24/21)",
+      "question": "Stock Market-NASDAQ Closing 12/24/2021",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2021-12-24",
+      "unit": "number",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 15653.37,
+        "workbook_cited_value": 15653,
+        "date": "2021-12-23",
+        "source": "NASDAQ Composite close 2021-12-23 (GP Standings 2021.xlsx row 32)"
+      },
+      "picks": {
+        "robert": {
+          "raw": "$14,000",
+          "normalized": 14000.0,
+          "source_table_row": 16
+        },
+        "carlos": {
+          "raw": "13600",
+          "normalized": 13600.0,
+          "source_table_row": 16
+        },
+        "jack": {
+          "raw": "14221.21",
+          "normalized": 14221.21,
+          "source_table_row": 16
+        },
+        "bob": {
+          "raw": "14,501",
+          "normalized": 14501.0,
+          "source_table_row": 16
+        },
+        "pablo": {
+          "raw": "10,800",
+          "normalized": 10800.0,
+          "source_table_row": 16
+        },
+        "max": {
+          "raw": "13200",
+          "normalized": 13200.0,
+          "source_table_row": 16
+        },
+        "tony": {
+          "raw": "14,000",
+          "normalized": 14000.0,
+          "source_table_row": 16
+        },
+        "jose": {
+          "raw": "16,000",
+          "normalized": 16000.0,
+          "source_table_row": 16
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 1,
+        "bob": 3,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 5
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 1,
+        "bob": 3,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 5
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 1,
+        "bob": 3,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 5
+      }
+    },
+    {
+      "id": "djia",
+      "sort_order": 17,
+      "name": "DJIA Close (12/24/21)",
+      "question": "Stock Market-DJIA Closing 12/24/2021",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2021-12-24",
+      "unit": "number",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 35950.56,
+        "workbook_cited_value": 35950,
+        "date": "2021-12-23",
+        "source": "DJIA close 2021-12-23 (GP Standings 2021.xlsx row 33)"
+      },
+      "picks": {
+        "robert": {
+          "raw": "$29,999",
+          "normalized": 29999.0,
+          "source_table_row": 17
+        },
+        "carlos": {
+          "raw": "33000",
+          "normalized": 33000.0,
+          "source_table_row": 17
+        },
+        "jack": {
+          "raw": "33334.45",
+          "normalized": 33334.45,
+          "source_table_row": 17
+        },
+        "bob": {
+          "raw": "31,999",
+          "normalized": 31999.0,
+          "source_table_row": 17
+        },
+        "pablo": {
+          "raw": "32,000",
+          "normalized": 32000.0,
+          "source_table_row": 17
+        },
+        "max": {
+          "raw": "31150",
+          "normalized": 31150.0,
+          "source_table_row": 17
+        },
+        "tony": {
+          "raw": "32,500",
+          "normalized": 32500.0,
+          "source_table_row": 17
+        },
+        "jose": {
+          "raw": "33,000",
+          "normalized": 33000.0,
+          "source_table_row": 17
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 5,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 1,
+        "jose": 3
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 5,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 1,
+        "jose": 3
+      },
+      "notes": "Legacy scorecard awarded Jose 3 pts (33,000) and Carlos 0 pts (33000); original recorded scores preserved.",
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 5,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 1,
+        "jose": 3
+      }
+    },
+    {
+      "id": "gold",
+      "sort_order": 18,
+      "name": "Gold COMEX (12/24/21)",
+      "question": "Price of Gold-COMEX Futures 12/24/2021",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2021-12-24",
+      "unit": "usd",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 1811.7,
+        "workbook_cited_value": 1811,
+        "date": "2021-12-23",
+        "source": "COMEX Gold close 2021-12-23 (GP Standings 2021.xlsx row 34)"
+      },
+      "picks": {
+        "robert": {
+          "raw": "$1750",
+          "normalized": 1750.0,
+          "source_table_row": 18
+        },
+        "carlos": {
+          "raw": "2000",
+          "normalized": 2000.0,
+          "source_table_row": 18
+        },
+        "jack": {
+          "raw": "22.21",
+          "normalized": 22.21,
+          "source_table_row": 18
+        },
+        "bob": {
+          "raw": "1,710",
+          "normalized": 1710.0,
+          "source_table_row": 18
+        },
+        "pablo": {
+          "raw": "1,750",
+          "normalized": 1750.0,
+          "source_table_row": 18
+        },
+        "max": {
+          "raw": "1800",
+          "normalized": 1800.0,
+          "source_table_row": 18
+        },
+        "tony": {
+          "raw": "2,100",
+          "normalized": 2100.0,
+          "source_table_row": 18
+        },
+        "jose": {
+          "raw": "1,800",
+          "normalized": 1800.0,
+          "source_table_row": 18
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 1,
+        "pablo": 3,
+        "max": 5,
+        "tony": 0,
+        "jose": 5
+      },
+      "independent_verified_scores": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 1,
+        "pablo": 3,
+        "max": 5,
+        "tony": 0,
+        "jose": 5
+      },
+      "official_recorded_scores": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 1,
+        "pablo": 3,
+        "max": 5,
+        "tony": 0,
+        "jose": 5
+      }
+    },
+    {
+      "id": "oil",
+      "sort_order": 19,
+      "name": "Crude Oil (12/24/21)",
+      "question": "Price of Crude Oil 12/24/21 (marketwatch.com)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2021-12-24",
+      "unit": "usd",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 73.79,
+        "workbook_cited_value": 73.79,
+        "date": "2021-12-23",
+        "source": "WTI Crude Oil close 2021-12-23 (GP Standings 2021.xlsx row 35)"
+      },
+      "picks": {
+        "robert": {
+          "raw": "$61",
+          "normalized": 61.0,
+          "source_table_row": 19
+        },
+        "carlos": {
+          "raw": "65 per barrell",
+          "normalized": 65.0,
+          "source_table_row": 19
+        },
+        "jack": {
+          "raw": "49.94",
+          "normalized": 49.94,
+          "source_table_row": 19
+        },
+        "bob": {
+          "raw": "59",
+          "normalized": 59.0,
+          "source_table_row": 19
+        },
+        "pablo": {
+          "raw": "$49.50",
+          "normalized": 49.5,
+          "source_table_row": 19
+        },
+        "max": {
+          "raw": "56",
+          "normalized": 56.0,
+          "source_table_row": 19
+        },
+        "tony": {
+          "raw": "50",
+          "normalized": 50.0,
+          "source_table_row": 19
+        },
+        "jose": {
+          "raw": "$40.00",
+          "normalized": 40.0,
+          "source_table_row": 19
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 3,
+        "carlos": 5,
+        "jack": 0,
+        "bob": 1,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 3,
+        "carlos": 5,
+        "jack": 0,
+        "bob": 1,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 3,
+        "carlos": 5,
+        "jack": 0,
+        "bob": 1,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "bitcoin",
+      "sort_order": 20,
+      "name": "Bitcoin (12/24/21)",
+      "question": "Price of Bitcoin 12/24/21 (marketwatch.com)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2021-12-24",
+      "unit": "usd",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 49038,
+        "workbook_cited_value": 49038,
+        "date": "2021-12-23",
+        "source": "MarketWatch BTC 2021-12-23 (GP Standings 2021.xlsx row 36)"
+      },
+      "picks": {
+        "robert": {
+          "raw": "$17,000",
+          "normalized": 17000.0,
+          "source_table_row": 20
+        },
+        "carlos": {
+          "raw": "30000",
+          "normalized": 30000.0,
+          "source_table_row": 20
+        },
+        "jack": {
+          "raw": "41694.43",
+          "normalized": 41694.43,
+          "source_table_row": 20
+        },
+        "bob": {
+          "raw": "20,000",
+          "normalized": 20000.0,
+          "source_table_row": 20
+        },
+        "pablo": {
+          "raw": "$10,000",
+          "normalized": 10000.0,
+          "source_table_row": 20
+        },
+        "max": {
+          "raw": "40000",
+          "normalized": 40000.0,
+          "source_table_row": 20
+        },
+        "tony": {
+          "raw": "100,000",
+          "normalized": 100000.0,
+          "source_table_row": 20
+        },
+        "jose": {
+          "raw": "$15,000",
+          "normalized": 15000.0,
+          "source_table_row": 20
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 1,
+        "jack": 5,
+        "bob": 0,
+        "pablo": 0,
+        "max": 3,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 1,
+        "jack": 5,
+        "bob": 0,
+        "pablo": 0,
+        "max": 3,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 1,
+        "jack": 5,
+        "bob": 0,
+        "pablo": 0,
+        "max": 3,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "tsla",
+      "sort_order": 21,
+      "name": "Tesla (TSLA) 12/24/21",
+      "question": "Tesla Stock Price 12/24/21 (TSLA)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2021-12-24",
+      "unit": "usd",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 1067.0,
+        "workbook_cited_value": 1067,
+        "date": "2021-12-23",
+        "source": "TSLA unadjusted pre-3:1-split close 2021-12-23 (GP Standings 2021.xlsx row 37)"
+      },
+      "picks": {
+        "robert": {
+          "raw": "$1,000",
+          "normalized": 1000.0,
+          "source_table_row": 21
+        },
+        "carlos": {
+          "raw": "750",
+          "normalized": 750.0,
+          "source_table_row": 21
+        },
+        "jack": {
+          "raw": "1079.43",
+          "normalized": 1079.43,
+          "source_table_row": 21
+        },
+        "bob": {
+          "raw": "1,075",
+          "normalized": 1075.0,
+          "source_table_row": 21
+        },
+        "pablo": {
+          "raw": "$324",
+          "normalized": 324.0,
+          "source_table_row": 21
+        },
+        "max": {
+          "raw": "820",
+          "normalized": 820.0,
+          "source_table_row": 21
+        },
+        "tony": {
+          "raw": "1,000",
+          "normalized": 1000.0,
+          "source_table_row": 21
+        },
+        "jose": {
+          "raw": "$1,600",
+          "normalized": 1600.0,
+          "source_table_row": 21
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 1,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 1,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 1,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 1,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "aapl",
+      "sort_order": 22,
+      "name": "Apple (AAPL) 12/24/21",
+      "question": "Apple Stock Price 12/24/21 (AAPL)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2021-12-24",
+      "unit": "usd",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 176.28,
+        "workbook_cited_value": 175,
+        "date": "2021-12-23",
+        "source": "AAPL actual close 2021-12-23 ($176.28); GP Standings 2021.xlsx row 38 rounded to $175"
+      },
+      "picks": {
+        "robert": {
+          "raw": "$160",
+          "normalized": 160.0,
+          "source_table_row": 22
+        },
+        "carlos": {
+          "raw": "145",
+          "normalized": 145.0,
+          "source_table_row": 22
+        },
+        "jack": {
+          "raw": "155.55",
+          "normalized": 155.55,
+          "source_table_row": 22
+        },
+        "bob": {
+          "raw": "150",
+          "normalized": 150.0,
+          "source_table_row": 22
+        },
+        "pablo": {
+          "raw": "$140",
+          "normalized": 140.0,
+          "source_table_row": 22
+        },
+        "max": {
+          "raw": "130",
+          "normalized": 130.0,
+          "source_table_row": 22
+        },
+        "tony": {
+          "raw": "200",
+          "normalized": 200.0,
+          "source_table_row": 22
+        },
+        "jose": {
+          "raw": "$150.00",
+          "normalized": 150.0,
+          "source_table_row": 22
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 5,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 1,
+        "jose": 1
+      },
+      "independent_verified_scores": {
+        "robert": 5,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 1,
+        "jose": 0
+      },
+      "notes": "Legacy scorecard awarded Robert 5 ($160), Jack 3 (155.55), Jose 1 ($150.00), Anthony 1 (200), Bob 0 (150); original recorded scores preserved.",
+      "official_recorded_scores": {
+        "robert": 5,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 1,
+        "jose": 1
+      }
+    },
+    {
+      "id": "pton",
+      "sort_order": 23,
+      "name": "Peloton (PTON) 12/24/21",
+      "question": "Peloton Stock Price 12/24/21 (PTON)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2021-12-24",
+      "unit": "usd",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 37.15,
+        "workbook_cited_value": 37.15,
+        "date": "2021-12-23",
+        "source": "PTON close 2021-12-23 (GP Standings 2021.xlsx row 39)"
+      },
+      "picks": {
+        "robert": {
+          "raw": "$115",
+          "normalized": 115.0,
+          "source_table_row": 23
+        },
+        "carlos": {
+          "raw": "170",
+          "normalized": 170.0,
+          "source_table_row": 23
+        },
+        "jack": {
+          "raw": "216.69",
+          "normalized": 216.69,
+          "source_table_row": 23
+        },
+        "bob": {
+          "raw": "154",
+          "normalized": 154.0,
+          "source_table_row": 23
+        },
+        "pablo": {
+          "raw": "$115",
+          "normalized": 115.0,
+          "source_table_row": 23
+        },
+        "max": {
+          "raw": "150",
+          "normalized": 150.0,
+          "source_table_row": 23
+        },
+        "tony": {
+          "raw": "200",
+          "normalized": 200.0,
+          "source_table_row": 23
+        },
+        "jose": {
+          "raw": "$320.00",
+          "normalized": 320.0,
+          "source_table_row": 23
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 5,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 1,
+        "pablo": 5,
+        "max": 3,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 5,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 1,
+        "pablo": 5,
+        "max": 3,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 5,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 1,
+        "pablo": 5,
+        "max": 3,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "mrna",
+      "sort_order": 24,
+      "name": "Moderna (MRNA) 12/24/21",
+      "question": "Moderna Stock Price 12/24/21 (MRNA)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2021-12-24",
+      "unit": "usd",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 253.0,
+        "workbook_cited_value": 253,
+        "date": "2021-12-23",
+        "source": "MRNA 2021-12-23 (GP Standings 2021.xlsx row 40; exact close $248.88 gives identical awards)"
+      },
+      "picks": {
+        "robert": {
+          "raw": "$140",
+          "normalized": 140.0,
+          "source_table_row": 24
+        },
+        "carlos": {
+          "raw": "160",
+          "normalized": 160.0,
+          "source_table_row": 24
+        },
+        "jack": {
+          "raw": "146.72",
+          "normalized": 146.72,
+          "source_table_row": 24
+        },
+        "bob": {
+          "raw": "90",
+          "normalized": 90.0,
+          "source_table_row": 24
+        },
+        "pablo": {
+          "raw": "$156",
+          "normalized": 156.0,
+          "source_table_row": 24
+        },
+        "max": {
+          "raw": "150",
+          "normalized": 150.0,
+          "source_table_row": 24
+        },
+        "tony": {
+          "raw": "180",
+          "normalized": 180.0,
+          "source_table_row": 24
+        },
+        "jose": {
+          "raw": "$100.00",
+          "normalized": 100.0,
+          "source_table_row": 24
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 1,
+        "max": 0,
+        "tony": 5,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 1,
+        "max": 0,
+        "tony": 5,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 1,
+        "max": 0,
+        "tony": 5,
+        "jose": 0
+      }
+    }
+  ],
+  "scoring_rules_historical": {
+    "closest_tie_rule": "dense_tier_ranking",
+    "settlement_date": "2021-12-23",
+    "note": "Markets closed on 2021-12-24 (Christmas Eve observed holiday), so financial categories settled on 2021-12-23 closes (explicitly labeled '12/23 Price' in GP Standings 2021.xlsx rows 32-40)."
+  },
+  "official_recorded_standings": [
+    {
+      "player": "jack",
+      "points": 37,
+      "rank": 1
+    },
+    {
+      "player": "robert",
+      "points": 32,
+      "rank": 2
+    },
+    {
+      "player": "carlos",
+      "points": 26,
+      "rank": 3
+    },
+    {
+      "player": "bob",
+      "points": 24,
+      "rank": 4
+    },
+    {
+      "player": "jose",
+      "points": 24,
+      "rank": 4
+    },
+    {
+      "player": "pablo",
+      "points": 24,
+      "rank": 4
+    },
+    {
+      "player": "max",
+      "points": 22,
+      "rank": 7
+    },
+    {
+      "player": "tony",
+      "points": 21,
+      "rank": 8
+    }
+  ]
+}

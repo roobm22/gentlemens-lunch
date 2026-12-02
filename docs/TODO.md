@@ -67,9 +67,9 @@ Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source 
 
 ## P1 · Reconcile historical coverage year by year
 
-**Evidence and risk.** Lunch records the 2022 champion and detailed 2023–26 seasons. Molina has year-specific archive coverage back to 2017. An original award, a recovered outcome and a recomputed leader can have different evidentiary support. [Lunch history](../history.json) · [Coverage comparison](maintainer-notes.md#historical-coverage)
+**Evidence and risk.** Lunch records the 2022 champion and detailed 2023–26 seasons. Molina has year-specific archive coverage back to 2017. An original award, a recovered outcome and a recomputed leader can have different evidentiary support. [Lunch history](../history.json) · [Coverage comparison](maintainer-notes.md#historical-coverage) · [Phase 3.5 archive reconciliation](historical-archive-reconciliation.md)
 
-**Decision and completion.** Agree what may be publicly cited. Build a small year-by-year table with surviving source, confirmed champion, original points, reconstruction and outstanding discrepancies. Retain established champions and original records, label partial years, and require separate approval for corrections. Completion is an accounted-for entry for each year 2017–26, including unknowns.
+**Decision and completion.** Completed in Phase 3.5: archived 19 privacy-cleared primary source documents (`GL17`–`GL20`, `GL22`–`GL26`; 3 raw `GL21` binaries withheld offline for non-contestant privacy with SHA-256 provenance in `MANIFEST.json`), expanded `history.json` (and `site/data/index.json`) to all 11 confirmed champions (`GL16`–`GL26`) with `GL22`'s corrected final runner-up note (`Carlos 39, Pablo 35`), preserved original official totals while recording independently verified non-champion-changing corrections separately, independently verified `GL23` Biden Approval (`0.46` = Rasmussen `22-Dec-23` Total Approve `46%`; proven swap in hardcoded Dec 23 workbook), and migrated `GL16`–`GL26` into D1 (`0003_historical_founding_seasons.sql` + `migrate-history.mjs`). Official `seasons/GL23`–`GL27` remain unchanged.
 
 ## P2 · Reduce repeat maintenance
 

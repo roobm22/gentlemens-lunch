@@ -13,7 +13,8 @@ import {
   validateScopedId,
 } from "./_db-cli.mjs";
 
-const HISTORICAL_SEASON_IDS = ["GL23", "GL24", "GL25", "GL26"];
+const ARCHIVE_INDEX_PATH = "archive/historical-data/index.json";
+const GL27_ONLY_USER_IDS = new Set(["mike"]);
 
 function loadJson(relPath) {
   return JSON.parse(fs.readFileSync(path.join(REPO_ROOT, relPath), "utf8"));
@@ -24,11 +25,13 @@ function normalizeHistoricalAnswer(cat, rawPick) {
     return null;
   }
   if (cat.type === "winner_runnerup" || cat.type === "exact") {
-    return { kind: "text", value: String(rawPick).trim() };
+    const trimmed = String(rawPick).trim();
+    return trimmed ? { kind: "text", value: trimmed } : null;
   }
   if (cat.type === "closest") {
     if (cat.unit === "date") {
-      return { kind: "date", value: String(rawPick).trim() };
+      const trimmed = String(rawPick).trim();
+      return trimmed ? { kind: "date", value: trimmed } : null;
     }
     const num = Number(rawPick);
     if (!Number.isFinite(num)) {
@@ -108,81 +111,358 @@ function loadAuthoritativeArchive() {
     }
   }
 
+  const archiveIndex = loadJson(ARCHIVE_INDEX_PATH);
   const seasons = [];
-  const unresolvedFindings = [
-    {
-      scope: "GL17-GL21 (2017-2021)",
-      severity: "missing",
-      detail:
-        "2017-2021 season records are not present in this repository (requires separate maintainer-authorized archive recovery; not fabricated).",
-    },
-    {
-      scope: "GL22 (2022)",
-      severity: "partial",
-      detail:
-        "Champion summary only in history.json (Jack 40 pts; Pablo and Carlos 37 noted); full 8-player standings, categories, picks, and results are unavailable in this repository.",
-    },
-  ];
+  const foundingSeasons = [];
+  const unresolvedFindings = [];
 
-  // Add GL22 champion summary competition
-  const gl22History = historyBySeason.get("GL22");
-  if (!gl22History) {
-    throw new Error("Expected GL22 entry in history.json.");
-  }
+  for (const indexEntry of archiveIndex.seasons ?? []) {
+    const sid = indexEntry.id;
+    validateScopedId(sid, "competitionId");
 
-  const gl22ChampionId = gl22History.champions[0];
-  seasons.push({
-    competitionId: "GL22",
-    year: 2022,
-    title: "Gentlemen's Lunch 2022",
-    provenance: "champion_summary_only",
-    opensAt: "2021-11-26T12:00:00.000Z",
-    cutoffAt: "2021-12-31T23:59:59.000Z",
-    revealsAt: "2022-12-23T23:59:59.000Z",
-    settlementDate: "2022-12-23",
-    scoringRules: {
-      provenance: "champion_summary_only",
-      source: "history.json",
-      note: gl22History.note ?? null,
-    },
-    participants: [
-      {
-        participantId: gl22ChampionId,
-        userId: gl22ChampionId,
-        displayName: players.get(gl22ChampionId).displayName,
-        rosterRole: gl22ChampionId === "robert" || gl22ChampionId === "jack" ? "admin" : "participant",
-      },
-    ],
-    questions: [],
-    predictions: [],
-    results: [],
-    standings: [
-      {
-        participantId: gl22ChampionId,
-        userId: gl22ChampionId,
-        displayName: players.get(gl22ChampionId).displayName,
-        finalRank: 1,
-        totalPoints: gl22History.points,
-        isChampion: true,
-        tiebreakNote: gl22History.note ?? null,
-        provenance: "champion_summary_only",
-        sourceRef: "history.json#GL22",
-      },
-    ],
-    champions: [
-      {
-        participantId: gl22ChampionId,
-        userId: gl22ChampionId,
-        displayName: players.get(gl22ChampionId).displayName,
-        winningPoints: gl22History.points,
-        note: gl22History.note ?? null,
-        provenance: "champion_summary_only",
-        sourceRef: "history.json#GL22",
-      },
-    ],
-  });
+    if (indexEntry.source_type === "historical_founding_json") {
+      const dataRelPath = indexEntry.data_path;
+      const arch = loadJson(dataRelPath);
+      const seasonPlayers = arch.players ?? [];
 
-  for (const sid of HISTORICAL_SEASON_IDS) {
+      for (const pid of seasonPlayers) {
+        if (GL27_ONLY_USER_IDS.has(pid)) {
+          throw new Error(`IDENTITY_SCOPE_VIOLATION: '${pid}' must not appear in historical season '${sid}'.`);
+        }
+        if (!players.has(pid)) {
+          throw new Error(
+            `UNRESOLVED_IDENTITY: player '${pid}' in ${dataRelPath} is missing from players.json.`,
+          );
+        }
+      }
+      const champs = arch.official_champions ?? [];
+      if (champs.length !== 1 || !players.has(champs[0])) {
+        throw new Error(`UNRESOLVED_IDENTITY: invalid founding champion in ${dataRelPath}.`);
+      }
+      const histEntry = historyBySeason.get(sid);
+      if (histEntry) {
+        if (JSON.stringify(champs) !== JSON.stringify(histEntry.champions)) {
+          throw new Error(
+            `HISTORICAL_MISMATCH: ${sid} archive champions (${JSON.stringify(champs)}) != history.json (${JSON.stringify(histEntry.champions)}).`,
+          );
+        }
+        if ((arch.official_winning_points ?? null) !== (histEntry.points ?? null)) {
+          throw new Error(
+            `HISTORICAL_MISMATCH: ${sid} archive winning points (${arch.official_winning_points}) != history.json (${histEntry.points}).`,
+          );
+        }
+      }
+
+      unresolvedFindings.push({
+        scope: `${sid} (${arch.year}) partial founding archive`,
+        severity: "partial",
+        detail:
+          arch.champion_notes ??
+          `${sid} confirmed champion ${champs[0]}; full pick sheets and exact final point total were not recovered.`,
+      });
+
+      foundingSeasons.push({
+        competitionId: sid,
+        year: arch.year,
+        edition: arch.edition ?? "1st Annual",
+        title: arch.title ?? sid,
+        officialChampionUserId: champs[0],
+        officialChampionDisplayName: players.get(champs[0]).displayName,
+        winningPoints: arch.official_winning_points ?? null,
+        participantIds: seasonPlayers,
+        intermediateStandings: arch.intermediate_standings_recorded ?? null,
+        knownCategories: arch.known_categories_from_emails ?? [],
+        metadata: {
+          venue: arch.venue ?? null,
+          completeness: arch.completeness ?? {},
+          source_documents: arch.source_documents ?? [],
+          historical_display_names: arch.historical_display_names ?? {},
+          champion_confirmation_status: arch.champion_confirmation_status ?? null,
+          champion_notes: arch.champion_notes ?? null,
+          roster_note: arch.roster_note ?? null,
+        },
+        provenance: arch.provenance ?? "partial_archive",
+        sourceRef: dataRelPath,
+      });
+      continue;
+    }
+
+    if (indexEntry.source_type === "historical_archive_json") {
+      const dataRelPath = indexEntry.data_path;
+      const arch = loadJson(dataRelPath);
+      const seasonPlayers = arch.players ?? [];
+
+      for (const pid of seasonPlayers) {
+        if (GL27_ONLY_USER_IDS.has(pid)) {
+          throw new Error(`IDENTITY_SCOPE_VIOLATION: '${pid}' must not appear in historical season '${sid}'.`);
+        }
+        if (!players.has(pid)) {
+          throw new Error(
+            `UNRESOLVED_IDENTITY: player '${pid}' in ${dataRelPath} is missing from players.json.`,
+          );
+        }
+      }
+      for (const champ of arch.official_champions ?? []) {
+        if (!players.has(champ)) {
+          throw new Error(
+            `UNRESOLVED_IDENTITY: champion '${champ}' in ${dataRelPath} is missing from players.json.`,
+          );
+        }
+      }
+
+      // If season also exists in history.json (e.g. GL22), verify official champion agreement without overwriting
+      const histEntry = historyBySeason.get(sid);
+      if (histEntry) {
+        if (JSON.stringify(arch.official_champions) !== JSON.stringify(histEntry.champions)) {
+          throw new Error(
+            `HISTORICAL_MISMATCH: ${sid} archive champions (${JSON.stringify(arch.official_champions)}) != history.json (${JSON.stringify(histEntry.champions)}).`,
+          );
+        }
+        if (arch.official_winning_points !== histEntry.points) {
+          throw new Error(
+            `HISTORICAL_MISMATCH: ${sid} archive winning points (${arch.official_winning_points}) != history.json (${histEntry.points}).`,
+          );
+        }
+      }
+
+      if ((arch.official_champions ?? []).length === 0) {
+        unresolvedFindings.push({
+          scope: `${sid} (${arch.year}) official champion`,
+          severity: "unconfirmed",
+          detail: arch.champion_notes ?? `${sid} champion requires commissioner confirmation.`,
+        });
+      }
+      const withdrawnPlayers = arch.withdrawn_dnp_players ?? arch.legacy_unscored_players ?? [];
+      if (withdrawnPlayers.length > 0) {
+        unresolvedFindings.push({
+          scope: `${sid} (${arch.year}) withdrawn/DNP player`,
+          severity: "note",
+          detail:
+            arch.withdrawn_dnp_note ??
+            `${sid} preserved original picks for ${withdrawnPlayers.join(", ")}; excluded from official standings.`,
+        });
+      }
+      if ((arch.independent_verification?.discrepancies ?? []).length > 0) {
+        unresolvedFindings.push({
+          scope: `${sid} (${arch.year}) independent verification findings`,
+          severity: "discrepancy",
+          detail: `${arch.independent_verification.discrepancies.length} documented audit finding(s) recorded separately (official scores and champion preserved).`,
+        });
+      }
+      if (
+        arch.completeness?.results === "complete_with_category_15_redacted_for_privacy" ||
+        arch.completeness?.results === "complete_with_privacy_redacted_personal_date"
+      ) {
+        unresolvedFindings.push({
+          scope: `${sid} (${arch.year}) privacy-redacted non-contestant category`,
+          severity: "note",
+          detail:
+            "All 24 category scores, 12/23/2021 settlement closes, and 184 non-redacted picks recovered; Category 15 prompt, date, and guesses are redacted from public Git and raw GL21 binaries are withheld offline for non-contestant privacy.",
+        });
+      }
+
+      const { opensAt, cutoffAt, revealsAt } = deriveHistoricalWindow(arch);
+      const participants = seasonPlayers.map((pid) => ({
+        participantId: pid,
+        userId: pid,
+        displayName: players.get(pid).displayName,
+        rosterRole: pid === "robert" || pid === "jack" ? "admin" : "participant",
+      }));
+
+      const questions = [];
+      const predictions = [];
+      const resultsList = [];
+      const perPlayerOfficialSum = new Map(seasonPlayers.map((p) => [p, 0]));
+      const withdrawnPlayersSet = new Set(withdrawnPlayers);
+
+      for (let idx = 0; idx < (arch.categories ?? []).length; idx += 1) {
+        const cat = arch.categories[idx];
+        const cfg = {};
+        if (cat.name) cfg.name = cat.name;
+        if (cat.group) cfg.group = cat.group;
+        if (cat.unit) cfg.unit = cat.unit;
+        if (cat.points !== undefined) cfg.points = cat.points;
+        if (cat.date) cfg.date = cat.date;
+        if (cat.cancelled) cfg.cancelled = true;
+        if (cat.notes) cfg.notes = cat.notes;
+
+        questions.push({
+          questionId: cat.id,
+          prompt: cat.question ?? cat.name ?? cat.id,
+          questionType: cat.type,
+          config: cfg,
+          sortOrder: cat.sort_order ?? idx + 1,
+        });
+
+        const resObj = cat.result ?? { status: "unavailable" };
+        const resStatus =
+          resObj.status === "final"
+            ? "final"
+            : resObj.status === "partial"
+              ? "partial"
+              : "unavailable";
+        resultsList.push({
+          questionId: cat.id,
+          status: resStatus,
+          resultObj: resObj,
+          sourceRef: `${dataRelPath}#categories.${cat.id}.result`,
+        });
+
+        const officialScoreMap = cat.official_recorded_scores ?? cat.legacy_recorded_scores ?? null;
+
+        for (const pid of seasonPlayers) {
+          const pickEntry = cat.picks ? (cat.picks[pid] ?? null) : null;
+          const rawPick = pickEntry ? (pickEntry.raw ?? null) : null;
+          const normalizedVal = pickEntry ? (pickEntry.normalized ?? null) : null;
+          const normalizedAnswer = normalizeHistoricalAnswer(cat, normalizedVal);
+
+          const officialPts =
+            officialScoreMap && Object.prototype.hasOwnProperty.call(officialScoreMap, pid)
+              ? officialScoreMap[pid]
+              : null;
+          const legacyPts =
+            cat.legacy_recorded_scores && Object.prototype.hasOwnProperty.call(cat.legacy_recorded_scores, pid)
+              ? cat.legacy_recorded_scores[pid]
+              : null;
+          const indepPts =
+            cat.independent_verified_scores &&
+            Object.prototype.hasOwnProperty.call(cat.independent_verified_scores, pid)
+              ? cat.independent_verified_scores[pid]
+              : null;
+
+          let pointsStatus = "recorded_official";
+          if (cat.cancelled) {
+            pointsStatus = "cancelled_event";
+          } else if (withdrawnPlayersSet.has(pid)) {
+            pointsStatus = "withdrawn_dnp";
+          } else if (officialPts === null || officialPts === undefined) {
+            pointsStatus = "unrecorded";
+          } else if (cat.result?.value_redacted_for_privacy && rawPick === null) {
+            pointsStatus = "recorded_official_redacted_pick";
+          } else if (cat.picks === null) {
+            pointsStatus = "recorded_score_only";
+          }
+
+          const numericPoints =
+            withdrawnPlayersSet.has(pid) || officialPts === null || officialPts === undefined
+              ? 0
+              : Number(officialPts);
+          if (!withdrawnPlayersSet.has(pid)) {
+            perPlayerOfficialSum.set(pid, (perPlayerOfficialSum.get(pid) ?? 0) + numericPoints);
+          }
+
+          const detailObj = {
+            points_status: pointsStatus,
+            official_recorded_points: officialPts,
+            legacy_family_bets_points: legacyPts,
+            independent_verified_points: indepPts,
+          };
+          if (pickEntry?.page !== undefined) detailObj.source_page = pickEntry.page;
+          if (pickEntry?.source_table_row !== undefined) {
+            detailObj.source_table_row = pickEntry.source_table_row;
+          }
+          if (pickEntry?.note) detailObj.note = pickEntry.note;
+
+          const primarySrc = indexEntry.primary_source_path ?? dataRelPath;
+          const predSourceRef =
+            pickEntry?.page !== undefined
+              ? `${primarySrc}#page=${pickEntry.page};${dataRelPath}#categories.${cat.id}.picks.${pid}`
+              : pickEntry?.source_table_row !== undefined
+                ? `${primarySrc}#row=${pickEntry.source_table_row};${dataRelPath}#categories.${cat.id}.picks.${pid}`
+                : `${dataRelPath}#categories.${cat.id}.picks.${pid}`;
+
+          predictions.push({
+            participantId: pid,
+            userId: pid,
+            questionId: cat.id,
+            rawPickJson: JSON.stringify(rawPick),
+            normalizedAnswerJson: normalizedAnswer ? JSON.stringify(normalizedAnswer) : null,
+            pointsAwarded: numericPoints,
+            scoringDetailJson: JSON.stringify(detailObj),
+            sourceRef: predSourceRef,
+          });
+        }
+      }
+
+      const officialStandingsList = arch.official_recorded_standings ?? arch.legacy_recorded_standings ?? [];
+      const standingsSourceField = arch.official_recorded_standings
+        ? "official_recorded_standings"
+        : "legacy_recorded_standings";
+
+      const standings = [];
+      for (const row of officialStandingsList) {
+        const pid = row.player;
+        if (perPlayerOfficialSum.get(pid) !== row.points) {
+          throw new Error(
+            `SUM_MISMATCH: ${sid} player '${pid}' sum of official category points (${perPlayerOfficialSum.get(pid)}) != ${standingsSourceField} (${row.points}).`,
+          );
+        }
+        const isChamp = (arch.official_champions ?? []).includes(pid);
+        let tiebreakNote = null;
+        if (sid === "GL22" && (pid === "jack" || pid === "carlos" || pid === "pablo")) {
+          tiebreakNote = arch.champion_notes ?? histEntry?.note ?? null;
+        } else if (isChamp && arch.champion_notes) {
+          tiebreakNote = arch.champion_notes;
+        }
+        standings.push({
+          participantId: pid,
+          userId: pid,
+          displayName: players.get(pid).displayName,
+          finalRank: row.rank,
+          totalPoints: row.points,
+          isChampion: isChamp,
+          tiebreakNote,
+          provenance: "partial_archive",
+          sourceRef: `${dataRelPath}#${standingsSourceField}`,
+        });
+      }
+
+      const champions = (arch.official_champions ?? []).map((pid) => ({
+        participantId: pid,
+        userId: pid,
+        displayName: players.get(pid).displayName,
+        winningPoints: arch.official_winning_points,
+        note: arch.champion_notes ?? histEntry?.note ?? null,
+        provenance: "partial_archive",
+        sourceRef: histEntry ? `history.json#${sid}` : `${dataRelPath}#official_champions`,
+      }));
+
+      seasons.push({
+        competitionId: sid,
+        year: arch.year,
+        title: arch.title ?? sid,
+        provenance: "partial_archive",
+        opensAt,
+        cutoffAt,
+        revealsAt,
+        settlementDate: arch.settlement_date ?? null,
+        scoringRules: {
+          provenance: "partial_archive",
+          edition: arch.edition ?? null,
+          venue: arch.venue ?? null,
+          completeness: arch.completeness ?? {},
+          scoring_rules_historical: arch.scoring_rules_historical ?? null,
+          source_documents: arch.source_documents ?? [],
+          historical_display_names: arch.historical_display_names ?? {},
+          champion_confirmation_status: arch.champion_confirmation_status ?? null,
+          champion_notes: arch.champion_notes ?? null,
+          withdrawn_dnp_players: withdrawnPlayers,
+          independent_verification_status: arch.independent_verification?.status ?? null,
+          independent_verification_standings: arch.independent_verification?.standings ?? [],
+          independent_verification_discrepancy_count:
+            (arch.independent_verification?.discrepancies ?? []).length,
+        },
+        participants,
+        questions,
+        predictions,
+        results: resultsList,
+        standings,
+        champions,
+      });
+      continue;
+    }
+
+    // Authoritative full-season directory (GL23-GL26)
     const season = loadJson(`seasons/${sid}/season.json`);
     const picks = loadJson(`seasons/${sid}/picks.json`);
     const results = loadJson(`seasons/${sid}/results.json`);
@@ -224,6 +504,9 @@ function loadAuthoritativeArchive() {
 
     const seasonPlayers = season.players ?? [];
     for (const pid of seasonPlayers) {
+      if (GL27_ONLY_USER_IDS.has(pid)) {
+        throw new Error(`IDENTITY_SCOPE_VIOLATION: '${pid}' must not appear in historical season '${sid}'.`);
+      }
       if (!players.has(pid)) {
         throw new Error(
           `UNRESOLVED_IDENTITY: player '${pid}' in seasons/${sid}/season.json is missing from players.json.`,
@@ -380,16 +663,24 @@ function loadAuthoritativeArchive() {
     });
   }
 
-  if (fs.existsSync(path.join(REPO_ROOT, "docs/maintainer-notes.md"))) {
+  if (archiveIndex.reconciliation_path && fs.existsSync(path.join(REPO_ROOT, archiveIndex.reconciliation_path))) {
     unresolvedFindings.push({
-      scope: "GL26 external cross-project reconciliation",
+      scope: "GL23-GL26 workbook and cross-project reconciliation",
       severity: "note",
       detail:
-        "docs/maintainer-notes.md records that full item-level comparison against external Molina v2 audit records requires an external authorized snapshot (not present in this checkout).",
+        "Reconciled against recovered GL23-GL26 workbooks, dated championship emails, external legacy DB, and Molina-2026-Full-Scoring-Audit.pdf (GL24/GL25/GL26 exact match; GL23 Row 15 Biden Approval difference recorded in archive/historical-data/reconciliation-GL23-GL26.json; official gentlemens-lunch records preserved unchanged).",
     });
   }
 
-  return { players, aliases, seasons, unresolvedFindings };
+  return { players, aliases, seasons, foundingSeasons, unresolvedFindings };
+}
+
+function hasFoundingSeasonsTable(targetConfig) {
+  const rows = querySqlRows(
+    targetConfig,
+    `SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'historical_founding_seasons';`,
+  );
+  return rows.length > 0;
 }
 
 function buildMigrationStatements(archive, targetConfig, now) {
@@ -439,9 +730,24 @@ function buildMigrationStatements(archive, targetConfig, now) {
     ),
   );
 
+  const foundingTableExists = hasFoundingSeasonsTable(targetConfig);
+  if ((archive.foundingSeasons ?? []).length > 0 && !foundingTableExists) {
+    throw new Error(
+      "MISSING_MIGRATION_0003: historical_founding_seasons table not found. Apply worker/migrations/0003_historical_founding_seasons.sql first.",
+    );
+  }
+  const existingFounding = foundingTableExists
+    ? new Set(
+        querySqlRows(targetConfig, `SELECT competition_id FROM historical_founding_seasons;`).map(
+          (r) => r.competition_id,
+        ),
+      )
+    : new Set();
+
   const statements = [];
   const counts = {
     users: 0,
+    foundingSeasons: 0,
     competitions: 0,
     participants: 0,
     questions: 0,
@@ -467,6 +773,36 @@ function buildMigrationStatements(archive, targetConfig, now) {
           1,
           1,
           ${sqlLiteral(now)},
+          ${sqlLiteral(now)}
+        );`,
+      );
+    }
+  }
+
+  for (const fsSeason of archive.foundingSeasons ?? []) {
+    if (!existingFounding.has(fsSeason.competitionId)) {
+      existingFounding.add(fsSeason.competitionId);
+      counts.foundingSeasons += 1;
+      statements.push(
+        `INSERT INTO historical_founding_seasons (
+          competition_id, year, edition, title,
+          official_champion_user_id, official_champion_display_name, winning_points,
+          participant_ids_json, intermediate_standings_json, known_categories_json,
+          metadata_json, provenance, source_ref, imported_at
+        ) VALUES (
+          ${sqlLiteral(fsSeason.competitionId)},
+          ${sqlLiteral(fsSeason.year)},
+          ${sqlLiteral(fsSeason.edition)},
+          ${sqlLiteral(fsSeason.title)},
+          ${sqlLiteral(fsSeason.officialChampionUserId)},
+          ${sqlLiteral(fsSeason.officialChampionDisplayName)},
+          ${sqlLiteral(fsSeason.winningPoints)},
+          ${sqlLiteral(JSON.stringify(fsSeason.participantIds))},
+          ${sqlLiteral(fsSeason.intermediateStandings ? JSON.stringify(fsSeason.intermediateStandings) : null)},
+          ${sqlLiteral(JSON.stringify(fsSeason.knownCategories))},
+          ${sqlLiteral(JSON.stringify(fsSeason.metadata))},
+          ${sqlLiteral(fsSeason.provenance)},
+          ${sqlLiteral(fsSeason.sourceRef)},
           ${sqlLiteral(now)}
         );`,
       );
@@ -705,11 +1041,98 @@ function reconcileDatabase(archive, targetConfig) {
   );
   const dbResultCountMap = new Map(dbResultCounts.map((r) => [r.competition_id, r.cnt]));
 
+  const dbParticipantCounts = querySqlRows(
+    targetConfig,
+    `SELECT p.competition_id, COUNT(*) AS cnt
+     FROM participants p
+     JOIN competitions c ON c.id = p.competition_id
+     WHERE c.is_historical = 1
+     GROUP BY p.competition_id;`,
+  );
+  const dbParticipantCountMap = new Map(dbParticipantCounts.map((r) => [r.competition_id, r.cnt]));
+
+  const dbPredCountsByComp = querySqlRows(
+    targetConfig,
+    `SELECT competition_id, COUNT(*) AS cnt FROM historical_predictions GROUP BY competition_id;`,
+  );
+  const dbPredCountCompMap = new Map(dbPredCountsByComp.map((r) => [r.competition_id, r.cnt]));
+
+  const dbFounding = hasFoundingSeasonsTable(targetConfig)
+    ? querySqlRows(
+        targetConfig,
+        `SELECT competition_id, year, official_champion_user_id, winning_points, participant_ids_json, provenance
+         FROM historical_founding_seasons;`,
+      )
+    : [];
+  const dbFoundingMap = new Map(dbFounding.map((r) => [r.competition_id, r]));
+
+  const foundingSummaries = [];
+  for (const fsSeason of archive.foundingSeasons ?? []) {
+    const row = dbFoundingMap.get(fsSeason.competitionId);
+    if (
+      !row ||
+      row.year !== fsSeason.year ||
+      row.official_champion_user_id !== fsSeason.officialChampionUserId ||
+      (row.winning_points ?? null) !== (fsSeason.winningPoints ?? null)
+    ) {
+      errors.push(`Founding historical season '${fsSeason.competitionId}' missing or mismatched in DB.`);
+    } else {
+      const parsedPlayers = JSON.parse(row.participant_ids_json);
+      if (parsedPlayers.includes("mike")) {
+        errors.push(`IDENTITY_SCOPE_VIOLATION: 'mike' found in founding season '${fsSeason.competitionId}'.`);
+      }
+    }
+    foundingSummaries.push({
+      competitionId: fsSeason.competitionId,
+      year: fsSeason.year,
+      provenance: fsSeason.provenance,
+      participants: fsSeason.participantIds.length,
+      champions: [
+        `${fsSeason.officialChampionUserId} (${fsSeason.winningPoints === null ? "unrecovered_final_total" : fsSeason.winningPoints})`,
+      ],
+    });
+  }
+
+  // Verify GL22 recovered original picks are non-null in historical_predictions
+  const gl22NullPicks = querySqlRows(
+    targetConfig,
+    `SELECT COUNT(*) AS cnt FROM historical_predictions WHERE competition_id = 'GL22' AND raw_pick_json = 'null';`,
+  )[0]?.cnt ?? 0;
+  if (gl22NullPicks > 0) {
+    errors.push(`GL22 recovered picks check failed: ${gl22NullPicks} rows still have raw_pick_json = 'null'.`);
+  }
+
+  // Verify GL27-only users (e.g. mike) do not appear in any historical competition
+  const leakedGl27Only = querySqlRows(
+    targetConfig,
+    `SELECT p.competition_id, p.participant_id, p.user_id
+     FROM participants p
+     JOIN competitions c ON c.id = p.competition_id
+     WHERE c.is_historical = 1 AND p.user_id = 'mike';`,
+  );
+  if (leakedGl27Only.length > 0) {
+    errors.push(`IDENTITY_SCOPE_VIOLATION: 'mike' found in historical competitions: ${JSON.stringify(leakedGl27Only)}.`);
+  }
+
   const seasonSummaries = [];
   for (const season of archive.seasons) {
     const dbComp = dbCompMap.get(season.competitionId);
     if (!dbComp || dbComp.year !== season.year || dbComp.lifecycle_state !== "final") {
       errors.push(`Competition '${season.competitionId}' missing or invalid in DB.`);
+    }
+
+    const participantCount = dbParticipantCountMap.get(season.competitionId) ?? 0;
+    if (participantCount !== season.participants.length) {
+      errors.push(
+        `Historical participant count mismatch for ${season.competitionId}: expected ${season.participants.length}, got ${participantCount}.`,
+      );
+    }
+
+    const predCountComp = dbPredCountCompMap.get(season.competitionId) ?? 0;
+    if (predCountComp !== season.predictions.length) {
+      errors.push(
+        `Historical prediction count mismatch for ${season.competitionId}: expected ${season.predictions.length}, got ${predCountComp}.`,
+      );
     }
 
     const resultCount = dbResultCountMap.get(season.competitionId) ?? 0;
@@ -766,6 +1189,7 @@ function reconcileDatabase(archive, targetConfig) {
   return {
     reconciled: errors.length === 0,
     errors,
+    foundingSeasons: foundingSummaries,
     seasons: seasonSummaries,
     unresolvedFindings: archive.unresolvedFindings,
   };
@@ -832,6 +1256,18 @@ function main() {
           target: targetConfig ? targetConfig.target : "offline-archive-only",
           permanentUsersCount: archive.players.size,
           aliasesCount: archive.aliases.length,
+          foundingSeasons: (archive.foundingSeasons ?? []).map((fsSeason) => ({
+            competitionId: fsSeason.competitionId,
+            year: fsSeason.year,
+            provenance: fsSeason.provenance,
+            participants: fsSeason.participantIds.length,
+            champions: [
+              {
+                participantId: fsSeason.officialChampionUserId,
+                winningPoints: fsSeason.winningPoints,
+              },
+            ],
+          })),
           seasons: archive.seasons.map((s) => ({
             competitionId: s.competitionId,
             year: s.year,

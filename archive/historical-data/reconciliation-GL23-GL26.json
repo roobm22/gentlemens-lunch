@@ -1,0 +1,318 @@
+{
+  "schema_version": 3,
+  "purpose": "External cross-project reconciliation notes for GL23-GL26. Official records in seasons/GL23-GL26, site/data/GL23-GL26.json, and history.json remain authoritative and untouched.",
+  "seasons": {
+    "GL23": {
+      "year": 2023,
+      "official_source": "seasons/GL23/* + history.json#GL23",
+      "official_champions": [
+        "robert"
+      ],
+      "official_winning_points": 40,
+      "external_sources_checked": [
+        "external:molina-launch-source/source-6d187e0f2997a6ba958e36d3.json (score-only, 24 items, 192 scores)",
+        "external:family-bets/instance/2023_import.json"
+      ],
+      "matching_categories": 23,
+      "total_categories": 24,
+      "champion_agrees": true,
+      "discrepancies": [
+        {
+          "category_id": "approval",
+          "name": "Joe Biden Approval Rating 12/22/2023 (Rasmussen)",
+          "repo_official": {
+            "tony": 5,
+            "pablo": 3,
+            "bob": 1
+          },
+          "external_legacy_db": {
+            "bob": 5,
+            "pablo": 3,
+            "tony": 1
+          },
+          "impact": "Repo standings: Robert 40, Pablo 37, Jack 33, Tony 31, Carlos 28, Bob 24, Max 23, Jose 22. External legacy DB swapped Bob/Tony (+4/-4 -> Bob 28, Tony 27). Top 3 and champion unchanged."
+        }
+      ],
+      "recovered_primary_sources": [
+        "archive/historical-sources/GL23/Gentlemen's Luncheon 2023 Picks.docx",
+        "archive/historical-sources/GL23/GL Final Standings 2023.xlsx",
+        "2023-12-23 official commissioner standings email"
+      ],
+      "workbook_vs_repo_status": "1_category_workbook_transcription_swap_proven",
+      "workbook_official_standings": [
+        {
+          "player": "robert",
+          "points": 40,
+          "rank": 1
+        },
+        {
+          "player": "pablo",
+          "points": 37,
+          "rank": 2
+        },
+        {
+          "player": "jack",
+          "points": 33,
+          "rank": 3
+        },
+        {
+          "player": "bob",
+          "points": 28,
+          "rank": 4
+        },
+        {
+          "player": "carlos",
+          "points": 28,
+          "rank": 4
+        },
+        {
+          "player": "tony",
+          "points": 27,
+          "rank": 6
+        },
+        {
+          "player": "max",
+          "points": 23,
+          "rank": 7
+        },
+        {
+          "player": "jose",
+          "points": 22,
+          "rank": 8
+        }
+      ],
+      "workbook_vs_repo_discrepancy": "23 of 24 categories match seasons/GL23/* identically. On Row 15 (Joe Biden Approval Rating 12/22/2023, Rasmussen Total Approve), authoritative Rasmussen Reports history for 22-Dec-23 confirms Total Approve = 46% (0.46), matching both seasons/GL23/results.json and Robert's own 2023-12-21 Forecast!C18 (Tony 5, Pablo 3, Bob 1 -> Tony 31, Bob 24). The hardcoded 2023-12-23 final workbook (Bob 5, Pablo 3, Tony 1 -> Bob 28, Tony 27) is mathematically impossible for any approval value because Tony (0.47) sits strictly between Bob (0.42) and Pablo (0.49), proving a Bob/Tony transcription swap. Both records are preserved; champion Robert Molina (40) is unchanged.",
+      "biden_approval_independent_verification": {
+        "question": "Joe Biden Approval Rating 12/22/2023 (Rasmussen Reports: Biden Approval Index History 'Total Approve')",
+        "settlement_date": "2023-12-22",
+        "authoritative_source_value": 0.46,
+        "authoritative_source_citation": "Rasmussen Reports Biden Approval Index History row 22-Dec-23: Total Approve 46%, Total Disapprove 53%, Strongly Approve 26%, Strongly Disapprove 44%, Index -18 (independently verified against rasmussenreports.com).",
+        "commissioner_2023_12_21_forecast_tab": "2023-12-21 GL_Standings_2023.xlsx cell Forecast!C18 also recorded 0.46, awarding Tony (0.47) 5 pts, Pablo (0.49) 3 pts, Bob (0.42) 1 pt.",
+        "all_picks": {
+          "robert": 0.401,
+          "carlos": 0.38,
+          "jack": 0.53,
+          "bob": 0.42,
+          "pablo": 0.49,
+          "max": 0.38,
+          "tony": 0.47,
+          "jose": 0.4
+        },
+        "mathematical_proof_of_workbook_swap": "No real number x in [0, 1] can rank Bob (0.42) 1st, Pablo (0.49) 2nd, and Tony (0.47) 3rd, because Tony's pick (0.47) lies strictly between Bob's (0.42) and Pablo's (0.49). If |x - 0.42| <= |x - 0.49| then x <= 0.455, forcing |x - 0.47| < |x - 0.49| (Tony strictly closer than Pablo). Therefore, Row 15 of the hardcoded 2023-12-23 GL Final Standings 2023.xlsx (G15=5 Bob, H15=3 Pablo, J15=1 Tony) is a proven 1-cell swap between Bob and Tony when copying from the Forecast tab (G4=1, H4=3, J4=5).",
+        "disposition": "seasons/GL23/results.json (0.46 -> Tony 5, Pablo 3, Bob 1; Tony 31, Bob 24) is independently verified accurate and retained unmodified. The contemporaneous 2023-12-23 commissioner email and final workbook standings (Robert 40, Pablo 37, Jack 33, Carlos 28, Bob 28, Tony 27, Max 23, Jose 22) are preserved separately in archive metadata. Official champion Robert Molina (40 pts) is identical in both."
+      }
+    },
+    "GL24": {
+      "year": 2024,
+      "official_source": "seasons/GL24/* + history.json#GL24",
+      "official_champions": [
+        "jack"
+      ],
+      "official_winning_points": 52,
+      "external_sources_checked": [
+        "external:molina-launch-source/source-6d187e0f2997a6ba958e36d3.json (25 items, 200 guesses, 200 scores)",
+        "external:family-bets/instance/2024_import.json"
+      ],
+      "matching_categories": 23,
+      "total_categories": 25,
+      "champion_agrees": true,
+      "discrepancies": [
+        {
+          "category_id": "oil",
+          "name": "Crude Oil 11/27/2024",
+          "repo_official": {
+            "bob": 5,
+            "max": 5,
+            "jose": 3,
+            "carlos": 1
+          },
+          "external_legacy_db": {
+            "bob": 5,
+            "max": 3,
+            "jose": 1,
+            "carlos": 0
+          },
+          "impact": "Pure tie-ranking rule difference: gentlemens-lunch uses dense tier ranking (Bob/Max tie for 1st -> 5 each, Jose 3, Carlos 1); legacy DB broke tie arbitrarily by row order."
+        },
+        {
+          "category_id": "aapl",
+          "name": "Apple (AAPL) 11/27/2024",
+          "repo_official": {
+            "jack": 5,
+            "bob": 3,
+            "carlos": 3,
+            "tony": 1
+          },
+          "external_legacy_db": {
+            "jack": 5,
+            "bob": 3,
+            "carlos": 1,
+            "tony": 0
+          },
+          "impact": "Pure tie-ranking rule difference: dense tier ranking (Bob/Carlos tie for 2nd -> 3 each, Tony 1) vs legacy DB arbitrary tie-break. Champion Jack 52 and runner-up Bob 51 agree."
+        }
+      ],
+      "recovered_primary_sources": [
+        "archive/historical-sources/GL24/Gentlemen's Luncheon 2024 Picks.docx",
+        "archive/historical-sources/GL24/GL Standings 2024.xlsx",
+        "2024-11-29 'Habemus Victor' official final email"
+      ],
+      "workbook_vs_repo_status": "exact_100_percent_match",
+      "workbook_vs_repo_notes": "All 8 player totals (Jack 52, Bob 51, Max 50, Pablo 43, Jose 42, Carlos 26, Tony 26, Robert 25) and every category match seasons/GL24/* and site/data/GL24.json 100%. Cosmetic label note: Standings tab row 27 in GL Standings 2024.xlsx reads 'New York Times Stock Price (NYT)' while Picks tab row 26 and all scored stock prices are Uber (UBER)."
+    },
+    "GL25": {
+      "year": 2025,
+      "official_source": "seasons/GL25/* + history.json#GL25",
+      "official_champions": [
+        "bob"
+      ],
+      "official_winning_points": 32,
+      "external_sources_checked": [
+        "external:molina-launch-source/source-6d187e0f2997a6ba958e36d3.json (21 items, 168 guesses, 168 scores)",
+        "external:family-bets/instance/2025_import.json"
+      ],
+      "matching_categories": 19,
+      "total_categories": 21,
+      "champion_agrees": true,
+      "discrepancies": [
+        {
+          "category_id": "approval",
+          "name": "Donald Trump Approval Rating 12/24/2025 (Rasmussen)",
+          "repo_official": {
+            "tony": 5,
+            "carlos": 3,
+            "jack": 1,
+            "bob": 1
+          },
+          "external_legacy_db": {
+            "carlos": 5,
+            "jack": 3,
+            "tony": 1,
+            "bob": 0
+          },
+          "impact": "Different Rasmussen observation value + dense tier tie for 3rd (Jack/Bob 1). Official repo champion Bob 32 confirmed by Robert 2026-11-09 vs legacy DB Bob 31."
+        },
+        {
+          "category_id": "gold",
+          "name": "Gold GC00 12/24/2025",
+          "repo_official": {
+            "max": 5,
+            "jose": 3,
+            "carlos": 3,
+            "jack": 1
+          },
+          "external_legacy_db": {
+            "max": 5,
+            "jose": 3,
+            "carlos": 1,
+            "jack": 0
+          },
+          "impact": "Pure tie-ranking rule difference: dense tier ranking (Jose/Carlos tie for 2nd -> 3 each, Jack 1) vs legacy DB arbitrary tie-break."
+        }
+      ],
+      "recovered_primary_sources": [
+        "archive/historical-sources/GL25/Gentlemen's Luncheon 2025.docx",
+        "archive/historical-sources/GL25/GL Standings 2025.xlsx",
+        "2025-12-24 official final standings email"
+      ],
+      "workbook_vs_repo_status": "exact_100_percent_match",
+      "workbook_vs_repo_notes": "Dec 16, 2025 snapshot workbook matches scripts/glcore.py on all 168/168 cells (21 categories x 8 players; current Bob 17, projected Jose 30 / Bob 28). Dec 24, 2025 final email (Bob 32, Jose 25, Carlos 24, Jack 23, Max 23, Pablo 20, Tony 20, Robert 7) matches seasons/GL25/* and site/data/GL25.json 100%."
+    },
+    "GL26": {
+      "year": 2026,
+      "official_source": "seasons/GL26/* + history.json#GL26",
+      "official_champions": [
+        "bob"
+      ],
+      "official_winning_points": 45,
+      "official_tiebreak_note": "Tied with Pablo at 45; Bob kept the title as defending champion (Commissioner's ruling 2026-11-28). Max 44.",
+      "external_sources_checked": [
+        "external:Molina-2026-Full-Scoring-Audit.pdf (finalized Nov 26, 2026 17:01:46 UTC; 26 items, 208 picks, 292 pts)",
+        "external:molina-launch-source/source-6d187e0f2997a6ba958e36d3.json (mid-season snapshot only: 14/26 settled)"
+      ],
+      "matching_categories_vs_audit_pdf": 23,
+      "total_categories": 26,
+      "champion_agrees": true,
+      "discrepancies_vs_audit_pdf": [
+        {
+          "category_id": "bitcoin",
+          "name": "Bitcoin (BTC/USD) 11/25/2026",
+          "repo_official": {
+            "result": 60890.77,
+            "points": {
+              "pablo": 5,
+              "tony": 3,
+              "max": 1
+            }
+          },
+          "external_audit_pdf": {
+            "result": 59995.9590409117,
+            "source": "Coin Metrics 4:00 p.m. EST fixing",
+            "points": {
+              "tony": 5,
+              "pablo": 3,
+              "max": 1
+            }
+          },
+          "impact": "Pablo -2, Tony +2 under Coin Metrics fixing."
+        },
+        {
+          "category_id": "mag7",
+          "name": "Magnificent 7 Market-Cap Ranking 11/25/2026",
+          "repo_official": {
+            "rule": "dense_tier",
+            "points": {
+              "bob": 5,
+              "jack": 3,
+              "jose": 3,
+              "pablo": 1,
+              "max": 1
+            }
+          },
+          "external_audit_pdf": {
+            "rule": "standard_competition_ranking (skip occupied rank 3)",
+            "points": {
+              "bob": 5,
+              "jack": 3,
+              "jose": 3,
+              "pablo": 0,
+              "max": 0
+            }
+          },
+          "impact": "Pablo -1, Max -1 under standard competition ranking."
+        },
+        {
+          "category_id": "cost",
+          "name": "Costco (COST) 11/25/2026",
+          "repo_official": {
+            "rule": "dense_tier",
+            "points": {
+              "robert": 5,
+              "jack": 3,
+              "pablo": 3,
+              "carlos": 1
+            }
+          },
+          "external_audit_pdf": {
+            "rule": "standard_competition_ranking (skip occupied rank 3)",
+            "points": {
+              "robert": 5,
+              "jack": 3,
+              "pablo": 3,
+              "carlos": 0
+            }
+          },
+          "impact": "Carlos -1 under standard competition ranking."
+        }
+      ],
+      "total_reconciliation_check": "Zero unexplained differences: gentlemens-lunch total 295 pts (Bob 45, Pablo 45, Max 44, Tony 38, Carlos 37, Jose 35, Jack 29, Robert 22) minus Pablo(-3), Max(-1), Carlos(-1), plus Tony(+2) = Molina 2026 Audit PDF total 292 pts (Bob 45, Max 43, Pablo 42, Tony 40, Carlos 36, Jose 35, Jack 29, Robert 22). Bob Heaps is Champion at 45 pts in both.",
+      "recovered_primary_sources": [
+        "archive/historical-sources/GL26/2026 Picks.docx",
+        "2026-11-26 Thanksgiving Bitcoin settlement debate emails"
+      ],
+      "workbook_vs_repo_status": "exact_100_percent_match",
+      "workbook_vs_repo_notes": "Compiled 2026 Picks.docx (Jan 2 and Nov 26 copies text-identical) and Nov 26 debate emails preserve the Option A (4:00 pm ET $60,180) vs Option B (11:59 pm ET $60,890) Bitcoin settlement history; seasons/GL26/* reflects the official 11:59 pm ruling ($60,890.77) and Bob's defending-champion tiebreak over Pablo (45-45)."
+    }
+  },
+  "email_recovery_verification_summary": "Cross-checked GL23-GL26 against recovered official workbooks and dated championship emails (2023-12-23, 2024-11-29, 2025-12-16/24, 2026-11-26). Repo seasons/GL23-GL26 and history.json remain untouched."
+}

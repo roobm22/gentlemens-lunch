@@ -63,23 +63,78 @@ function main() {
       path.join(WORKER_DIR, "migrations/0002_simplified_competition_backend.sql"),
       "utf8",
     );
-    execFileSync("sqlite3", [dbPath], { input: `${m1}\n${m2}\n`, encoding: "utf8" });
+    const m3 = fs.readFileSync(
+      path.join(WORKER_DIR, "migrations/0003_historical_founding_seasons.sql"),
+      "utf8",
+    );
+    execFileSync("sqlite3", [dbPath], { input: `${m1}\n${m2}\n${m3}\n`, encoding: "utf8" });
 
-    // 1. Historical migration: preview, apply, idempotency, reconcile, and immutability triggers
+    // 1. Historical migration (GL16-GL26): preview, apply, idempotency, reconcile, and immutability triggers
     const previewOut = JSON.parse(
       runNode("scripts/migrate-history.mjs", ["--sqlite", dbPath, "--preview"]),
     );
     assert.equal(previewOut.mode, "preview");
-    assert.equal(previewOut.plannedInserts.historicalPredictions, 768);
-    assert.equal(previewOut.plannedInserts.historicalStandings, 33);
-    assert.equal(previewOut.plannedInserts.historicalChampions, 5);
-    assert(previewOut.unresolvedFindings.some((f) => f.scope.includes("GL17-GL21")));
+    assert.equal(previewOut.permanentUsersCount, 8);
+    assert.equal(previewOut.foundingSeasons.length, 1);
+    assert.equal(previewOut.foundingSeasons[0].competitionId, "GL16");
+    assert.equal(previewOut.foundingSeasons[0].champions[0].participantId, "carlos");
+    assert.equal(previewOut.foundingSeasons[0].champions[0].winningPoints, null);
+    assert.equal(previewOut.seasons.length, 10);
+    assert.equal(previewOut.plannedInserts.foundingSeasons, 1);
+    assert.equal(previewOut.plannedInserts.competitions, 10);
+    assert.equal(previewOut.plannedInserts.participants, 80);
+    assert.equal(previewOut.plannedInserts.questions, 218);
+    assert.equal(previewOut.plannedInserts.historicalResults, 218);
+    assert.equal(previewOut.plannedInserts.historicalPredictions, 1744);
+    assert.equal(previewOut.plannedInserts.historicalStandings, 79);
+    assert.equal(previewOut.plannedInserts.historicalChampions, 10);
+    assert(previewOut.unresolvedFindings.some((f) => f.scope.includes("GL16")));
+    assert(previewOut.unresolvedFindings.some((f) => f.scope.includes("GL18")));
+    assert(previewOut.unresolvedFindings.some((f) => f.scope.includes("GL19")));
 
     const apply1Out = JSON.parse(
       runNode("scripts/migrate-history.mjs", ["--sqlite", dbPath, "--apply"]),
     );
     assert.equal(apply1Out.mode, "applied");
     assert.equal(apply1Out.reconciliation.reconciled, true);
+    assert.equal(apply1Out.reconciliation.foundingSeasons.length, 1);
+    assert.equal(apply1Out.reconciliation.seasons.length, 10);
+
+    // Spot-check definitively confirmed champions and GL22 recovered picks in SQLite
+    const gl19Champ = execFileSync("sqlite3", [
+      dbPath,
+      `SELECT participant_id, winning_points FROM historical_champions WHERE competition_id = 'GL19';`,
+    ], { encoding: "utf8" }).trim();
+    assert.equal(gl19Champ, "pablo|31.0");
+    const gl18Champ = execFileSync("sqlite3", [
+      dbPath,
+      `SELECT participant_id, winning_points FROM historical_champions WHERE competition_id = 'GL18';`,
+    ], { encoding: "utf8" }).trim();
+    assert.equal(gl18Champ, "bob|36.0");
+    const gl22NonNull = execFileSync("sqlite3", [
+      dbPath,
+      `SELECT COUNT(*) FROM historical_predictions WHERE competition_id = 'GL22' AND raw_pick_json != 'null';`,
+    ], { encoding: "utf8" }).trim();
+    assert.equal(gl22NonNull, "208");
+    const gl21Cat15 = execFileSync("sqlite3", [
+      dbPath,
+      `SELECT question_id, prompt FROM questions WHERE competition_id = 'GL21' AND sort_order = 15;`,
+    ], { encoding: "utf8" }).trim();
+    assert.equal(
+      gl21Cat15,
+      "family_milestone_date_redacted|Redacted personal milestone date (non-contestant family member; details withheld from public Git)",
+      "GL21 Category 15 must remain privacy-redacted",
+    );
+    assert.equal(
+      fs.existsSync(path.join(REPO_ROOT, "archive/historical-sources/GL21")),
+      false,
+      "Raw GL21 source binaries must remain withheld from public Git",
+    );
+    const gl21RedactedPicks = execFileSync("sqlite3", [
+      dbPath,
+      `SELECT COUNT(*) FROM historical_predictions WHERE competition_id = 'GL21' AND question_id = 'family_milestone_date_redacted' AND raw_pick_json = 'null';`,
+    ], { encoding: "utf8" }).trim();
+    assert.equal(gl21RedactedPicks, "8");
 
     const apply2Out = JSON.parse(
       runNode("scripts/migrate-history.mjs", ["--sqlite", dbPath, "--apply"]),
@@ -91,11 +146,35 @@ function main() {
     );
     assert.equal(reconcileOut.reconciled, true);
 
-    // Immutability triggers must prevent silent modification/deletion of historical tables
+    // Immutability triggers must prevent silent modification/deletion of historical tables (GL16-GL26)
+    assert.throws(() => {
+      execFileSync("sqlite3", [
+        dbPath,
+        `UPDATE historical_founding_seasons SET winning_points = 99 WHERE competition_id = 'GL16';`,
+      ]);
+    }, /IMMUTABLE_HISTORICAL_RECORD/);
+    assert.throws(() => {
+      execFileSync("sqlite3", [
+        dbPath,
+        `DELETE FROM historical_founding_seasons WHERE competition_id = 'GL16';`,
+      ]);
+    }, /IMMUTABLE_HISTORICAL_RECORD/);
     assert.throws(() => {
       execFileSync("sqlite3", [
         dbPath,
         `UPDATE historical_standings SET total_points = 999 WHERE competition_id = 'GL26' AND participant_id = 'robert';`,
+      ]);
+    }, /IMMUTABLE_HISTORICAL_RECORD/);
+    assert.throws(() => {
+      execFileSync("sqlite3", [
+        dbPath,
+        `UPDATE historical_predictions SET points_awarded = 99 WHERE competition_id = 'GL17' AND participant_id = 'pablo' AND question_id = 'djia';`,
+      ]);
+    }, /IMMUTABLE_HISTORICAL_RECORD/);
+    assert.throws(() => {
+      execFileSync("sqlite3", [
+        dbPath,
+        `DELETE FROM historical_champions WHERE competition_id = 'GL17';`,
       ]);
     }, /IMMUTABLE_HISTORICAL_RECORD/);
     assert.throws(() => {
@@ -311,7 +390,7 @@ function main() {
     assert.equal(preMigOut.preMigrationVerified, true);
     assert.equal(preMigOut.restoreVerification.verified, true);
     assert.equal(preMigOut.restoreVerification.checkpointVerified, true);
-    assert.equal(preMigOut.restoreVerification.counts.historicalPredictions, 768);
+    assert.equal(preMigOut.restoreVerification.counts.historicalPredictions, 1744);
     assert.equal(preMigOut.restoreVerification.counts.predictionVersions, 1);
 
     // Ensure checkpoint JSONL leaks zero prediction values or emails

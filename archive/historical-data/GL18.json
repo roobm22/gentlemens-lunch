@@ -1,0 +1,1837 @@
+{
+  "schema_version": 2,
+  "id": "GL18",
+  "year": 2018,
+  "title": "Gentlemen's Lunch 2018",
+  "edition": "3rd Annual Contest",
+  "venue": null,
+  "picks_close": "2017-12-26",
+  "settlement_date": "2018-11-21",
+  "completeness": {
+    "participants": "complete (8/8 in primary PDF; Max Molina omitted from legacy DB)",
+    "categories": "complete (17/17)",
+    "original_picks": "complete with 4 authentic blank entries by Max Molina (132/136 filled, 4 blank)",
+    "outcomes": "complete (17/17 from legacy archive)",
+    "recorded_scores": "partial (115/136 legacy DB score rows; Max Molina completely missing and World Series had only 3 rows in legacy DB)",
+    "official_champion": "unconfirmed (legacy DB leader Bob Heaps 33 pts; independent glcore verification leader Bob Heaps 38 pts; requires commissioner confirmation)"
+  },
+  "provenance": "partial_archive",
+  "source_documents": [
+    "archive/historical-sources/GL18/Welcome to the 3rd annual Molina Gentleman's Luncheon.docx",
+    "archive/historical-sources/GL18/2018 Gentleman's Picks 12-26-17.pdf",
+    "archive/historical-sources/GL19/Welcome to the 4th annual Molina Gentleman's Luncheon.docx",
+    "Contemporaneous dated 2018 commissioner emails (2018-02-05 withdrawal ruling, 2018-09-07 Aug temp tie rule, 2018-11-21 final standings)"
+  ],
+  "players": [
+    "robert",
+    "carlos",
+    "jack",
+    "bob",
+    "pablo",
+    "max",
+    "tony",
+    "jose"
+  ],
+  "historical_display_names": {
+    "carlos": "Carlos",
+    "jack": "Jack Heaps",
+    "jose": "Jose",
+    "pablo": "Pablo",
+    "bob": "Bob",
+    "robert": "Robert",
+    "max": "Max",
+    "tony": "Anthony Molina"
+  },
+  "official_champions": [
+    "bob"
+  ],
+  "official_winning_points": 36,
+  "champion_confirmation_status": "confirmed_contemporaneous_email_and_document",
+  "champion_notes": "Confirmed by Pablo's 2018-11-21 official final standings email (Bob 36, Robert 31, Jack 27, Anthony 22, Carlos 17, Pablo 16, Jose 14) and printed in the GL19 Welcome DOCX ('2018 Winner - Bob Heaps'). On 2018-02-05, Pablo formally ruled Max Molina withdrawn (DNP) after Max submitted an incomplete sheet with 4 blanks and elected to sit out the 2018 contest.",
+  "legacy_recorded_standings": [
+    {
+      "player": "bob",
+      "points": 33,
+      "rank": 1
+    },
+    {
+      "player": "jack",
+      "points": 22,
+      "rank": 2
+    },
+    {
+      "player": "robert",
+      "points": 18,
+      "rank": 3
+    },
+    {
+      "player": "carlos",
+      "points": 17,
+      "rank": 4
+    },
+    {
+      "player": "jose",
+      "points": 14,
+      "rank": 5
+    },
+    {
+      "player": "tony",
+      "points": 14,
+      "rank": 5
+    },
+    {
+      "player": "pablo",
+      "points": 12,
+      "rank": 7
+    }
+  ],
+  "legacy_unscored_players": [
+    "max"
+  ],
+  "independent_verification": {
+    "status": "verified_matches_official_champion_with_2_non_outcome_changing_errors",
+    "scoring_rule_applied": "2018 historical standard competition ranking with Max Molina excluded as withdrawn/DNP per 2018-02-05 ruling",
+    "champion_verified": [
+      "bob"
+    ],
+    "winning_points_verified": 33,
+    "standings": [
+      {
+        "player": "bob",
+        "points": 33,
+        "rank": 1
+      },
+      {
+        "player": "robert",
+        "points": 31,
+        "rank": 2
+      },
+      {
+        "player": "jack",
+        "points": 27,
+        "rank": 3
+      },
+      {
+        "player": "tony",
+        "points": 23,
+        "rank": 4
+      },
+      {
+        "player": "jose",
+        "points": 17,
+        "rank": 5
+      },
+      {
+        "player": "pablo",
+        "points": 16,
+        "rank": 6
+      },
+      {
+        "player": "carlos",
+        "points": 15,
+        "rank": 7
+      }
+    ],
+    "standings_with_commissioner_80F_and_gold_fix": [
+      {
+        "player": "bob",
+        "points": 35,
+        "rank": 1
+      },
+      {
+        "player": "robert",
+        "points": 31,
+        "rank": 2
+      },
+      {
+        "player": "jack",
+        "points": 27,
+        "rank": 3
+      },
+      {
+        "player": "tony",
+        "points": 23,
+        "rank": 4
+      },
+      {
+        "player": "carlos",
+        "points": 17,
+        "rank": 5
+      },
+      {
+        "player": "pablo",
+        "points": 16,
+        "rank": 6
+      },
+      {
+        "player": "jose",
+        "points": 14,
+        "rank": 7
+      }
+    ],
+    "max_withdrawn_hypothetical_points": 24,
+    "discrepancies": [
+      {
+        "category_id": "gold",
+        "scope": "commissioner_scoring_error_non_champion_changing",
+        "detail": "On 2018-11-21 Gold (Pablo cited $1,226.50; COMEX settlement $1,225.80), Pablo awarded 3rd place (1 pt) to Bob ($1,305.01; diff $78.51/$79.21) instead of Anthony ($1,148.30; diff $78.20/$77.50). Correcting this moves Bob 36->35 and Tony 22->23; Bob still wins."
+      },
+      {
+        "category_id": "aug_temp",
+        "scope": "source_rounding_difference_non_champion_changing",
+        "detail": "Pablo cited 80F (likely rounded Wunderground integer) awarding Robert (79.9) 5 and Carlos/Bob (81) 3 each. Official NOAA NCEI DCA August 2018 mean temp was 79.3F, under which Jose (78, diff 1.3) takes solo 2nd (3 pts) and Bob/Carlos (81, diff 1.7) tie for 3rd (1 pt each): Bob 35->33, Carlos 17->15, Jose 14->17. Bob still wins over Robert (31)."
+      },
+      {
+        "category_id": "multiple",
+        "scope": "family_bets_legacy_import_bugs",
+        "detail": "Retroactive family-bets import missed aliases/picks across Super Bowl, March Madness, Masters, Wimbledon, and Best Picture (understating official scores to Bob 33, Jack 22, Robert 18, Tony 14, Pablo 12); Pablo's contemporaneous 2018-11-21 email confirms all those points were properly awarded in 2018."
+      }
+    ]
+  },
+  "categories": [
+    {
+      "id": "djia",
+      "sort_order": 1,
+      "name": "DJIA Close (11/21/18)",
+      "question": "Stock Market-DJIA Closing 11/21/18",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2018-11-21",
+      "unit": "number",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 24464.69,
+        "date": "2018-11-21",
+        "source": "NYSE DJIA close 2018-11-21 (confirmed in Pablo 2018-11-21 email)"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "26,500",
+          "normalized": 26500,
+          "page": 1
+        },
+        "jack": {
+          "raw": "26050",
+          "normalized": 26050,
+          "page": 2
+        },
+        "jose": {
+          "raw": "28,000",
+          "normalized": 28000,
+          "page": 3
+        },
+        "pablo": {
+          "raw": "$28,500",
+          "normalized": 28500,
+          "page": 4
+        },
+        "bob": {
+          "raw": "28,790",
+          "normalized": 28790,
+          "page": 5
+        },
+        "robert": {
+          "raw": "27,000",
+          "normalized": 27000,
+          "page": 6
+        },
+        "max": {
+          "raw": null,
+          "normalized": null,
+          "page": 7,
+          "note": "Left blank on primary PDF; legacy import JSON inserted 0."
+        },
+        "tony": {
+          "raw": "27,687.50",
+          "normalized": 27687.5,
+          "page": 8
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 1,
+        "carlos": 3,
+        "jack": 5,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 1,
+        "carlos": 3,
+        "jack": 5,
+        "bob": 0,
+        "pablo": 0,
+        "tony": 0,
+        "jose": 0,
+        "max": null
+      },
+      "official_recorded_scores": {
+        "robert": 1,
+        "carlos": 3,
+        "jack": 5,
+        "bob": 0,
+        "pablo": 0,
+        "tony": 0,
+        "jose": 0,
+        "max": null
+      }
+    },
+    {
+      "id": "gold",
+      "sort_order": 2,
+      "name": "Gold COMEX (11/21/18)",
+      "question": "Price of Gold-COMEX Futures on 11/21/18",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2018-11-21",
+      "unit": "usd",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 1225.8,
+        "commissioner_cited_value": 1226.5,
+        "date": "2018-11-21",
+        "source": "COMEX Gold front-month settlement 2018-11-21 ($1,225.80); Pablo cited $1,226.50 in 2018-11-21 email"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "1450",
+          "normalized": 1450,
+          "page": 1
+        },
+        "jack": {
+          "raw": "1295",
+          "normalized": 1295,
+          "page": 2
+        },
+        "jose": {
+          "raw": "1,200",
+          "normalized": 1200,
+          "page": 3
+        },
+        "pablo": {
+          "raw": "$1,350",
+          "normalized": 1350,
+          "page": 4
+        },
+        "bob": {
+          "raw": "1305.01",
+          "normalized": 1305.01,
+          "page": 5
+        },
+        "robert": {
+          "raw": "$1397",
+          "normalized": 1397,
+          "page": 6
+        },
+        "max": {
+          "raw": null,
+          "normalized": null,
+          "page": 7,
+          "note": "Left blank on primary PDF; legacy import JSON inserted 0."
+        },
+        "tony": {
+          "raw": "1,148.30",
+          "normalized": 1148.3,
+          "page": 8
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 1,
+        "pablo": 0,
+        "max": null,
+        "tony": 0,
+        "jose": 5
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 0,
+        "pablo": 0,
+        "tony": 1,
+        "jose": 5,
+        "max": null
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 1,
+        "pablo": 0,
+        "tony": 0,
+        "jose": 5,
+        "max": null
+      }
+    },
+    {
+      "id": "oil",
+      "sort_order": 3,
+      "name": "Crude Oil (11/21/18)",
+      "question": "Price of Crude Oil on 11/21/18",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2018-11-21",
+      "unit": "usd",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 54.63,
+        "date": "2018-11-21",
+        "source": "WTI Crude Oil close 2018-11-21 ($54.63; confirmed in Pablo 2018-11-21 email)"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "65",
+          "normalized": 65,
+          "page": 1
+        },
+        "jack": {
+          "raw": "59.50",
+          "normalized": 59.5,
+          "page": 2
+        },
+        "jose": {
+          "raw": "80.00",
+          "normalized": 80,
+          "page": 3
+        },
+        "pablo": {
+          "raw": "$65",
+          "normalized": 65,
+          "page": 4
+        },
+        "bob": {
+          "raw": "56.50",
+          "normalized": 56.5,
+          "page": 5
+        },
+        "robert": {
+          "raw": "$63",
+          "normalized": 63,
+          "page": 6
+        },
+        "max": {
+          "raw": null,
+          "normalized": null,
+          "page": 7,
+          "note": "Left blank on primary PDF; legacy import JSON inserted 0."
+        },
+        "tony": {
+          "raw": "59.68",
+          "normalized": 59.68,
+          "page": 8
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 5,
+        "pablo": 0,
+        "max": null,
+        "tony": 1,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 5,
+        "pablo": 0,
+        "tony": 1,
+        "jose": 0,
+        "max": null
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 5,
+        "pablo": 0,
+        "tony": 1,
+        "jose": 0,
+        "max": null
+      }
+    },
+    {
+      "id": "bitcoin",
+      "sort_order": 4,
+      "name": "Bitcoin (11/21/18)",
+      "question": "Price of Bitcoin on 11/21/18",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2018-11-21",
+      "unit": "usd",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 4541.58,
+        "date": "2018-11-21",
+        "source": "CoinMarketCap BTC price 2018-11-21 ($4,541.58; confirmed in Pablo 2018-11-21 email)"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "$20,000",
+          "normalized": 20000,
+          "page": 1
+        },
+        "jack": {
+          "raw": "$45,000",
+          "normalized": 45000,
+          "page": 2
+        },
+        "jose": {
+          "raw": "2,000",
+          "normalized": 2000,
+          "page": 3
+        },
+        "pablo": {
+          "raw": "$5,000",
+          "normalized": 5000,
+          "page": 4
+        },
+        "bob": {
+          "raw": "5400.00",
+          "normalized": 5400,
+          "page": 5
+        },
+        "robert": {
+          "raw": "$40,000",
+          "normalized": 40000,
+          "page": 6
+        },
+        "max": {
+          "raw": "36,000",
+          "normalized": 36000,
+          "page": 7
+        },
+        "tony": {
+          "raw": "38,000",
+          "normalized": 38000,
+          "page": 8,
+          "note": "Legacy import JSON recorded 30000; scan reads 38,000 (outside top 3 either way)."
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 3,
+        "pablo": 5,
+        "max": null,
+        "tony": 0,
+        "jose": 1
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 3,
+        "pablo": 5,
+        "tony": 0,
+        "jose": 1,
+        "max": null
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 3,
+        "pablo": 5,
+        "tony": 0,
+        "jose": 1,
+        "max": null
+      }
+    },
+    {
+      "id": "super_bowl",
+      "sort_order": 5,
+      "name": "2018 Super Bowl",
+      "question": "Winner of 2018 Super Bowl",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2018-02-04",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Philadelphia Eagles",
+        "runner_up": "New England Patriots",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "MINNESOTTA",
+          "normalized": "Minnesota Vikings",
+          "page": 1
+        },
+        "jack": {
+          "raw": "Vikings",
+          "normalized": "Minnesota Vikings",
+          "page": 2
+        },
+        "jose": {
+          "raw": "Steelers",
+          "normalized": "Pittsburgh Steelers",
+          "page": 3
+        },
+        "pablo": {
+          "raw": "Pittsburgh",
+          "normalized": "Pittsburgh Steelers",
+          "page": 4
+        },
+        "bob": {
+          "raw": "NE Patriots",
+          "normalized": "New England Patriots",
+          "page": 5
+        },
+        "robert": {
+          "raw": "Jags",
+          "normalized": "Jacksonville Jaguars",
+          "page": 6
+        },
+        "max": {
+          "raw": "Pats",
+          "normalized": "New England Patriots",
+          "page": 7
+        },
+        "tony": {
+          "raw": "Patriots",
+          "normalized": "New England Patriots",
+          "page": 8
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 3,
+        "pablo": 0,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 3,
+        "pablo": 0,
+        "max": null,
+        "tony": 3,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 3,
+        "pablo": 0,
+        "max": null,
+        "tony": 3,
+        "jose": 0
+      }
+    },
+    {
+      "id": "best_picture",
+      "sort_order": 6,
+      "name": "2018 Academy Award Best Picture",
+      "question": "Academy Award Best Picture (2018)",
+      "group": "Entertainment",
+      "type": "exact",
+      "points": 3,
+      "date": "2018-03-04",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "answer": "The Shape of Water",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "DUNKIRK",
+          "normalized": "Dunkirk",
+          "page": 1
+        },
+        "jack": {
+          "raw": "Lady bird",
+          "normalized": "Lady Bird",
+          "page": 2
+        },
+        "jose": {
+          "raw": "All the Money in the World",
+          "normalized": "All the Money in the World",
+          "page": 3
+        },
+        "pablo": {
+          "raw": "The Post",
+          "normalized": "The Post",
+          "page": 4
+        },
+        "bob": {
+          "raw": "Darkest Hour",
+          "normalized": "Darkest Hour",
+          "page": 5
+        },
+        "robert": {
+          "raw": "Dunkirk",
+          "normalized": "Dunkirk",
+          "page": 6
+        },
+        "max": {
+          "raw": null,
+          "normalized": null,
+          "page": 7,
+          "note": "Left blank on primary PDF."
+        },
+        "tony": {
+          "raw": "Call me by your name",
+          "normalized": "Call Me By Your Name",
+          "page": 8
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "march_madness",
+      "sort_order": 7,
+      "name": "2018 March Madness",
+      "question": "2018 March Madness Winner (NCAA men's)",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2018-04-02",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Villanova",
+        "runner_up": "Michigan",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "VILLANOVA",
+          "normalized": "Villanova",
+          "page": 1
+        },
+        "jack": {
+          "raw": "MSU",
+          "normalized": "Michigan State",
+          "page": 2
+        },
+        "jose": {
+          "raw": "ASU",
+          "normalized": "Arizona State",
+          "page": 3
+        },
+        "pablo": {
+          "raw": "Duke",
+          "normalized": "Duke",
+          "page": 4
+        },
+        "bob": {
+          "raw": "Duke",
+          "normalized": "Duke",
+          "page": 5
+        },
+        "robert": {
+          "raw": "Nova",
+          "normalized": "Villanova",
+          "page": 6
+        },
+        "max": {
+          "raw": "Nova",
+          "normalized": "Villanova",
+          "page": 7
+        },
+        "tony": {
+          "raw": "Villnova",
+          "normalized": "Villanova",
+          "page": 8
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 5,
+        "carlos": 5,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 5,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 5,
+        "carlos": 5,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 5,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 5,
+        "carlos": 5,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 5,
+        "jose": 0
+      }
+    },
+    {
+      "id": "stanley_cup",
+      "sort_order": 8,
+      "name": "2018 Stanley Cup",
+      "question": "2018 Stanley Cup Champs",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2018-06-07",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Washington Capitals",
+        "runner_up": "Vegas Golden Knights",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "Edmonton",
+          "normalized": "Edmonton Oilers",
+          "page": 1
+        },
+        "jack": {
+          "raw": "Toronto",
+          "normalized": "Toronto Maple Leafs",
+          "page": 2
+        },
+        "jose": {
+          "raw": "Lightning",
+          "normalized": "Tampa Bay Lightning",
+          "page": 3
+        },
+        "pablo": {
+          "raw": "Edmonton",
+          "normalized": "Edmonton Oilers",
+          "page": 4
+        },
+        "bob": {
+          "raw": "Tampa Bay Lightning",
+          "normalized": "Tampa Bay Lightning",
+          "page": 5
+        },
+        "robert": {
+          "raw": "LV Knights",
+          "normalized": "Vegas Golden Knights",
+          "page": 6
+        },
+        "max": {
+          "raw": "Washington Capitals",
+          "normalized": "Washington Capitals",
+          "page": 7
+        },
+        "tony": {
+          "raw": "Lighting Tampa",
+          "normalized": "Tampa Bay Lightning",
+          "page": 8
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "nba",
+      "sort_order": 9,
+      "name": "2018 NBA Finals",
+      "question": "2018 NBA Champs",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2018-06-08",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Golden State Warriors",
+        "runner_up": "Cleveland Cavaliers",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "CLEVELAND CAVS",
+          "normalized": "Cleveland Cavaliers",
+          "page": 1
+        },
+        "jack": {
+          "raw": "Golden State",
+          "normalized": "Golden State Warriors",
+          "page": 2
+        },
+        "jose": {
+          "raw": "Warriors",
+          "normalized": "Golden State Warriors",
+          "page": 3
+        },
+        "pablo": {
+          "raw": "Golden State",
+          "normalized": "Golden State Warriors",
+          "page": 4
+        },
+        "bob": {
+          "raw": "Golden State",
+          "normalized": "Golden State Warriors",
+          "page": 5
+        },
+        "robert": {
+          "raw": "Golden State",
+          "normalized": "Golden State Warriors",
+          "page": 6
+        },
+        "max": {
+          "raw": "Golden State",
+          "normalized": "Golden State Warriors",
+          "page": 7
+        },
+        "tony": {
+          "raw": "GS Warriors",
+          "normalized": "Golden State Warriors",
+          "page": 8
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 5,
+        "carlos": 3,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 5,
+        "jose": 5
+      },
+      "independent_verified_scores": {
+        "robert": 5,
+        "carlos": 3,
+        "jack": 5,
+        "bob": 5,
+        "pablo": 5,
+        "max": null,
+        "tony": 5,
+        "jose": 5
+      },
+      "official_recorded_scores": {
+        "robert": 5,
+        "carlos": 3,
+        "jack": 5,
+        "bob": 5,
+        "pablo": 5,
+        "max": null,
+        "tony": 5,
+        "jose": 5
+      }
+    },
+    {
+      "id": "world_series",
+      "sort_order": 10,
+      "name": "2018 World Series",
+      "question": "2018 World Series Champion",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2018-10-28",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Boston Red Sox",
+        "runner_up": "Los Angeles Dodgers",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "WASH NATS",
+          "normalized": "Washington Nationals",
+          "page": 1
+        },
+        "jack": {
+          "raw": "Red Sox",
+          "normalized": "Boston Red Sox",
+          "page": 2
+        },
+        "jose": {
+          "raw": "Orioles",
+          "normalized": "Baltimore Orioles",
+          "page": 3
+        },
+        "pablo": {
+          "raw": "Nationals",
+          "normalized": "Washington Nationals",
+          "page": 4
+        },
+        "bob": {
+          "raw": "Red Sox",
+          "normalized": "Boston Red Sox",
+          "page": 5
+        },
+        "robert": {
+          "raw": "Dodgers",
+          "normalized": "Los Angeles Dodgers",
+          "page": 6
+        },
+        "max": {
+          "raw": "Nats",
+          "normalized": "Washington Nationals",
+          "page": 7
+        },
+        "tony": {
+          "raw": "YANKEES",
+          "normalized": "New York Yankees",
+          "page": 8
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 3,
+        "carlos": null,
+        "jack": 5,
+        "bob": 5,
+        "pablo": null,
+        "max": null,
+        "tony": null,
+        "jose": null
+      },
+      "independent_verified_scores": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 5,
+        "bob": 5,
+        "pablo": 0,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 5,
+        "bob": 5,
+        "pablo": 0,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "groundhog",
+      "sort_order": 11,
+      "name": "Punxsutawney Phil (2018)",
+      "question": "Punxsutawney Phil sees his shadow (Yes or No)",
+      "group": "Novelty",
+      "type": "exact",
+      "points": 3,
+      "date": "2018-02-02",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "answer": "Yes",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "YES",
+          "normalized": "Yes",
+          "page": 1
+        },
+        "jack": {
+          "raw": "Shadow",
+          "normalized": "Yes",
+          "page": 2
+        },
+        "jose": {
+          "raw": "No",
+          "normalized": "No",
+          "page": 3
+        },
+        "pablo": {
+          "raw": "Yes",
+          "normalized": "Yes",
+          "page": 4
+        },
+        "bob": {
+          "raw": "Yes",
+          "normalized": "Yes",
+          "page": 5
+        },
+        "robert": {
+          "raw": "No",
+          "normalized": "No",
+          "page": 6
+        },
+        "max": {
+          "raw": "Yes",
+          "normalized": "Yes",
+          "page": 7
+        },
+        "tony": {
+          "raw": "No",
+          "normalized": "No",
+          "page": 8
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "masters",
+      "sort_order": 12,
+      "name": "2018 Masters",
+      "question": "2018 Masters Winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2018-04-08",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Patrick Reed",
+        "runner_up": "Rickie Fowler",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "J. SPIETH",
+          "normalized": "Jordan Spieth",
+          "page": 1
+        },
+        "jack": {
+          "raw": "MCILROY",
+          "normalized": "Rory McIlroy",
+          "page": 2
+        },
+        "jose": {
+          "raw": "Rory McIlroy",
+          "normalized": "Rory McIlroy",
+          "page": 3
+        },
+        "pablo": {
+          "raw": "Jordan Speith",
+          "normalized": "Jordan Spieth",
+          "page": 4
+        },
+        "bob": {
+          "raw": "Jordan Speith",
+          "normalized": "Jordan Spieth",
+          "page": 5
+        },
+        "robert": {
+          "raw": "Woods",
+          "normalized": "Tiger Woods",
+          "page": 6
+        },
+        "max": {
+          "raw": "Jordan Spieth",
+          "normalized": "Jordan Spieth",
+          "page": 7
+        },
+        "tony": {
+          "raw": "Dustin Johnson",
+          "normalized": "Dustin Johnson",
+          "page": 8
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "us_open_golf",
+      "sort_order": 13,
+      "name": "2018 US Open Golf",
+      "question": "2018 US Open Golf Winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2018-06-17",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Brooks Koepka",
+        "runner_up": "Tommy Fleetwood",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "DUSTIN JOHNSON",
+          "normalized": "Dustin Johnson",
+          "page": 1
+        },
+        "jack": {
+          "raw": "Jon Rahm",
+          "normalized": "Jon Rahm",
+          "page": 2
+        },
+        "jose": {
+          "raw": "Jordan Spieth",
+          "normalized": "Jordan Spieth",
+          "page": 3
+        },
+        "pablo": {
+          "raw": "Jordan Speith",
+          "normalized": "Jordan Spieth",
+          "page": 4
+        },
+        "bob": {
+          "raw": "Dustin Johnson",
+          "normalized": "Dustin Johnson",
+          "page": 5
+        },
+        "robert": {
+          "raw": "Spieth",
+          "normalized": "Jordan Spieth",
+          "page": 6
+        },
+        "max": {
+          "raw": "Jordan Spieth",
+          "normalized": "Jordan Spieth",
+          "page": 7
+        },
+        "tony": {
+          "raw": "Matsuyama",
+          "normalized": "Hideki Matsuyama",
+          "page": 8
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      }
+    },
+    {
+      "id": "wimbledon",
+      "sort_order": 14,
+      "name": "2018 Men's Wimbledon",
+      "question": "2018 Men's Wimbledon Champ",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2018-07-15",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "winner": "Novak Djokovic",
+        "runner_up": "Kevin Anderson",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "R. NADAL",
+          "normalized": "Rafael Nadal",
+          "page": 1
+        },
+        "jack": {
+          "raw": "Andy Murray",
+          "normalized": "Andy Murray",
+          "page": 2
+        },
+        "jose": {
+          "raw": "Dominic Thiem",
+          "normalized": "Dominic Thiem",
+          "page": 3
+        },
+        "pablo": {
+          "raw": "Grigor Dimitrov",
+          "normalized": "Grigor Dimitrov",
+          "page": 4
+        },
+        "bob": {
+          "raw": "Andy Murray",
+          "normalized": "Andy Murray",
+          "page": 5
+        },
+        "robert": {
+          "raw": "Djokovich",
+          "normalized": "Novak Djokovic",
+          "page": 6
+        },
+        "max": {
+          "raw": "Murray",
+          "normalized": "Andy Murray",
+          "page": 7
+        },
+        "tony": {
+          "raw": "Djokovic",
+          "normalized": "Novak Djokovic",
+          "page": 8
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 5,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 5,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 5,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": null,
+        "tony": 5,
+        "jose": 0
+      }
+    },
+    {
+      "id": "senate",
+      "sort_order": 15,
+      "name": "2018 Midterm Senate Majority",
+      "question": "Senate Majority after mid-terms",
+      "group": "Politics",
+      "type": "exact",
+      "points": 3,
+      "date": "2018-11-06",
+      "unit": null,
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "answer": "Republican",
+        "source": "family-bets legacy archive"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "DEMOCRATS",
+          "normalized": "Democrat",
+          "page": 1
+        },
+        "jack": {
+          "raw": "Stays Red",
+          "normalized": "Republican",
+          "page": 2
+        },
+        "jose": {
+          "raw": "Democrat",
+          "normalized": "Democrat",
+          "page": 3
+        },
+        "pablo": {
+          "raw": "Republican",
+          "normalized": "Republican",
+          "page": 4
+        },
+        "bob": {
+          "raw": "Republican",
+          "normalized": "Republican",
+          "page": 5
+        },
+        "robert": {
+          "raw": "GOP",
+          "normalized": "Republican",
+          "page": 6
+        },
+        "max": {
+          "raw": "Republican",
+          "normalized": "Republican",
+          "page": 7
+        },
+        "tony": {
+          "raw": "Rebubican",
+          "normalized": "Republican",
+          "page": 8
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": null,
+        "tony": 3,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": null,
+        "tony": 3,
+        "jose": 0
+      },
+      "official_recorded_scores": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": null,
+        "tony": 3,
+        "jose": 0
+      }
+    },
+    {
+      "id": "snowfall",
+      "sort_order": 16,
+      "name": "Reagan National Snowfall (2018)",
+      "question": "Total Snowfall Reagan National Jan 1-Apr 30, 2018 (inches)",
+      "group": "Weather",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2018-04-30",
+      "unit": "inches",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 7.6,
+        "date": "2018-04-30",
+        "source": "DCA 2017-2018 seasonal snowfall (7.6 in)"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "24 INCHES",
+          "normalized": 24,
+          "page": 1
+        },
+        "jack": {
+          "raw": "14.4",
+          "normalized": 14.4,
+          "page": 2
+        },
+        "jose": {
+          "raw": "10\"",
+          "normalized": 10,
+          "page": 3
+        },
+        "pablo": {
+          "raw": "15.2 inches",
+          "normalized": 15.2,
+          "page": 4
+        },
+        "bob": {
+          "raw": "9.2 inches",
+          "normalized": 9.2,
+          "page": 5
+        },
+        "robert": {
+          "raw": "13\"",
+          "normalized": 13,
+          "page": 6
+        },
+        "max": {
+          "raw": "20 in",
+          "normalized": 20,
+          "page": 7
+        },
+        "tony": {
+          "raw": "1ft 9in",
+          "normalized": 21,
+          "page": 8
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 1,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 5,
+        "pablo": 0,
+        "max": null,
+        "tony": 0,
+        "jose": 3
+      },
+      "independent_verified_scores": {
+        "robert": 1,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 5,
+        "pablo": 0,
+        "tony": 0,
+        "jose": 3,
+        "max": null
+      },
+      "official_recorded_scores": {
+        "robert": 1,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 5,
+        "pablo": 0,
+        "tony": 0,
+        "jose": 3,
+        "max": null
+      }
+    },
+    {
+      "id": "aug_temp",
+      "sort_order": 17,
+      "name": "Reagan National Aug Mean Temp (2018)",
+      "question": "Mean Temperature Reagan National August 2018 (\u00b0F)",
+      "group": "Weather",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2018-08-31",
+      "unit": "deg_f",
+      "source_label": null,
+      "cancelled": false,
+      "result": {
+        "status": "final",
+        "value": 79.3,
+        "commissioner_cited_value": 80.0,
+        "date": "2018-08-31",
+        "source": "NOAA NCEI official DCA August 2018 mean temperature (79.3F); Pablo cited rounded 80F in 2018-09-07 email"
+      },
+      "picks": {
+        "carlos": {
+          "raw": "81",
+          "normalized": 81,
+          "page": 1
+        },
+        "jack": {
+          "raw": "81.9",
+          "normalized": 81.9,
+          "page": 2
+        },
+        "jose": {
+          "raw": "78",
+          "normalized": 78,
+          "page": 3
+        },
+        "pablo": {
+          "raw": "81.7\u00b0",
+          "normalized": 81.7,
+          "page": 4
+        },
+        "bob": {
+          "raw": "81\u00b0F",
+          "normalized": 81,
+          "page": 5
+        },
+        "robert": {
+          "raw": "79.9",
+          "normalized": 79.9,
+          "page": 6
+        },
+        "max": {
+          "raw": "74",
+          "normalized": 74,
+          "page": 7
+        },
+        "tony": {
+          "raw": "82",
+          "normalized": 82,
+          "page": 8
+        }
+      },
+      "legacy_recorded_scores": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 0,
+        "bob": 5,
+        "pablo": 1,
+        "max": null,
+        "tony": 0,
+        "jose": 0
+      },
+      "independent_verified_scores": {
+        "robert": 5,
+        "carlos": 1,
+        "jack": 0,
+        "bob": 1,
+        "pablo": 0,
+        "tony": 0,
+        "jose": 3,
+        "max": null
+      },
+      "official_recorded_scores": {
+        "robert": 5,
+        "carlos": 3,
+        "jack": 0,
+        "bob": 3,
+        "pablo": 0,
+        "tony": 0,
+        "jose": 0,
+        "max": null
+      }
+    }
+  ],
+  "scoring_rules_historical": {
+    "closest_tie_rule": "standard_competition_ranking",
+    "note": "Explicitly documented in Pablo's 2018-09-07 email: on Aug 2018 DCA mean temp (80F cited), Robert (79.9F) won 5 pts, Carlos and Bob (81F) tied for 2nd for 3 pts each, and 3rd place (1 pt) was skipped (Pablo 81.7F received 0)."
+  },
+  "withdrawn_dnp_players": [
+    "max"
+  ],
+  "withdrawn_dnp_note": "Max Molina's original PDF sheet (4 blank categories: DJIA, Gold, Crude Oil, Best Picture) is preserved verbatim for archival completeness, with official 2018 participation status = withdrawn/DNP per Pablo's 2018-02-05 ruling.",
+  "official_recorded_standings": [
+    {
+      "player": "bob",
+      "points": 36,
+      "rank": 1
+    },
+    {
+      "player": "robert",
+      "points": 31,
+      "rank": 2
+    },
+    {
+      "player": "jack",
+      "points": 27,
+      "rank": 3
+    },
+    {
+      "player": "tony",
+      "points": 22,
+      "rank": 4
+    },
+    {
+      "player": "carlos",
+      "points": 17,
+      "rank": 5
+    },
+    {
+      "player": "pablo",
+      "points": 16,
+      "rank": 6
+    },
+    {
+      "player": "jose",
+      "points": 14,
+      "rank": 7
+    }
+  ]
+}
