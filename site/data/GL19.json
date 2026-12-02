@@ -1,0 +1,1147 @@
+{
+  "generated_at": "2026-12-02T01:37+00:00",
+  "season": {
+    "id": "GL19",
+    "year": 2019,
+    "title": "Gentlemen's Lunch 2019",
+    "status": "final",
+    "edition": "4th Annual Contest",
+    "venue": "Fogo de Chao",
+    "picks_close": "2018-11-25",
+    "settlement_date": "2019-12-23",
+    "players": [
+      "robert",
+      "carlos",
+      "jack",
+      "bob",
+      "pablo",
+      "max",
+      "tony",
+      "jose"
+    ],
+    "archive_mode": "historical_archive",
+    "completeness": {
+      "participants": "complete (8/8)",
+      "categories": "complete (20/20)",
+      "original_picks": "complete (160/160 from primary scanned PDF; Bob wrote 'Who cares' on 2 MLB free-agent items; Max wrote '190' for DJIA)",
+      "outcomes": "complete (20/20 from legacy archive)",
+      "recorded_scores": "partial (160/160 retroactive legacy DB scores; Carlos 'PHILLI' alias missed in legacy DB)",
+      "official_champion": "unconfirmed (30-30 tie between Bob Heaps and Max Molina in both legacy DB and independent glcore scoring; requires commissioner confirmation of tiebreak/co-champion ruling)"
+    },
+    "provenance": "partial_archive",
+    "champion_notes": "Definitively confirmed by Pablo's 2019-10-31 pre-market standings email, 2019-12-23 final market awards email, and 2019-12-27 $20 winner Venmo payout confirmation: Pablo Molina won GL19 outright with 31 points (Bob 30, Max 30, Robert 25, Carlos 24, Anthony 19, Jose 18, Jack 15). Independent 20-category / 160-pick forensic verification reproduces Pablo's exact 31-point victory with ZERO commissioner scoring errors. The earlier Bob/Max 30-30 tie existed solely in the retroactive family-bets import due to 4 import bugs (chief among them using split/spinoff-adjusted GE $6.94 instead of GE's actual Dec 23, 2019 NYSE close of $11.16).",
+    "scoring_rules_historical": {
+      "closest_tie_rule": "standard_competition_ranking",
+      "settlement_date": "2019-12-23",
+      "note": "All 7 financial categories settled on 2019-12-23 closing prices. Masters T2 three-way runner-up tie (Dustin Johnson, Brooks Koepka, Xander Schauffele at -12 behind Tiger Woods -13) awarded 3 runner-up points to each pick matching any T2 finisher."
+    },
+    "withdrawn_dnp_players": [],
+    "withdrawn_dnp_note": null,
+    "settlement_note": "Definitively confirmed by Pablo's 2019-10-31 pre-market standings email, 2019-12-23 final market awards email, and 2019-12-27 $20 winner Venmo payout confirmation: Pablo Molina won GL19 outright with 31 points (Bob 30, Max 30, Robert 25, Carlos 24, Anthony 19, Jose 18, Jack 15). Independent 20-category / 160-pick forensic verification reproduces Pablo's exact 31-point victory with ZERO commissioner scoring errors. The earlier Bob/Max 30-30 tie existed solely in the retroactive family-bets import due to 4 import bugs (chief among them using split/spinoff-adjusted GE $6.94 instead of GE's actual Dec 23, 2019 NYSE close of $11.16).",
+    "source_documents": [
+      "archive/historical-sources/GL19/Welcome to the 4th annual Molina Gentleman's Luncheon.docx",
+      "archive/historical-sources/GL19/2019 Gentleman's Picks November 2018.pdf",
+      "Contemporaneous dated 2019 commissioner emails (2019-10-16, 2019-10-31 pre-market standings, 2019-12-23 final market close awards, 2019-12-27 Venmo $20 winner payout confirmation)"
+    ]
+  },
+  "players": [
+    {
+      "id": "robert",
+      "name": "Robert",
+      "role": "Commissioner",
+      "historical_name": "Robert"
+    },
+    {
+      "id": "carlos",
+      "name": "Carlos",
+      "historical_name": "Carlos"
+    },
+    {
+      "id": "jack",
+      "name": "Jack",
+      "historical_name": "Jack"
+    },
+    {
+      "id": "bob",
+      "name": "Bob",
+      "historical_name": "Bob Heaps"
+    },
+    {
+      "id": "pablo",
+      "name": "Pablo",
+      "role": "Founder",
+      "historical_name": "Pablo"
+    },
+    {
+      "id": "max",
+      "name": "Max",
+      "historical_name": "Max Molina"
+    },
+    {
+      "id": "tony",
+      "name": "Tony",
+      "historical_name": "Anthony Molina"
+    },
+    {
+      "id": "jose",
+      "name": "Jose",
+      "historical_name": "Jose"
+    }
+  ],
+  "categories": [
+    {
+      "id": "super_bowl",
+      "name": "2019 Super Bowl",
+      "question": "Winner of 2019 Super Bowl",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2019-02-03",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "New England Patriots",
+        "runner_up": "Los Angeles Rams"
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 3,
+        "pablo": 0,
+        "max": 3,
+        "tony": 0,
+        "jose": 3
+      },
+      "detail": {},
+      "picks": {
+        "robert": "RAMS",
+        "carlos": "New Orleans SAINTS",
+        "jack": "Saints",
+        "bob": "LA Rams",
+        "pablo": "Kansas City Chiefs",
+        "max": "Rams",
+        "tony": "Saints",
+        "jose": "LA RAMS"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "groundhog",
+      "name": "Punxsutawney Phil (2019)",
+      "question": "Punxsutawney Phil sees his shadow (Yes or No)",
+      "group": "Novelty",
+      "type": "exact",
+      "points": 3,
+      "date": "2019-02-02",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "answer": "No"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 0,
+        "pablo": 0,
+        "max": 3,
+        "tony": 3,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Yes",
+        "carlos": "YES",
+        "jack": "NO",
+        "bob": "Yes",
+        "pablo": "Yes",
+        "max": "NO",
+        "tony": "NO",
+        "jose": "YES"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "bryce_harper",
+      "name": "Bryce Harper Opening Day Team",
+      "question": "Opening Day Uniform for Bryce Harper",
+      "group": "Sports",
+      "type": "exact",
+      "points": 3,
+      "date": "2019-03-28",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "answer": "Philadelphia Phillies"
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 3,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Phillies",
+        "carlos": "PHILLI",
+        "jack": "Cubs",
+        "bob": "Who cares",
+        "pablo": "Washington Nationals",
+        "max": "Nats",
+        "tony": "Yankees",
+        "jose": "NEW YORK YANKEES"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "manny_machado",
+      "name": "Manny Machado Opening Day Team",
+      "question": "Opening Day Uniform for Manny Machado",
+      "group": "Sports",
+      "type": "exact",
+      "points": 3,
+      "date": "2019-03-28",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "answer": "San Diego Padres"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Dodgers",
+        "carlos": "PHILLI",
+        "jack": "Phillies",
+        "bob": "Who cares",
+        "pablo": "Philadelphia Phillies",
+        "max": "Yankees",
+        "tony": "Dodgers",
+        "jose": "NEW YORK YANKEES"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "march_madness",
+      "name": "2019 March Madness",
+      "question": "2019 March Madness Winner (NCAA men's)",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2019-04-08",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Virginia",
+        "runner_up": "Texas Tech"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Gonzaga",
+        "carlos": "DUKE",
+        "jack": "Duke",
+        "bob": "Duke",
+        "pablo": "Duke",
+        "max": "Duke",
+        "tony": "Duke",
+        "jose": "KANSAS"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "masters",
+      "name": "2019 Masters",
+      "question": "2019 Masters Winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2019-04-14",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Tiger Woods",
+        "runner_up": [
+          "Dustin Johnson",
+          "Brooks Koepka",
+          "Xander Schauffele"
+        ]
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 5,
+        "max": 3,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Brooks Koepka",
+        "carlos": "JUSTIN THOMAS",
+        "jack": "Speith",
+        "bob": "Francesco Molinari",
+        "pablo": "Tiger Woods",
+        "max": "DJ",
+        "tony": "Jordan Speith",
+        "jose": "RORY MCILROY"
+      },
+      "result_meta": {
+        "date": "2019-04-14",
+        "score": "-13 winner; 3-way tie for 2nd at -12 (DJ, Koepka, Schauffele)",
+        "source": "Masters.com / PGA Tour official 2019 leaderboard (confirmed in Pablo's 2019-10-16 and 2019-10-31 emails; family-bets omitted Dustin Johnson and Brooks Koepka)"
+      },
+      "market": {}
+    },
+    {
+      "id": "us_open_golf",
+      "name": "2019 US Open Golf",
+      "question": "2019 US Open Golf Winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2019-06-16",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Gary Woodland",
+        "runner_up": "Brooks Koepka"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 3,
+        "pablo": 3,
+        "max": 3,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Justin Rose",
+        "carlos": "DUSTIN JOHNSON",
+        "jack": "Speith",
+        "bob": "Brooks Koepka",
+        "pablo": "Brooks Koepka",
+        "max": "Brook Koepka",
+        "tony": "Dustin Johnson",
+        "jose": "RORY MCILROY"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "stanley_cup",
+      "name": "2019 Stanley Cup",
+      "question": "2019 Stanley Cup Champs",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2019-06-12",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "St. Louis Blues",
+        "runner_up": "Boston Bruins"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Caps",
+        "carlos": "TORONTO MAPLE LEAFS",
+        "jack": "Toronto",
+        "bob": "Nashville Predators",
+        "pablo": "Toronto Maple Leafs",
+        "max": "Capitals",
+        "tony": "Maple Leafs",
+        "jose": "CAPITALS"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "nba",
+      "name": "2019 NBA Finals",
+      "question": "2019 NBA Champs",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2019-06-13",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Toronto Raptors",
+        "runner_up": "Golden State Warriors"
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 3,
+        "tony": 5,
+        "jose": 5
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Warriors",
+        "carlos": "GOLDEN STATE WARRIORS",
+        "jack": "Golden State",
+        "bob": "Warriors",
+        "pablo": "Golden State Warriors",
+        "max": "Warriors",
+        "tony": "Raptors",
+        "jose": "RAPTORS"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "wimbledon",
+      "name": "2019 Men's Wimbledon",
+      "question": "2019 Men's Wimbledon Champ",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2019-07-14",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Novak Djokovic",
+        "runner_up": "Roger Federer"
+      },
+      "points_awarded": {
+        "robert": 5,
+        "carlos": 5,
+        "jack": 5,
+        "bob": 5,
+        "pablo": 5,
+        "max": 0,
+        "tony": 3,
+        "jose": 5
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Djokovic",
+        "carlos": "DJOKOVIC",
+        "jack": "Djokovic",
+        "bob": "Djokovic",
+        "pablo": "Djokovich",
+        "max": "Murray",
+        "tony": "Roger Federer",
+        "jose": "NOVAK DJOKOVIC"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "british_open",
+      "name": "2019 British Open",
+      "question": "2019 British Open Champ",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2019-07-21",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Shane Lowry",
+        "runner_up": "Tommy Fleetwood"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Justin Rose",
+        "carlos": "JUSTIN ROSE",
+        "jack": "Rory McIlroy",
+        "bob": "Justin Rose",
+        "pablo": "Jordan Speith",
+        "max": "Justin Rose",
+        "tony": "Rory McIlory",
+        "jose": "RORY MCILROY"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "ucl",
+      "name": "2019 UEFA Champions League",
+      "question": "2019 UEFA Champions League Winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2019-06-01",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Liverpool",
+        "runner_up": "Tottenham"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 5,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Juventus",
+        "carlos": "Barcelona",
+        "jack": "Man City",
+        "bob": "Real Madrid",
+        "pablo": "FC Barcelona",
+        "max": "Liverpool",
+        "tony": "Barcelona",
+        "jose": "REAL MADRID"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "world_series",
+      "name": "2019 World Series",
+      "question": "2019 World Series Champion",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2019-10-30",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Washington Nationals",
+        "runner_up": "Houston Astros"
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 5,
+        "max": 5,
+        "tony": 3,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Astros",
+        "carlos": "NEW YORK YANKEES",
+        "jack": "Red Sox",
+        "bob": "Red Sox",
+        "pablo": "Washington Nationals",
+        "max": "Nationals",
+        "tony": "Astros",
+        "jose": "NEW YORK YANKEES"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "djia",
+      "name": "DJIA Close (12/23/19)",
+      "question": "Stock Market-DJIA Closing 12/23/19",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2019-12-23",
+      "unit": "number",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 28551.53
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 1,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$26,500",
+        "carlos": "27500",
+        "jack": "27,000",
+        "bob": "28,000",
+        "pablo": "$25,000",
+        "max": "190",
+        "tony": "$26850",
+        "jose": "24,000"
+      },
+      "result_meta": {
+        "date": "2019-12-23",
+        "source": "NYSE DJIA close 2019-12-23 ($28,551.53; Pablo cited 28,551)"
+      },
+      "market": {}
+    },
+    {
+      "id": "gold",
+      "name": "Gold COMEX (12/23/19)",
+      "question": "Price of Gold-COMEX Futures on 12/23/19",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2019-12-23",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 1488.7
+      },
+      "points_awarded": {
+        "robert": 1,
+        "carlos": 3,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 5,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$1320",
+        "carlos": "$1350",
+        "jack": "1280",
+        "bob": "1249.00",
+        "pablo": "$1,400",
+        "max": "1200",
+        "tony": "$1200",
+        "jose": "1200.00"
+      },
+      "result_meta": {
+        "date": "2019-12-23",
+        "source": "COMEX Gold front-month close 2019-12-23 (~$1,488.70; Pablo cited 1,489)"
+      },
+      "market": {}
+    },
+    {
+      "id": "oil",
+      "name": "Crude Oil (12/23/19)",
+      "question": "Price of Crude Oil 12/23/19 (marketwatch.com)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2019-12-23",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 60.52
+      },
+      "points_awarded": {
+        "robert": 1,
+        "carlos": 3,
+        "jack": 0,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$68",
+        "carlos": "$65/BBL",
+        "jack": "51.20",
+        "bob": "61.50",
+        "pablo": "$40",
+        "max": "45",
+        "tony": "$72",
+        "jose": "45.00"
+      },
+      "result_meta": {
+        "date": "2019-12-23",
+        "source": "WTI Crude Oil close 2019-12-23 ($60.52 settlement / $60.68 MarketWatch close cited by Pablo; identical awards)"
+      },
+      "market": {},
+      "notes": "2019_import.json omitted decimal point on Jack's pick (5120 vs 51.20 on primary PDF); outside top 3 either way (actual 60.52)."
+    },
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin (12/23/19)",
+      "question": "Price of Bitcoin 12/23/19 (marketwatch.com)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2019-12-23",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 7355.63
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 1,
+        "bob": 3,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 5
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$2,600",
+        "carlos": "$5000",
+        "jack": "5500",
+        "bob": "6450.00",
+        "pablo": "$500",
+        "max": "3000",
+        "tony": "$2000",
+        "jose": "7,500.00"
+      },
+      "result_meta": {
+        "date": "2019-12-23",
+        "source": "BTC/USD 2019-12-23 (CoinMarketCap ~$7,355.63 / $7,337.63 cited by Pablo; identical awards)"
+      },
+      "market": {}
+    },
+    {
+      "id": "amzn",
+      "name": "Amazon (AMZN) 12/23/19",
+      "question": "Amazon Stock Price 12/23/19 (AMZN)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2019-12-23",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 1793.0
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 1,
+        "bob": 3,
+        "pablo": 0,
+        "max": 5,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$2,050",
+        "carlos": "$2150",
+        "jack": "1680",
+        "bob": "1877.50",
+        "pablo": "$1,500",
+        "max": "1750",
+        "tony": "$1950",
+        "jose": "1,000.00"
+      },
+      "result_meta": {
+        "date": "2019-12-23",
+        "source": "NASDAQ AMZN close 2019-12-23 ($1,793.00 unadjusted pre-20:1-split; exact match with Pablo)"
+      },
+      "market": {}
+    },
+    {
+      "id": "aapl",
+      "name": "Apple (AAPL) 12/23/19",
+      "question": "Apple Stock Price 12/23/19 (AAPL)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2019-12-23",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 284.0
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 1,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 5,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$236",
+        "carlos": "$225",
+        "jack": "197.60",
+        "bob": "222.22",
+        "pablo": "$150",
+        "max": "200",
+        "tony": "$245",
+        "jose": "125.00"
+      },
+      "result_meta": {
+        "date": "2019-12-23",
+        "source": "NASDAQ AAPL close 2019-12-23 ($284.00 unadjusted pre-4:1-split; Pablo cited 284.15; identical awards)"
+      },
+      "market": {}
+    },
+    {
+      "id": "ge",
+      "name": "GE Stock Price 12/23/19",
+      "question": "GE Stock Price 12/23/19 (GE)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2019-12-23",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 11.16
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 1,
+        "bob": 0,
+        "pablo": 5,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$5.16",
+        "carlos": "$14",
+        "jack": "7.50",
+        "bob": "4.97",
+        "pablo": "$12",
+        "max": "6.25",
+        "tony": "$3",
+        "jose": "15.00"
+      },
+      "result_meta": {
+        "date": "2019-12-23",
+        "source": "NYSE GE actual as-traded unadjusted close 2019-12-23 ($11.16; verified by Pablo's 2019-12-23 email, GE 2020 SEC proxy filing confirming $11.16 unadjusted close, and StatMuse parity between Dec 23 and Dec 31, 2019; family-bets erroneously imported post-1:8-reverse-split & post-spinoff adjusted $6.94)"
+      },
+      "market": {}
+    }
+  ],
+  "standings_current": [
+    {
+      "player": "pablo",
+      "points": 31,
+      "rank": 1
+    },
+    {
+      "player": "bob",
+      "points": 30,
+      "rank": 2
+    },
+    {
+      "player": "max",
+      "points": 30,
+      "rank": 2
+    },
+    {
+      "player": "robert",
+      "points": 25,
+      "rank": 4
+    },
+    {
+      "player": "carlos",
+      "points": 24,
+      "rank": 5
+    },
+    {
+      "player": "tony",
+      "points": 19,
+      "rank": 6
+    },
+    {
+      "player": "jose",
+      "points": 18,
+      "rank": 7
+    },
+    {
+      "player": "jack",
+      "points": 15,
+      "rank": 8
+    }
+  ],
+  "standings_projected": [
+    {
+      "player": "pablo",
+      "points": 31,
+      "rank": 1
+    },
+    {
+      "player": "bob",
+      "points": 30,
+      "rank": 2
+    },
+    {
+      "player": "max",
+      "points": 30,
+      "rank": 2
+    },
+    {
+      "player": "robert",
+      "points": 25,
+      "rank": 4
+    },
+    {
+      "player": "carlos",
+      "points": 24,
+      "rank": 5
+    },
+    {
+      "player": "tony",
+      "points": 19,
+      "rank": 6
+    },
+    {
+      "player": "jose",
+      "points": 18,
+      "rank": 7
+    },
+    {
+      "player": "jack",
+      "points": 15,
+      "rank": 8
+    }
+  ],
+  "champions": [
+    "pablo"
+  ],
+  "tiebreak": null,
+  "tiebreak_projected": null,
+  "prices_as_of": null,
+  "prices_start_date": null,
+  "market_caps": {},
+  "today": {},
+  "historical_reconciliation": {
+    "status": "verified_100_percent_exact_match_zero_commissioner_errors",
+    "scoring_rule_applied": "2019 historical standard competition ranking; all 20 categories / 160 predictions independently verified against primary PDF and historical market/sports records",
+    "champion_verified": [
+      "pablo"
+    ],
+    "winning_points_verified": 31,
+    "standings": [
+      {
+        "player": "pablo",
+        "points": 31,
+        "rank": 1
+      },
+      {
+        "player": "bob",
+        "points": 30,
+        "rank": 2
+      },
+      {
+        "player": "max",
+        "points": 30,
+        "rank": 2
+      },
+      {
+        "player": "robert",
+        "points": 25,
+        "rank": 4
+      },
+      {
+        "player": "carlos",
+        "points": 24,
+        "rank": 5
+      },
+      {
+        "player": "tony",
+        "points": 19,
+        "rank": 6
+      },
+      {
+        "player": "jose",
+        "points": 18,
+        "rank": 7
+      },
+      {
+        "player": "jack",
+        "points": 15,
+        "rank": 8
+      }
+    ],
+    "discrepancies": [
+      {
+        "category_id": "ge",
+        "scope": "family_bets_legacy_import_bug",
+        "detail": "CRITICAL ROOT CAUSE OF PRIOR BOB/MAX 30-30 TIE: family-bets imported GE as $6.94 (a post-2021 1:8 reverse-split & post-spinoff adjusted Yahoo price divided by 8) instead of GE's actual Dec 23, 2019 NYSE close of $11.16. Against actual $11.16: Pablo ($12, diff $0.84) = 5 pts, Carlos ($14, diff $2.84) = 3 pts, Jack ($7.50, diff $3.66, edging Jose $15 diff $3.84 by $0.18) = 1 pt. Family-bets wrongly gave Jack 5 (+4), Max 3 (+3), Robert 1 (+1), robbing Pablo of 5 pts (31->26) and Carlos of 3 pts."
+      },
+      {
+        "category_id": "masters",
+        "scope": "family_bets_legacy_import_bug",
+        "detail": "2019 Masters had a 3-way tie for 2nd at -12 (Dustin Johnson, Brooks Koepka, Xander Schauffele behind Tiger Woods -13). Pablo properly awarded 3 pts each to Max (DJ) and Robert (Koepka) as verified in Oct 16/31 emails; family-bets listed only Xander Schauffele, robbing Max of 3 pts (which accidentally offset Max's bogus +3 on GE, leaving Max at 30) and Robert of 3 pts."
+      },
+      {
+        "category_id": "bryce_harper",
+        "scope": "family_bets_legacy_import_bug",
+        "detail": "Family-bets missed Carlos's shorthand 'PHILLI' (+3); Pablo properly awarded Carlos 3 pts officially."
+      },
+      {
+        "category_id": "nba",
+        "scope": "family_bets_legacy_import_bug",
+        "detail": "Family-bets missed Anthony's 'Raptors' (+5); Pablo properly awarded Anthony 5 pts officially."
+      },
+      {
+        "category_id": "oil",
+        "scope": "family_bets_transcription_typo",
+        "detail": "Family-bets transcribed Jack's '$51.20' Crude Oil pick as '5120' (no points impact vs $60.52-$60.68)."
+      }
+    ],
+    "commissioner_notes": [],
+    "official_standings_note": null
+  }
+}

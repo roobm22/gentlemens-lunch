@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-01T10:06+00:00",
+  "generated_at": "2026-12-02T01:37+00:00",
   "season": {
     "id": "GL24",
     "year": 2024,
@@ -1504,5 +1504,63 @@
   "prices_as_of": null,
   "prices_start_date": null,
   "market_caps": {},
-  "today": {}
+  "today": {},
+  "historical_reconciliation": {
+    "year": 2024,
+    "official_source": "seasons/GL24/* + history.json#GL24",
+    "official_champions": [
+      "jack"
+    ],
+    "official_winning_points": 52,
+    "external_sources_checked": [
+      "external:molina-launch-source/source-6d187e0f2997a6ba958e36d3.json (25 items, 200 guesses, 200 scores)",
+      "external:family-bets/instance/2024_import.json"
+    ],
+    "matching_categories": 23,
+    "total_categories": 25,
+    "champion_agrees": true,
+    "discrepancies": [
+      {
+        "category_id": "oil",
+        "name": "Crude Oil 11/27/2024",
+        "repo_official": {
+          "bob": 5,
+          "max": 5,
+          "jose": 3,
+          "carlos": 1
+        },
+        "external_legacy_db": {
+          "bob": 5,
+          "max": 3,
+          "jose": 1,
+          "carlos": 0
+        },
+        "impact": "Pure tie-ranking rule difference: gentlemens-lunch uses dense tier ranking (Bob/Max tie for 1st -> 5 each, Jose 3, Carlos 1); legacy DB broke tie arbitrarily by row order."
+      },
+      {
+        "category_id": "aapl",
+        "name": "Apple (AAPL) 11/27/2024",
+        "repo_official": {
+          "jack": 5,
+          "bob": 3,
+          "carlos": 3,
+          "tony": 1
+        },
+        "external_legacy_db": {
+          "jack": 5,
+          "bob": 3,
+          "carlos": 1,
+          "tony": 0
+        },
+        "impact": "Pure tie-ranking rule difference: dense tier ranking (Bob/Carlos tie for 2nd -> 3 each, Tony 1) vs legacy DB arbitrary tie-break. Champion Jack 52 and runner-up Bob 51 agree."
+      }
+    ],
+    "recovered_primary_sources": [
+      "archive/historical-sources/GL24/Gentlemen's Luncheon 2024 Picks.docx",
+      "archive/historical-sources/GL24/GL Standings 2024.xlsx",
+      "2024-11-29 'Habemus Victor' official final email"
+    ],
+    "workbook_vs_repo_status": "exact_100_percent_match",
+    "workbook_vs_repo_notes": "All 8 player totals (Jack 52, Bob 51, Max 50, Pablo 43, Jose 42, Carlos 26, Tony 26, Robert 25) and every category match seasons/GL24/* and site/data/GL24.json 100%. Cosmetic label note: Standings tab row 27 in GL Standings 2024.xlsx reads 'New York Times Stock Price (NYT)' while Picks tab row 26 and all scored stock prices are Uber (UBER)."
+  }
 }
