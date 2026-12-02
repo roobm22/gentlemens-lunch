@@ -1,0 +1,164 @@
+# Production Activation Runbook & Google Forms Transition Plan
+
+This runbook documents the exact pre-cutover checks, maintainer authorizations, deployment steps, verification gates, rollback controls, and Google Forms transition plan (`#15`, `#21`, `#22`, `#33`, `#2`) before enabling live native website submissions for Gentlemen’s Lunch (`GL27`).
+
+> [!IMPORTANT]
+> **Pre-Cutover Status:** Live production remains untouched (`site/config.js` sets `apiBaseUrl: null`, `worker/wrangler.jsonc` keeps `workers_dev: false`, `preview_urls: false`, and zero public routes, `gentlemens-lunch-production` D1 has `0` applied migrations and `0` user tables, and Google Forms GL27 intake artifacts remain unchanged). Do not run production writes or cutover steps without explicit maintainer authorization.
+
+---
+
+## 1. Prerequisites & Explicit Maintainer Authorizations
+
+Confirm each item below with both maintainers (`Robert` and `Jack`) before modifying `gentlemens-lunch-production` or routing public traffic:
+
+1. **Cloudflare Zone Custody & HTTPS Enforcement (`#21`, `#22`):**
+   - `gentlemens-lunch-production` D1 (`dc30a1d0-0fc1-4b2d-a914-f42ad972600d`) and `gentlemens-lunch-staging` (`17d7d2ac-6d90-4466-af3a-a522494f3b5f`) live under Jack’s Cloudflare account (`jackheaps98`).
+   - `molinagentlemen.us` delegates DNS to Cloudflare nameservers (`bingo.ns.cloudflare.com`, `kyrie.ns.cloudflare.com`) and currently has no `api.molinagentlemen.us` record (`NXDOMAIN`), while GitHub Pages settings report `https_enforced: false` behind Cloudflare proxying.
+   - Confirm whether Robert or Jack holds the Cloudflare zone for `molinagentlemen.us`, agree on adding `api.molinagentlemen.us` as a Worker Custom Domain / HTTPS route, and confirm TLS mode (`Full (strict)`) and Pages HTTPS enforcement before cutover.
+2. **GL27 Submission Cutoff Decision (`#2`):**
+   - [`seasons/GL27/season.json`](../seasons/GL27/season.json) sets `"picks_close": "2026-12-04T23:59:00-05:00"` (`2026-12-05T04:59:00.000Z`).
+   - An exclusive midnight cutoff embracing the entire 11:59 p.m. minute on Friday, Dec 4 requires `"2026-12-05T05:00:00.000Z"` (`2026-12-05T00:00:00-05:00`), which differs by 1 minute.
+   - Confirm whether to preserve `2026-12-04T23:59:00-05:00` or authorize updating the exclusive cutoff (`--exclusive-cutoff 2026-12-05T05:00:00.000Z` on roster import + aligned `season.json`/Forms trigger). Also note MLB’s CBA expires `2026-12-01` before the Dec 4 deadline if any earlier `mlb_opening` cutoff is desired.
+3. **Private Contestant Roster Verification (`#3`):**
+   - Verify `~/.config/gentlemens-lunch/gl27-roster.private.json` (`chmod 600`, outside Git) contains all **9** approved contestants (8 returning `GL16`–`GL26` players plus `mike` with `"returningFromHistory": false`) and verified private email addresses.
+4. **Authoritative Intake Policy (`#33`):**
+   - Confirm whether GL27 launches natively or transitions existing Google Form responses into D1. **Never operate Google Forms and the native website simultaneously as live authoritative intake systems.**
+
+---
+
+## 2. Post-Merge Phase 4 Workflow Verification on `main`
+
+During Phase 5 preflight, manual dispatches on `main` revealed that `monthly-public-backup.yml` and `weekly-standings-snapshot.yml` shadowed GitHub Actions’ reserved `GITHUB_REF_NAME` env var (`main` != `refs/heads/main`), causing manual runs to force `--dry-run`. This PR replaces `GITHUB_REF_NAME` checks with `WORKFLOW_REF` and sets explicit `America/New_York` manual capture behavior.
+
+Immediately after this PR merges to `main`:
+
+1. Manually dispatch **Monthly Public Competition Backup** (`dry_run: false`) on `main` and verify commit creation in `archive/monthly-backups/YYYY/MM/`, `archive/final-snapshots/`, and `archive/backup-health.json` with zero changes outside `archive/`.
+2. Manually dispatch **Weekly Standings Snapshot** (`season: GL27`, `dry_run: false`) on `main` and verify a new manual-provenance file in `archive/weekly-snapshots/GL27/` using today’s `America/New_York` date.
+3. Confirm `refresh-and-deploy.yml` was not triggered spuriously.
+
+---
+
+## 3. Production D1 & Worker Activation Steps
+
+Perform these commands from `worker/` only after Section 1 authorizations are recorded:
+
+### Step A — Confirm empty state & record initial Time Travel bookmark
+```sh
+cd worker
+npx wrangler d1 migrations list gentlemens-lunch-production --remote --env production
+npx wrangler d1 time-travel info gentlemens-lunch-production --env production
+# Record BOOKMARK_PRE_MIGRATION securely in operator notes (outside Git)
+```
+
+### Step B — Apply approved D1 schema migrations (`0001`–`0003`)
+```sh
+CI=1 npx wrangler d1 migrations apply gentlemens-lunch-production --remote --env production
+npx wrangler d1 migrations list gentlemens-lunch-production --remote --env production
+```
+
+### Step C — Import immutable historical archive (`GL16`–`GL26`)
+```sh
+npm run migrate:history -- --target production --preview
+npm run migrate:history -- \
+  --target production \
+  --apply --reconcile \
+  --confirm-production \
+  --time-travel-bookmark "$BOOKMARK_PRE_MIGRATION"
+```
+Confirm `reconciled: true` for 1 founding season (`GL16`) and 10 full historical seasons (`GL17`–`GL26`).
+
+### Step D — Dry-run & import private 9-contestant GL27 roster
+```sh
+npx wrangler d1 time-travel info gentlemens-lunch-production --env production
+# Update BOOKMARK_PRE_ROSTER
+
+npm run import:roster -- \
+  --file ~/.config/gentlemens-lunch/gl27-roster.private.json \
+  --target production \
+  --season-source GL27 \
+  --verify-history \
+  --ensure-competition \
+  --dry-run
+
+# Add `--exclusive-cutoff 2026-12-05T05:00:00.000Z` ONLY if maintainers approve shifting 23:59 -> 00:00 ET
+npm run import:roster -- \
+  --file ~/.config/gentlemens-lunch/gl27-roster.private.json \
+  --target production \
+  --season-source GL27 \
+  --verify-history \
+  --ensure-competition \
+  --apply \
+  --confirm-production \
+  --time-travel-bookmark "$BOOKMARK_PRE_ROSTER"
+```
+Verify stdout reports `totalContestants: 9`, all 9 `hasEmail: true` (zero email strings printed), `questionsPlanned: 23`, and exact approved cutoff instant.
+
+### Step E — Route & deploy production Worker (`api.molinagentlemen.us`)
+In a separate approved go-live PR:
+1. Bind Custom Domain `api.molinagentlemen.us` to `env.production` in `worker/wrangler.jsonc` (keeping `workers_dev: false`, `preview_urls: false`, and `ALLOWED_ORIGINS="https://molinagentlemen.us,https://www.molinagentlemen.us"`).
+2. Deploy with `cd worker && npx wrangler deploy --env production`.
+3. Verify endpoints before touching the website:
+   - `GET https://api.molinagentlemen.us/health` -> `200`, `adminApiEnabled: false`
+   - `GET https://api.molinagentlemen.us/api/competitions/GL27` -> `200`, 9 roster names, 23 questions, **zero** email addresses
+   - `GET https://api.molinagentlemen.us/api/competitions/GL27/predictions` -> `403 PREDICTIONS_HIDDEN`
+   - `POST https://api.molinagentlemen.us/api/admin/test` -> `403 ADMIN_API_DISABLED`
+   - Preflight `OPTIONS` from `https://molinagentlemen.us` returns `Access-Control-Allow-Origin: https://molinagentlemen.us`; disallowed origins do not.
+
+### Step F — Open submissions window & activate `site/config.js`
+1. Transition `GL27` `lifecycle_state` to `'open'` with approved `opens_at`, `exclusive_cutoff_at`, and `reveals_at` UTC millisecond timestamps.
+2. In the activation PR, update [`site/config.js`](../site/config.js):
+   ```js
+   window.GL_CONFIG = {
+     apiBaseUrl: "https://api.molinagentlemen.us",
+     nativeSubmissionSeasons: ["GL27"],
+   };
+   ```
+
+---
+
+## 4. Safe Google Forms Transition Plan (`#33`)
+
+Gentlemen’s Lunch must **never** accept live GL27 picks on both Google Forms and the website concurrently. Choose exactly one path:
+
+### Path A — Cutover from Google Forms to Native Website (with or without prior responses)
+1. **Pause Form intake:** Temporarily turn off “Accepting responses” on the GL27 Google Form so no contestant writes while exporting.
+2. **Export responses outside Git:** If any authentic GL27 responses were already submitted via Google Forms, export CSV to an offline protected file (`chmod 600 ~/.config/gentlemens-lunch/gl27-responses.private.csv`).
+3. **Dry-run CSV import:**
+   ```sh
+   cd worker
+   npm run import:forms-csv -- \
+     --csv ~/.config/gentlemens-lunch/gl27-responses.private.csv \
+     --competition GL27 \
+     --form-map ../forms/GL27/form_map.json \
+     --tz America/New_York
+   ```
+   Review contestant counts, latest-response resolution (when a participant responded twice), any missing questions, and confirm no email strings appear.
+4. **Apply audited import to production D1:** Capture a fresh Time Travel bookmark and run with `--apply --confirm-production --time-travel-bookmark "$BOOKMARK"`. Each imported pick enters `prediction_versions` (`identity_assurance = 'historical_import'`) and `audit_events` cleanly, preserving pre-deadline revision capability through the native website.
+5. **Permanently close the Google Form:** Update the Form closed message to direct contestants to `https://molinagentlemen.us/#picks/GL27`, keep the exported sheet privately retained by maintainers, open D1 (`lifecycle_state = 'open'`), and merge the 1-line `site/config.js` activation.
+
+### Path B — Defer Native Cutover (Google Forms Fallback)
+If maintainers decide to keep Google Forms authoritative for GL27:
+- Leave [`site/config.js`](../site/config.js) at `apiBaseUrl: null` and keep `gentlemens-lunch-production` empty or unrouted.
+- All historical integration (`GL16`–`GL26`), Phase 4 backups/snapshots, and `GL27` preview remain active and unaffected on GitHub Pages.
+
+---
+
+## 5. Post-Activation Verification Checklist
+
+- [ ] Load `https://molinagentlemen.us/#picks/GL27` on both desktop and mobile (`~390px`); confirm zero console errors and zero horizontal overflow.
+- [ ] Select a contestant name and verify **zero** network requests to `GET /api/competitions/GL27/predictions` and **zero** previously submitted picks appear.
+- [ ] Verify all 9 roster names and all 23 GL27 questions (`Winner/Runner-Up`, `Exact`, `Closest`, `Mag 7 Ranking`, `Fed rate`, `MLB date`) display cleanly.
+- [ ] Confirm `GET https://api.molinagentlemen.us/api/competitions/GL27/predictions` returns `403 PREDICTIONS_HIDDEN`.
+- [ ] After deadline closes (`serverTimestamp >= exclusiveCutoffAt`), transition `lifecycle_state = 'locked'`, verify writes return `409`, then only on authorized reveal set `lifecycle_state = 'revealed'` and verify `export-scoring-input.mjs` + `scripts/d1_scoring_bridge.py` generate identical `glcore.py` standings for `site/data/GL27.json` and Phase 4 backups.
+
+---
+
+## 6. Instant Rollback & Recovery Procedure
+
+1. **Immediate website submission disable:** Revert `apiBaseUrl` in [`site/config.js`](../site/config.js) back to `null` (reverts GitHub Pages to read-only static preview with no D1 loss).
+2. **Freeze D1 mutations:** Run `UPDATE competitions SET lifecycle_state = 'locked' WHERE id = 'GL27';` against production D1 to reject all writes while investigating.
+3. **Database point-in-time recovery (Cloudflare Free 7-day window):**
+   ```sh
+   npx wrangler d1 time-travel restore gentlemens-lunch-production --bookmark="<PRE_CHANGE_BOOKMARK>" --env production
+   ```
+4. **Public archive verification:** Run `python3 scripts/monthly_backup.py --verify`, `python3 scripts/weekly_snapshot.py --verify`, and `python3 scripts/final_snapshot.py --verify` to confirm public repository archives match official champions (`GL16`–`GL26`).

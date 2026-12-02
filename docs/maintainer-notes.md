@@ -53,6 +53,14 @@ Lunch has one curated champion entry for 2022, detailed final seasons for 2023�
 
 **Phase 3.5 archive recovery & definitive scoring audit (`GL16`–`GL26`).** Nineteen privacy-cleared primary source documents (`GL17`–`GL20`, `GL22`–`GL26` rules templates, compiled pick sheets, and official standings workbooks) are archived byte-for-byte in [`archive/historical-sources/`](../archive/historical-sources/) (outside `site/`; the 3 raw `GL21` binaries are withheld offline for non-contestant personal privacy with checksums in `MANIFEST.json`), paired with structured JSON records for all 11 seasons (`GL16`–`GL26`) in [`archive/historical-data/`](../archive/historical-data/) and the definitive forensic audit in [Historical Archive Reconciliation](historical-archive-reconciliation.md). With maintainer authorization, `history.json` (and `site/data/index.json`) now lists all 11 confirmed champions (`GL16`–`GL26`) with `GL22`'s official final runner-up note (`Carlos 39, Pablo 35`); `seasons/GL23`–`GL27` remain unchanged (`GL23` Biden Approval `0.46` independently verified against Rasmussen Reports `22-Dec-23`).
 
+- **Phase 5 native submissions, historical site (`GL16`–`GL26`), & D1 scoring bridge:**
+  - Updated GL27 roster to all **9** approved contestants (added `mike` in [`players.json`](../players.json) and [`seasons/GL27/season.json`](../seasons/GL27/season.json)); verified `~/.config/gentlemens-lunch/gl27-roster.private.json` via offline dry-run with zero email exposure.
+  - Preserved `picks_close: "2026-12-04T23:59:00-05:00"` and untouched `forms/GL27/*`; documented the 1-minute Dec 4 cutoff discrepancy (`23:59:00-05:00` vs exclusive `00:00:00-05:00` / `2026-12-05T05:00:00Z`) and MLB `12/1/2026` CBA expiration in [Production Activation Runbook](production-activation-runbook.md).
+  - Integrated `GL16`–`GL22` historical archives (plus `GL23`–`GL26` reconciliation notes) into the existing year selector (`site/app.js`, `scripts/build.py`) with `GL21` Cat 15 privacy redaction, `GL18` withdrawn Max handling, `GL20` cancellations, `GL16` partial founding display without fabricated records, and Issue #19 race protection.
+  - Added [`site/config.js`](../site/config.js) (`apiBaseUrl: null` until maintainer authorization) and [`site/submissions.js`](../site/submissions.js), `worker/scripts/export-scoring-input.mjs`, `scripts/d1_scoring_bridge.py` (`#32`), and `worker/scripts/import-google-forms-csv.mjs` (`#33`), plus `WORKFLOW_REF` fixes in `monthly-public-backup.yml` and `weekly-standings-snapshot.yml` (re-run manually on `main` post-merge).
+
+- **Decisions before live production cutover (`#21`, `#22`, `#32`, `#33`, `#2`):** See [Production Activation Runbook](production-activation-runbook.md).
+
 ## Publishing and recovery
 
 There is one [Actions workflow](../.github/workflows/refresh-and-deploy.yml). GitHub reported it active and Pages configured for workflow deployment at review time.

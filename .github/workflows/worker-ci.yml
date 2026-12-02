@@ -48,6 +48,9 @@ jobs:
       - name: Run operational tooling tests (history, roster, backup & restore)
         run: npm run test:ops
 
+      - name: Run frontend submission helper and security audit tests
+        run: npm run test:frontend
+
       - name: Validate local D1 migrations on fresh disposable SQLite store
         run: |
           PERSIST_DIR="$(mktemp -d)"
@@ -92,6 +95,9 @@ jobs:
 
       - name: Run Phase 4 backup, snapshot, privacy & recovery test suite
         run: python3 -m unittest discover -s scripts/tests -p "test_backups_*.py" -v
+
+      - name: Run Phase 5 historical website, GL27 & D1 scoring bridge test suite
+        run: python3 -m unittest discover -s scripts/tests -p "test_phase5_*.py" -v
 
       - name: Verify stored archives and dry-run monthly & weekly workflows
         run: |

@@ -15,7 +15,7 @@ Both remote D1 databases are provisioned on the Cloudflare Free plan (region `WN
 | --- | --- | --- | --- | --- | --- | --- |
 | Top-level default (`--env=""`) | `gentlemens-lunch-worker-local` | `local_dev` | `DB` | `gentlemens-lunch-local-synth` | `00000000-0000-0000-0000-000000000000` | Disposable local SQLite only |
 | Vitest Miniflare (`vitest.config.ts`) | `gentlemens-lunch-worker-local` | `local_test` (+ `TEST_MIGRATIONS`) | `DB` | `gentlemens-lunch-local-synth` | In-memory / isolated test store | Automated regression & adversarial suite (`23` tests) |
-| `--env staging` | `gentlemens-lunch-worker-staging` | `staging` | `DB` | `gentlemens-lunch-staging` | `17d7d2ac-6d90-4466-af3a-a522494f3b5f` | `0001` & `0002` applied; synthetic data only (`SYNTH-STAGE-SMOKE-2026` + backfill) |
+| `--env staging` | `gentlemens-lunch-worker-staging` | `staging` | `DB` | `gentlemens-lunch-staging` | `17d7d2ac-6d90-4466-af3a-a522494f3b5f` | `0001`–`0003` applied; full `GL16`–`GL26` history + synthetic Phase 5 lifecycle rehearsal (`SYNTH-STAGE-GL27-*`) verified |
 | `--env production` | `gentlemens-lunch-worker-production` | `production` | `DB` | `gentlemens-lunch-production` | `dc30a1d0-0fc1-4b2d-a914-f42ad972600d` | **Provisioned empty** (`0` user tables, `0` migrations applied) |
 
 ### Isolation guardrails
@@ -72,8 +72,16 @@ npm run migrate:history -- --sqlite /path/to/local.sqlite --apply
 npm run migrate:history -- --sqlite /path/to/local.sqlite --reconcile
 ```
 
-- **Recorded coverage:** `GL22` champion summary (`jack`, 40 pts; `champion_summary_only`) + `GL23`–`GL26` full season records (96 questions, 768 picks, 96 official results, 33 standings rows, 5 champions, 179 aliases).
-- **Known gaps (reported explicitly, never fabricated):** `2017–2021` absent in repository; `GL22` lacks individual picks/questions/ranks 2–8; `GL23`/`GL26` lack exact open/close timestamps; `GL24`/`GL25` store date-only `picks_close`; `GL26` cross-check against Molina v2 requires external snapshot custody.
+- **Recorded coverage:** `GL16` founding archive (`carlos`, partial emails) + `GL17`–`GL26` full season records (`1` founding season, `10` full competitions, `218` questions, `1,744` original raw + canonical picks, `218` official results, `79` standings rows, `10` `GL17`–`GL26` champions + `1` `GL16` champion).
+- **Known gaps (reported explicitly, never fabricated):** `GL16` lacks full pick sheets and final winning point total (`official_winning_points: null`); `GL18` preserves Max Molina’s 4 blanks (`withdrawn/DNP`); `GL20` preserves 3 COVID cancellations; `GL21` Category 15 date/picks remain redacted for privacy; `GL23`/`GL26` lack exact open/close timestamps; `GL24`/`GL25` store date-only `picks_close`.
+
+### Phase 5 Scoring Export, Bridge, Google Forms Cutover & Staging Rehearsal
+
+- **Allowlisted D1 scoring export (`#32`):** `cd worker && npm run export:scoring -- --competition <ID> --mode public-reveal --target <local|staging|production> --out <path>` fails closed before reveal (`PREDICTIONS_HIDDEN`), excludes withdrawn predictions, and strips emails/audit hashes.
+- **Python scoring bridge (`#32`):** `python3 scripts/d1_scoring_bridge.py --d1-export <path> --out-site-json <path> --out-phase4-export <path>` validates normalization and coverage, scores deterministically through `scripts/glcore.py`, verifies award parity (`--verify-parity`), and feeds `monthly_backup.py`, `weekly_snapshot.py`, and `final_snapshot.py` via `--d1-public-export`.
+- **Google Forms CSV cutover (`#33`):** `cd worker && npm run import:forms-csv -- --csv <outside-repo-csv> --competition GL27 --form-map ../forms/GL27/form_map.json` imports offline Forms exports idempotently into `prediction_versions` + `audit_events` (`--apply`).
+- **Staging rehearsal (`#15`):** `cd worker && node scripts/rehearse-staging.mjs` runs the synthetic 12-step lifecycle rehearsal against `gentlemens-lunch-staging` + local `workerd` while asserting `gentlemens-lunch-production` remains untouched (`0` migrations).
+- **Production roster cutoff override:** `import-roster.mjs` preserves `seasons/GL27/season.json` (`2026-12-05T04:59:00.000Z`) by default; pass `--exclusive-cutoff <ISO>` only after explicit maintainer approval. See [`docs/production-activation-runbook.md`](production-activation-runbook.md).
 
 ---
 
