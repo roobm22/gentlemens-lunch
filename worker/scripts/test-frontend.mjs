@@ -1,0 +1,256 @@
+#!/usr/bin/env node
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import { createRequire } from "node:module";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = path.resolve(__dirname, "..", "..");
+const SITE_DIR = path.join(REPO_ROOT, "site");
+
+const require = createRequire(import.meta.url);
+const subApi = require(path.join(SITE_DIR, "submissions.js"));
+
+function main() {
+  // 1. Verify runtime config defaults stay safe (no production cutover before approval).
+  const cfgSrc = fs.readFileSync(path.join(SITE_DIR, "config.js"), "utf8");
+  const cfgSandbox = { window: {} };
+  vm.runInNewContext(cfgSrc, cfgSandbox);
+  assert.equal(cfgSandbox.window.GL_CONFIG.apiBaseUrl, null);
+  assert.deepEqual([...cfgSandbox.window.GL_CONFIG.nativeSubmissionSeasons], ["GL27"]);
+
+  // 2. Verify resolveApiBaseUrl origin lockdown (?api= allowed ONLY on localhost/127.0.0.1).
+  assert.equal(
+    subApi.resolveApiBaseUrl(cfgSandbox.window.GL_CONFIG, {
+      hostname: "molinagentlemen.us",
+      search: "?api=http://127.0.0.1:8787",
+    }),
+    null,
+  );
+  assert.equal(
+    subApi.resolveApiBaseUrl(cfgSandbox.window.GL_CONFIG, {
+      hostname: "127.0.0.1",
+      search: "?api=http://127.0.0.1:8787/",
+    }),
+    "http://127.0.0.1:8787",
+  );
+  assert.equal(
+    subApi.resolveApiBaseUrl(cfgSandbox.window.GL_CONFIG, {
+      hostname: "localhost",
+      search: "?api=http://evil.example:8787",
+    }),
+    null,
+  );
+  assert.equal(
+    subApi.resolveApiBaseUrl(
+      { apiBaseUrl: "https://api.molinagentlemen.us/" },
+      { hostname: "molinagentlemen.us", search: "" },
+    ),
+    "https://api.molinagentlemen.us",
+  );
+
+  // 3. Verify ET cutoff formatting for both 23:59:00-05:00 and exclusive midnight 00:00:00-05:00.
+  assert.equal(
+    subApi.formatCutoffDisplayET("2026-12-04T23:59:00-05:00"),
+    "Fri, Dec 4, 2026 at 11:59 pm ET",
+  );
+  assert.equal(
+    subApi.formatCutoffDisplayET("2026-12-05T04:59:00.000Z"),
+    "Fri, Dec 4, 2026 at 11:59 pm ET",
+  );
+  assert.equal(
+    subApi.formatCutoffDisplayET("2026-12-05T05:00:00.000Z"),
+    "Fri, Dec 4, 2026 at 11:59 pm ET",
+  );
+
+  // 4. Load real GL27 competition questions and test every question type cleanly.
+  const gl27Season = JSON.parse(
+    fs.readFileSync(path.join(REPO_ROOT, "seasons/GL27/season.json"), "utf8"),
+  );
+  assert.equal(gl27Season.players.length, 9);
+  assert(gl27Season.players.includes("mike"));
+  assert.equal(gl27Season.categories.length, 23);
+
+  const apiQuestions = gl27Season.categories.map((c, idx) => ({
+    questionId: c.id,
+    prompt: c.question,
+    questionType: c.type,
+    config: {
+      name: c.name,
+      group: c.group,
+      ...(c.choices ? { choices: c.choices } : {}),
+      ...(c.unit ? { unit: c.unit } : {}),
+      ...(c.items ? { items: c.items } : {}),
+      points: c.points,
+      settles: c.settles,
+      ...(c.reference !== undefined ? { reference: c.reference } : {}),
+      ...(c.reference_text ? { referenceText: c.reference_text } : {}),
+      ...(c.date ? { date: c.date } : {}),
+    },
+    acceptingSubmissions: true,
+    sortOrder: idx + 1,
+  }));
+
+  const sampleValidAnswers = {
+    cfp: "Ohio State",
+    super_bowl: "Buffalo Bills",
+    sb_coin_flip: "Heads",
+    march_madness: "Duke",
+    masters: "Scottie Scheffler",
+    ucl: "Arsenal",
+    stanley_cup: "Colorado Avalanche",
+    nba: "Oklahoma City Thunder",
+    wimbledon: "Carlos Alcaraz",
+    ryder_cup: "USA",
+    world_series: "Los Angeles Dodgers",
+    sp500: "6,250.5",
+    gold: "$2,950",
+    oil: "71.25",
+    bitcoin: "$115,000",
+    aapl: "255",
+    spcx: "420",
+    ant: "195",
+    nvda: "165",
+    mag7: ["NVDA", "AAPL", "MSFT", "GOOG", "AMZN", "META", "TSLA"],
+    fed_rate: "4.25%",
+    mlb_opening: "2027-03-25",
+    scotus: "No",
+  };
+  const validAnswers23 = Object.fromEntries(
+    apiQuestions.map((q) => [q.questionId, sampleValidAnswers[q.questionId]]),
+  );
+
+  // Verify rate unit NEVER divides by 100
+  const fedQ = apiQuestions.find((q) => q.questionId === "fed_rate");
+  assert(fedQ);
+  const fedParsed = subApi.parseAndValidateAnswer(fedQ, "4.25%");
+  assert.equal(fedParsed.status, "valid");
+  assert.deepEqual(fedParsed.answer, { kind: "number", value: 4.25 });
+
+  // Verify full sheet complete vs incomplete detection
+  const evalFull = subApi.evaluateSheetState(apiQuestions, validAnswers23, "full");
+  assert.equal(evalFull.canReview, true, `Incomplete IDs: ${evalFull.incompleteIds}, Invalid: ${evalFull.invalidIds}`);
+  assert.equal(evalFull.validCount, 23);
+  assert.equal(evalFull.incompleteIds.length, 0);
+
+  const partialAnswers = { ...validAnswers23 };
+  delete partialAnswers.masters;
+  const evalIncomplete = subApi.evaluateSheetState(apiQuestions, partialAnswers, "full");
+  assert.equal(evalIncomplete.canReview, false);
+  assert.deepEqual(evalIncomplete.incompleteIds, ["masters"]);
+
+  // Verify revise mode omits blanks cleanly and permits partial submission
+  const evalRevise = subApi.evaluateSheetState(apiQuestions, { sp500: "6400" }, "revise");
+  assert.equal(evalRevise.canReview, true);
+  assert.equal(evalRevise.readyEntries.length, 1);
+  assert.equal(evalRevise.omittedCount, 22);
+
+  // Verify invalid inputs caught client-side cleanly
+  assert.equal(
+    subApi.parseAndValidateAnswer(
+      apiQuestions.find((q) => q.questionId === "mlb_opening"),
+      "2027-02-30",
+    ).status,
+    "invalid",
+  );
+  assert.equal(
+    subApi.parseAndValidateAnswer(
+      apiQuestions.find((q) => q.questionId === "mag7"),
+      ["NVDA", "NVDA", "MSFT", "GOOG", "AMZN", "META", "TSLA"],
+    ).status,
+    "invalid",
+  );
+  assert.equal(
+    subApi.parseAndValidateAnswer(
+      apiQuestions.find((q) => q.questionId === "super_bowl"),
+      "Not A Real NFL Team",
+    ).status,
+    "invalid",
+  );
+  assert.equal(
+    subApi.parseAndValidateAnswer(
+      apiQuestions.find((q) => q.questionId === "cfp"),
+      "player@example.com",
+    ).status,
+    "invalid",
+  );
+
+  // 5. Verify idempotency signature and request endpoint routing
+  const sig1 = subApi.payloadSignature({
+    competitionId: "GL27",
+    participantId: "mike",
+    mode: "revise",
+    entries: evalRevise.readyEntries,
+  });
+  const sig2 = subApi.payloadSignature({
+    competitionId: "GL27",
+    participantId: "mike",
+    mode: "revise",
+    entries: evalRevise.readyEntries,
+  });
+  assert.equal(sig1, sig2);
+
+  const singleReq = subApi.buildSubmissionRequest({
+    apiBaseUrl: "http://127.0.0.1:8787/",
+    competitionId: "GL27",
+    participantId: "mike",
+    mode: "revise",
+    entries: evalRevise.readyEntries,
+    idempotencyKey: "k-single-1",
+  });
+  assert.equal(singleReq.url, "http://127.0.0.1:8787/api/competitions/GL27/predictions");
+  assert.equal(singleReq.headers["Idempotency-Key"], "k-single-1");
+  assert.equal(singleReq.body.idempotencyKey, "k-single-1");
+
+  const batchReq = subApi.buildSubmissionRequest({
+    apiBaseUrl: "http://127.0.0.1:8787",
+    competitionId: "GL27",
+    participantId: "mike",
+    mode: "full",
+    entries: evalFull.readyEntries,
+    idempotencyKey: "k-batch-1",
+  });
+  assert.equal(batchReq.url, "http://127.0.0.1:8787/api/competitions/GL27/submissions");
+  assert.equal(batchReq.body.submissions.length, 23);
+
+  // 6. Verify friendly error mappings
+  assert(subApi.friendlyErrorMessage(409, "DEADLINE_PASSED").toLowerCase().includes("deadline"));
+  assert(subApi.friendlyErrorMessage(429, "RAPID_DUPLICATE_SUBMISSION").toLowerCase().includes("wait"));
+  assert(subApi.friendlyErrorMessage(0, "NETWORK_ERROR").toLowerCase().includes("retry"));
+
+  // 7. Static security audit of frontend scripts and script load order in index.html
+  const appSrc = fs.readFileSync(path.join(SITE_DIR, "app.js"), "utf8");
+  const subSrc = fs.readFileSync(path.join(SITE_DIR, "submissions.js"), "utf8");
+  const htmlSrc = fs.readFileSync(path.join(SITE_DIR, "index.html"), "utf8");
+  assert(!/localStorage|sessionStorage/.test(appSrc), "app.js must not use Web Storage for picks");
+  assert(!/localStorage|sessionStorage/.test(subSrc), "submissions.js must not use Web Storage");
+  assert(!/\/predictions\b/.test(appSrc), "app.js must never call /predictions GET pre-reveal");
+  const idxCfg = htmlSrc.indexOf('<script src="config.js">');
+  const idxSub = htmlSrc.indexOf('<script src="submissions.js">');
+  const idxApp = htmlSrc.indexOf('<script src="app.js">');
+  assert(idxCfg !== -1 && idxSub > idxCfg && idxApp > idxSub, "index.html script order invalid");
+
+  process.stdout.write(
+    `${JSON.stringify(
+      {
+        ok: true,
+        checks: [
+          "config-default-null",
+          "origin-api-override-lockdown",
+          "et-cutoff-display",
+          "gl27-23-question-validation",
+          "full-vs-revise-evaluation",
+          "idempotency-routing",
+          "error-mapping",
+          "privacy-and-script-order",
+        ],
+      },
+      null,
+      2,
+    )}\n`,
+  );
+}
+
+main();

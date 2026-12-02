@@ -1,0 +1,456 @@
+/* Gentlemen's Lunch native submission helpers.
+ * Pure, dependency-free validation, formatting, and Worker API request helpers
+ * shared between the browser site (window.GLSubmissions) and Node tests.
+ */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === "object" && module.exports) {
+    module.exports = api;
+  }
+  if (root) {
+    root.GLSubmissions = api;
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this, function () {
+  "use strict";
+
+  const EMBEDDED_EMAIL_PATTERN =
+    /\b[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,253}\.[A-Za-z]{2,63}\b/;
+  const ISO_DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+  const NUMERIC_INPUT_PATTERN = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/;
+  const MAX_NUMERIC_ABS = 1e12;
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function isLoopbackHost(hostname) {
+    return hostname === "127.0.0.1" || hostname === "localhost";
+  }
+
+  function sanitizeHttpBaseUrl(raw, allowHttpNonLoopback) {
+    if (typeof raw !== "string") return null;
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    let parsed;
+    try {
+      parsed = new URL(trimmed);
+    } catch {
+      return null;
+    }
+    if (parsed.username || parsed.password) return null;
+    if (parsed.protocol === "https:") {
+      return (parsed.origin + parsed.pathname).replace(/\/+$/, "");
+    }
+    if (parsed.protocol === "http:" && (allowHttpNonLoopback || isLoopbackHost(parsed.hostname))) {
+      return (parsed.origin + parsed.pathname).replace(/\/+$/, "");
+    }
+    return null;
+  }
+
+  function resolveApiBaseUrl(config, loc) {
+    const locationObj =
+      loc !== undefined ? loc : typeof globalThis !== "undefined" ? globalThis.location : null;
+    if (locationObj && isLoopbackHost(locationObj.hostname)) {
+      const search = typeof locationObj.search === "string" ? locationObj.search : "";
+      if (search) {
+        const params = new URLSearchParams(search);
+        const override = params.get("api");
+        if (override !== null) {
+          let parsed;
+          try {
+            parsed = new URL(override.trim());
+          } catch {
+            parsed = null;
+          }
+          if (
+            parsed &&
+            !parsed.username &&
+            !parsed.password &&
+            parsed.protocol === "http:" &&
+            isLoopbackHost(parsed.hostname)
+          ) {
+            return (parsed.origin + parsed.pathname).replace(/\/+$/, "");
+          }
+        }
+      }
+    }
+    return sanitizeHttpBaseUrl(config && config.apiBaseUrl, false);
+  }
+
+  function isNativeSubmissionSeason(seasonId, config) {
+    const list =
+      config && Array.isArray(config.nativeSubmissionSeasons)
+        ? config.nativeSubmissionSeasons
+        : ["GL27"];
+    return list.includes(seasonId);
+  }
+
+  function getEtParts(dateObj) {
+    const dtf = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23",
+    });
+    const out = {};
+    for (const part of dtf.formatToParts(dateObj)) {
+      if (part.type !== "literal") out[part.type] = part.value;
+    }
+    return out;
+  }
+
+  function formatCutoffDisplayET(isoString) {
+    if (!isoString) return "";
+    const parsed = new Date(isoString);
+    if (Number.isNaN(parsed.getTime())) return String(isoString);
+
+    const rawParts = getEtParts(parsed);
+    const isExclusiveMidnight =
+      (rawParts.hour === "00" || rawParts.hour === "24") &&
+      rawParts.minute === "00" &&
+      rawParts.second === "00";
+    const displayDate = isExclusiveMidnight ? new Date(parsed.getTime() - 60_000) : parsed;
+
+    const dtf12 = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/New_York",
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+    const parts = {};
+    for (const part of dtf12.formatToParts(displayDate)) {
+      if (part.type !== "literal") parts[part.type] = part.value;
+    }
+    const dayPeriod = String(parts.dayPeriod || "").toLowerCase();
+    return `${parts.weekday}, ${parts.month} ${parts.day}, ${parts.year} at ${parts.hour}:${parts.minute} ${dayPeriod} ET`;
+  }
+
+  function isValidCalendarDate(isoDate) {
+    const match = ISO_DATE_PATTERN.exec(isoDate);
+    if (!match) return false;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    if (month < 1 || month > 12 || day < 1 || day > 31) return false;
+    const utc = new Date(Date.UTC(year, month - 1, day));
+    return (
+      utc.getUTCFullYear() === year &&
+      utc.getUTCMonth() === month - 1 &&
+      utc.getUTCDate() === day
+    );
+  }
+
+  function formatDateDisplay(isoDate) {
+    const match = ISO_DATE_PATTERN.exec(isoDate);
+    if (!match) return isoDate;
+    return `${MONTHS[Number(match[2]) - 1]} ${Number(match[3])}, ${match[1]}`;
+  }
+
+  function formatNumericDisplay(num, unit) {
+    if (unit === "usd") {
+      return (
+        "$" +
+        (Math.abs(num) >= 1000
+          ? num.toLocaleString("en-US", { maximumFractionDigits: 4 })
+          : Number(num.toFixed(4)).toLocaleString("en-US"))
+      );
+    }
+    if (unit === "rate" || unit === "pct") {
+      return `${Number(num.toFixed(4))}%`;
+    }
+    return num.toLocaleString("en-US", { maximumFractionDigits: 6 });
+  }
+
+  function parseAndValidateAnswer(question, rawInput) {
+    const qType = question.questionType || question.type;
+    const cfg = question.config || question;
+
+    if (qType === "ranking") {
+      const items = Array.isArray(cfg.items) ? cfg.items : [];
+      if (!items.length) {
+        return { status: "invalid", error: "Ranking choices are not configured." };
+      }
+      const arr = Array.isArray(rawInput) ? rawInput : [];
+      const filled = arr.filter((v) => typeof v === "string" && v.trim().length > 0);
+      if (filled.length === 0) {
+        return { status: "empty" };
+      }
+      if (arr.length < items.length || filled.length < items.length) {
+        return {
+          status: "invalid",
+          error: `Place all ${items.length} companies (1st through ${items.length}th).`,
+        };
+      }
+      const byLower = new Map();
+      for (const item of items) {
+        byLower.set(String(item).toLowerCase(), String(item));
+      }
+      const seen = new Set();
+      const order = [];
+      for (let i = 0; i < items.length; i += 1) {
+        const entry = typeof arr[i] === "string" ? arr[i].trim() : "";
+        if (!entry) {
+          return {
+            status: "invalid",
+            error: `Choose a company for slot #${i + 1}.`,
+          };
+        }
+        if (EMBEDDED_EMAIL_PATTERN.test(entry)) {
+          return { status: "invalid", error: "Predictions cannot contain email addresses." };
+        }
+        const canonical = byLower.get(entry.toLowerCase());
+        if (!canonical) {
+          return { status: "invalid", error: `Unknown ranking item: ${entry}` };
+        }
+        if (seen.has(canonical)) {
+          return {
+            status: "invalid",
+            error: `Each company can appear only once (duplicate: ${canonical}).`,
+          };
+        }
+        seen.add(canonical);
+        order.push(canonical);
+      }
+      return {
+        status: "valid",
+        answer: { kind: "ranking", order },
+        display: order.join(" › "),
+      };
+    }
+
+    const strVal = rawInput === null || rawInput === undefined ? "" : String(rawInput).trim();
+    if (!strVal) {
+      return { status: "empty" };
+    }
+    if (EMBEDDED_EMAIL_PATTERN.test(strVal)) {
+      return { status: "invalid", error: "Predictions cannot contain email addresses." };
+    }
+
+    if (qType === "winner_runnerup" || qType === "exact") {
+      if (strVal.length > 200) {
+        return { status: "invalid", error: "Keep your answer under 200 characters." };
+      }
+      let finalVal = strVal;
+      if (Array.isArray(cfg.choices) && cfg.choices.length > 0) {
+        const match = cfg.choices.find((c) => String(c).toLowerCase() === strVal.toLowerCase());
+        if (!match) {
+          return { status: "invalid", error: "Select one of the listed choices." };
+        }
+        finalVal = String(match);
+      }
+      return {
+        status: "valid",
+        answer: { kind: "text", value: finalVal },
+        display: finalVal,
+      };
+    }
+
+    if (qType === "closest") {
+      if (cfg.unit === "date") {
+        if (!isValidCalendarDate(strVal)) {
+          return { status: "invalid", error: "Enter a valid calendar date (YYYY-MM-DD)." };
+        }
+        return {
+          status: "valid",
+          answer: { kind: "date", value: strVal },
+          display: formatDateDisplay(strVal),
+        };
+      }
+
+      const cleaned = strVal.replace(/[\s$,]+/g, "").replace(/%$/, "");
+      if (!NUMERIC_INPUT_PATTERN.test(cleaned)) {
+        return { status: "invalid", error: "Enter a valid number." };
+      }
+      const parsed = Number(cleaned);
+      if (!Number.isFinite(parsed) || Math.abs(parsed) > MAX_NUMERIC_ABS) {
+        return { status: "invalid", error: "Number is out of the allowed range." };
+      }
+      const normalized = Object.is(parsed, -0) ? 0 : parsed;
+      return {
+        status: "valid",
+        answer: { kind: "number", value: normalized },
+        display: formatNumericDisplay(normalized, cfg.unit),
+      };
+    }
+
+    return { status: "invalid", error: `Unsupported question type '${qType}'.` };
+  }
+
+  function evaluateSheetState(questions, answersMap, mode) {
+    const sorted = [...(questions || [])].sort(
+      (a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0),
+    );
+    const openQuestions = sorted.filter((q) => q.acceptingSubmissions !== false);
+    const closedQuestions = sorted.filter((q) => q.acceptingSubmissions === false);
+
+    const perQuestion = {};
+    const incompleteIds = [];
+    const invalidIds = [];
+    const readyEntries = [];
+
+    for (const q of sorted) {
+      const closed = q.acceptingSubmissions === false;
+      const parsed = parseAndValidateAnswer(q, answersMap ? answersMap[q.questionId] : undefined);
+      perQuestion[q.questionId] = { ...parsed, closed };
+      if (closed) continue;
+
+      if (parsed.status === "valid") {
+        readyEntries.push({
+          questionId: q.questionId,
+          question: q,
+          answer: parsed.answer,
+          display: parsed.display,
+        });
+      } else if (parsed.status === "invalid") {
+        invalidIds.push(q.questionId);
+      } else {
+        incompleteIds.push(q.questionId);
+      }
+    }
+
+    const isRevise = mode === "revise";
+    const omittedCount = isRevise ? incompleteIds.length : 0;
+    const canReview = isRevise
+      ? readyEntries.length > 0 && invalidIds.length === 0
+      : openQuestions.length > 0 && incompleteIds.length === 0 && invalidIds.length === 0;
+
+    return {
+      mode: isRevise ? "revise" : "full",
+      openCount: openQuestions.length,
+      closedCount: closedQuestions.length,
+      validCount: readyEntries.length,
+      incompleteIds,
+      invalidIds,
+      readyEntries,
+      omittedCount,
+      canReview,
+      perQuestion,
+    };
+  }
+
+  function payloadSignature(params) {
+    const sortedEntries = [...(params.entries || [])]
+      .map((e) => [e.questionId, e.answer])
+      .sort(([a], [b]) => String(a).localeCompare(String(b)));
+    return JSON.stringify({
+      competitionId: params.competitionId,
+      participantId: params.participantId,
+      mode: params.mode,
+      entries: sortedEntries,
+    });
+  }
+
+  function mintIdempotencyKey(competitionId, participantId) {
+    const cleanComp = String(competitionId || "comp")
+      .replace(/[^A-Za-z0-9_-]/g, "")
+      .slice(0, 24);
+    const cleanPart = String(participantId || "user")
+      .replace(/[^A-Za-z0-9_-]/g, "")
+      .slice(0, 24);
+    let rand = "";
+    if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+      const bytes = new Uint8Array(6);
+      crypto.getRandomValues(bytes);
+      rand = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+    } else {
+      rand = Math.random().toString(16).slice(2, 14).padEnd(12, "0");
+    }
+    return `web-${cleanComp}-${cleanPart}-${Date.now().toString(36)}-${rand}`.slice(0, 128);
+  }
+
+  function buildSubmissionRequest(params) {
+    const apiBaseUrl = String(params.apiBaseUrl || "").replace(/\/+$/, "");
+    const competitionId = params.competitionId;
+    const participantId = params.participantId;
+    const mode = params.mode === "revise" ? "revise" : "full";
+    const entries = params.entries || [];
+    const idempotencyKey = params.idempotencyKey;
+
+    if (!apiBaseUrl) {
+      throw new Error("API base URL is required to build a submission request.");
+    }
+    if (!idempotencyKey) {
+      throw new Error("Idempotency key is required.");
+    }
+
+    const headers = {
+      "Content-Type": "application/json",
+      "Idempotency-Key": idempotencyKey,
+    };
+
+    if (mode === "revise" && entries.length === 1) {
+      return {
+        url: `${apiBaseUrl}/api/competitions/${encodeURIComponent(competitionId)}/predictions`,
+        method: "POST",
+        headers,
+        body: {
+          participantId,
+          questionId: entries[0].questionId,
+          answer: entries[0].answer,
+          idempotencyKey,
+        },
+      };
+    }
+
+    return {
+      url: `${apiBaseUrl}/api/competitions/${encodeURIComponent(competitionId)}/submissions`,
+      method: "POST",
+      headers,
+      body: {
+        participantId,
+        idempotencyKey,
+        submissions: entries.map((e) => ({
+          questionId: e.questionId,
+          answer: e.answer,
+        })),
+      },
+    };
+  }
+
+  function friendlyErrorMessage(status, errorCode, fallbackMessage) {
+    switch (errorCode) {
+      case "DEADLINE_PASSED":
+        return "The submission deadline for this competition or question has passed, so this sheet can no longer be changed.";
+      case "COMPETITION_NOT_OPEN":
+        return "Submissions are not currently open for this season.";
+      case "RAPID_DUPLICATE_SUBMISSION":
+        return "You submitted a change a moment ago. Wait about 3 seconds before submitting another update.";
+      case "IDEMPOTENCY_CONFLICT":
+        return "Your previous confirmation key collided with a different edit. Click Submit again to generate a fresh confirmation key.";
+      case "INVALID_INPUT":
+        return fallbackMessage || "Please check your entries and fix any highlighted questions.";
+      case "UNAUTHORIZED":
+        return "That contestant is not active on this competition roster.";
+      case "FORBIDDEN_ORIGIN":
+        return "Submissions from this page origin are not authorized by the API server.";
+      case "PREDICTIONS_HIDDEN":
+        return "Predictions remain hidden until the official reveal.";
+      case "NETWORK_ERROR":
+        return "Could not reach the submission service. Your answers are still here — click Retry submission without changing anything.";
+      default:
+        if (status >= 500) {
+          return "The server hit a temporary error while recording your picks. Click Retry submission safely without losing your entries.";
+        }
+        return fallbackMessage || "Something went wrong while submitting your predictions.";
+    }
+  }
+
+  return {
+    resolveApiBaseUrl,
+    isNativeSubmissionSeason,
+    formatCutoffDisplayET,
+    isValidCalendarDate,
+    parseAndValidateAnswer,
+    evaluateSheetState,
+    payloadSignature,
+    mintIdempotencyKey,
+    buildSubmissionRequest,
+    friendlyErrorMessage,
+  };
+});

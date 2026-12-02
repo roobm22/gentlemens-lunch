@@ -12,6 +12,7 @@
   ];
   const state = { index: null, data: null, season: null, tab: "standings", picksView: "category", player: null };
   const cache = {};
+  let loadSeq = 0;
   const $ = (sel) => document.querySelector(sel);
 
   // ---------------------------------------------------------------- helpers
@@ -21,6 +22,13 @@
   function fmtDate(s) { const d = parseDate(s); return d ? `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}` : ""; }
   const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   function fmtDay(s) { const d = parseDate(s); return d ? `${DAYS[d.getDay()]}, ${fmtDate(s)}` : ""; }
+  function fmtPicksCloseET(s) {
+    if (window.GLSubmissions && typeof window.GLSubmissions.formatCutoffDisplayET === "function") {
+      return window.GLSubmissions.formatCutoffDisplayET(s);
+    }
+    const day = fmtDay(s);
+    return day ? `${day} at 11:59 pm ET` : "";
+  }
   function fmtStamp(iso) {
     if (!iso) return "";
     const d = new Date(iso);
@@ -29,23 +37,38 @@
   function fmtValue(v, unit) {
     if (v === null || v === undefined || v === "") return "—";
     if (unit === "date") return /^\d{4}-\d{2}-\d{2}/.test(String(v)) ? esc(fmtDate(String(v))) : esc(v);
-    const n = typeof v === "number" ? v : Number(String(v).replace(/[$,]/g, ""));
-    if (Number.isNaN(n)) return esc(v);
-    if (unit === "pct") return (n <= 1 ? n * 100 : n).toFixed(1).replace(/\.0$/, "") + "%";
+    const rawStr = String(v).trim();
+    const cleaned = rawStr.replace(/[$,%]/g, "");
+    const n = typeof v === "number" ? v : Number(cleaned);
+    if (cleaned === "" || Number.isNaN(n)) return esc(v);
+    if (unit === "rate") return `${Number(n.toFixed(4))}%`;
+    if (unit === "pct") {
+      const pctVal = !rawStr.includes("%") && Math.abs(n) <= 1 ? n * 100 : n;
+      return pctVal.toFixed(1).replace(/\.0$/, "") + "%";
+    }
     if (unit === "usd") return "$" + (Math.abs(n) >= 1000 ? Math.round(n).toLocaleString() : n.toFixed(2).replace(/\.00$/, ""));
+    if (unit === "deg_f") return n.toLocaleString() + "°F";
+    if (unit === "inches") return n.toLocaleString() + " in";
     return n.toLocaleString();
   }
   function fmtDistance(v, unit) {
     if (unit === "date") return `${v} day${v === 1 ? "" : "s"}`;
     return fmtValue(v, unit);
   }
-  const playerName = (id) => (state.data.players.find((p) => p.id === id) || { name: id }).name;
+  const playerName = (id) => (state.data.players.find((p) => p.id === id) || (state.index && state.index.players && state.index.players[id]) || { name: id }).name;
   const ptsBadge = (n) => `<span class="pts p${n || 0}">${n ? "+" + n : "–"}</span>`;
   function chip(status) {
-    const label = { final: "Final", live: "Live", pending: "Upcoming" }[status] || status;
+    const label = { final: "Final", live: "Live", pending: "Upcoming", cancelled: "Cancelled", partial: "Partial" }[status] || status;
     return `<span class="chip ${esc(status)}">${label}</span>`;
   }
+  function isCategoryRedacted(cat) {
+    return Boolean(cat && cat.result && cat.result.value_redacted_for_privacy);
+  }
+  function isCategoryCancelled(cat) {
+    return Boolean(cat && (cat.status === "cancelled" || cat.cancelled));
+  }
   function pickText(cat, pick) {
+    if (isCategoryRedacted(cat)) return '<span class="meta">Redacted for privacy</span>';
     if (pick === null || pick === undefined || pick === "") return '<span class="meta">no pick</span>';
     if (cat.type === "closest") return fmtValue(pick, cat.unit);
     if (cat.type === "ranking") return esc(String(pick).split(",").join(" › "));
@@ -53,22 +76,36 @@
   }
   function resultText(cat) {
     const r = cat.result || {};
+    if (isCategoryCancelled(cat)) {
+      return `<span class="meta">Cancelled${r.note ? " — " + esc(r.note) : ""}</span>`;
+    }
+    if (isCategoryRedacted(cat)) {
+      return '<span class="meta">Redacted for privacy</span>';
+    }
     if (cat.type === "winner_runnerup") {
       if (!r.winner) return null;
-      return `<b>${esc(r.winner)}</b>` + (r.runner_up ? ` over ${esc(r.runner_up)}` : "") + (cat.result_meta.score ? ` (${esc(cat.result_meta.score)})` : "");
+      const ru = Array.isArray(r.runner_up) ? r.runner_up.join(", ") : r.runner_up;
+      return `<b>${esc(r.winner)}</b>` + (ru ? ` over ${esc(ru)}` : "") + (cat.result_meta && cat.result_meta.score ? ` (${esc(cat.result_meta.score)})` : "");
     }
-    if (cat.type === "exact") return r.answer ? `<b>${esc(r.answer)}</b>` : null;
+    if (cat.type === "exact") {
+      if (r.gold) {
+        return `Gold: <b>${esc(r.gold)}</b>` + (r.silver ? ` · Silver: ${esc(r.silver)}` : "") + (r.bronze ? ` · Bronze: ${esc(r.bronze)}` : "");
+      }
+      return r.answer ? `<b>${esc(r.answer)}</b>` : null;
+    }
     if (cat.type === "closest") return r.value !== null && r.value !== undefined ? `<b>${fmtValue(r.value, cat.unit)}</b>` : null;
     if (cat.type === "ranking") return r.order ? `<b>${esc(r.order.join(" › "))}</b>` : null;
     return null;
   }
   function scorers(cat) {
+    if (isCategoryCancelled(cat)) return "Cancelled (0 pts)";
     const list = Object.entries(cat.points_awarded).filter(([, p]) => p > 0).sort((a, b) => b[1] - a[1]);
     if (!list.length) return cat.status === "pending" ? "" : "Nobody scored";
     return list.map(([id, p]) => `${esc(playerName(id))} +${p}`).join(", ");
   }
   const isActive = () => state.data.season.status === "active";
   const isPreview = () => state.data.season.status === "planning" || state.data.season.status === "picks_open";
+  const isFoundingPartial = () => state.data.season.archive_mode === "founding_partial_archive";
 
   // ---------------------------------------------------------------- routing
   function readHash() {
@@ -82,24 +119,51 @@
   }
 
   async function loadSeason(id) {
+    const seq = ++loadSeq;
     if (!cache[id]) {
       const res = await fetch(`data/${id}.json`, { cache: "no-cache" });
-      cache[id] = await res.json();
+      if (!res.ok) throw new Error(`HTTP ${res.status} loading season ${id}`);
+      const parsed = await res.json();
+      if (seq !== loadSeq) return false;
+      cache[id] = parsed;
     }
+    if (seq !== loadSeq) return false;
     state.data = cache[id];
+    if (!state.data.players.some((p) => p.id === state.player)) {
+      state.player = null;
+    }
+    return true;
   }
 
   // ---------------------------------------------------------------- shell
+  function seasonOptionSuffix(s) {
+    if (s.archive_mode === "founding_partial_archive") return " (partial archive)";
+    if (s.status === "final") return " (final)";
+    if (s.status === "planning" || s.status === "picks_open") return " (preview)";
+    if (s.id === state.index.active) return " (current)";
+    return "";
+  }
   function renderShell() {
     const sel = $("#season");
     sel.innerHTML = state.index.seasons
-      .map((s) => `<option value="${esc(s.id)}"${s.id === state.season ? " selected" : ""}>${esc(s.id)}${s.status === "final" ? " (final)" : s.status === "planning" || s.status === "picks_open" ? " (preview)" : s.id === state.index.active ? " (current)" : ""}</option>`)
+      .map((s) => `<option value="${esc(s.id)}"${s.id === state.season ? " selected" : ""}>${esc(s.id)}${seasonOptionSuffix(s)}</option>`)
       .join("");
-    $("#tabs").innerHTML = TABS.map(([id, label]) => `<button class="tab" role="tab" data-tab="${id}" aria-selected="${id === state.tab}">${label}</button>`).join("");
+    const tabsEl = $("#tabs");
+    if (!tabsEl.children.length) {
+      tabsEl.innerHTML = TABS.map(([id, label]) => `<button class="tab" role="tab" data-tab="${id}" aria-selected="${id === state.tab}">${label}</button>`).join("");
+    } else {
+      for (const btn of tabsEl.querySelectorAll("[data-tab]")) {
+        btn.setAttribute("aria-selected", String(btn.dataset.tab === state.tab));
+      }
+    }
     const s = state.data.season;
-    $("#sub").textContent = isPreview()
-      ? `${s.year} season · picks due ${fmtDate(s.picks_close)}`
-      : `${s.year} season · ${s.status === "final" ? "settled" : "settles"} ${fmtDate(s.settlement_date)}`;
+    if (isPreview()) {
+      $("#sub").textContent = `${s.year} season · picks due ${fmtDate(s.picks_close)}`;
+    } else if (isFoundingPartial() || !s.settlement_date) {
+      $("#sub").textContent = `${s.year} season · founding year (partial archive)`;
+    } else {
+      $("#sub").textContent = `${s.year} season · ${s.status === "final" ? "settled" : "settles"} ${fmtDate(s.settlement_date)}`;
+    }
     const parts = [`Updated ${fmtStamp(state.data.generated_at)}`];
     if (state.data.prices_as_of && isActive()) parts.push(`market prices as of ${fmtStamp(state.data.prices_as_of)}`);
     $("#foot").innerHTML = esc(parts.join(" · ")) + ". Questions? Ask Robert.";
@@ -132,7 +196,116 @@
     const s = state.data.season;
     return `<div class="card uc">${CONE}<h2>${esc(what)}: under construction</h2>
       <p>${esc(msg)}</p>
-      <p class="meta">Picks are due ${esc(fmtDay(s.picks_close))} at 11:59 pm ET.</p></div>`;
+      <p class="meta">Picks are due ${esc(fmtPicksCloseET(s.picks_close))}.</p></div>`;
+  }
+
+  const JACKET = `<svg class="jacket" viewBox="0 0 64 64" aria-hidden="true"><path d="M22 6l10 8 10-8 12 6 6 20-8 3v23H12V35l-8-3 6-20z" fill="#7b1e30"/><path d="M32 14l-6 18 6 26 6-26z" fill="#561421"/><path d="M26 6l6 8 6-8" fill="none" stroke="#f7f4ec" stroke-width="2"/><circle cx="32" cy="38" r="1.6" fill="#e9c46a"/><circle cx="32" cy="45" r="1.6" fill="#e9c46a"/></svg>`;
+
+  const sub = {
+    seasonId: null,
+    status: "idle",
+    apiBaseUrl: null,
+    apiDetail: null,
+    apiError: null,
+    phase: "edit",
+    participantId: null,
+    mode: "full",
+    answers: {},
+    validationShown: false,
+    submitting: false,
+    submitError: null,
+    pendingRetry: null,
+    lastReceipt: null,
+  };
+  let subLoadSeq = 0;
+
+  function resetSubmissionState(seasonId, apiBaseUrl) {
+    sub.seasonId = seasonId;
+    sub.status = "idle";
+    sub.apiBaseUrl = apiBaseUrl || null;
+    sub.apiDetail = null;
+    sub.apiError = null;
+    sub.phase = "edit";
+    sub.participantId = null;
+    sub.mode = "full";
+    sub.answers = {};
+    sub.validationShown = false;
+    sub.submitting = false;
+    sub.submitError = null;
+    sub.pendingRetry = null;
+    sub.lastReceipt = null;
+  }
+
+  async function loadCompetitionForSubmission(seasonId, apiBaseUrl) {
+    const seq = ++subLoadSeq;
+    sub.seasonId = seasonId;
+    sub.apiBaseUrl = apiBaseUrl;
+    sub.status = "loading";
+    sub.apiError = null;
+    try {
+      const res = await fetch(`${apiBaseUrl}/api/competitions/${encodeURIComponent(seasonId)}`, {
+        method: "GET",
+        cache: "no-store",
+      });
+      if (seq !== subLoadSeq) return;
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body || !body.competition) {
+        sub.status = "error";
+        sub.apiError = (body && body.message) || `Service returned HTTP ${res.status}.`;
+        render();
+        return;
+      }
+      sub.apiDetail = body;
+      sub.status = "ready";
+      if (sub.participantId && !(body.roster || []).some((r) => r.participantId === sub.participantId)) {
+        sub.participantId = null;
+      }
+      render();
+    } catch {
+      if (seq !== subLoadSeq) return;
+      sub.status = "offline";
+      sub.apiError = "Couldn't reach the submission service.";
+      render();
+    }
+  }
+
+  function orderedRoster(roster) {
+    const order = new Map((state.data.players || []).map((p, i) => [p.id, i]));
+    return [...(roster || [])].sort((a, b) => {
+      const ia = order.has(a.participantId) ? order.get(a.participantId) : 999;
+      const ib = order.has(b.participantId) ? order.get(b.participantId) : 999;
+      return ia !== ib ? ia - ib : a.displayName.localeCompare(b.displayName);
+    });
+  }
+
+  function rosterName(pid) {
+    const entry = sub.apiDetail && (sub.apiDetail.roster || []).find((r) => r.participantId === pid);
+    return entry ? entry.displayName : playerName(pid);
+  }
+
+  function mergeQuestionMeta(q) {
+    const staticCat = (state.data.categories || []).find((c) => c.id === q.questionId) || {};
+    const cfg = q.config || {};
+    const name = cfg.name || staticCat.name || q.questionId;
+    const group = cfg.group || staticCat.group || "General";
+    const settles = cfg.settles || staticCat.settles || "";
+    const today = (state.data.today || {})[q.questionId];
+    const refText = cfg.referenceText || staticCat.reference_text || "";
+    const unit = cfg.unit || staticCat.unit;
+    return { q, staticCat, cfg: { ...staticCat, ...cfg, unit }, name, group, settles, today, refText };
+  }
+
+  function staticPreviewBody(d) {
+    const groups = [...new Set(d.categories.map((c) => c.group))];
+    let n = 0;
+    return groups.map((g) => `<h2>${esc(g)}</h2><div class="card"><ul class="rows tpl">${d.categories.filter((c) => c.group === g).map((c) => {
+      n += 1;
+      const today = (d.today || {})[c.id];
+      return `<li><span class="num">${n}</span><span><b>${esc(c.name)}</b><span class="sub2">${esc(c.question)}</span>
+        ${today ? `<span class="sub2">${(c.type === "closest" && c.unit !== "date") || c.type === "ranking" ? "Today" : "FYI"}: ${esc(today)}</span>` : ""}
+        ${c.settles ? `<span class="sub2 settles"><b>How it settles:</b> ${esc(c.settles)}</span>` : ""}
+        <span class="sub2 pts-label">${pointsLabel(c)}</span></span></li>`;
+    }).join("")}</ul></div>`).join("");
   }
 
   function previewPicks() {
@@ -142,32 +315,482 @@
     if (d.sheet_pdf_url) links.push(`<a href="${esc(d.sheet_pdf_url)}" target="_blank" rel="noopener">one-page PDF</a>`);
     if (d.sheet_url) links.push(`<a href="${esc(d.sheet_url)}" target="_blank" rel="noopener">web version</a>`);
     const sheet = links.length ? ` A printable sheet is available too (${links.join(" or ")}).` : "";
-    const banner = `<div class="card leader preview-banner">${JACKET}<div><div class="eyebrow">Coming soon</div>
-      <div class="who">${esc(s.title)} picks</div>
-      <p><b>New this year:</b> we're moving picks to a Google Form. The form goes live <b>no later than this year's lunch</b>,
-      and the survey closes <b>${esc(fmtDay(s.picks_close))} at 11:59 pm ET</b>.</p>
-      <p>The preliminary categories are listed below.${sheet}</p>
-      <p><b>These categories aren't final yet.</b> If you have suggestions, reach out to Robert.</p></div></div>`;
-    const groups = [...new Set(d.categories.map((c) => c.group))];
-    let n = 0;
-    const body = groups.map((g) => `<h2>${esc(g)}</h2><div class="card"><ul class="rows tpl">${d.categories.filter((c) => c.group === g).map((c) => {
-      n += 1;
-      const today = (d.today || {})[c.id];
-      return `<li><span class="num">${n}</span><span><b>${esc(c.name)}</b><span class="sub2">${esc(c.question)}</span>
-        ${today ? `<span class="sub2">${(c.type === "closest" && c.unit !== "date") || c.type === "ranking" ? "Today" : "FYI"}: ${esc(today)}</span>` : ""}
-        ${c.settles ? `<span class="sub2 settles"><b>How it settles:</b> ${esc(c.settles)}</span>` : ""}
-        <span class="sub2 pts-label">${pointsLabel(c)}</span></span></li>`;
-    }).join("")}</ul></div>`).join("");
-    return banner + body;
+
+    const subApi = window.GLSubmissions;
+    const apiBaseUrl = subApi ? subApi.resolveApiBaseUrl(window.GL_CONFIG, window.location) : null;
+    const nativeEnabled = Boolean(subApi && apiBaseUrl && subApi.isNativeSubmissionSeason(s.id, window.GL_CONFIG));
+
+    if (!nativeEnabled) {
+      const banner = `<div class="card leader preview-banner">${JACKET}<div><div class="eyebrow">Coming soon</div>
+        <div class="who">${esc(s.title)} picks</div>
+        <p><b>New this year:</b> we're moving picks to a Google Form. The form goes live <b>no later than this year's lunch</b>,
+        and the survey closes <b>${esc(fmtPicksCloseET(s.picks_close))}</b>.</p>
+        <p>The preliminary categories are listed below.${sheet}</p>
+        <p><b>These categories aren't final yet.</b> If you have suggestions, reach out to Robert.</p></div></div>`;
+      return banner + staticPreviewBody(d);
+    }
+
+    if (sub.seasonId !== s.id || sub.apiBaseUrl !== apiBaseUrl || sub.status === "idle") {
+      resetSubmissionState(s.id, apiBaseUrl);
+      loadCompetitionForSubmission(s.id, apiBaseUrl);
+    }
+
+    if (sub.status === "loading") {
+      return `<div class="card sub-banner"><p class="loading" style="padding:16px 0">Loading submission sheet for ${esc(s.title)}…</p></div>`;
+    }
+
+    if (sub.status === "offline" || sub.status === "error" || !sub.apiDetail) {
+      const notice = `<div class="card leader preview-banner">${JACKET}<div><div class="eyebrow">Online submissions</div>
+        <div class="who">${esc(s.title)} picks</div>
+        <p class="alert-err">${esc(sub.apiError || "The submission service couldn't be reached right now.")}</p>
+        <p class="meta">Picks are due <b>${esc(fmtPicksCloseET(s.picks_close))}</b>.${sheet}</p>
+        <div class="sub-actions"><button type="button" class="btn-secondary" data-sub-retry-load="1">Retry connection</button></div></div></div>`;
+      return notice + staticPreviewBody(d);
+    }
+
+    const detail = sub.apiDetail;
+    const comp = detail.competition;
+    const cutoffText = fmtPicksCloseET(comp.exclusiveCutoffAt || s.picks_close);
+
+    if (!comp.acceptingSubmissions) {
+      const closedMsg = comp.lifecycleState === "open" && comp.opensAt && new Date().toISOString() < comp.opensAt
+        ? `Submissions open on ${fmtStamp(comp.opensAt)} and close ${cutoffText}.`
+        : `Submissions are currently closed (${esc(comp.lifecycleState)}). The deadline was ${cutoffText}.`;
+      const banner = `<div class="card leader preview-banner">${JACKET}<div><div class="eyebrow">Submissions closed</div>
+        <div class="who">${esc(comp.title)} picks</div>
+        <p>${esc(closedMsg)}</p>
+        <p class="meta">All ${detail.questions.length} categories remain listed below.${sheet}</p></div></div>`;
+      return banner + staticPreviewBody(d);
+    }
+
+    const banner = `<div class="card leader preview-banner">${JACKET}<div><div class="eyebrow">Submissions open</div>
+      <div class="who">${esc(comp.title)} picks</div>
+      <p>Enter your predictions directly below before <b>${esc(cutoffText)}</b>.${sheet}</p>
+      <p class="note"><b>Privacy &amp; revisions:</b> Picks stay hidden until the official reveal after the deadline. Selecting your name never shows any previously submitted picks. Need to update an answer before the deadline? Select your name, choose <b>Revise specific picks</b>, and submit only the questions you want to change — unrelated saved picks stay untouched.</p></div></div>`;
+
+    const roster = orderedRoster(detail.roster);
+    const playerSelector = `<h2>1. Select your name</h2>
+      <div class="card"><div class="chips">${roster.map((r) => `<button type="button" data-sub-player="${esc(r.participantId)}" aria-pressed="${r.participantId === sub.participantId}">${esc(r.displayName)}</button>`).join("")}</div>
+      ${sub.participantId ? "" : '<p class="note">Tap your name above to fill out a full sheet or revise earlier picks.</p>'}</div>`;
+
+    if (!sub.participantId) {
+      return banner + playerSelector;
+    }
+
+    if (sub.phase === "confirmed" && sub.lastReceipt) {
+      return banner + renderConfirmationView(sub.lastReceipt);
+    }
+
+    const sheetEval = subApi.evaluateSheetState(detail.questions, sub.answers, sub.mode);
+
+    if (sub.phase === "review") {
+      return banner + playerSelector + renderReviewView(detail, sheetEval, comp);
+    }
+
+    return banner + playerSelector + renderEditForm(detail, sheetEval);
   }
 
-  // ---------------------------------------------------------------- standings
-  const JACKET = `<svg class="jacket" viewBox="0 0 64 64" aria-hidden="true"><path d="M22 6l10 8 10-8 12 6 6 20-8 3v23H12V35l-8-3 6-20z" fill="#7b1e30"/><path d="M32 14l-6 18 6 26 6-26z" fill="#561421"/><path d="M26 6l6 8 6-8" fill="none" stroke="#f7f4ec" stroke-width="2"/><circle cx="32" cy="38" r="1.6" fill="#e9c46a"/><circle cx="32" cy="45" r="1.6" fill="#e9c46a"/></svg>`;
+  function renderProgressInner(detail, evalState) {
+    const modeIsRevise = sub.mode === "revise";
+    const metaById = new Map(detail.questions.map((q, idx) => [q.questionId, { num: idx + 1, name: (q.config && q.config.name) || q.questionId }]));
+    const summaryText = modeIsRevise
+      ? `<b>${evalState.validCount}</b> question${evalState.validCount === 1 ? "" : "s"} ready to update`
+      : `<b>${evalState.validCount}</b> of <b>${evalState.openCount}</b> open questions complete`;
+    const badge = evalState.canReview
+      ? `<span class="chip final">Ready to review</span>`
+      : `<span class="chip pending">${modeIsRevise ? (evalState.invalidIds.length ? `${evalState.invalidIds.length} need attention` : "Pick at least 1") : `${evalState.incompleteIds.length + evalState.invalidIds.length} remaining`}</span>`;
+
+    const jumpIds = modeIsRevise ? evalState.invalidIds : [...evalState.invalidIds, ...evalState.incompleteIds];
+    const jumps = jumpIds.length
+      ? `<div class="sub-jump"><span class="meta">${modeIsRevise ? "Needs fix:" : "Missing / needs attention:"}</span>${jumpIds.map((qid) => {
+          const info = metaById.get(qid) || { num: "", name: qid };
+          const isBad = evalState.invalidIds.includes(qid);
+          return `<button type="button" class="jump-pill${isBad ? " bad" : ""}" data-jump-q="${esc(qid)}">#${info.num} ${esc(info.name)}</button>`;
+        }).join("")}</div>`
+      : "";
+    const reviseNote = modeIsRevise
+      ? `<p class="note">Only questions you fill in below will be updated (${evalState.omittedCount} blank question${evalState.omittedCount === 1 ? "" : "s"} will preserve any prior picks).</p>`
+      : "";
+    return `<div class="cat-head"><span>${summaryText}</span>${badge}</div>${reviseNote}${jumps}`;
+  }
+
+  function renderRankingControl(q, cfg, curArr) {
+    const items = Array.isArray(cfg.items) ? cfg.items : [];
+    const arr = Array.isArray(curArr) ? curArr : items.map(() => "");
+    const used = new Set(arr.filter(Boolean));
+    const remaining = items.filter((item) => !used.has(item));
+    const nextSlot = arr.findIndex((v) => !v);
+    const chipsHtml = remaining.length
+      ? `<div class="rank-chips"><span class="meta">${nextSlot >= 0 ? `Tap to place #${nextSlot + 1}:` : "Remaining:"}</span>${remaining.map((item) => `<button type="button" class="rank-chip" data-rank-add="${esc(q.questionId)}" data-val="${esc(item)}">${esc(item)}</button>`).join("")}</div>`
+      : "";
+    const slotsHtml = items.map((_, idx) => {
+      const val = arr[idx] || "";
+      const opts = `<option value="">Choose #${idx + 1}…</option>` + items.map((item) => {
+        const dupElsewhere = val !== item && used.has(item);
+        return `<option value="${esc(item)}"${val === item ? " selected" : ""}>${esc(item)}${dupElsewhere ? " (used)" : ""}</option>`;
+      }).join("");
+      return `<label class="rank-row"><span class="rank-lbl">${idx + 1}${idx === 0 ? "st (Largest)" : idx === items.length - 1 ? "th (Smallest)" : idx === 1 ? "nd" : idx === 2 ? "rd" : "th"}</span><select class="q-input" data-q-rank="${esc(q.questionId)}" data-rank-slot="${idx}" aria-label="${esc(cfg.name || q.questionId)} rank ${idx + 1}">${opts}</select></label>`;
+    }).join("");
+    const clearBtn = used.size > 0
+      ? `<button type="button" class="btn-link" data-rank-clear="${esc(q.questionId)}">Clear order</button>`
+      : "";
+    return `${chipsHtml}<div class="rank-grid">${slotsHtml}</div>${clearBtn}`;
+  }
+
+  function numericHint(cfg) {
+    if (cfg.unit === "usd") return { prefix: "$", suffix: "", placeholder: "e.g. 2500 or 95000" };
+    if (cfg.unit === "rate" || cfg.unit === "pct") return { prefix: "", suffix: "%", placeholder: cfg.reference !== undefined ? `e.g. ${cfg.reference}` : "e.g. 4.25" };
+    if (cfg.unit === "index") return { prefix: "", suffix: "", placeholder: "e.g. 6000" };
+    return { prefix: "", suffix: "", placeholder: "Enter a number" };
+  }
+
+  function renderQuestionControl(meta) {
+    const { q, cfg, name } = meta;
+    if (q.acceptingSubmissions === false) {
+      return `<p class="note"><b>Closed:</b> this question locked at ${esc(fmtPicksCloseET(q.effectiveCutoffAt))}.</p>`;
+    }
+    const raw = sub.answers[q.questionId];
+    if (q.questionType === "ranking") {
+      return `<div id="q-rank-${esc(q.questionId)}" class="rank-builder">${renderRankingControl(q, cfg, raw)}</div>`;
+    }
+    if (q.questionType === "exact" && Array.isArray(cfg.choices) && cfg.choices.length > 0) {
+      const cur = typeof raw === "string" ? raw : "";
+      const pills = cfg.choices.map((ch) => `<button type="button" class="pill-btn" data-q-choice="${esc(q.questionId)}" data-val="${esc(ch)}" aria-pressed="${cur === ch}">${esc(ch)}</button>`).join("");
+      const clear = cur ? `<button type="button" class="btn-link" data-q-clear="${esc(q.questionId)}">Clear</button>` : "";
+      return `<div class="q-pills" role="radiogroup" aria-label="${esc(name)}">${pills}${clear}</div>`;
+    }
+    if (q.questionType === "winner_runnerup" && Array.isArray(cfg.choices) && cfg.choices.length > 0) {
+      const cur = typeof raw === "string" ? raw : "";
+      const opts = `<option value="">Choose a team…</option>` + cfg.choices.map((ch) => `<option value="${esc(ch)}"${cur === ch ? " selected" : ""}>${esc(ch)}</option>`).join("");
+      return `<select class="q-input" id="in-${esc(q.questionId)}" data-q-input="${esc(q.questionId)}" aria-label="${esc(name)}">${opts}</select>`;
+    }
+    if (q.questionType === "closest" && cfg.unit === "date") {
+      const cur = typeof raw === "string" ? raw : "";
+      return `<input type="date" class="q-input" id="in-${esc(q.questionId)}" data-q-input="${esc(q.questionId)}" value="${esc(cur)}" aria-label="${esc(name)}">`;
+    }
+    if (q.questionType === "closest") {
+      const cur = typeof raw === "string" ? raw : "";
+      const hint = numericHint(cfg);
+      return `<div class="affix-wrap">${hint.prefix ? `<span class="affix">${esc(hint.prefix)}</span>` : ""}<input type="text" inputmode="decimal" autocomplete="off" class="q-input" id="in-${esc(q.questionId)}" data-q-input="${esc(q.questionId)}" placeholder="${esc(hint.placeholder)}" value="${esc(cur)}" aria-label="${esc(name)}">${hint.suffix ? `<span class="affix">${esc(hint.suffix)}</span>` : ""}</div>`;
+    }
+    const cur = typeof raw === "string" ? raw : "";
+    return `<input type="text" autocomplete="off" class="q-input" id="in-${esc(q.questionId)}" data-q-input="${esc(q.questionId)}" placeholder="Enter your pick…" value="${esc(cur)}" aria-label="${esc(name)}">`;
+  }
+
+  function renderQuestionStatusText(st) {
+    if (st.closed) return { cls: "closed", text: "Closed" };
+    if (st.status === "valid") return { cls: "valid", text: "Ready" };
+    if (st.status === "invalid") return { cls: "invalid", text: "Check entry" };
+    return { cls: sub.mode === "full" && sub.validationShown ? "invalid" : "empty", text: sub.mode === "revise" ? "Leave blank to keep existing" : "Incomplete" };
+  }
+
+  function renderEditForm(detail, evalState) {
+    const modeToggle = `<h2>2. Enter your predictions</h2>
+      <div class="seg" role="group" aria-label="Submission mode">
+        <button type="button" data-sub-mode="full" aria-pressed="${sub.mode === "full"}">Full sheet (all ${evalState.openCount})</button>
+        <button type="button" data-sub-mode="revise" aria-pressed="${sub.mode === "revise"}">Revise specific picks</button>
+      </div>
+      <div id="gl-progress" class="card sub-progress" aria-live="polite">${renderProgressInner(detail, evalState)}</div>`;
+
+    const metas = detail.questions.map(mergeQuestionMeta);
+    const groups = [...new Set(metas.map((m) => m.group))];
+    let num = 0;
+    const sections = groups.map((g) => {
+      const cards = metas.filter((m) => m.group === g).map((m) => {
+        num += 1;
+        const st = evalState.perQuestion[m.q.questionId] || { status: "empty" };
+        const stInfo = renderQuestionStatusText(st);
+        const cardStateCls = st.status === "valid" ? " q-valid" : (st.status === "invalid" || (sub.validationShown && sub.mode === "full" && st.status === "empty" && !st.closed)) ? " q-invalid" : "";
+        return `<div class="card q-card${cardStateCls}" id="q-${esc(m.q.questionId)}">
+          <div class="cat-head">
+            <div><span class="q-num">${num}.</span> <h3>${esc(m.name)}</h3><div class="q-prompt">${esc(m.q.prompt)}</div></div>
+            <span id="q-status-${esc(m.q.questionId)}" class="q-status ${stInfo.cls}">${esc(stInfo.text)}</span>
+          </div>
+          ${m.today ? `<div class="meta">${(m.q.questionType === "closest" && m.cfg.unit !== "date") || m.q.questionType === "ranking" ? "Today" : "FYI"}: ${esc(m.today)}</div>` : ""}
+          ${!m.today && m.refText ? `<div class="meta">Reference: ${esc(m.refText)}</div>` : ""}
+          <div class="q-control">${renderQuestionControl(m)}</div>
+          <div id="q-err-${esc(m.q.questionId)}" class="q-err">${st.status === "invalid" ? esc(st.error || "") : (sub.validationShown && sub.mode === "full" && st.status === "empty" && !st.closed) ? "Please enter a prediction before submitting a full sheet." : ""}</div>
+          <div class="meta pts-label">${esc(pointsLabel({ ...m.cfg, type: m.q.questionType }))}</div>
+          ${m.settles ? `<div class="sub2 settles"><b>How it settles:</b> ${esc(m.settles)}</div>` : ""}
+        </div>`;
+      }).join("");
+      return `<h3>${esc(g)}</h3><div class="q-stack">${cards}</div>`;
+    }).join("");
+
+    const actionWarn = sub.validationShown && !evalState.canReview
+      ? `<p id="gl-action-err" class="alert-err">${sub.mode === "revise" ? "Fix the highlighted entry or answer at least one question before reviewing." : `Complete all ${evalState.incompleteIds.length + evalState.invalidIds.length} remaining question(s) before reviewing.`}</p>`
+      : `<div id="gl-action-err"></div>`;
+
+    const actions = `<div class="card sub-actions-card">${actionWarn}
+      <div class="sub-actions">
+        <button type="button" class="btn-primary" id="gl-review-btn" data-sub-review="1">${sub.mode === "revise" ? `Review ${evalState.validCount || ""} revision${evalState.validCount === 1 ? "" : "s"}`.trim() : "Review predictions"}</button>
+      </div></div>`;
+
+    return modeToggle + sections + actions;
+  }
+
+  function renderReviewView(detail, evalState, comp) {
+    const pName = rosterName(sub.participantId);
+    const numMap = new Map(detail.questions.map((q, idx) => [q.questionId, idx + 1]));
+    const modeNote = sub.mode === "revise"
+      ? `You are updating <b>${evalState.readyEntries.length}</b> question${evalState.readyEntries.length === 1 ? "" : "s"}. The other <b>${evalState.omittedCount}</b> unanswered open question${evalState.omittedCount === 1 ? "" : "s"} will keep any picks already saved.`
+      : `You are submitting all <b>${evalState.readyEntries.length}</b> predictions for <b>${esc(comp.title)}</b>. Submitting saves a new timestamped sheet version cleanly.`;
+    const rows = evalState.readyEntries.map((e) => {
+      const m = mergeQuestionMeta(e.question);
+      return `<li><span class="num">${numMap.get(e.questionId) || ""}</span><span class="rev-q">${esc(m.name)}</span><span class="rev-a">${esc(e.display)}</span></li>`;
+    }).join("");
+    const errHtml = sub.submitError ? `<p class="alert-err">${esc(sub.submitError)}</p>` : "";
+    const submitLabel = sub.submitting ? "Submitting…" : (sub.submitError && sub.pendingRetry ? "Retry submission" : (sub.mode === "revise" ? "Submit revisions" : "Submit predictions"));
+
+    return `<h2>Review ${esc(pName)}'s picks</h2>
+      <div class="card review-card">
+        <p>${modeNote}</p>
+        <ol class="review-list">${rows}</ol>
+        ${errHtml}
+        <div class="sub-actions">
+          <button type="button" class="btn-secondary" data-sub-back="1"${sub.submitting ? " disabled" : ""}>Back to edit</button>
+          <button type="button" class="btn-primary" id="gl-submit-btn" data-sub-submit="1"${sub.submitting ? " disabled" : ""}>${submitLabel}</button>
+        </div>
+      </div>`;
+  }
+
+  function renderConfirmationView(receipt) {
+    const rows = receipt.entries.map((e) => {
+      const m = mergeQuestionMeta(e.question);
+      return `<li><span class="rev-q">${esc(m.name)}</span><span class="rev-a">${esc(e.display)}</span></li>`;
+    }).join("");
+    const replayBanner = receipt.replayed
+      ? `<p class="note">Safe retry matched your earlier submission — no duplicate pick was created.</p>`
+      : "";
+    return `<h2>Submission confirmed</h2>
+      <div class="card confirm-card">
+        <div class="eyebrow">Recorded</div>
+        <div class="who">${esc(receipt.participantName)}'s predictions saved</div>
+        <p><b>${receipt.count}</b> prediction${receipt.count === 1 ? "" : "s"} recorded at <b>${esc(fmtStamp(receipt.serverTimestamp))}</b>.</p>
+        <p class="meta">Confirmation ID: <code>${esc(receipt.confirmationId)}</code></p>
+        ${replayBanner}
+        <p class="note">${receipt.mode === "revise" ? "Only the questions shown below were updated; any unrelated predictions you previously submitted remain unchanged." : "Your full sheet is saved and will stay hidden until the official reveal after the deadline."}</p>
+        <ol class="review-list">${rows}</ol>
+        <div class="sub-actions no-print">
+          <button type="button" class="btn-primary" data-sub-start-revise="1">Revise specific picks</button>
+          <button type="button" class="btn-secondary" data-sub-print="1">Print confirmation</button>
+          <button type="button" class="btn-secondary" data-sub-reset-player="1">Switch contestant</button>
+        </div>
+      </div>`;
+  }
+
+  function updateProgressAndStatus(changedQuestionId) {
+    if (!sub.apiDetail || sub.phase !== "edit") return;
+    const subApi = window.GLSubmissions;
+    const evalState = subApi.evaluateSheetState(sub.apiDetail.questions, sub.answers, sub.mode);
+    const progEl = $("#gl-progress");
+    if (progEl) progEl.innerHTML = renderProgressInner(sub.apiDetail, evalState);
+    if (changedQuestionId) {
+      const st = evalState.perQuestion[changedQuestionId] || { status: "empty" };
+      const stInfo = renderQuestionStatusText(st);
+      const badge = document.getElementById(`q-status-${changedQuestionId}`);
+      if (badge) {
+        badge.className = `q-status ${stInfo.cls}`;
+        badge.textContent = stInfo.text;
+      }
+      const errEl = document.getElementById(`q-err-${changedQuestionId}`);
+      if (errEl) {
+        errEl.textContent = st.status === "invalid" ? (st.error || "") : (sub.validationShown && sub.mode === "full" && st.status === "empty" && !st.closed) ? "Please enter a prediction before submitting a full sheet." : "";
+      }
+      const card = document.getElementById(`q-${changedQuestionId}`);
+      if (card) {
+        card.classList.toggle("q-valid", st.status === "valid");
+        card.classList.toggle("q-invalid", st.status === "invalid" || (sub.validationShown && sub.mode === "full" && st.status === "empty" && !st.closed));
+      }
+    }
+    const revBtn = $("#gl-review-btn");
+    if (revBtn && sub.mode === "revise") {
+      revBtn.textContent = `Review ${evalState.validCount || ""} revision${evalState.validCount === 1 ? "" : "s"}`.trim();
+    }
+    const actionErr = $("#gl-action-err");
+    if (actionErr && evalState.canReview) {
+      actionErr.textContent = "";
+      actionErr.className = "";
+    }
+  }
+
+  function refreshRankingBuilder(questionId) {
+    if (!sub.apiDetail) return;
+    const q = sub.apiDetail.questions.find((item) => item.questionId === questionId);
+    if (!q) return;
+    const m = mergeQuestionMeta(q);
+    const box = document.getElementById(`q-rank-${questionId}`);
+    if (box) box.innerHTML = renderRankingControl(q, m.cfg, sub.answers[questionId]);
+    updateProgressAndStatus(questionId);
+  }
+
+  async function submitNativePredictions() {
+    if (sub.submitting || !sub.apiDetail || !sub.participantId) return;
+    const subApi = window.GLSubmissions;
+    const compId = sub.apiDetail.competition.id;
+    const evalState = subApi.evaluateSheetState(sub.apiDetail.questions, sub.answers, sub.mode);
+    if (!evalState.canReview) {
+      sub.phase = "edit";
+      sub.validationShown = true;
+      render();
+      return;
+    }
+
+    const sig = subApi.payloadSignature({
+      competitionId: compId,
+      participantId: sub.participantId,
+      mode: sub.mode,
+      entries: evalState.readyEntries,
+    });
+    const idempotencyKey =
+      sub.pendingRetry && sub.pendingRetry.signature === sig
+        ? sub.pendingRetry.idempotencyKey
+        : subApi.mintIdempotencyKey(compId, sub.participantId);
+    sub.pendingRetry = { signature: sig, idempotencyKey };
+
+    const req = subApi.buildSubmissionRequest({
+      apiBaseUrl: sub.apiBaseUrl,
+      competitionId: compId,
+      participantId: sub.participantId,
+      mode: sub.mode,
+      entries: evalState.readyEntries,
+      idempotencyKey,
+    });
+
+    sub.submitting = true;
+    sub.submitError = null;
+    render();
+
+    try {
+      const res = await fetch(req.url, {
+        method: req.method,
+        headers: req.headers,
+        body: JSON.stringify(req.body),
+      });
+      const data = await res.json().catch(() => null);
+      sub.submitting = false;
+
+      if (!res.ok || !data) {
+        const code = data && data.error ? data.error : "";
+        if (res.status < 500) {
+          sub.pendingRetry = null;
+        }
+        sub.submitError = subApi.friendlyErrorMessage(res.status, code, data && data.message);
+        render();
+        return;
+      }
+
+      const confirmationId = data.confirmation
+        ? data.confirmation.confirmationId
+        : (data.confirmations && data.confirmations[0] && data.confirmations[0].confirmationId) || idempotencyKey;
+      const serverTimestamp = data.confirmation ? data.confirmation.serverTimestamp : data.serverTimestamp;
+      const count = data.confirmation ? 1 : (data.confirmations ? data.confirmations.length : evalState.readyEntries.length);
+
+      sub.lastReceipt = {
+        status: data.status,
+        replayed: data.status === "replayed",
+        confirmationId,
+        serverTimestamp,
+        count,
+        participantId: sub.participantId,
+        participantName: rosterName(sub.participantId),
+        mode: sub.mode,
+        entries: evalState.readyEntries,
+      };
+      sub.pendingRetry = null;
+      sub.answers = {};
+      sub.validationShown = false;
+      sub.phase = "confirmed";
+      render();
+    } catch {
+      sub.submitting = false;
+      sub.submitError = subApi.friendlyErrorMessage(0, "NETWORK_ERROR");
+      render();
+    }
+  }
+
+  function archiveNotesSection(d) {
+    const s = d.season;
+    const rules = s.scoring_rules_historical;
+    const recon = d.historical_reconciliation;
+    if (!rules && !recon) return "";
+    const parts = [];
+    if (rules) {
+      if (rules.closest_tie_rule) {
+        const ruleLabel = rules.closest_tie_rule === "standard_competition_ranking"
+          ? "Standard competition ranking (ties share tier; next rank skipped)"
+          : rules.closest_tie_rule === "dense_tier_ranking"
+            ? "Dense tier ranking (ties share tier; next score takes next tier)"
+            : rules.closest_tie_rule;
+        parts.push(`<p><b>Closest-tier tie rule:</b> ${esc(ruleLabel)}</p>`);
+      }
+      if (rules.split_adjustments_applied) parts.push(`<p><b>Stock split adjustments:</b> ${esc(rules.split_adjustments_applied)}</p>`);
+      if (rules.note) parts.push(`<p>${esc(rules.note)}</p>`);
+    }
+    if (recon) {
+      if (recon.scoring_rule_applied) parts.push(`<p><b>Archive scoring rule applied:</b> ${esc(recon.scoring_rule_applied)}</p>`);
+      if (recon.official_standings_note) parts.push(`<p><b>Official standings record:</b> ${esc(recon.official_standings_note)}</p>`);
+      if (recon.official_tiebreak_note) parts.push(`<p><b>Tiebreak record:</b> ${esc(recon.official_tiebreak_note)}</p>`);
+      if (typeof recon.matching_categories === "number" && typeof recon.total_categories === "number") {
+        parts.push(`<p><b>Cross-source match:</b> ${recon.matching_categories} of ${recon.total_categories} categories match legacy records cleanly.</p>`);
+      } else if (typeof recon.matching_categories_vs_audit_pdf === "number" && typeof recon.total_categories === "number") {
+        parts.push(`<p><b>Audit PDF cross-check:</b> ${recon.matching_categories_vs_audit_pdf} of ${recon.total_categories} categories match prior audit PDF.</p>`);
+      }
+      const notes = Array.isArray(recon.commissioner_notes) ? recon.commissioner_notes : [];
+      if (notes.length) {
+        parts.push(`<p><b>Commissioner &amp; archive notes:</b></p><ul>${notes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`);
+      }
+      const wbNotes = Array.isArray(recon.workbook_vs_repo_notes) ? recon.workbook_vs_repo_notes : [];
+      if (wbNotes.length) {
+        parts.push(`<ul>${wbNotes.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>`);
+      }
+      const disc = Array.isArray(recon.discrepancies) ? recon.discrepancies : (Array.isArray(recon.discrepancies_vs_audit_pdf) ? recon.discrepancies_vs_audit_pdf : []);
+      if (disc.length) {
+        parts.push(`<p><b>Documented archive discrepancies (official standings preserved verbatim):</b></p><ul>${disc.map((item) => {
+          if (typeof item === "string") return `<li>${esc(item)}</li>`;
+          const label = item.name || item.category_id || "Category";
+          const detail = item.resolution || item.impact || item.note || "";
+          return `<li><b>${esc(label)}:</b> ${esc(detail)}</li>`;
+        }).join("")}</ul>`);
+      }
+    }
+    if (!parts.length) return "";
+    return `<details class="card archive-notes"><summary>Historical scoring rules &amp; archive verification notes</summary><div class="archive-notes-body">${parts.join("")}</div></details>`;
+  }
+
+  function foundingStandings(d) {
+    const s = d.season;
+    const champNames = (d.champions || []).map(playerName).join(" & ") || "Confirmed Champion";
+    const champSub = d.official_winning_points !== null && d.official_winning_points !== undefined
+      ? `${d.official_winning_points} points`
+      : "Final point total unrecovered (landslide victory)";
+    const leader = `<div class="card leader">${JACKET}<div><div class="eyebrow">Champion</div><div class="who">${esc(champNames)}</div><div class="pts-big">${esc(champSub)}</div>
+      ${s.champion_notes ? `<div class="meta" style="margin-top:6px">${esc(s.champion_notes)}</div>` : ""}
+      ${s.roster_note ? `<div class="meta" style="margin-top:4px">${esc(s.roster_note)}</div>` : ""}</div></div>`;
+
+    const inter = d.intermediate_standings;
+    let table = "";
+    if (inter && Array.isArray(inter.standings) && inter.standings.length) {
+      const max = Math.max(1, ...inter.standings.map((r) => r.points));
+      const body = inter.standings.map((r) => `
+        <tr class="${r.rank === 1 ? "top1" : ""}">
+          <td class="rank">${r.rank}</td>
+          <td class="name">${esc(playerName(r.player))}${r.rank === 1 ? ' <span class="star" aria-label="leader">★</span>' : ""}<div class="bar"><span style="width:${(100 * r.points) / max}%"></span></div></td>
+          <td class="num big">${r.points}</td>
+        </tr>`).join("");
+      table = `<h2>Intermediate Standings (as of ${esc(fmtDate(inter.as_of))} — not final)</h2>
+        <div class="card"><table class="standings"><thead><tr><th>#</th><th>Player</th><th class="num">Points (${esc(fmtDate(inter.as_of))})</th></tr></thead><tbody>${body}</tbody></table>
+        <p class="note">${esc(inter.source)}. Final season totals and individual pick sheets were not recovered and are not fabricated.</p></div>`;
+    }
+    return leader + table;
+  }
 
   function standings() {
     const d = state.data;
+    if (isFoundingPartial()) return foundingStandings(d);
     const active = isActive();
     const rows = active ? d.standings_projected : d.standings_current;
+    if (!rows.length) return `<div class="card"><p class="note">No standings available for this season.</p></div>`;
     const top = rows.filter((r) => r.rank === 1);
     const names = top.map((r) => playerName(r.player)).join(" & ");
     const eyebrow = active ? (top.length > 1 ? "Tied for the lead (projected)" : "Leading (projected)") : top.length > 1 ? "Co-Champions" : "Champion";
@@ -195,22 +818,40 @@
     const head = active ? `<th>#</th><th>Player</th><th class="num">Locked in</th><th class="num">Projected</th>` : `<th>#</th><th>Player</th><th class="num">Final</th>`;
     const table = `<div class="card" style="margin-top:12px"><table class="standings"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
       ${active ? `<p class="note"><b>Locked in</b> counts categories that are finished. <b>Projected</b> also counts the market picks as if the season ended at today's prices.</p>` : ""}
-      ${!active && d.season.settlement_note ? `<p class="note">${esc(d.season.settlement_note)}</p>` : ""}</div>`;
+      ${!active && d.season.settlement_note ? `<p class="note">${esc(d.season.settlement_note)}</p>` : ""}
+      ${d.season.withdrawn_dnp_note ? `<p class="note">${esc(d.season.withdrawn_dnp_note)}</p>` : ""}</div>`;
 
     let next = "";
     if (active) {
-      const upcoming = d.categories.filter((c) => c.status !== "final")
+      const upcoming = d.categories.filter((c) => c.status !== "final" && c.status !== "cancelled")
         .sort((a, b) => (a.date || "").localeCompare(b.date || "")).slice(0, 4);
       if (upcoming.length) {
         next = `<h2>Coming up</h2><div class="card"><ul class="sched">${upcoming.map(schedItem).join("")}</ul></div>`;
       }
     }
-    return leader + table + next;
+    return leader + table + next + archiveNotesSection(d);
   }
 
   // ---------------------------------------------------------------- picks
+  function foundingPicks(d) {
+    const known = d.known_categories || [];
+    const items = known.map((k) => {
+      const ptsMap = k.recorded_points_by_2016_02_19 || k.recorded_points_by_2016_02_02 || null;
+      const ptsSummary = ptsMap
+        ? Object.entries(ptsMap).filter(([, p]) => p > 0).sort((a, b) => b[1] - a[1]).map(([id, p]) => `${playerName(id)} +${p}`).join(", ")
+        : "";
+      return `<li><div class="cat-head"><span><b>${esc(k.label)}</b></span>${chip(k.status || "partial")}</div>
+        ${ptsSummary ? `<span class="sub2">Recorded intermediate points: ${esc(ptsSummary)}</span>` : ""}
+        ${k.note ? `<span class="sub2">${esc(k.note)}</span>` : ""}</li>`;
+    }).join("");
+    return `<div class="card" style="margin-top:12px"><h3>Individual pick sheets not recovered</h3>
+      <p class="note">GL16 is a partial founding archive reconstructed from contemporaneous 2016 commissioner emails and the GL17 Welcome document. Individual full-sheet picks were not recovered and are not fabricated.</p></div>
+      ${known.length ? `<h2>Recovered Category Notes</h2><div class="card"><ul class="hof">${items}</ul></div>` : ""}`;
+  }
+
   function picks() {
     const d = state.data;
+    if (isFoundingPartial()) return foundingPicks(d);
     const seg = `<div class="seg" role="group" aria-label="View">
       <button data-pv="category" aria-pressed="${state.picksView === "category"}">By category</button>
       <button data-pv="player" aria-pressed="${state.picksView === "player"}">By player</button>
@@ -223,33 +864,50 @@
 
   function catCard(c) {
     const res = resultText(c);
-    const order = Object.keys(c.picks).sort((a, b) => (c.points_awarded[b] || 0) - (c.points_awarded[a] || 0));
+    const withdrawn = new Set(state.data.season.withdrawn_dnp_players || []);
+    const order = Object.keys(c.picks).sort((a, b) => {
+      const wa = withdrawn.has(a) ? 1 : 0;
+      const wb = withdrawn.has(b) ? 1 : 0;
+      if (wa !== wb) return wa - wb;
+      return (c.points_awarded[b] || 0) - (c.points_awarded[a] || 0);
+    });
     const rows = order.map((p) => {
       const pts = c.points_awarded[p] || 0;
-      const det = c.detail[p] || {};
+      const det = (c.detail && c.detail[p]) || {};
       let extra = "";
       if (c.type === "closest" && det.distance !== undefined && c.status !== "pending") extra = `<span class="sub2">off by ${fmtDistance(det.distance, c.unit)}</span>`;
       if (c.type === "ranking" && det.score !== undefined) extra = `<span class="sub2">${det.score} spots off</span>`;
-      return `<li class="${pts ? "scored" : ""}"><span class="who">${esc(playerName(p))}</span><span class="pick">${pickText(c, c.picks[p])}${extra}</span>${ptsBadge(pts)}</li>`;
+      const wd = withdrawn.has(p) ? ' <span class="meta">(withdrawn)</span>' : "";
+      return `<li class="${pts ? "scored" : ""}"><span class="who">${esc(playerName(p))}${wd}</span><span class="pick">${pickText(c, c.picks[p])}${extra}</span>${ptsBadge(pts)}</li>`;
     }).join("");
     const label = c.status === "live" ? "Right now" : "Result";
+    const metaParts = [fmtDate(c.date), pointsLabel(c)].filter(Boolean);
     return `<div class="card">
-      <div class="cat-head"><div><h3>${esc(c.name)}</h3><div class="meta">${esc(fmtDate(c.date))} · ${pointsLabel(c)}</div></div>${chip(c.status)}</div>
+      <div class="cat-head"><div><h3>${esc(c.name)}</h3><div class="meta">${metaParts.join(" · ")}</div></div>${chip(c.status)}</div>
       ${res ? `<div class="result">${label}: ${res}</div>` : ""}
-      <ul class="rows">${rows}</ul></div>`;
+      <ul class="rows">${rows}</ul>
+      ${c.notes ? `<p class="note">${esc(c.notes)}</p>` : ""}</div>`;
   }
 
   function pointsLabel(c) {
-    if (c.type === "winner_runnerup") return "5 pts winner · 3 pts runner-up";
-    if (c.type === "exact") return `${c.points} pt${c.points === 1 ? "" : "s"} if right`;
-    if (c.type === "ranking") return "5 / 3 / 1 for the closest rankings";
-    if (c.unit === "date") return "5 / 3 / 1 for the closest dates";
-    return "5 / 3 / 1 for the closest";
+    const pts = c.points;
+    if (c.type === "winner_runnerup") {
+      return Array.isArray(pts) && pts.length >= 2 ? `${pts[0]} pts winner · ${pts[1]} pts runner-up` : "5 pts winner · 3 pts runner-up";
+    }
+    if (c.type === "exact") {
+      if (Array.isArray(pts)) return `${pts.join(" / ")} pts`;
+      return `${pts} pt${pts === 1 ? "" : "s"} if right`;
+    }
+    const tiers = Array.isArray(pts) ? pts.join(" / ") : "5 / 3 / 1";
+    if (c.type === "ranking") return `${tiers} for the closest rankings`;
+    if (c.unit === "date") return `${tiers} for the closest dates`;
+    return `${tiers} for the closest`;
   }
 
   function picksByPlayer() {
     const d = state.data;
-    if (!state.player) state.player = d.players[0].id;
+    if (!state.player || !d.players.some((p) => p.id === state.player)) state.player = d.players[0].id;
+    const withdrawn = new Set(d.season.withdrawn_dnp_players || []);
     const chips = `<div class="chips">${d.players.map((p) => `<button data-player="${esc(p.id)}" aria-pressed="${p.id === state.player}">${esc(p.name)}</button>`).join("")}</div>`;
     let total = 0;
     const rows = d.categories.map((c) => {
@@ -258,13 +916,15 @@
       const res = resultText(c);
       return `<li class="${pts ? "scored" : ""}"><span class="who" style="font-weight:500">${esc(c.name)}</span><span class="pick">${pickText(c, c.picks[state.player])}${res ? `<span class="sub2">${c.status === "live" ? "now" : "result"}: ${res.replace(/<\/?b>/g, "")}</span>` : ""}</span>${ptsBadge(pts)}</li>`;
     }).join("");
-    return chips + `<div class="card"><div class="cat-head"><h3>${esc(playerName(state.player))}'s picks</h3><span class="pts p5">${total} pts</span></div>
+    const wdLabel = withdrawn.has(state.player) ? " (withdrawn / DNP)" : "";
+    return chips + `<div class="card"><div class="cat-head"><h3>${esc(playerName(state.player))}'s picks${esc(wdLabel)}</h3><span class="pts p5">${total} pts</span></div>
       <ul class="rows byplayer">${rows}</ul></div>`;
   }
 
   function picksGrid() {
     const d = state.data;
-    const head = `<tr><th class="catcol">Category</th>${d.players.map((p) => `<th>${esc(p.name)}</th>`).join("")}<th>Result</th></tr>`;
+    const withdrawn = new Set(d.season.withdrawn_dnp_players || []);
+    const head = `<tr><th class="catcol">Category</th>${d.players.map((p) => `<th>${esc(p.name)}${withdrawn.has(p.id) ? '<div class="meta">withdrawn</div>' : ""}</th>`).join("")}<th>Result</th></tr>`;
     const totals = {};
     const body = d.categories.map((c) => {
       const cells = d.players.map((p) => {
@@ -274,7 +934,7 @@
       }).join("");
       return `<tr><td class="catcol">${esc(c.name)}<div class="meta">${chip(c.status)}</div></td>${cells}<td>${resultText(c) || "—"}</td></tr>`;
     }).join("");
-    const total = `<tr class="total"><td class="catcol">Total (incl. projected)</td>${d.players.map((p) => `<td>${totals[p.id]}</td>`).join("")}<td></td></tr>`;
+    const total = `<tr class="total"><td class="catcol">Total (incl. projected)</td>${d.players.map((p) => `<td>${totals[p.id] || 0}</td>`).join("")}<td></td></tr>`;
     return `<div class="scroll" style="margin-top:12px"><table class="pickgrid"><thead>${head}</thead><tbody>${body}${total}</tbody></table></div>`;
   }
 
@@ -290,9 +950,13 @@
   }
 
   function schedule() {
+    if (isFoundingPartial()) {
+      return `<div class="card" style="margin-top:12px"><h3>2016 schedule &amp; results</h3>
+        <p class="note">Only partial 2016 event notes were recovered from commissioner emails (Punxsutawney Phil on Feb 2, 2016 and Super Bowl 50 on Feb 7, 2016). Full category dates and outcomes were not recovered.</p></div>`;
+    }
     const cats = [...state.data.categories];
-    const done = cats.filter((c) => c.status === "final").sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-    const open = cats.filter((c) => c.status !== "final").sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+    const done = cats.filter((c) => c.status === "final" || c.status === "cancelled").sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+    const open = cats.filter((c) => c.status !== "final" && c.status !== "cancelled").sort((a, b) => (a.date || "").localeCompare(b.date || ""));
     let html = "";
     if (isPreview()) html += `<p class="note">Here's what's on the calendar for ${esc(state.data.season.year)}. Dates are approximate until each event is scheduled.</p>`;
     if (open.length) html += `<h2>${isPreview() ? "On the calendar" : "Still to be decided"}</h2><div class="card"><ul class="sched">${open.map(schedItem).join("")}</ul></div>`;
@@ -303,18 +967,24 @@
   // ---------------------------------------------------------------- markets
   function markets() {
     const d = state.data;
-    const cats = d.categories.filter((c) => (c.group === "Markets" || c.type === "closest" || c.type === "ranking") && c.unit !== "date");
+    if (isFoundingPartial()) {
+      return `<div class="card" style="margin-top:12px"><h3>2016 markets</h3>
+        <p class="note">A category-by-category closing market ledger was not recovered for GL16 (correspondence noted 18 total points across two end-of-2015 market categories).</p></div>`;
+    }
+    const cats = d.categories.filter((c) => (c.group === "Markets" || c.type === "closest" || c.type === "ranking") && c.unit !== "date" && !isCategoryCancelled(c) && !isCategoryRedacted(c));
     const asOf = d.prices_as_of && isActive() ? `<p class="note">Prices update automatically each day after the market closes (last: ${esc(fmtStamp(d.prices_as_of))}). Final numbers are locked in on ${esc(fmtDate(d.season.settlement_date))}.</p>` : "";
     const startNote = d.prices_start_date ? ` "Start" is the price on ${esc(fmtDate(d.prices_start_date))}, when picks closed.` : "";
     return `<p class="note">${isActive() ? "How close everyone is right now." : "Where everyone finished."}${startNote}</p>${asOf}<div class="grid two" style="margin-top:12px">${cats.map(marketCard).join("")}</div>`;
   }
 
   function marketCard(c) {
+    const withdrawn = new Set(state.data.season.withdrawn_dnp_players || []);
     if (c.type === "ranking") {
       const order = (c.result || {}).order;
       const rows = Object.keys(c.picks).sort((a, b) => ((c.detail[a] || {}).score ?? 99) - ((c.detail[b] || {}).score ?? 99)).map((p) => {
         const det = c.detail[p] || {};
-        return `<li class="${c.points_awarded[p] ? "scored" : ""}"><span class="who">${esc(playerName(p))}</span><span class="pick">${pickText(c, c.picks[p])}<span class="sub2">${det.score !== undefined ? det.score + " spots off" : esc(det.error || "")}</span></span>${ptsBadge(c.points_awarded[p])}</li>`;
+        const wd = withdrawn.has(p) ? ' <span class="meta">(withdrawn)</span>' : "";
+        return `<li class="${c.points_awarded[p] ? "scored" : ""}"><span class="who">${esc(playerName(p))}${wd}</span><span class="pick">${pickText(c, c.picks[p])}<span class="sub2">${det.score !== undefined ? det.score + " spots off" : esc(det.error || "")}</span></span>${ptsBadge(c.points_awarded[p])}</li>`;
       }).join("");
       const caps = state.data.market_caps || {};
       const capText = (t) => (caps[t] ? ` <span class="cap">$${(caps[t] / 1e12).toFixed(2)}T</span>` : "");
@@ -332,24 +1002,30 @@
       const pct = ((now - m.start) / m.start) * 100;
       change = `<span class="${pct >= 0 ? "up" : "down"}">${pct >= 0 ? "▲" : "▼"} ${Math.abs(pct).toFixed(1)}%</span>`;
     }
-    const rows = Object.keys(c.picks).sort((a, b) => ((c.detail[a] || {}).distance ?? 1e18) - ((c.detail[b] || {}).distance ?? 1e18)).map((p) => {
+    const rows = Object.keys(c.picks).sort((a, b) => (withdrawn.has(a) - withdrawn.has(b)) || (((c.detail[a] || {}).distance ?? 1e18) - ((c.detail[b] || {}).distance ?? 1e18))).map((p) => {
       const det = c.detail[p] || {};
       const pick = Number(c.picks[p]);
       const dir = now !== undefined && now !== null && !Number.isNaN(pick) ? (pick > now ? "high" : pick < now ? "low" : "exact") : "";
-      return `<li class="${c.points_awarded[p] ? "scored" : ""}"><span class="who">${esc(playerName(p))}</span><span class="pick">${pickText(c, c.picks[p])}${det.distance !== undefined ? `<span class="sub2">off by ${fmtDistance(det.distance, c.unit)}${dir && dir !== "exact" ? " (" + dir + ")" : ""}</span>` : ""}</span>${ptsBadge(c.points_awarded[p])}</li>`;
+      const wd = withdrawn.has(p) ? ' <span class="meta">(withdrawn)</span>' : "";
+      return `<li class="${c.points_awarded[p] ? "scored" : ""}"><span class="who">${esc(playerName(p))}${wd}</span><span class="pick">${pickText(c, c.picks[p])}${det.distance !== undefined ? `<span class="sub2">off by ${fmtDistance(det.distance, c.unit)}${dir && dir !== "exact" ? " (" + dir + ")" : ""}</span>` : ""}</span>${ptsBadge(c.points_awarded[p])}</li>`;
     }).join("");
     return `<div class="card"><div class="cat-head"><h3>${esc(c.name)}</h3>${chip(c.status)}</div>
       <div class="mk-top"><span class="mk-now">${fmtValue(now, c.unit)}</span>${change}${m.start ? `<span class="meta">start ${fmtValue(m.start, c.unit)}</span>` : ""}</div>
-      <ul class="rows">${rows}</ul>${c.result_meta.note ? `<p class="note">${esc(c.result_meta.note)}</p>` : ""}</div>`;
+      <ul class="rows">${rows}</ul>${c.result_meta && c.result_meta.note ? `<p class="note">${esc(c.result_meta.note)}</p>` : ""}</div>`;
   }
 
   // ---------------------------------------------------------------- history
   function historyTab() {
     const hist = state.index.history || [];
     const hof = hist.length
-      ? `<ul class="hof">${hist.map((h) => `<li><b>${esc(h.season)}</b> · ${esc(h.champions.map((c) => (state.index.players[c] || { name: c }).name).join(" & "))}${h.points ? ` · ${h.points} pts` : ""}</li>`).join("")}</ul>`
+      ? `<ul class="hof">${hist.map((h) => `<li><b>${esc(h.season)}</b> · ${esc(h.champions.map((c) => (state.index.players[c] || { name: c }).name).join(" & "))}${h.points ? ` · ${h.points} pts` : " · final total unrecovered"}</li>`).join("")}</ul>`
       : `<p>Coming soon. Robert is double-checking past results before the champions go up on the wall.</p>`;
-    const seasons = state.index.seasons.map((s) => `<li><a href="#standings/${esc(s.id)}" data-season="${esc(s.id)}">${esc(s.title)}</a> <span class="meta">· ${s.status === "final" ? "settled" : "settles"} ${esc(fmtDate(s.settlement_date))}${s.status === "active" ? " (in progress)" : s.status === "planning" || s.status === "picks_open" ? " (picks coming soon)" : ""}</span></li>`).join("");
+    const seasons = state.index.seasons.map((s) => {
+      const detail = s.archive_mode === "founding_partial_archive" || !s.settlement_date
+        ? "founding year (partial archive)"
+        : `${s.status === "final" ? "settled" : "settles"} ${fmtDate(s.settlement_date)}${s.status === "active" ? " (in progress)" : s.status === "planning" || s.status === "picks_open" ? " (picks coming soon)" : ""}`;
+      return `<li><a href="#standings/${esc(s.id)}" data-season="${esc(s.id)}">${esc(s.title)}</a> <span class="meta">· ${esc(detail)}</span></li>`;
+    }).join("");
     return `<h2>Hall of Champions</h2><div class="card" style="display:flex;gap:14px;align-items:flex-start">${JACKET}<div style="flex:1">${hof}</div></div>
       <h2>Seasons</h2><div class="card"><ul class="hof">${seasons}</ul></div>`;
   }
@@ -391,20 +1067,166 @@
   }
 
   // ---------------------------------------------------------------- events
+  function focusAndScrollQuestion(qid) {
+    const card = document.getElementById(`q-${qid}`);
+    if (!card) return;
+    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    const ctrl = card.querySelector("input, select, button.pill-btn");
+    if (ctrl && typeof ctrl.focus === "function") ctrl.focus({ preventScroll: true });
+  }
+
   document.addEventListener("click", async (e) => {
-    const t = e.target.closest("[data-tab],[data-pv],[data-player],[data-season]");
+    const t = e.target.closest("[data-tab],[data-pv],[data-player],[data-season],[data-sub-retry-load],[data-sub-player],[data-sub-mode],[data-q-choice],[data-q-clear],[data-rank-add],[data-rank-clear],[data-jump-q],[data-sub-review],[data-sub-back],[data-sub-submit],[data-sub-start-revise],[data-sub-print],[data-sub-reset-player]");
     if (!t) return;
     if (t.dataset.tab) { state.tab = t.dataset.tab; render(); window.scrollTo(0, 0); }
     else if (t.dataset.pv) { state.picksView = t.dataset.pv; render(); }
     else if (t.dataset.player) { state.player = t.dataset.player; render(); }
-    else if (t.dataset.season) { e.preventDefault(); state.season = t.dataset.season; state.tab = "standings"; await loadSeason(state.season); render(); }
+    else if (t.dataset.season) { e.preventDefault(); state.season = t.dataset.season; state.tab = "standings"; if (await loadSeason(state.season)) render(); }
+    else if (t.dataset.subRetryLoad) {
+      const subApi = window.GLSubmissions;
+      const apiUrl = subApi && subApi.resolveApiBaseUrl(window.GL_CONFIG, window.location);
+      if (apiUrl) {
+        loadCompetitionForSubmission(state.season, apiUrl);
+        render();
+      }
+    } else if (t.dataset.subPlayer) {
+      sub.participantId = t.dataset.subPlayer;
+      sub.answers = {};
+      sub.validationShown = false;
+      sub.submitError = null;
+      sub.pendingRetry = null;
+      sub.lastReceipt = null;
+      sub.phase = "edit";
+      render();
+    } else if (t.dataset.subMode) {
+      sub.mode = t.dataset.subMode === "revise" ? "revise" : "full";
+      sub.validationShown = false;
+      sub.submitError = null;
+      sub.pendingRetry = null;
+      render();
+    } else if (t.dataset.qChoice) {
+      const qid = t.dataset.qChoice;
+      sub.answers[qid] = t.dataset.val;
+      sub.pendingRetry = null;
+      const q = sub.apiDetail && sub.apiDetail.questions.find((item) => item.questionId === qid);
+      const ctrlBox = document.querySelector(`#q-${qid} .q-control`);
+      if (q && ctrlBox) ctrlBox.innerHTML = renderQuestionControl(mergeQuestionMeta(q));
+      updateProgressAndStatus(qid);
+    } else if (t.dataset.qClear) {
+      const qid = t.dataset.qClear;
+      delete sub.answers[qid];
+      sub.pendingRetry = null;
+      const q = sub.apiDetail && sub.apiDetail.questions.find((item) => item.questionId === qid);
+      const ctrlBox = document.querySelector(`#q-${qid} .q-control`);
+      if (q && ctrlBox) ctrlBox.innerHTML = renderQuestionControl(mergeQuestionMeta(q));
+      updateProgressAndStatus(qid);
+    } else if (t.dataset.rankAdd) {
+      const qid = t.dataset.rankAdd;
+      const val = t.dataset.val;
+      const q = sub.apiDetail && sub.apiDetail.questions.find((item) => item.questionId === qid);
+      if (!q) return;
+      const items = (mergeQuestionMeta(q).cfg.items || []);
+      const cur = Array.isArray(sub.answers[qid]) ? [...sub.answers[qid]] : items.map(() => "");
+      while (cur.length < items.length) cur.push("");
+      const openIdx = cur.findIndex((v) => !v);
+      if (openIdx >= 0) cur[openIdx] = val;
+      sub.answers[qid] = cur;
+      sub.pendingRetry = null;
+      refreshRankingBuilder(qid);
+    } else if (t.dataset.rankClear) {
+      const qid = t.dataset.rankClear;
+      sub.answers[qid] = [];
+      sub.pendingRetry = null;
+      refreshRankingBuilder(qid);
+    } else if (t.dataset.jumpQ) {
+      focusAndScrollQuestion(t.dataset.jumpQ);
+    } else if (t.dataset.subReview) {
+      if (!sub.apiDetail) return;
+      const evalState = window.GLSubmissions.evaluateSheetState(sub.apiDetail.questions, sub.answers, sub.mode);
+      if (evalState.canReview) {
+        sub.phase = "review";
+        sub.submitError = null;
+        render();
+        window.scrollTo(0, 0);
+      } else {
+        sub.validationShown = true;
+        render();
+        const targetId = evalState.invalidIds[0] || evalState.incompleteIds[0];
+        if (targetId) focusAndScrollQuestion(targetId);
+      }
+    } else if (t.dataset.subBack) {
+      if (!sub.submitting) {
+        sub.phase = "edit";
+        sub.submitError = null;
+        render();
+        window.scrollTo(0, 0);
+      }
+    } else if (t.dataset.subSubmit) {
+      submitNativePredictions();
+    } else if (t.dataset.subStartRevise) {
+      sub.mode = "revise";
+      sub.phase = "edit";
+      sub.answers = {};
+      sub.validationShown = false;
+      sub.submitError = null;
+      sub.pendingRetry = null;
+      render();
+      window.scrollTo(0, 0);
+    } else if (t.dataset.subPrint) {
+      window.print();
+    } else if (t.dataset.subResetPlayer) {
+      sub.participantId = null;
+      sub.phase = "edit";
+      sub.mode = "full";
+      sub.answers = {};
+      sub.validationShown = false;
+      sub.submitError = null;
+      sub.pendingRetry = null;
+      sub.lastReceipt = null;
+      render();
+      window.scrollTo(0, 0);
+    }
   });
-  $("#season").addEventListener("change", async (e) => { state.season = e.target.value; await loadSeason(state.season); render(); });
+
+  document.addEventListener("input", (e) => {
+    const input = e.target.closest("[data-q-input]");
+    if (!input) return;
+    const qid = input.dataset.qInput;
+    sub.answers[qid] = input.value;
+    sub.pendingRetry = null;
+    updateProgressAndStatus(qid);
+  });
+
+  document.addEventListener("change", (e) => {
+    const input = e.target.closest("[data-q-input]");
+    if (input) {
+      const qid = input.dataset.qInput;
+      sub.answers[qid] = input.value;
+      sub.pendingRetry = null;
+      updateProgressAndStatus(qid);
+      return;
+    }
+    const rankSel = e.target.closest("[data-q-rank]");
+    if (rankSel) {
+      const qid = rankSel.dataset.qRank;
+      const slotIdx = Number(rankSel.dataset.rankSlot);
+      const q = sub.apiDetail && sub.apiDetail.questions.find((item) => item.questionId === qid);
+      if (!q || !Number.isInteger(slotIdx)) return;
+      const items = mergeQuestionMeta(q).cfg.items || [];
+      const cur = Array.isArray(sub.answers[qid]) ? [...sub.answers[qid]] : items.map(() => "");
+      while (cur.length < items.length) cur.push("");
+      cur[slotIdx] = rankSel.value;
+      sub.answers[qid] = cur;
+      sub.pendingRetry = null;
+      refreshRankingBuilder(qid);
+    }
+  });
+  $("#season").addEventListener("change", async (e) => { state.season = e.target.value; if (await loadSeason(state.season)) render(); });
   window.addEventListener("hashchange", async () => {
     state.season = state.index.active;
     readHash();
-    await loadSeason(state.season);
-    render();
+    if (!state.index.seasons.some((s) => s.id === state.season)) state.season = state.index.active;
+    if (await loadSeason(state.season)) render();
   });
 
   (async function init() {
@@ -414,8 +1236,7 @@
       state.season = state.index.active;
       readHash();
       if (!state.index.seasons.some((s) => s.id === state.season)) state.season = state.index.active;
-      await loadSeason(state.season);
-      render();
+      if (await loadSeason(state.season)) render();
     } catch (err) {
       $("#view").innerHTML = `<p class="loading">Couldn't load the standings. Try refreshing the page.</p>`;
       console.error(err);
