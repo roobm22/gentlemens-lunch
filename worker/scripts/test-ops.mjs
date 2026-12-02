@@ -509,6 +509,180 @@ function main() {
       ),
     );
 
+    // 6. Google Forms CSV cutover importer & D1 scoring export boundary checks
+    const csvCompId = "SYNTH-CSV-GL27";
+    runNode("scripts/import-roster.mjs", [
+      "--file",
+      synthFixturePath,
+      "--competition",
+      csvCompId,
+      "--season-source",
+      "GL27",
+      "--sqlite",
+      dbPath,
+      "--apply",
+      "--verify-history",
+      "--ensure-competition",
+    ]);
+
+    const formMap = JSON.parse(
+      fs.readFileSync(path.join(REPO_ROOT, "forms/GL27/form_map.json"), "utf8"),
+    );
+    const csvHeaders = ["Timestamp"];
+    for (const [title, mapping] of Object.entries(formMap)) {
+      if (typeof mapping === "string") {
+        csvHeaders.push(title);
+      } else if (mapping && typeof mapping === "object" && Array.isArray(mapping.grid_rows)) {
+        for (const r of mapping.grid_rows) {
+          csvHeaders.push(`${title} [${r}]`);
+        }
+      }
+    }
+    const csvEscape = (v) => {
+      const s = String(v ?? "");
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const buildCsvRow = (tsStr, playerName, sp500Val) => {
+      const vals = [tsStr];
+      const byQid = {
+        _player: playerName,
+        cfp: "Ohio State",
+        super_bowl: "Buffalo Bills",
+        sb_coin_flip: "Heads",
+        march_madness: "Duke",
+        masters: "Scottie Scheffler",
+        ucl: "Real Madrid",
+        stanley_cup: "Colorado Avalanche",
+        nba: "Oklahoma City Thunder",
+        wimbledon: "Carlos Alcaraz",
+        ryder_cup: "Europe",
+        world_series: "Los Angeles Dodgers",
+        sp500: sp500Val,
+        gold: "$3,750",
+        oil: "79.50",
+        bitcoin: "$95,000",
+        aapl: "$365.25",
+        spcx: "$145",
+        ant: "$120.50",
+        nvda: "$165",
+        fed_rate: "3.75%",
+        mlb_opening: "3/25/2027",
+        scotus: "No",
+      };
+      const mag7Order = ["AAPL", "NVDA", "MSFT", "GOOG", "AMZN", "TSLA", "META"];
+      for (const [, mapping] of Object.entries(formMap)) {
+        if (typeof mapping === "string") {
+          vals.push(byQid[mapping]);
+        } else if (mapping && typeof mapping.grid_rows === "object") {
+          for (let i = 0; i < mapping.grid_rows.length; i += 1) {
+            vals.push(mag7Order[i]);
+          }
+        }
+      }
+      return vals.map(csvEscape).join(",");
+    };
+
+    const csvPath = path.join(tmpDir, "forms-responses.csv");
+    fs.writeFileSync(
+      csvPath,
+      [
+        csvHeaders.map(csvEscape).join(","),
+        buildCsvRow("11/28/2026 14:00:00", "Mike", "7,400"),
+        buildCsvRow("11/29/2026 18:30:00", "Mike", "7,525"),
+        buildCsvRow("12/05/2026 00:00:00", "Bob", "7,100"),
+      ].join("\n"),
+      { mode: 0o600 },
+    );
+
+    const insideRepoCsvErr = runNodeExpectFailure("scripts/import-google-forms-csv.mjs", [
+      "--csv",
+      path.join(REPO_ROOT, "forms/GL27/form_map.json"),
+      "--competition",
+      csvCompId,
+      "--sqlite",
+      dbPath,
+    ]);
+    assert(insideRepoCsvErr.includes("PRIVACY_VIOLATION"));
+
+    const csvImportStdout = runNode("scripts/import-google-forms-csv.mjs", [
+      "--csv",
+      csvPath,
+      "--competition",
+      csvCompId,
+      "--form-map",
+      path.join(REPO_ROOT, "forms/GL27/form_map.json"),
+      "--sqlite",
+      dbPath,
+      "--apply",
+    ]);
+    assert(!csvImportStdout.includes("7525"), "CSV importer stdout must never leak picks");
+    const csvImport1 = JSON.parse(csvImportStdout);
+    assert.equal(csvImport1.acceptedParticipantsCount, 1);
+    assert.equal(csvImport1.duplicateRowsCollapsed, 1);
+    assert.equal(csvImport1.skippedPostCutoffCount, 1);
+    assert.equal(csvImport1.mutationsPlanned, 23);
+
+    const csvImport2 = JSON.parse(
+      runNode("scripts/import-google-forms-csv.mjs", [
+        "--csv",
+        csvPath,
+        "--competition",
+        csvCompId,
+        "--form-map",
+        path.join(REPO_ROOT, "forms/GL27/form_map.json"),
+        "--sqlite",
+        dbPath,
+        "--apply",
+      ]),
+    );
+    assert.equal(csvImport2.mutationsPlanned, 0);
+    assert.equal(csvImport2.unchangedSkipped, 23);
+
+    // Pre-reveal public export must fail closed; private provisional must fail inside repo
+    const hiddenExportErr = runNodeExpectFailure("scripts/export-scoring-input.mjs", [
+      "--competition",
+      csvCompId,
+      "--mode",
+      "public-reveal",
+      "--sqlite",
+      dbPath,
+      "--out",
+      path.join(tmpDir, "blocked-export.json"),
+    ]);
+    assert(hiddenExportErr.includes("PREDICTIONS_HIDDEN"));
+
+    const privInsideRepoErr = runNodeExpectFailure("scripts/export-scoring-input.mjs", [
+      "--competition",
+      csvCompId,
+      "--mode",
+      "private-provisional",
+      "--sqlite",
+      dbPath,
+      "--out",
+      path.join(REPO_ROOT, "worker/bad-export.json"),
+    ]);
+    assert(privInsideRepoErr.includes("PRIVACY_VIOLATION"));
+
+    const privExportPath = path.join(tmpDir, "private-provisional.json");
+    const privExportMeta = JSON.parse(
+      runNode("scripts/export-scoring-input.mjs", [
+        "--competition",
+        csvCompId,
+        "--mode",
+        "private-provisional",
+        "--sqlite",
+        dbPath,
+        "--out",
+        privExportPath,
+      ]),
+    );
+    assert.equal(privExportMeta.publicExportAllowed, false);
+    assert.equal(privExportMeta.coverage.active_prediction_count, 23);
+    const privExport = JSON.parse(fs.readFileSync(privExportPath, "utf8"));
+    assert.equal(privExport.picks.mike.sp500, 7525);
+    assert.equal(privExport.picks.mike.mlb_opening, "2027-03-25");
+    assert.equal(privExport.picks.bob.sp500, null);
+
     process.stdout.write(
       JSON.stringify({
         ok: true,
@@ -521,6 +695,7 @@ function main() {
           "tamper_and_wrong_key_detection",
           "health_check_and_retention_pruning",
           "production_time_travel_and_manifest_gate",
+          "google_forms_csv_cutover_import_and_scoring_export",
         ],
       }) + "\n",
     );

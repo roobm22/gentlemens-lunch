@@ -34,7 +34,7 @@ FINAL_SNAPSHOTS_DIR = ARCHIVE_DIR / "final-snapshots"
 BACKUP_HEALTH_PATH = ARCHIVE_DIR / "backup-health.json"
 
 # Explicit lifecycle allowlist for prediction reveal eligibility.
-REVEALED_SEASON_STATUSES = frozenset({"live", "active", "revealed", "final"})
+REVEALED_SEASON_STATUSES = frozenset({"live", "active", "revealed", "settling", "final"})
 UNREVEALED_SEASON_STATUSES = frozenset({"planning", "picks_open", "draft", "open", "locked", "closed"})
 
 # Explicit field allowlists.
@@ -751,6 +751,7 @@ def load_public_data_bundle(
     source_refs = load_and_verify_historical_source_references(root)
 
     # Optional future public-D1 adapter (read-only allowlisted public export).
+    merged_index = {**index, "seasons": list(index["seasons"])}
     d1_meta: dict[str, Any] = {
         "mode": "repository_public_files",
         "d1_status": "not_configured_production_empty",
@@ -792,22 +793,57 @@ def load_public_data_bundle(
                     continue
                 if cid in historical_seasons:
                     continue
+
+                for p_entry in comp.get("participants") or []:
+                    if isinstance(p_entry, dict) and p_entry.get("id"):
+                        pid = str(p_entry["id"])
+                        dname = str(p_entry.get("display_name") or p_entry.get("name") or pid).strip()
+                        if pid not in players and dname:
+                            players[pid] = {"name": dname}
+                assert_public_payload_safe(players, "players_with_d1")
+
+                existing_repo = seasons_data.get(cid)
                 d1_season = {
                     **filter_allowlist(comp, ALLOWED_SEASON_FIELDS),
                     "categories": sanitize_categories(comp.get("categories") or []),
                 }
+                if existing_repo:
+                    repo_raw = existing_repo["raw_season"]
+                    for k, v in filter_allowlist(repo_raw, ALLOWED_SEASON_FIELDS).items():
+                        if k not in d1_season or d1_season[k] is None:
+                            d1_season[k] = v
+                    repo_cats_by_id = {c["id"]: c for c in repo_raw.get("categories") or []}
+                    if not d1_season["categories"]:
+                        d1_season["categories"] = sanitize_categories(repo_raw.get("categories") or [])
+                    else:
+                        enriched = []
+                        for c in d1_season["categories"]:
+                            rc = repo_cats_by_id.get(c["id"]) or {}
+                            merged_cat = {**rc, **c}
+                            enriched.append(merged_cat)
+                        d1_season["categories"] = sanitize_categories(enriched)
+
                 d1_picks = comp.get("revealed_predictions")
                 reveal_info = evaluate_reveal_eligibility(d1_season, d1_picks, now=now)
+                d1_results = sanitize_results(comp.get("results"))
+                if not d1_results and existing_repo:
+                    d1_results = existing_repo["results"]
+                d1_prices = sanitize_prices(comp.get("prices"))
+                if d1_prices is None and existing_repo:
+                    d1_prices = existing_repo["prices"]
+
                 seasons_data[cid] = {
                     "raw_season": d1_season,
                     "season": sanitize_season_metadata(d1_season),
                     "categories": d1_season["categories"],
                     "reveal_eligibility": reveal_info,
                     "picks": sanitize_revealed_picks(d1_season, d1_picks, reveal_info),
-                    "results": sanitize_results(comp.get("results")),
-                    "prices": sanitize_prices(comp.get("prices")),
-                    "site_generated_at": comp.get("updated_at"),
+                    "results": d1_results,
+                    "prices": d1_prices,
+                    "site_generated_at": comp.get("updated_at") or (existing_repo or {}).get("site_generated_at"),
                 }
+                if cid not in merged_index["seasons"]:
+                    merged_index["seasons"].insert(0, cid)
                 merged_count += 1
             d1_meta = {
                 "mode": "d1_public_export_merged_with_repo_history",
@@ -818,7 +854,7 @@ def load_public_data_bundle(
             }
 
     return {
-        "index": index,
+        "index": merged_index,
         "players": players,
         "aliases": aliases,
         "history": history,

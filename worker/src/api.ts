@@ -14,10 +14,77 @@ export const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
 };
 
-export function jsonResponse(status: number, body: unknown): Response {
+const DEFAULT_ALLOWED_ORIGINS_BY_ENV: Record<string, readonly string[]> = {
+  local_test: [
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+    "http://127.0.0.1:8787",
+    "http://localhost:8787",
+    "https://molinagentlemen.us",
+  ],
+  local_dev: [
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+    "http://127.0.0.1:8787",
+    "http://localhost:8787",
+    "https://molinagentlemen.us",
+  ],
+  staging: [
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+    "http://127.0.0.1:8787",
+    "http://localhost:8787",
+    "https://molinagentlemen.us",
+    "https://www.molinagentlemen.us",
+  ],
+  production: [
+    "https://molinagentlemen.us",
+    "https://www.molinagentlemen.us",
+  ],
+};
+
+function parseAllowedOrigins(env: Env): Set<string> {
+  if (typeof env.ALLOWED_ORIGINS === "string" && env.ALLOWED_ORIGINS.trim().length > 0) {
+    const out = new Set<string>();
+    for (const part of env.ALLOWED_ORIGINS.split(",")) {
+      const origin = part.trim();
+      if (origin && origin !== "*") {
+        out.add(origin);
+      }
+    }
+    return out;
+  }
+  const envName = env.ENVIRONMENT ?? "local_dev";
+  return new Set(DEFAULT_ALLOWED_ORIGINS_BY_ENV[envName] ?? DEFAULT_ALLOWED_ORIGINS_BY_ENV.production);
+}
+
+function buildCorsHeaders(
+  originHeader: string | null,
+  isAllowedOrigin: boolean,
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    Vary: "Origin",
+  };
+  if (originHeader !== null && isAllowedOrigin) {
+    headers["Access-Control-Allow-Origin"] = originHeader;
+    headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
+    headers["Access-Control-Allow-Headers"] = "Content-Type, Idempotency-Key";
+    headers["Access-Control-Max-Age"] = "600";
+  }
+  return headers;
+}
+
+export function jsonResponse(
+  status: number,
+  body: unknown,
+  extraHeaders?: Record<string, string>,
+): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: SECURITY_HEADERS,
+    headers: {
+      ...SECURITY_HEADERS,
+      ...extraHeaders,
+    },
   });
 }
 
@@ -118,32 +185,85 @@ export async function handleWorkerRequest(
   env: Env,
   serviceOverride?: AuditedPredictionService,
 ): Promise<Response> {
+  const allowedOrigins = parseAllowedOrigins(env);
+  const rawOrigin = request.headers.get("Origin");
+  const originHeader = rawOrigin !== null ? rawOrigin.trim() : null;
+  const isAllowedOrigin = originHeader !== null && allowedOrigins.has(originHeader);
+  const corsHeaders = buildCorsHeaders(originHeader, isAllowedOrigin);
+
   if (env.ENVIRONMENT === "local_test" && !isVerifiedLocalTestRuntime()) {
-    return jsonResponse(500, {
-      error: "MISCONFIGURED_ENVIRONMENT",
-      message: "local_test environment is prohibited outside the verified test harness.",
-    });
+    return jsonResponse(
+      500,
+      {
+        error: "MISCONFIGURED_ENVIRONMENT",
+        message: "local_test environment is prohibited outside the verified test harness.",
+      },
+      corsHeaders,
+    );
   }
 
   const url = new URL(request.url);
   const pathname = url.pathname;
   const method = request.method.toUpperCase();
 
-  if (method === "GET" && pathname === "/health") {
-    return jsonResponse(200, {
-      status: "ok",
-      service: "gentlemens-lunch-worker",
-      phase: "phase-3-simplified",
-      publicSubmissionsEnabled: true,
-      adminApiEnabled: false,
+  if (method === "OPTIONS") {
+    if (originHeader !== null && !isAllowedOrigin) {
+      return jsonResponse(
+        403,
+        {
+          error: "FORBIDDEN_ORIGIN",
+          message: "Origin is not allowed.",
+        },
+        corsHeaders,
+      );
+    }
+    return new Response(null, {
+      status: 204,
+      headers: {
+        ...SECURITY_HEADERS,
+        ...corsHeaders,
+      },
     });
   }
 
+  if (
+    (method === "POST" || method === "PUT" || method === "PATCH" || method === "DELETE") &&
+    originHeader !== null &&
+    !isAllowedOrigin
+  ) {
+    return jsonResponse(
+      403,
+      {
+        error: "FORBIDDEN_ORIGIN",
+        message: "Cross-origin write from disallowed origin rejected.",
+      },
+      corsHeaders,
+    );
+  }
+
+  if (method === "GET" && pathname === "/health") {
+    return jsonResponse(
+      200,
+      {
+        status: "ok",
+        service: "gentlemens-lunch-worker",
+        phase: "phase-3-simplified",
+        publicSubmissionsEnabled: true,
+        adminApiEnabled: false,
+      },
+      corsHeaders,
+    );
+  }
+
   if (pathname === "/api/admin" || pathname.startsWith("/api/admin/")) {
-    return jsonResponse(403, {
-      error: "ADMIN_API_DISABLED",
-      message: "Administrative operations are restricted to authenticated CLI/Cloudflare operators.",
-    });
+    return jsonResponse(
+      403,
+      {
+        error: "ADMIN_API_DISABLED",
+        message: "Administrative operations are restricted to authenticated CLI/Cloudflare operators.",
+      },
+      corsHeaders,
+    );
   }
 
   const service =
@@ -156,7 +276,7 @@ export async function handleWorkerRequest(
   try {
     if (method === "GET" && pathname === "/api/competitions") {
       const competitions = await service.listPublicCompetitions();
-      return jsonResponse(200, { competitions });
+      return jsonResponse(200, { competitions }, corsHeaders);
     }
 
     const segments = pathname.split("/").filter((s) => s.length > 0);
@@ -165,7 +285,7 @@ export async function handleWorkerRequest(
 
       if (method === "GET" && segments.length === 3) {
         const detail = await service.getPublicCompetitionDetail(competitionId);
-        return jsonResponse(200, detail);
+        return jsonResponse(200, detail, corsHeaders);
       }
 
       if (method === "GET" && segments.length === 4 && segments[3] === "predictions") {
@@ -174,12 +294,12 @@ export async function handleWorkerRequest(
           competitionId,
           participantFilter,
         );
-        return jsonResponse(200, revealed);
+        return jsonResponse(200, revealed, corsHeaders);
       }
 
       if (method === "GET" && segments.length === 4 && segments[3] === "results") {
         const results = await service.getPublicHistoricalResults(competitionId);
-        return jsonResponse(200, results);
+        return jsonResponse(200, results, corsHeaders);
       }
 
       if (method === "POST" && segments.length === 4 && segments[3] === "predictions") {
@@ -197,7 +317,7 @@ export async function handleWorkerRequest(
           answer: body.answer as PredictionAnswer,
           idempotencyKey,
         });
-        return jsonResponse(result.status === "committed" ? 201 : 200, result);
+        return jsonResponse(result.status === "committed" ? 201 : 200, result, corsHeaders);
       }
 
       if (method === "POST" && segments.length === 4 && segments[3] === "submissions") {
@@ -211,7 +331,7 @@ export async function handleWorkerRequest(
           idempotencyKey,
           submissions: body.submissions as Array<{ questionId: string; answer: PredictionAnswer }>,
         });
-        return jsonResponse(result.status === "committed" ? 201 : 200, result);
+        return jsonResponse(result.status === "committed" ? 201 : 200, result, corsHeaders);
       }
 
       if (
@@ -233,7 +353,7 @@ export async function handleWorkerRequest(
             : {}),
           idempotencyKey,
         });
-        return jsonResponse(result.status === "committed" ? 201 : 200, result);
+        return jsonResponse(result.status === "committed" ? 201 : 200, result, corsHeaders);
       }
     }
 
@@ -243,26 +363,42 @@ export async function handleWorkerRequest(
       method === "PATCH" ||
       method === "DELETE"
     ) {
-      return jsonResponse(401, {
-        error: "UNAUTHENTICATED",
-        message: "Unrecognized write endpoint; operation rejected.",
-      });
+      return jsonResponse(
+        401,
+        {
+          error: "UNAUTHENTICATED",
+          message: "Unrecognized write endpoint; operation rejected.",
+        },
+        corsHeaders,
+      );
     }
 
-    return jsonResponse(404, {
-      error: "NOT_FOUND",
-      message: "Route not found.",
-    });
+    return jsonResponse(
+      404,
+      {
+        error: "NOT_FOUND",
+        message: "Route not found.",
+      },
+      corsHeaders,
+    );
   } catch (err) {
     if (err instanceof MutationError) {
-      return jsonResponse(err.httpStatus, {
-        error: err.code,
-        message: sanitizeHttpErrorMessage(err),
-      });
+      return jsonResponse(
+        err.httpStatus,
+        {
+          error: err.code,
+          message: sanitizeHttpErrorMessage(err),
+        },
+        corsHeaders,
+      );
     }
-    return jsonResponse(500, {
-      error: "INTERNAL_ERROR",
-      message: "An unexpected internal error occurred.",
-    });
+    return jsonResponse(
+      500,
+      {
+        error: "INTERNAL_ERROR",
+        message: "An unexpected internal error occurred.",
+      },
+      corsHeaders,
+    );
   }
 }

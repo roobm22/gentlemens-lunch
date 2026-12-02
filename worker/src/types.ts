@@ -30,8 +30,10 @@ export interface QuestionConfig {
   readonly items?: readonly string[];
   readonly points?: number | readonly number[];
   readonly settles?: string;
+  readonly reference?: number;
   readonly referenceText?: string;
   readonly date?: string;
+  readonly live?: Readonly<Record<string, unknown>>;
 }
 
 export type PredictionAnswer =
@@ -319,4 +321,5 @@ export interface IdGenerator {
 export interface Env {
   readonly DB: D1Database;
   readonly ENVIRONMENT?: string;
+  readonly ALLOWED_ORIGINS?: string;
 }
