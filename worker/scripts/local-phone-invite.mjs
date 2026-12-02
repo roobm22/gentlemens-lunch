@@ -21,7 +21,7 @@ async function main() {
   const raw = process.argv.slice(2);
   assertStrictlyLocalOnly(raw);
   const { flags, positionals } = parseCliArgs(raw);
-  const review = raw.includes("--review=true");
+  const review = flags.has("review");
   if (review && flags.has("send-test")) throw new Error("Reviewer email delivery is simulated.");
   const paths = getLocalPhonePaths(review ? REVIEW_STATE_DIR : flags.get("state-dir"));
   const invitesDir = paths.invitationsDir;

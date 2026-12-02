@@ -45,10 +45,19 @@ async function main() {
   if (action === "preview") {
     fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
     const previewFile = path.join(directory, "invitation.html");
-    fs.writeFileSync(previewFile, result.email.html, { mode: 0o600 });
-    fs.writeFileSync(summaryFile, JSON.stringify({
-      cutoff: result.cutoff, approvedPreview: result.approvedPreview,
-    }), { mode: 0o600 });
+    const staging = fs.mkdtempSync(path.join(directory, "preview-"));
+    try {
+      const stagedHtml = path.join(staging, "invitation.html");
+      const stagedSummary = path.join(staging, "approval.json");
+      fs.writeFileSync(stagedHtml, result.email.html, { mode: 0o600 });
+      fs.writeFileSync(stagedSummary, JSON.stringify({
+        cutoff: result.cutoff, approvedPreview: result.approvedPreview,
+      }), { mode: 0o600 });
+      fs.renameSync(stagedHtml, previewFile);
+      fs.renameSync(stagedSummary, summaryFile);
+    } finally {
+      fs.rmSync(staging, { recursive: true, force: true });
+    }
     console.log(`Invitation preview: ${previewFile}\nExclusive cutoff (UTC): ${result.cutoff}`);
   } else {
     console.log(action === "send" ? `Resend accepted the invitation. Email ID: ${result.id}` : "Invitation revoked.");

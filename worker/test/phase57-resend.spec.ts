@@ -78,7 +78,7 @@ describe("protected Resend operator", () => {
     const mockedFetch = vi.fn(async (url: string, init: RequestInit) => {
       expect(url).toBe("https://api.resend.com/emails");
       const headers = new Headers(init.headers);
-      expect(headers.get("Idempotency-Key")).toMatch(/^invitation\/mail-[a-f0-9]{64}$/);
+      expect(headers.get("Idempotency-Key")).toMatch(/^invitation\/mail-[a-f0-9-]{36}$/);
       const payload = JSON.parse(String(init.body));
       expect(payload.from).toBe("Gentlemen’s Lunch <commissioner@molinagentlemen.us>");
       expect(payload.to).toEqual([RECIPIENT]);
@@ -93,6 +93,8 @@ describe("protected Resend operator", () => {
     expect(mockedFetch).toHaveBeenCalledTimes(1);
     expect(await env.DB.prepare("SELECT token_digest FROM participant_invitations").first("token_digest"))
       .toBe(await digestInvitationToken(token));
+    await expect(env.DB.prepare("UPDATE invitation_deliveries SET provider_id = NULL").run())
+      .rejects.toThrow(/IMMUTABLE_DELIVERY/);
 
     const resolve = () => handleWorkerRequest(new Request("https://api.molinagentlemen.us/api/invitations/resolve", {
       method: "POST", headers: { "X-GL-Invitation": token },
@@ -104,7 +106,48 @@ describe("protected Resend operator", () => {
     expect((await call("send", sendArgs)).status).toBe(409);
   });
 
-  it("retries only the same content and refuses an unresolved send beyond the safe retry window", async () => {
+  it("rejects changed content and accepts an identical operator retry inside the safe window", async () => {
+    const getApproval = async () => {
+      const { cutoff, approvedPreview } = await (await call("preview")).json<{
+        cutoff: string; approvedPreview: string;
+      }>();
+      return { expectedCutoff: cutoff, approvedPreview };
+    };
+    const args = await getApproval();
+    const mock = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 429, headers: { "Retry-After": "5" } }))
+      .mockResolvedValueOnce(Response.json({ id: PROVIDER_ID }));
+    vi.stubGlobal("fetch", mock);
+    expect((await call("send", args)).status).toBe(503);
+    await env.DB.prepare("UPDATE users SET email = 'alternate@example.com' WHERE id = 'contestant'").run();
+    expect((await call("send", await getApproval())).status).toBe(409);
+    expect(mock).toHaveBeenCalledTimes(1);
+    await env.DB.prepare("UPDATE users SET email = ? WHERE id = 'contestant'").bind(RECIPIENT).run();
+    expect((await call("send", args)).status).toBe(200);
+    expect(mock).toHaveBeenCalledTimes(2);
+    expect(mock.mock.calls[0]?.[1]?.body).toBe(mock.mock.calls[1]?.[1]?.body);
+    expect(new Headers(mock.mock.calls[0]?.[1]?.headers).get("Idempotency-Key"))
+      .toBe(new Headers(mock.mock.calls[1]?.[1]?.headers).get("Idempotency-Key"));
+  });
+
+  it("shares one persisted delivery and provider idempotency key across concurrent operators", async () => {
+    const { cutoff, approvedPreview } = await (await call("preview")).json<{
+      cutoff: string; approvedPreview: string;
+    }>();
+    const args = { expectedCutoff: cutoff, approvedPreview };
+    const mock = vi.fn<typeof fetch>(async () => Response.json({ id: PROVIDER_ID }));
+    vi.stubGlobal("fetch", mock);
+    const responses = await Promise.all([call("send", args), call("send", args)]);
+    expect(responses.some((response) => response.status === 200)).toBe(true);
+    expect(responses.every((response) => [200, 409].includes(response.status))).toBe(true);
+    expect(await env.DB.prepare("SELECT count(*) AS total FROM participant_invitations").first("total")).toBe(1);
+    expect(await env.DB.prepare("SELECT count(*) AS total FROM invitation_deliveries").first("total")).toBe(1);
+    const keys = new Set(mock.mock.calls.map(([, options]) => new Headers(options?.headers).get("Idempotency-Key")));
+    expect(keys.size).toBe(1);
+    expect(keys.has(null)).toBe(false);
+  });
+
+  it("does not automatically retry permanent failures or resume an aged unresolved delivery", async () => {
     const { cutoff, approvedPreview } = await (await call("preview")).json<{
       cutoff: string; approvedPreview: string;
     }>();

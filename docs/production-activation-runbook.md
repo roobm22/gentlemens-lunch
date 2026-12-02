@@ -50,7 +50,10 @@ npx wrangler d1 time-travel info gentlemens-lunch-production --env production
 # Record BOOKMARK_PRE_MIGRATION securely in operator notes (outside Git)
 ```
 
-### Step B — Apply approved D1 schema migrations (`0001`–`0003`)
+### Step B — Apply the approved D1 schema migrations
+
+Review the migration list for the approved release before applying it. Phase 5 includes `0004_participant_invitations.sql`. A release that includes Phase 5.7 also includes `0005_invitation_delivery.sql`.
+
 ```sh
 CI=1 npx wrangler d1 migrations apply gentlemens-lunch-production --remote --env production
 npx wrangler d1 migrations list gentlemens-lunch-production --remote --env production

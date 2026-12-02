@@ -255,6 +255,9 @@ async function main() {
       const result = inviteCli("--player", "jack");
       const id = result.match(/Local invitation ID: ([a-z0-9-]+)/)?.[1];
       assert(id, "The command should return an invitation ID.");
+      assert.throws(() => inviteCli("--review", "--player", "jack", "--send-test"), /delivery is simulated/);
+      assert.throws(() => inviteCli("--player", "jack", "--send-test", "--id", id), /approve the exact local preview/i);
+      assert.throws(() => inviteCli("--player", "jack", "--send-test", "--id", "unknown", "--confirm"), /review a current local invitation/i);
       const file = path.join(tempStateDir, "invitations", `${id}.html`);
       assert.equal(fs.statSync(file).mode & 0o777, 0o600);
       const preview = fs.readFileSync(file, "utf8");

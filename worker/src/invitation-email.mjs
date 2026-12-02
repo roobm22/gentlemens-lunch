@@ -25,9 +25,10 @@ export function createInvitationEmail({ name, link, cutoff, year, localTest = fa
     : `You’re invited to make your picks for the ${year} Gentlemen’s Lunch.`;
   const revision = "You can return to this link to review and revise your predictions before the deadline.";
   const privacy = "This link is personal to you. Please don’t forward it.";
+  const replies = "This sending address is unmonitored.";
   return {
     subject,
-    text: `Gentlemen’s Lunch\n\nDear ${name},\n\n${invitation}\n\nPlease submit before ${deadline}.\n\nMake Your Picks\n${link}\n\n${revision}\n${privacy}\n\nThe Commissioner\n`,
+    text: `Gentlemen’s Lunch\n\nDear ${name},\n\n${invitation}\n\nPlease submit before ${deadline}.\n\nMake Your Picks\n${link}\n\n${revision}\n${privacy}\n\nThe Commissioner\n\n${replies}\n`,
     html: `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -42,7 +43,7 @@ export function createInvitationEmail({ name, link, cutoff, year, localTest = fa
 </td></tr>
 <tr><td bgcolor="#ffffff" style="padding:22px 24px 26px">
 <p style="margin:0 0 12px">Dear ${escapeHtml(name)},</p>
-<p style="margin:0 0 14px">${invitation}</p>
+<p style="margin:0 0 14px">${escapeHtml(invitation)}</p>
 <p style="margin:0 0 20px;color:#7b1e30"><strong>Submit before ${escapeHtml(deadline)}.</strong></p>
 <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>
 <td bgcolor="#0f4d2e" style="border-radius:4px">
@@ -51,6 +52,7 @@ export function createInvitationEmail({ name, link, cutoff, year, localTest = fa
 <p style="margin:20px 0 10px">${revision}</p>
 <p style="margin:0 0 18px"><strong>${privacy}</strong></p>
 <p style="margin:0">The Commissioner</p>
+<p style="margin:14px 0 0;color:#5d645d;font:13px/1.4 Arial,sans-serif">${replies}</p>
 </td></tr>
 </table></td></tr></table></body></html>`,
   };

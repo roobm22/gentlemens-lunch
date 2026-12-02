@@ -105,8 +105,8 @@ export async function runInvitationOperator(
   // This yields a different 256-bit bearer credential for each competition and
   // contestant and lets a retry reconstruct it without storing the raw link.
   const scope = JSON.stringify([competitionId, participantId]);
-  const invitationId = `mail-${await sha256Hex(scope)}`;
-  const signature = await sign(tokenSecret, `gentlemens-lunch.mail-invitation.v1:${scope}`);
+  const invitationId = previous?.invitation_id ?? `mail-${crypto.randomUUID()}`;
+  const signature = await sign(tokenSecret, `gentlemens-lunch.mail-invitation.v1:${scope}:${invitationId}`);
   const token = btoa(String.fromCharCode(...signature)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
   const email = createInvitationEmail({ name: recipientName, cutoff, year,
     link: `${SITE_ORIGIN}/#invite/${competitionId}/${token}` });
@@ -125,7 +125,8 @@ export async function runInvitationOperator(
            AND c.lifecycle_state = 'open' AND c.opens_at <= ? AND c.exclusive_cutoff_at = ?
            AND c.exclusive_cutoff_at > ? AND u.is_active = 1 AND u.email_opt_in = 1
            AND u.email = ? AND p.display_name = ?
-         ON CONFLICT(id) DO NOTHING`,
+           AND NOT EXISTS (SELECT 1 FROM invitation_deliveries d
+             WHERE d.competition_id = c.id AND d.participant_id = p.participant_id)`,
       ).bind(invitationId, await digestInvitationToken(token), now, competitionId, participantId,
         now, cutoff, now, recipient.email, recipientName),
       db.prepare(
@@ -139,6 +140,9 @@ export async function runInvitationOperator(
   const delivery = await readDelivery();
   if (!delivery || delivery.revoked_at) return error(409, "Invitation unavailable.");
   if (delivery.provider_id) return { status: 200, body: { status: "accepted", id: delivery.provider_id } };
+  if (delivery.invitation_id !== invitationId) {
+    return error(409, "Another operator started this delivery. Retry the same approval.");
+  }
   if (delivery.payload_digest !== payloadDigest
     || Date.parse(now) - Date.parse(delivery.first_attempt_at) >= SAFE_RETRY_MS) {
     return error(409, "Delivery needs manual reconciliation in Resend.");
