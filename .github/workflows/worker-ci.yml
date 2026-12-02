@@ -51,6 +51,9 @@ jobs:
       - name: Run frontend submission helper and security audit tests
         run: npm run test:frontend
 
+      - name: Run Phase 5.5 local website and mobile testing suite
+        run: npm run test:local-phone
+
       - name: Validate local D1 migrations on fresh disposable SQLite store
         run: |
           PERSIST_DIR="$(mktemp -d)"

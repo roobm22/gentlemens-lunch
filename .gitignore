@@ -13,6 +13,7 @@ __pycache__/
 .DS_Store
 node_modules/
 .wrangler/
+.local-phone-state/
 worker/dist/
 worker/coverage/
 .dev.vars
