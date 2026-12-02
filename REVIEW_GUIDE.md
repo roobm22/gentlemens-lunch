@@ -14,6 +14,8 @@ cd gentlemens-lunch
 npm run review
 ```
 
+After the review branch is merged and retired, clone the default branch by omitting `--branch feat/phase-5.5-local-mobile-testing`.
+
 The first run downloads the project’s locked dependencies and loads the demo data. Leave Terminal open. Open the printed **Local URL** if the browser does not open. Later, start again with `npm run review` from the same folder to keep your test submissions. To pick up PR updates, stop the site, then run `git pull --ff-only` before restarting.
 
 For a phone or tablet, stop the site with **Ctrl+C** and run `npm run review -- --lan`. Open the printed **iPhone URL** on the same trusted Wi-Fi. If macOS asks, allow local connections. Leave the server running while you test.

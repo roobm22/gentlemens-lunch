@@ -106,6 +106,10 @@ function main() {
             : "Re-run with: npm run local-phone:reset -- --confirm"),
       );
     }
+    if (review && !findMiniflareSqlitePath(paths.d1Dir)) {
+      console.log("There is no review database to reset. Run npm run review to start.");
+      return;
+    }
     const runtime = readRuntimeState(paths);
     if (runtime && isProcessAlive(runtime.pid)) {
       throw new Error(
@@ -158,7 +162,7 @@ function main() {
     if (!printJsonOrPretty(result, asJson)) {
       console.log(`Status:      ${running ? `RUNNING (PID ${runtime.pid})` : "STOPPED"}`);
       if (running) {
-        console.log(`Mac URL:     ${runtime.desktopUrl}`);
+        console.log(`${review ? "Local URL:" : "Mac URL:  "}   ${runtime.desktopUrl}`);
         console.log(`iPhone URL:  ${runtime.phoneUrl || "(none)"}`);
       }
       console.log(`GL27 State:  ${overview.competition.lifecycle_state} (cutoff: ${overview.competition.exclusive_cutoff_at})`);
@@ -431,7 +435,7 @@ function main() {
     const lifecycle = overview.competition.lifecycle_state;
     if (lifecycle !== "revealed" && lifecycle !== "settling" && lifecycle !== "final") {
       throw new Error(
-        `GL27 is currently '${lifecycle}' (unrevealed). Run 'npm run local-phone:reveal' or 'npm run local-phone:settle' first to test revealed snapshots & backups.`,
+        `GL27 is currently '${lifecycle}' (unrevealed). Run '${review ? "npm run review:ctl -- reveal" : "npm run local-phone:reveal"}' first to test revealed snapshots and backups.`,
       );
     }
     const mode = lifecycle === "final" ? "final" : lifecycle === "settling" ? "settling" : "revealed";
