@@ -12,6 +12,14 @@
   ];
   const state = { index: null, data: null, season: null, tab: "standings", picksView: "category", player: null };
   const cache = {};
+  // Fragments stay off HTTP requests. Remove the link from the address bar before fetching.
+  function takeInvitationLink() {
+    const link = /^#invite\/([A-Za-z0-9_-]+)\/(.*)$/.exec(location.hash);
+    if (!link) return null;
+    history.replaceState(null, "", "#picks/" + link[1]);
+    return { seasonId: link[1], token: link[2] };
+  }
+  let invitationLink = takeInvitationLink();
   let loadSeq = 0;
   const $ = (sel) => document.querySelector(sel);
 
@@ -158,7 +166,9 @@
     }
     const s = state.data.season;
     if (isPreview()) {
-      $("#sub").textContent = `${s.year} season · picks due ${fmtDate(s.picks_close)}`;
+      const nativePicks = state.tab === "picks" && window.GLSubmissions?.resolveApiBaseUrl(window.GL_CONFIG, location)
+        && window.GLSubmissions.isNativeSubmissionSeason(s.id, window.GL_CONFIG);
+      $("#sub").textContent = nativePicks ? `${s.year} season` : `${s.year} season · picks due ${fmtDate(s.picks_close)}`;
     } else if (isFoundingPartial() || !s.settlement_date) {
       $("#sub").textContent = `${s.year} season · founding year (partial archive)`;
     } else {
@@ -209,9 +219,10 @@
     apiError: null,
     phase: "edit",
     participantId: null,
-    mode: "full",
+    savedAnswers: {},
+    teamWriteIns: new Set(),
+    inputOptions: {},
     answers: {},
-    validationShown: false,
     submitting: false,
     submitError: null,
     pendingRetry: null,
@@ -227,27 +238,40 @@
     sub.apiError = null;
     sub.phase = "edit";
     sub.participantId = null;
-    sub.mode = "full";
+    sub.savedAnswers = {};
+    sub.teamWriteIns.clear();
+    sub.inputOptions = {};
     sub.answers = {};
-    sub.validationShown = false;
     sub.submitting = false;
     sub.submitError = null;
     sub.pendingRetry = null;
     sub.lastReceipt = null;
-    sub.jumpOpen = false;
+  }
+
+  function evaluateBallot() {
+    const api = window.GLSubmissions;
+    const result = api.evaluateSheetState(sub.apiDetail.questions, sub.answers, "revise");
+    result.changes = result.readyEntries.filter(({ question, questionId, answer }) => {
+      const saved = api.parseAndValidateAnswer(question, sub.savedAnswers[questionId]);
+      return JSON.stringify(saved.answer) !== JSON.stringify(answer);
+    });
+    return result;
   }
 
   function hasUnsavedSubmissionDraft() {
-    if (!sub.participantId || (sub.phase !== "edit" && sub.phase !== "review")) return false;
-    return Object.values(sub.answers).some((val) => {
-      if (Array.isArray(val)) return val.some((item) => typeof item === "string" && item.trim() !== "");
-      return typeof val === "string" && val.trim() !== "";
-    });
+    if (!sub.participantId || !sub.apiDetail || sub.phase === "confirmed") return false;
+    const ballot = evaluateBallot();
+    return ballot.changes.length > 0 || ballot.invalidIds.length > 0;
   }
 
   function confirmDiscardUnsavedDraft() {
+    if (sub.submitting) return false;
     if (!hasUnsavedSubmissionDraft()) return true;
-    return window.confirm("You have unsaved predictions entered. Discard them and continue?");
+    if (!window.confirm("Discard your unsaved changes and continue?")) return false;
+    sub.answers = { ...sub.savedAnswers };
+    sub.teamWriteIns.clear();
+    sub.phase = "edit";
+    return true;
   }
 
   async function loadCompetitionForSubmission(seasonId, apiBaseUrl) {
@@ -269,8 +293,42 @@
         render();
         return;
       }
+      const options = seasonId === "GL27"
+        ? await fetch("data/GL27-inputs.json").then((r) => {
+          if (!r.ok) throw new Error("Couldn't load team options.");
+          return r.json();
+        })
+        : {};
+      let invite = null;
+      if (invitationLink && invitationLink.seasonId === seasonId) {
+        const response = await fetch(`${apiBaseUrl}/api/invitations/resolve`, {
+          method: "POST",
+          headers: { "X-GL-Invitation": invitationLink.token },
+          cache: "no-store",
+          redirect: "error",
+        });
+        invite = await response.json();
+        if (seq !== subLoadSeq) return;
+        if (!response.ok || invite.invitation?.competitionId !== seasonId) {
+          sub.status = "error";
+          sub.apiError = response.ok ? "This invitation belongs to another season." : invite.message;
+          render();
+          return;
+        }
+      }
+      if (seq !== subLoadSeq) return;
       sub.apiDetail = body;
+      sub.inputOptions = options;
       sub.status = "ready";
+      if (invite) {
+        sub.participantId = invite.invitation.participantId;
+        sub.savedAnswers = Object.fromEntries(invite.predictions.map(({ questionId, answer }) => [
+          questionId, answer.kind === "ranking" ? answer.order
+            : answer.kind === "number" ? answer.value.toLocaleString("en-US", { useGrouping: false, maximumSignificantDigits: 21 })
+            : answer.value,
+        ]));
+        sub.answers = { ...sub.savedAnswers };
+      }
       if (sub.participantId && !(body.roster || []).some((r) => r.participantId === sub.participantId)) {
         sub.participantId = null;
       }
@@ -377,265 +435,198 @@
       return banner + staticPreviewBody(d);
     }
 
-    const banner = `<div class="card leader preview-banner">${JACKET}<div><div class="eyebrow">Submissions open</div>
-      <div class="who">${esc(comp.title)} picks</div>
-      <p>Enter your predictions directly below before <b>${esc(cutoffText)}</b>.${sheet}</p>
-      <p class="note"><b>Privacy &amp; revisions:</b> Picks stay hidden until the official reveal after the deadline. Selecting your name never shows any previously submitted picks. Need to update an answer before the deadline? Select your name, choose <b>Revise specific picks</b>, and submit only the questions you want to change — unrelated saved picks stay untouched.</p></div></div>`;
-
-    const roster = orderedRoster(detail.roster);
-    const playerSelector = `<h2>1. Select your name</h2>
-      <div class="card"><div class="chips">${roster.map((r) => `<button type="button" data-sub-player="${esc(r.participantId)}" aria-pressed="${r.participantId === sub.participantId}">${esc(r.displayName)}</button>`).join("")}</div>
-      ${sub.participantId ? "" : '<p class="note">Tap your name above to fill out a full sheet or revise earlier picks.</p>'}</div>`;
-
-    if (!sub.participantId) {
-      return banner + playerSelector;
+    const invited = invitationLink?.seasonId === s.id;
+    const intro = `<header class="ballot-intro"><h2>${esc(s.year)} Picks</h2>
+      <p>Due <b>${esc(cutoffText)}</b></p>
+      ${invited ? `<p>Private invitation for <b>${esc(rosterName(sub.participantId))}</b>. Keep this link to return to your saved picks.</p>`
+        : `<label for="ballot-player">Your name</label>
+           <select id="ballot-player" class="q-input" data-sub-player ${sub.submitting ? "disabled" : ""}>
+             <option value="">Select your name</option>
+             ${orderedRoster(detail.roster).map((r) => `<option value="${esc(r.participantId)}"${r.participantId === sub.participantId ? " selected" : ""}>${esc(r.displayName)}</option>`).join("")}
+           </select>
+           <p class="meta">Enter all your picks to complete your ballot. To update earlier picks, fill in only the answers you want to change.</p>`}
+      </header>`;
+    let contents = "";
+    if (sub.phase === "confirmed" && sub.lastReceipt) contents = renderConfirmationView(sub.lastReceipt);
+    else if (sub.participantId) {
+      const ballot = evaluateBallot();
+      contents = sub.phase === "review" ? renderReviewView(ballot) : renderEditForm(detail, ballot);
     }
-
-    if (sub.phase === "confirmed" && sub.lastReceipt) {
-      return banner + renderConfirmationView(sub.lastReceipt);
-    }
-
-    const sheetEval = subApi.evaluateSheetState(detail.questions, sub.answers, sub.mode);
-
-    if (sub.phase === "review") {
-      return banner + playerSelector + renderReviewView(detail, sheetEval, comp);
-    }
-
-    return banner + playerSelector + renderEditForm(detail, sheetEval);
+    return `<div class="ballot">${intro}${contents}</div>`;
   }
 
-  function renderProgressInner(detail, evalState) {
-    const modeIsRevise = sub.mode === "revise";
-    const metaById = new Map(detail.questions.map((q, idx) => [q.questionId, { num: idx + 1, name: (q.config && q.config.name) || q.questionId }]));
-    const summaryText = modeIsRevise
-      ? `<b>${evalState.validCount}</b> question${evalState.validCount === 1 ? "" : "s"} ready to update`
-      : `<b>${evalState.validCount}</b> of <b>${evalState.openCount}</b> open questions complete`;
-    const badge = evalState.canReview
-      ? `<span class="chip final">Ready to review</span>`
-      : `<span class="chip pending">${modeIsRevise ? (evalState.invalidIds.length ? `${evalState.invalidIds.length} need attention` : "Pick at least 1") : `${evalState.incompleteIds.length + evalState.invalidIds.length} remaining`}</span>`;
-
-    const jumpIds = modeIsRevise ? evalState.invalidIds : [...evalState.invalidIds, ...evalState.incompleteIds];
-    let jumps = "";
-    if (jumpIds.length) {
-      const pillsHtml = jumpIds.map((qid) => {
-        const info = metaById.get(qid) || { num: "", name: qid };
-        const isBad = evalState.invalidIds.includes(qid);
-        return `<button type="button" class="jump-pill${isBad ? " bad" : ""}" data-jump-q="${esc(qid)}">#${info.num} ${esc(info.name)}</button>`;
-      }).join("");
-      if (jumpIds.length > 4) {
-        const label = modeIsRevise
-          ? `Jump to questions needing attention (${jumpIds.length})`
-          : `Jump to remaining questions (${jumpIds.length})`;
-        jumps = `<details class="jump-details"${sub.jumpOpen ? " open" : ""}><summary>${esc(label)}</summary><div class="sub-jump">${pillsHtml}</div></details>`;
-      } else {
-        jumps = `<div class="sub-jump"><span class="meta">${modeIsRevise ? "Needs fix:" : "Remaining:"}</span>${pillsHtml}</div>`;
-      }
-    }
-    const reviseNote = modeIsRevise
-      ? `<p class="note">Only questions you fill in below will be updated (${evalState.omittedCount} blank question${evalState.omittedCount === 1 ? "" : "s"} will preserve any prior picks).</p>`
-      : "";
-    return `<div class="cat-head"><span>${summaryText}</span>${badge}</div>${reviseNote}${jumps}`;
+  function renderProgressInner(ballot) {
+    const next = ballot.invalidIds[0] || ballot.incompleteIds[0];
+    return `<span><b>${ballot.validCount} of ${ballot.openCount}</b> completed</span>
+      <span class="meta">${ballot.changes.length || ballot.invalidIds.length ? "Unsaved changes" : "No unsaved changes"}</span>
+      ${next ? `<button type="button" class="btn-link" data-jump-q="${esc(next)}">${ballot.invalidIds.length ? "Go to first error" : "Go to next blank"}</button>` : ""}`;
   }
 
   function renderRankingControl(q, cfg, curArr) {
     const items = Array.isArray(cfg.items) ? cfg.items : [];
     const arr = Array.isArray(curArr) ? curArr : items.map(() => "");
     const used = new Set(arr.filter(Boolean));
-    const remaining = items.filter((item) => !used.has(item));
-    const nextSlot = arr.findIndex((v) => !v);
-    const chipsHtml = remaining.length
-      ? `<div class="rank-chips"><span class="meta">${nextSlot >= 0 ? `Tap to place #${nextSlot + 1}:` : "Remaining:"}</span>${remaining.map((item) => `<button type="button" class="rank-chip" data-rank-add="${esc(q.questionId)}" data-val="${esc(item)}">${esc(item)}</button>`).join("")}</div>`
-      : "";
+
     const slotsHtml = items.map((_, idx) => {
       const val = arr[idx] || "";
       const opts = `<option value="">Choose #${idx + 1}…</option>` + items.map((item) => {
         const dupElsewhere = val !== item && used.has(item);
         return `<option value="${esc(item)}"${val === item ? " selected" : ""}>${esc(item)}${dupElsewhere ? " (swap)" : ""}</option>`;
       }).join("");
-      return `<label class="rank-row"><span class="rank-lbl">${idx + 1}${idx === 0 ? "st (Largest)" : idx === items.length - 1 ? "th (Smallest)" : idx === 1 ? "nd" : idx === 2 ? "rd" : "th"}</span><select class="q-input" data-q-rank="${esc(q.questionId)}" data-rank-slot="${idx}" aria-label="${esc(cfg.name || q.questionId)} rank ${idx + 1}">${opts}</select></label>`;
+      return `<label class="rank-row"><span class="rank-lbl">${idx + 1}${idx === 0 ? "st (Largest)" : idx === items.length - 1 ? "th (Smallest)" : idx === 1 ? "nd" : idx === 2 ? "rd" : "th"}</span><select class="q-input" aria-describedby="q-err-${esc(q.questionId)}" data-q-rank="${esc(q.questionId)}" data-rank-slot="${idx}" aria-label="${esc(cfg.name || q.questionId)} rank ${idx + 1}">${opts}</select></label>`;
     }).join("");
     const rankActions = used.size > 0
       ? `<div class="rank-actions"><button type="button" class="btn-link" data-rank-undo="${esc(q.questionId)}">Undo last</button><button type="button" class="btn-link" data-rank-clear="${esc(q.questionId)}">Clear order</button></div>`
       : "";
-    return `${chipsHtml}<div class="rank-grid">${slotsHtml}</div>${rankActions}`;
+    return `<div class="rank-grid">${slotsHtml}</div>${rankActions}`;
   }
 
   function numericHint(cfg) {
-    if (cfg.unit === "usd") return { prefix: "$", suffix: "", placeholder: "e.g. 2500 or 95000" };
-    if (cfg.unit === "rate" || cfg.unit === "pct") return { prefix: "", suffix: "%", placeholder: cfg.reference !== undefined ? `e.g. ${cfg.reference}` : "e.g. 4.25" };
-    if (cfg.unit === "index") return { prefix: "", suffix: "", placeholder: "e.g. 6000" };
+    if (cfg.unit === "usd") return { prefix: "$", suffix: "", placeholder: "Amount", label: "US dollars" };
+    if (cfg.unit === "rate" || cfg.unit === "pct") return { prefix: "", suffix: "%", placeholder: "e.g. 4.25", label: "percent" };
+    if (cfg.unit === "index") return { prefix: "", suffix: "pts", placeholder: "Index value", label: "points" };
     return { prefix: "", suffix: "", placeholder: "Enter a number" };
+  }
+
+  function renderTeamControl(q, name, options, writeIn, raw) {
+    const id = esc(q.questionId);
+    const current = typeof raw === "string" ? raw : "";
+    const listed = options.includes(current);
+    const label = current || "Choose a team";
+    return `<details class="team-picker">
+      <summary id="in-${id}" aria-label="${esc(name)}: ${esc(label)}" aria-describedby="q-err-${id}">${esc(label)}</summary>
+      <div class="team-menu">
+        <input class="q-input" type="search" data-team-search placeholder="Search teams" aria-label="Search ${esc(name)} teams" autocomplete="off">
+        <ul>${options.map((option) => `<li><button type="button" data-team-pick="${id}" data-val="${esc(option)}"${current === option ? ' aria-current="true"' : ""}>${esc(option)}</button></li>`).join("")}</ul>
+        <p class="meta" data-team-empty hidden>No teams found.</p>
+        ${writeIn || (current && !listed) ? `<button type="button" class="btn-link" data-team-write="${id}">Enter a team name</button>` : ""}
+        ${current ? `<button type="button" class="btn-link" data-team-pick="${id}" data-val="">Clear field</button>` : ""}
+      </div>
+    </details>
+    ${sub.teamWriteIns.has(q.questionId) || (current && !listed) ? `<input class="q-input team-write-in" type="text" data-q-input="${id}" value="${esc(current)}" maxlength="200" aria-label="${esc(name)} team name" aria-describedby="q-err-${id}" autocapitalize="words">` : ""}`;
   }
 
   function renderQuestionControl(meta) {
     const { q, cfg, name } = meta;
-    if (q.acceptingSubmissions === false) {
-      return `<p class="note"><b>Closed:</b> this question locked at ${esc(fmtPicksCloseET(q.effectiveCutoffAt))}.</p>`;
-    }
+    const id = esc(q.questionId);
     const raw = sub.answers[q.questionId];
+    if (q.acceptingSubmissions === false) {
+      const saved = window.GLSubmissions.parseAndValidateAnswer(q, raw);
+      return `<p class="meta">${saved.status === "valid" ? `${esc(saved.display)} · ` : ""}Closed ${esc(fmtPicksCloseET(q.effectiveCutoffAt))}</p>`;
+    }
     if (q.questionType === "ranking") {
-      return `<div id="q-rank-${esc(q.questionId)}" class="rank-builder">${renderRankingControl(q, cfg, raw)}</div>`;
-    }
-    if (q.questionType === "exact" && Array.isArray(cfg.choices) && cfg.choices.length > 0) {
-      const cur = typeof raw === "string" ? raw : "";
-      const pills = cfg.choices.map((ch) => `<button type="button" class="pill-btn" data-q-choice="${esc(q.questionId)}" data-val="${esc(ch)}" aria-pressed="${cur === ch}">${esc(ch)}</button>`).join("");
-      const clear = cur ? `<button type="button" class="btn-link" data-q-clear="${esc(q.questionId)}">Clear</button>` : "";
-      return `<div class="q-pills" role="radiogroup" aria-label="${esc(name)}">${pills}${clear}</div>`;
-    }
-    if (q.questionType === "winner_runnerup" && Array.isArray(cfg.choices) && cfg.choices.length > 0) {
-      const cur = typeof raw === "string" ? raw : "";
-      const opts = `<option value="">Choose a team…</option>` + cfg.choices.map((ch) => `<option value="${esc(ch)}"${cur === ch ? " selected" : ""}>${esc(ch)}</option>`).join("");
-      return `<select class="q-input" id="in-${esc(q.questionId)}" data-q-input="${esc(q.questionId)}" aria-label="${esc(name)}">${opts}</select>`;
-    }
-    if (q.questionType === "closest" && cfg.unit === "date") {
-      const cur = typeof raw === "string" ? raw : "";
-      return `<input type="date" class="q-input" id="in-${esc(q.questionId)}" data-q-input="${esc(q.questionId)}" value="${esc(cur)}" aria-label="${esc(name)}">`;
-    }
-    if (q.questionType === "closest") {
-      const cur = typeof raw === "string" ? raw : "";
-      const hint = numericHint(cfg);
-      return `<div class="affix-wrap">${hint.prefix ? `<span class="affix">${esc(hint.prefix)}</span>` : ""}<input type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" class="q-input" id="in-${esc(q.questionId)}" data-q-input="${esc(q.questionId)}" placeholder="${esc(hint.placeholder)}" value="${esc(cur)}" aria-label="${esc(name)}">${hint.suffix ? `<span class="affix">${esc(hint.suffix)}</span>` : ""}</div>`;
+      return `<div id="q-rank-${id}" class="rank-builder">${renderRankingControl(q, cfg, raw)}</div>`;
     }
     const cur = typeof raw === "string" ? raw : "";
-    return `<input type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" class="q-input" id="in-${esc(q.questionId)}" data-q-input="${esc(q.questionId)}" placeholder="Enter your pick…" value="${esc(cur)}" aria-label="${esc(name)}">`;
+    const added = sub.inputOptions[q.questionId];
+    if (q.questionType === "winner_runnerup" && (added || cfg.choices?.length)) {
+      const options = [...(added?.options || cfg.choices)].sort((a, b) => a.localeCompare(b, "en"));
+      return renderTeamControl(q, name, options, added?.writeIn, cur);
+    }
+    const attrs = `id="in-${id}" data-q-input="${id}" aria-describedby="q-err-${id}"`;
+    const label = `aria-label="${esc(name)}"`;
+    if (cfg.choices?.length) {
+      const opts = ['<option value="">Choose an answer</option>', ...cfg.choices.map((choice) =>
+        `<option value="${esc(choice)}"${cur === choice ? " selected" : ""}>${esc(choice)}</option>`
+      )].join("");
+      return `<select class="q-input" ${attrs} ${label}>${opts}</select>`;
+    }
+    if (q.questionType === "closest" && cfg.unit === "date") {
+      return `<input type="date" class="q-input" ${attrs} ${label} value="${esc(cur)}">`;
+    }
+    if (q.questionType === "closest") {
+      const hint = numericHint(cfg);
+      return `<div class="affix-wrap">${hint.prefix ? `<span class="affix" aria-hidden="true">${esc(hint.prefix)}</span>` : ""}
+        <input type="text" inputmode="decimal" autocomplete="off" enterkeyhint="next" class="q-input"
+          ${attrs} aria-label="${esc([name, hint.label].filter(Boolean).join(", "))}"
+          placeholder="${esc(hint.placeholder)}" value="${esc(cur)}">
+        ${hint.suffix ? `<span class="affix" aria-hidden="true">${esc(hint.suffix)}</span>` : ""}
+        ${added?.negative ? `<button type="button" class="sign-btn" data-q-sign="${id}" aria-label="Change the sign of ${esc(name)}">±</button>` : ""}</div>`;
+    }
+    return `<input type="text" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength="200"
+      class="q-input" ${attrs} ${label} placeholder="Enter a name" value="${esc(cur)}">`;
   }
 
-  function renderQuestionStatusText(st) {
-    if (st.closed) return { cls: "closed", text: "Closed" };
-    if (st.status === "valid") return { cls: "valid", text: "Ready" };
-    if (st.status === "invalid") return { cls: "invalid", text: "Check entry" };
-    return { cls: sub.mode === "full" && sub.validationShown ? "invalid" : "empty", text: sub.mode === "revise" ? "Leave blank to keep existing" : "Incomplete" };
+  function questionFeedback(id, result) {
+    if (result.closed) return "";
+    if (result.error) return result.error;
+    return result.status === "empty" && sub.savedAnswers[id] !== undefined ? "Your saved pick will be kept." : "";
   }
 
-  function renderEditForm(detail, evalState) {
-    const modeToggle = `<h2>2. Enter your predictions</h2>
-      <div class="seg" role="group" aria-label="Submission mode">
-        <button type="button" data-sub-mode="full" aria-pressed="${sub.mode === "full"}">Full sheet (all ${evalState.openCount})</button>
-        <button type="button" data-sub-mode="revise" aria-pressed="${sub.mode === "revise"}">Revise specific picks</button>
-      </div>
-      <div id="gl-progress" class="card sub-progress" aria-live="polite">${renderProgressInner(detail, evalState)}</div>`;
-
+  function renderEditForm(detail, ballot) {
     const metas = detail.questions.map(mergeQuestionMeta);
     const groups = [...new Set(metas.map((m) => m.group))];
-    let num = 0;
-    const sections = groups.map((g) => {
-      const cards = metas.filter((m) => m.group === g).map((m) => {
-        num += 1;
-        const st = evalState.perQuestion[m.q.questionId] || { status: "empty" };
-        const stInfo = renderQuestionStatusText(st);
-        const cardStateCls = st.status === "valid" ? " q-valid" : (st.status === "invalid" || (sub.validationShown && sub.mode === "full" && st.status === "empty" && !st.closed)) ? " q-invalid" : "";
-        return `<div class="card q-card${cardStateCls}" id="q-${esc(m.q.questionId)}">
-          <div class="cat-head">
-            <div><span class="q-num">${num}.</span> <h3>${esc(m.name)}</h3><div class="q-prompt">${esc(m.q.prompt)}</div></div>
-            <span id="q-status-${esc(m.q.questionId)}" class="q-status ${stInfo.cls}">${esc(stInfo.text)}</span>
+    const sections = groups.map((group) => {
+      const rows = metas.filter((m) => m.group === group).map((m) => {
+        const id = esc(m.q.questionId);
+        const result = ballot.perQuestion[m.q.questionId];
+        return `<div class="q-row" id="q-${id}">
+          <div class="q-label">
+            <h4>${esc(m.name)} <span class="q-done"${result.status === "valid" ? "" : " hidden"}><span aria-hidden="true">✓</span><span class="visually-hidden">Completed</span></span></h4>
+            <details class="q-info"><summary aria-label="Question and rules for ${esc(m.name)}">Details</summary>
+              <p>${esc(m.q.prompt)}</p>
+              ${m.today || m.refText ? `<p>Reference: ${esc(m.today || m.refText)}</p>` : ""}
+              ${m.settles ? `<p>${esc(m.settles)}</p>` : ""}
+              <p>${esc(pointsLabel({ ...m.cfg, type: m.q.questionType }))}</p>
+            </details>
           </div>
-          ${m.today ? `<div class="meta">${(m.q.questionType === "closest" && m.cfg.unit !== "date") || m.q.questionType === "ranking" ? "Today" : "FYI"}: ${esc(m.today)}</div>` : ""}
-          ${!m.today && m.refText ? `<div class="meta">Reference: ${esc(m.refText)}</div>` : ""}
-          <div class="q-control">${renderQuestionControl(m)}</div>
-          <div id="q-err-${esc(m.q.questionId)}" class="q-err">${st.status === "invalid" ? esc(st.error || "") : (sub.validationShown && sub.mode === "full" && st.status === "empty" && !st.closed) ? "Please enter a prediction before submitting a full sheet." : ""}</div>
-          <div class="meta pts-label">${esc(pointsLabel({ ...m.cfg, type: m.q.questionType }))}</div>
-          ${m.settles ? `<div class="sub2 settles"><b>How it settles:</b> ${esc(m.settles)}</div>` : ""}
+          <div><div class="q-control">${renderQuestionControl(m)}</div>
+          <div id="q-err-${id}" class="q-err" aria-live="polite">${esc(questionFeedback(m.q.questionId, result))}</div></div>
         </div>`;
       }).join("");
-      return `<h3>${esc(g)}</h3><div class="q-stack">${cards}</div>`;
+      return `<section class="ballot-section"><h3>${esc(group)}</h3><div class="q-stack">${rows}</div></section>`;
     }).join("");
-
-    const actionWarn = sub.validationShown && !evalState.canReview
-      ? `<p id="gl-action-err" class="alert-err">${sub.mode === "revise" ? "Fix the highlighted entry or answer at least one question before reviewing." : `Complete all ${evalState.incompleteIds.length + evalState.invalidIds.length} remaining question(s) before reviewing.`}</p>`
-      : `<div id="gl-action-err"></div>`;
-
-    const actions = `<div class="card sub-actions-card">${actionWarn}
-      <div class="sub-actions">
-        <button type="button" class="btn-primary" id="gl-review-btn" data-sub-review="1">${sub.mode === "revise" ? `Review ${evalState.validCount || ""} revision${evalState.validCount === 1 ? "" : "s"}`.trim() : "Review predictions"}</button>
-      </div></div>`;
-
-    return modeToggle + sections + actions;
+    return `<div class="sub-progress" id="gl-progress">${renderProgressInner(ballot)}</div>
+      ${sections}
+      <p id="gl-action-err" class="q-err" role="status"></p>
+      <div class="sub-actions"><button type="button" class="btn-primary" data-sub-review>Review picks</button></div>`;
   }
 
-  function renderReviewView(detail, evalState, comp) {
-    const pName = rosterName(sub.participantId);
-    const numMap = new Map(detail.questions.map((q, idx) => [q.questionId, idx + 1]));
-    const modeNote = sub.mode === "revise"
-      ? `You are updating <b>${evalState.readyEntries.length}</b> question${evalState.readyEntries.length === 1 ? "" : "s"}. The other <b>${evalState.omittedCount}</b> unanswered open question${evalState.omittedCount === 1 ? "" : "s"} will keep any picks already saved.`
-      : `You are submitting all <b>${evalState.readyEntries.length}</b> predictions for <b>${esc(comp.title)}</b>. Submitting saves a new timestamped sheet version cleanly.`;
-    const rows = evalState.readyEntries.map((e) => {
-      const m = mergeQuestionMeta(e.question);
-      const qNum = numMap.get(e.questionId);
-      return `<li><span class="rev-q">${qNum ? `<span class="num">${qNum}.</span>` : ""}${esc(m.name)}</span><span class="rev-a">${esc(e.display)}</span></li>`;
-    }).join("");
+  function renderReviewView(ballot) {
+    const changes = ballot.changes;
+    const rows = changes.map((entry) =>
+      `<li><span class="rev-q">${esc(mergeQuestionMeta(entry.question).name)}</span><span class="rev-a">${esc(entry.display)}</span></li>`
+    ).join("");
     const errHtml = sub.submitError ? `<p id="gl-submit-err" class="alert-err" role="alert">${esc(sub.submitError)}</p>` : "";
-    const submitLabel = sub.submitting ? "Submitting…" : (sub.submitError && sub.pendingRetry ? "Retry submission" : (sub.mode === "revise" ? "Submit revisions" : "Submit predictions"));
-
-    return `<h2>Review ${esc(pName)}'s picks</h2>
+    const label = sub.submitting ? "Saving…" : sub.submitError && sub.pendingRetry ? "Retry submission" : "Save picks";
+    return `<h3 tabindex="-1" id="ballot-review">Review ${esc(rosterName(sub.participantId))}'s picks</h3>
       <div class="card review-card">
-        <p>${modeNote}</p>
+        <p>${changes.length} ${changes.length === 1 ? "pick" : "picks"} to save. Any other saved picks will stay as they are.</p>
+        ${ballot.incompleteIds.length ? `<p>${ballot.incompleteIds.length} open ${ballot.incompleteIds.length === 1 ? "question is blank" : "questions are blank"} on this ballot.</p>` : ""}
         <ol class="review-list">${rows}</ol>
         ${errHtml}
         <div class="sub-actions">
           <button type="button" class="btn-secondary" data-sub-back="1"${sub.submitting ? " disabled" : ""}>Back to edit</button>
-          <button type="button" class="btn-primary" id="gl-submit-btn" data-sub-submit="1"${sub.submitting ? " disabled" : ""}>${submitLabel}</button>
+          <button type="button" class="btn-primary" data-sub-submit="1"${sub.submitting ? " disabled" : ""}>${label}</button>
         </div>
       </div>`;
   }
 
   function renderConfirmationView(receipt) {
-    const rows = receipt.entries.map((e) => {
-      const m = mergeQuestionMeta(e.question);
-      return `<li><span class="rev-q">${esc(m.name)}</span><span class="rev-a">${esc(e.display)}</span></li>`;
-    }).join("");
-    const replayBanner = receipt.replayed
-      ? `<p class="note">Safe retry matched your earlier submission — no duplicate pick was created.</p>`
-      : "";
-    return `<h2>Submission confirmed</h2>
-      <div class="card confirm-card">
-        <div class="eyebrow">Recorded</div>
-        <div class="who">${esc(receipt.participantName)}'s predictions saved</div>
-        <p><b>${receipt.count}</b> prediction${receipt.count === 1 ? "" : "s"} recorded at <b>${esc(fmtStamp(receipt.serverTimestamp))}</b>.</p>
-        <p class="meta">Confirmation ID: <code>${esc(receipt.confirmationId)}</code></p>
-        ${replayBanner}
-        <p class="note">${receipt.mode === "revise" ? "Only the questions shown below were updated; any unrelated predictions you previously submitted remain unchanged. Safe to close this page or revise again before the deadline." : "Your full sheet is saved and will stay hidden until the official reveal after the deadline. Safe to close this page, print for your records, or revise individual picks below."}</p>
-        <ol class="review-list">${rows}</ol>
-        <div class="sub-actions no-print">
-          <button type="button" class="btn-primary" data-sub-start-revise="1">Revise specific picks</button>
-          <button type="button" class="btn-secondary" data-sub-print="1">Print confirmation</button>
-          <button type="button" class="btn-secondary" data-sub-reset-player="1">Switch contestant</button>
-        </div>
-      </div>`;
+    const returnHint = invitationLink?.seasonId === sub.seasonId
+      ? "Reopen your invitation email to see and edit your saved picks before the deadline."
+      : "To revise before the deadline, return to Picks, select your name and enter the answers you want to update.";
+    return `<div class="card confirm-card">
+      <h3 tabindex="-1" id="ballot-confirmed">Picks saved for ${esc(receipt.participantName)}</h3>
+      <p>${receipt.count} ${receipt.count === 1 ? "pick" : "picks"} saved at ${esc(fmtStamp(receipt.serverTimestamp))}.</p>
+      <p class="meta">Confirmation ID <code>${esc(receipt.confirmationId)}</code></p>
+      <p>${returnHint}</p>
+      <div class="sub-actions"><button type="button" class="btn-primary" data-sub-start-revise="1">Edit picks</button></div>
+    </div>`;
   }
 
-  function updateProgressAndStatus(changedQuestionId) {
+  function updateProgressAndStatus(questionId) {
     if (!sub.apiDetail || sub.phase !== "edit") return;
-    const subApi = window.GLSubmissions;
-    const evalState = subApi.evaluateSheetState(sub.apiDetail.questions, sub.answers, sub.mode);
-    const progEl = $("#gl-progress");
-    if (progEl) progEl.innerHTML = renderProgressInner(sub.apiDetail, evalState);
-    if (changedQuestionId) {
-      const st = evalState.perQuestion[changedQuestionId] || { status: "empty" };
-      const stInfo = renderQuestionStatusText(st);
-      const badge = document.getElementById(`q-status-${changedQuestionId}`);
-      if (badge) {
-        badge.className = `q-status ${stInfo.cls}`;
-        badge.textContent = stInfo.text;
-      }
-      const errEl = document.getElementById(`q-err-${changedQuestionId}`);
-      if (errEl) {
-        errEl.textContent = st.status === "invalid" ? (st.error || "") : (sub.validationShown && sub.mode === "full" && st.status === "empty" && !st.closed) ? "Please enter a prediction before submitting a full sheet." : "";
-      }
-      const card = document.getElementById(`q-${changedQuestionId}`);
-      if (card) {
-        card.classList.toggle("q-valid", st.status === "valid");
-        card.classList.toggle("q-invalid", st.status === "invalid" || (sub.validationShown && sub.mode === "full" && st.status === "empty" && !st.closed));
-      }
-    }
-    const revBtn = $("#gl-review-btn");
-    if (revBtn && sub.mode === "revise") {
-      revBtn.textContent = `Review ${evalState.validCount || ""} revision${evalState.validCount === 1 ? "" : "s"}`.trim();
-    }
-    const actionErr = $("#gl-action-err");
-    if (actionErr && evalState.canReview) {
-      actionErr.textContent = "";
-      actionErr.className = "";
-    }
+    const ballot = evaluateBallot();
+    $("#gl-progress").innerHTML = renderProgressInner(ballot);
+    $("#gl-action-err").textContent = "";
+    const result = ballot.perQuestion[questionId];
+    const row = document.getElementById(`q-${questionId}`);
+    row.querySelector(".q-done").hidden = result.status !== "valid";
+    row.querySelector(".q-err").textContent = questionFeedback(questionId, result);
+    row.querySelectorAll(".q-control input, .q-control select, .team-picker summary").forEach((input) => {
+      input.setAttribute("aria-invalid", String(result.status === "invalid"));
+    });
   }
 
   function refreshRankingBuilder(questionId) {
@@ -652,10 +643,9 @@
     if (sub.submitting || !sub.apiDetail || !sub.participantId) return;
     const subApi = window.GLSubmissions;
     const compId = sub.apiDetail.competition.id;
-    const evalState = subApi.evaluateSheetState(sub.apiDetail.questions, sub.answers, sub.mode);
-    if (!evalState.canReview) {
+    const { changes, invalidIds } = evaluateBallot();
+    if (invalidIds.length || !changes.length) {
       sub.phase = "edit";
-      sub.validationShown = true;
       render();
       return;
     }
@@ -663,8 +653,8 @@
     const sig = subApi.payloadSignature({
       competitionId: compId,
       participantId: sub.participantId,
-      mode: sub.mode,
-      entries: evalState.readyEntries,
+      mode: "revise",
+      entries: changes,
     });
     const idempotencyKey =
       sub.pendingRetry && sub.pendingRetry.signature === sig
@@ -676,8 +666,8 @@
       apiBaseUrl: sub.apiBaseUrl,
       competitionId: compId,
       participantId: sub.participantId,
-      mode: sub.mode,
-      entries: evalState.readyEntries,
+      mode: "revise",
+      entries: changes,
       idempotencyKey,
     });
 
@@ -688,15 +678,16 @@
     try {
       const res = await fetch(req.url, {
         method: req.method,
-        headers: req.headers,
+        headers: { ...req.headers, ...(invitationLink?.seasonId === compId ? { "X-GL-Invitation": invitationLink.token } : {}) },
+        redirect: "error",
         body: JSON.stringify(req.body),
       });
       const data = await res.json().catch(() => null);
       sub.submitting = false;
 
-      if (!res.ok || !data) {
+      if (!res.ok || !data || (!data.confirmation && !data.confirmations?.length)) {
         const code = data && data.error ? data.error : "";
-        if (res.status < 500) {
+        if (res.status >= 400 && res.status < 500) {
           sub.pendingRetry = null;
         }
         sub.submitError = subApi.friendlyErrorMessage(res.status, code, data && data.message);
@@ -710,25 +701,19 @@
         ? data.confirmation.confirmationId
         : (data.confirmations && data.confirmations[0] && data.confirmations[0].confirmationId) || idempotencyKey;
       const serverTimestamp = data.confirmation ? data.confirmation.serverTimestamp : data.serverTimestamp;
-      const count = data.confirmation ? 1 : (data.confirmations ? data.confirmations.length : evalState.readyEntries.length);
+      const count = data.confirmation ? 1 : (data.confirmations ? data.confirmations.length : changes.length);
 
       sub.lastReceipt = {
-        status: data.status,
-        replayed: data.status === "replayed",
         confirmationId,
         serverTimestamp,
         count,
-        participantId: sub.participantId,
         participantName: rosterName(sub.participantId),
-        mode: sub.mode,
-        entries: evalState.readyEntries,
       };
       sub.pendingRetry = null;
-      sub.answers = {};
-      sub.validationShown = false;
+      for (const { questionId } of changes) sub.savedAnswers[questionId] = sub.answers[questionId];
       sub.phase = "confirmed";
       render();
-      window.scrollTo(0, 0);
+      $("#ballot-confirmed")?.focus();
     } catch {
       sub.submitting = false;
       const isOffline = typeof navigator !== "undefined" && navigator.onLine === false;
@@ -1098,15 +1083,15 @@
 
   // ---------------------------------------------------------------- events
   function focusAndScrollQuestion(qid) {
-    const card = document.getElementById(`q-${qid}`);
-    if (!card) return;
-    card.scrollIntoView({ behavior: "smooth", block: "center" });
-    const ctrl = card.querySelector("input, select, button.pill-btn");
+    const row = document.getElementById(`q-${qid}`);
+    if (!row) return;
+    row.scrollIntoView({ block: "center" });
+    const ctrl = row.querySelector(".q-control summary, .q-control input, .q-control select");
     if (ctrl && typeof ctrl.focus === "function") ctrl.focus({ preventScroll: true });
   }
 
   document.addEventListener("click", async (e) => {
-    const t = e.target.closest("[data-tab],[data-pv],[data-player],[data-season],[data-sub-retry-load],[data-sub-player],[data-sub-mode],[data-q-choice],[data-q-clear],[data-rank-add],[data-rank-undo],[data-rank-clear],[data-jump-q],[data-sub-review],[data-sub-back],[data-sub-submit],[data-sub-start-revise],[data-sub-print],[data-sub-reset-player]");
+    const t = e.target.closest("[data-tab],[data-pv],[data-player],[data-season],[data-sub-retry-load],[data-team-pick],[data-team-write],[data-q-sign],[data-rank-undo],[data-rank-clear],[data-jump-q],[data-sub-review],[data-sub-back],[data-sub-submit],[data-sub-start-revise]");
     if (!t) return;
     if (t.dataset.tab) {
       if (t.dataset.tab !== state.tab && state.tab === "picks" && !confirmDiscardUnsavedDraft()) return;
@@ -1128,53 +1113,24 @@
         loadCompetitionForSubmission(state.season, apiUrl);
         render();
       }
-    } else if (t.dataset.subPlayer) {
-      if (t.dataset.subPlayer === sub.participantId) return;
-      if (!confirmDiscardUnsavedDraft()) return;
-      sub.participantId = t.dataset.subPlayer;
-      sub.answers = {};
-      sub.validationShown = false;
-      sub.submitError = null;
-      sub.pendingRetry = null;
-      sub.lastReceipt = null;
-      sub.jumpOpen = false;
-      sub.phase = "edit";
-      render();
-    } else if (t.dataset.subMode) {
-      sub.mode = t.dataset.subMode === "revise" ? "revise" : "full";
-      sub.validationShown = false;
-      sub.submitError = null;
-      sub.pendingRetry = null;
-      render();
-    } else if (t.dataset.qChoice) {
-      const qid = t.dataset.qChoice;
-      sub.answers[qid] = t.dataset.val;
-      sub.pendingRetry = null;
-      const q = sub.apiDetail && sub.apiDetail.questions.find((item) => item.questionId === qid);
-      const ctrlBox = document.querySelector(`#q-${qid} .q-control`);
-      if (q && ctrlBox) ctrlBox.innerHTML = renderQuestionControl(mergeQuestionMeta(q));
+    } else if (t.dataset.teamPick || t.dataset.teamWrite) {
+      const qid = t.dataset.teamPick || t.dataset.teamWrite;
+      const q = sub.apiDetail.questions.find((item) => item.questionId === qid);
+      const box = document.getElementById(`q-${qid}`).querySelector(".q-control");
+      if (t.dataset.teamWrite) sub.teamWriteIns.add(qid);
+      else {
+        sub.teamWriteIns.delete(qid);
+        sub.answers[qid] = t.dataset.val;
+      }
+      box.innerHTML = renderQuestionControl(mergeQuestionMeta(q));
+      box.querySelector(t.dataset.teamWrite ? ".team-write-in" : "summary")?.focus();
       updateProgressAndStatus(qid);
-    } else if (t.dataset.qClear) {
-      const qid = t.dataset.qClear;
-      delete sub.answers[qid];
-      sub.pendingRetry = null;
-      const q = sub.apiDetail && sub.apiDetail.questions.find((item) => item.questionId === qid);
-      const ctrlBox = document.querySelector(`#q-${qid} .q-control`);
-      if (q && ctrlBox) ctrlBox.innerHTML = renderQuestionControl(mergeQuestionMeta(q));
-      updateProgressAndStatus(qid);
-    } else if (t.dataset.rankAdd) {
-      const qid = t.dataset.rankAdd;
-      const val = t.dataset.val;
-      const q = sub.apiDetail && sub.apiDetail.questions.find((item) => item.questionId === qid);
-      if (!q) return;
-      const items = (mergeQuestionMeta(q).cfg.items || []);
-      const cur = Array.isArray(sub.answers[qid]) ? [...sub.answers[qid]] : items.map(() => "");
-      while (cur.length < items.length) cur.push("");
-      const openIdx = cur.findIndex((v) => !v);
-      if (openIdx >= 0) cur[openIdx] = val;
-      sub.answers[qid] = cur;
-      sub.pendingRetry = null;
-      refreshRankingBuilder(qid);
+    } else if (t.dataset.qSign) {
+      const field = document.getElementById(`in-${t.dataset.qSign}`);
+      const value = field.value.trim();
+      field.value = value.startsWith("-") ? value.slice(1) : "-" + value.replace(/^\+/, "");
+      field.dispatchEvent(new Event("input", { bubbles: true }));
+      field.focus();
     } else if (t.dataset.rankUndo) {
       const qid = t.dataset.rankUndo;
       const cur = Array.isArray(sub.answers[qid]) ? [...sub.answers[qid]] : [];
@@ -1185,82 +1141,74 @@
         }
       }
       sub.answers[qid] = cur;
-      sub.pendingRetry = null;
       refreshRankingBuilder(qid);
     } else if (t.dataset.rankClear) {
       const qid = t.dataset.rankClear;
       sub.answers[qid] = [];
-      sub.pendingRetry = null;
       refreshRankingBuilder(qid);
     } else if (t.dataset.jumpQ) {
-      sub.jumpOpen = false;
-      const detailsEl = document.querySelector("#gl-progress details.jump-details");
-      if (detailsEl) detailsEl.open = false;
       focusAndScrollQuestion(t.dataset.jumpQ);
-    } else if (t.dataset.subReview) {
-      if (!sub.apiDetail) return;
-      const evalState = window.GLSubmissions.evaluateSheetState(sub.apiDetail.questions, sub.answers, sub.mode);
-      if (evalState.canReview) {
+    } else if (t.hasAttribute("data-sub-review")) {
+      const ballot = evaluateBallot();
+      if (ballot.changes.length && !ballot.invalidIds.length) {
         sub.phase = "review";
         sub.submitError = null;
         render();
-        window.scrollTo(0, 0);
+        $("#ballot-review").focus();
       } else {
-        sub.validationShown = true;
-        render();
-        const targetId = evalState.invalidIds[0] || evalState.incompleteIds[0];
+        $("#gl-action-err").textContent = ballot.invalidIds.length
+          ? "Check the highlighted answers before reviewing."
+          : "Enter or update a pick before reviewing.";
+        const targetId = ballot.invalidIds[0] || ballot.incompleteIds[0];
         if (targetId) focusAndScrollQuestion(targetId);
       }
-    } else if (t.dataset.subBack) {
-      if (!sub.submitting) {
-        sub.phase = "edit";
-        sub.submitError = null;
-        render();
-        window.scrollTo(0, 0);
-      }
+    } else if (t.dataset.subBack || t.dataset.subStartRevise) {
+      if (sub.submitting) return;
+      if (t.dataset.subStartRevise) sub.answers = { ...sub.savedAnswers };
+      sub.phase = "edit";
+      sub.submitError = null;
+      render();
+      $(".ballot-intro h2")?.scrollIntoView();
     } else if (t.dataset.subSubmit) {
       submitNativePredictions();
-    } else if (t.dataset.subStartRevise) {
-      sub.mode = "revise";
-      sub.phase = "edit";
-      sub.answers = {};
-      sub.validationShown = false;
-      sub.submitError = null;
-      sub.pendingRetry = null;
-      render();
-      window.scrollTo(0, 0);
-    } else if (t.dataset.subPrint) {
-      window.print();
-    } else if (t.dataset.subResetPlayer) {
-      sub.participantId = null;
-      sub.phase = "edit";
-      sub.mode = "full";
-      sub.answers = {};
-      sub.validationShown = false;
-      sub.submitError = null;
-      sub.pendingRetry = null;
-      sub.lastReceipt = null;
-      render();
-      window.scrollTo(0, 0);
     }
   });
 
   document.addEventListener("input", (e) => {
+    if (e.target.matches("[data-team-search]")) {
+      const search = e.target.value.trim().toLocaleLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+      const menu = e.target.closest(".team-menu");
+      let matches = 0;
+      for (const item of menu.querySelectorAll("li")) {
+        const name = item.textContent.toLocaleLowerCase().normalize("NFD").replace(/\p{Diacritic}/gu, "");
+        item.hidden = !name.includes(search);
+        if (!item.hidden) matches += 1;
+      }
+      menu.querySelector("[data-team-empty]").hidden = matches > 0;
+      return;
+    }
     const input = e.target.closest("[data-q-input]");
     if (!input) return;
     const qid = input.dataset.qInput;
     sub.answers[qid] = input.value;
-    sub.pendingRetry = null;
     updateProgressAndStatus(qid);
   });
 
   document.addEventListener("change", (e) => {
-    const input = e.target.closest("[data-q-input]");
-    if (input) {
-      const qid = input.dataset.qInput;
-      sub.answers[qid] = input.value;
+    if (e.target.matches("[data-sub-player]")) {
+      if (!confirmDiscardUnsavedDraft()) {
+        e.target.value = sub.participantId || "";
+        return;
+      }
+      sub.participantId = e.target.value || null;
+      sub.phase = "edit";
+      sub.savedAnswers = {};
+      sub.answers = {};
+      sub.teamWriteIns.clear();
       sub.pendingRetry = null;
-      updateProgressAndStatus(qid);
+      sub.lastReceipt = null;
+      render();
+      $("#ballot-player")?.focus();
       return;
     }
     const rankSel = e.target.closest("[data-q-rank]");
@@ -1280,15 +1228,22 @@
       }
       cur[slotIdx] = nextVal;
       sub.answers[qid] = cur;
-      sub.pendingRetry = null;
       refreshRankingBuilder(qid);
+      document.querySelector(`[data-q-rank="${CSS.escape(qid)}"][data-rank-slot="${slotIdx}"]`)?.focus();
     }
   });
-  document.addEventListener("toggle", (e) => {
-    if (e.target && e.target.matches && e.target.matches("details.jump-details")) {
-      sub.jumpOpen = Boolean(e.target.open);
+  document.addEventListener("keydown", (e) => {
+    const picker = e.target.closest(".team-picker[open]");
+    if (!picker) return;
+    if (e.key === "Escape") {
+      picker.open = false;
+      picker.querySelector("summary").focus();
+    } else if (e.key === "ArrowDown" && e.target.matches("[data-team-search]")) {
+      e.preventDefault();
+      picker.querySelector("li:not([hidden]) button")?.focus();
     }
-  }, true);
+  });
+
   window.addEventListener("beforeunload", (e) => {
     if (!hasUnsavedSubmissionDraft()) return;
     e.preventDefault();
@@ -1304,6 +1259,13 @@
     if (await loadSeason(state.season)) render();
   });
   window.addEventListener("hashchange", async () => {
+    const link = takeInvitationLink();
+    if (!confirmDiscardUnsavedDraft()) { writeHash(); return; }
+    if (link) {
+      invitationLink = link;
+      subLoadSeq += 1;
+      resetSubmissionState(link.seasonId, null);
+    }
     state.season = state.index.active;
     readHash();
     if (!state.index.seasons.some((s) => s.id === state.season)) state.season = state.index.active;

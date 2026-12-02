@@ -285,7 +285,10 @@
         };
       }
 
-      const cleaned = strVal.replace(/[\s$,]+/g, "").replace(/%$/, "");
+      const value = cfg.unit === "usd" ? strVal.replace(/^\$/, "")
+        : cfg.unit === "rate" || cfg.unit === "pct" ? strVal.replace(/%$/, "") : strVal;
+      const cleaned = /^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(value)
+        ? value.replace(/,/g, "") : value;
       if (!NUMERIC_INPUT_PATTERN.test(cleaned)) {
         return { status: "invalid", error: "Enter a valid number." };
       }
@@ -451,6 +454,10 @@
         return "That contestant is not active on this competition roster.";
       case "FORBIDDEN_ORIGIN":
         return "Submissions from this page origin are not authorized by the API server.";
+      case "INVITATION_EXPIRED":
+      case "INVITATION_INVALID":
+      case "INVITATION_MISMATCH":
+        return fallbackMessage || "This private invitation cannot be used. Reopen your invitation email or contact the commissioner.";
       case "PREDICTIONS_HIDDEN":
         return "Predictions remain hidden until the official reveal.";
       case "OFFLINE":

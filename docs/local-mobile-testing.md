@@ -12,8 +12,8 @@ npm run dev:local-phone
 
 What it does automatically:
 - Initializes a disposable, gitignored local D1 SQLite store under `.local-phone-state/d1/` (never touching staging or production Cloudflare credentials).
-- Applies migrations `0001`–`0003`, imports the sanitized historical archive (`GL16`–`GL26`), seeds a synthetic 9-contestant / 23-question `GL27` competition using synthetic `@gl-synth.example` addresses only, and opens `GL27` for submissions.
-- Preserves your synthetic submissions across restarts unless you explicitly run a confirmed reset.
+- Applies migrations `0001`–`0004`, imports the sanitized historical archive (`GL16`–`GL26`), seeds a synthetic 9-contestant / 23-question `GL27` competition using synthetic `@gl-synth.example` addresses only, and opens `GL27` for submissions.
+- Applies pending migrations to an existing local database on restart and preserves your synthetic submissions unless you explicitly run a confirmed reset.
 - Detects your Mac’s active private RFC-1918 LAN IP (e.g. `192.168.x.x` on `en0`, skipping Tailscale/VPN `utun*` interfaces), binds both servers to `0.0.0.0`, and configures exact `ALLOWED_ORIGINS` (zero wildcard `*`).
 - Prints the exact Mac URL and iPhone URL to open in Safari.
 - Stops both the static website and local Worker cleanly on `Ctrl+C` (or `npm run local-phone:stop`).
@@ -34,6 +34,9 @@ Run these in a second terminal while `npm run dev:local-phone` is running (all c
 | `npm run local-phone:status` | Show running status, URLs, GL27 lifecycle state, and pick counts |
 | `npm run local-phone:inspect` | Inspect active submitted synthetic predictions (optional `-- --player mike`) |
 | `npm run local-phone:history` | Inspect full prediction revision history (optional `-- --player mike --question sp500`) |
+| `npm run local-phone:invite -- --player jack` | Create a reusable synthetic invitation and save a private email preview |
+| `npm run local-phone:invite -- --player jack --send-test` | Send one test invitation to Jack’s protected roster address using configured TLS SMTP |
+| `npm run local-phone:revoke -- --id <invitation-id>` | Revoke a local invitation using the printed ID and remove its preview |
 | `npm run local-phone:withdrawn` | Inspect withdrawn predictions |
 | `npm run local-phone:audit` | Verify full SHA-256 `audit_events` hash-chain integrity |
 | `npm run local-phone:open` | Reopen GL27 submission window and clear local reveal overlay |
@@ -46,30 +49,69 @@ Run these in a second terminal while `npm run dev:local-phone` is running (all c
 > [!NOTE]
 > `reveal` and `settle` write local-only files into `.local-phone-state/overlay/data/` and `.local-phone-state/snapshots/`. Tracked files in `site/data/` and `archive/` are never modified.
 
-## 3. Manual Testing Checklist (Mac + iPhone)
+## 3. Private Invitation Email
 
-1. **Startup & Mobile Layout:** Open the printed iPhone URL on Safari over the same Wi-Fi. Confirm zero horizontal scrolling, readable cards, and tapping inputs does not auto-zoom the page.
-2. **Full 23-Question Submission:** Select a contestant (e.g. Mike), fill out all 23 GL27 predictions (dropdowns, text, numbers, date, pills, and Mag 7 ranking chips/dropdowns/swap/undo), tap **Review predictions**, and submit. Confirm the confirmation ID and timestamp appear.
+Keep the server running on trusted Wi-Fi. Run this command to generate a private preview.
+
+```sh
+npm run local-phone:invite -- --player jack
+```
+
+Open the printed preview file on your Mac. To test the same link on your iPhone, use a private channel such as AirDrop to send the URL to yourself. The preview file is owner-only and stored beneath the gitignored local state directory. The command only prints the file path and invitation ID.
+
+For real delivery, supply an SMTP account you are authorized to use and its provider-issued SMTP or app password. Use the provider's TLS endpoint and verified From address. Keep the account settings in `~/.config/gentlemens-lunch/invitation-smtp.json` with mode `600`.
+
+```json
+{
+  "smtpUrl": "smtps://smtp.example.com:465",
+  "username": "your-smtp-login",
+  "from": "you@example.com"
+}
+```
+
+Use `smtp://…:587` if your provider specifies STARTTLS. The transport requires certificate-validated TLS in either mode. Put the password in macOS **Keychain Access** using **File → New Password Item**. Name the item `gentlemens-lunch-invitation-smtp` and set **Account Name** to the JSON `username`. Enter the password in Keychain Access. The settings file holds the server, login and From address.
+
+Keep the existing roster file `~/.config/gentlemens-lunch/gl27-roster.private.json` owner-only as well. The command reads only Jack’s recipient record for the test send and leaves the synthetic D1 roster in place.
+
+```sh
+chmod 600 ~/.config/gentlemens-lunch/invitation-smtp.json ~/.config/gentlemens-lunch/gl27-roster.private.json
+npm run local-phone:invite -- --player jack --send-test
+```
+
+SMTP acceptance means the sending server accepted the message. Confirm inbox receipt on the iPhone. Open **Enter Your Picks** while the phone is on the same Wi-Fi as the Mac. The link contains the current LAN address and both active ports. Reissue it if those change. If your mail client rewrites or blocks private LAN links, use the full link in the message or send yourself the local preview link privately. Use the original invitation to return after reloading or closing the page. The browser keeps the invitation in memory for the open page and removes the credential from the address bar.
+
+The link grants access to the named contestant’s picks to anyone who holds it. Name selection remains available from the regular Picks tab and opens an empty form. Each invitation expires at the local submission cutoff and may be revoked earlier. The local runner uses HTTP on trusted Wi-Fi with synthetic picks.
+
+## 4. Manual Testing Checklist (Mac + iPhone)
+
+1. **Startup & Mobile Layout:** Open the printed iPhone URL on Safari over the same Wi-Fi. Confirm zero horizontal scrolling, readable question rows, and tapping inputs does not auto-zoom the page.
+2. **Full 23-Question Submission:** Select a contestant (e.g. Mike), fill out all 23 GL27 predictions (searchable teams, fixed choices, names, decimals, date, and Mag 7 position dropdowns), tap **Review picks**, then **Save picks**. Check that the MLB field opens the native date picker and the market and Fed fields open a decimal keypad. Confirm the confirmation ID and timestamp appear.
 3. **Inspect & Audit:** Run `npm run local-phone:inspect -- --player mike` and `npm run local-phone:audit`. Confirm all 23 picks are stored and the SHA-256 chain passes.
 4. **Unsaved Draft Guard:** Start entering picks for another contestant and try switching contestant, tab, or reloading — confirm the unsaved-draft warning protects against accidental loss.
-5. **Single-Question Revision:** Wait ~3 seconds, tap **Revise specific picks**, update `S&P 500` only, submit, and run `npm run local-phone:history -- --player mike --question sp500`. Confirm v1 + v2 appear and all other 22 picks remain unchanged.
-6. **Pre-Reveal Confidentiality:** Confirm selecting a contestant never displays previously submitted picks, and `GET /api/competitions/GL27/predictions` returns `403 PREDICTIONS_HIDDEN`.
-7. **Network Failure & Retry:** On the Review screen, toggle iPhone Airplane Mode on, tap **Submit predictions**, confirm the friendly offline error keeps all answers intact, disable Airplane Mode, and tap **Retry submission** cleanly without duplicates.
+5. **Single-Question Revision:** Wait ~3 seconds, tap **Edit picks**, update `S&P 500` only, submit, and run `npm run local-phone:history -- --player mike --question sp500`. Confirm v1 + v2 appear and all other 22 picks remain unchanged.
+6. **Private Invitation & Confidentiality:** Open Jack’s preview or email link and confirm the form opens with Jack selected and locked. Save and reopen the same link to verify prefill. Clear a saved answer and change a different answer, then confirm the cleared answer is retained. Name selection opens an empty form, and `GET /api/competitions/GL27/predictions` returns `403 PREDICTIONS_HIDDEN` before reveal. Revoke the invitation and reopen it to verify refusal.
+7. **Network Failure & Retry:** On the Review screen, toggle iPhone Airplane Mode on, tap **Save picks**, confirm the friendly offline error keeps all answers intact, disable Airplane Mode, and tap **Retry submission** cleanly without duplicates.
 8. **Deadline Enforcement:** Run `npm run local-phone:expire`, refresh, and confirm the UI shows submissions closed (or an in-flight submit receives the clear deadline-passed error). Run `npm run local-phone:open` to reopen.
 9. **Reveal, Standings & Markets:** Run `npm run local-phone:reveal` and refresh Safari. Confirm revealed picks, live market cards, and Locked-in vs Projected standings render via real `glcore.py`.
 10. **Final Settlement & Backups:** Run `npm run local-phone:settle`, refresh Safari to verify final standings/champion, and verify the local weekly snapshot + monthly backup output under `.local-phone-state/snapshots/`.
 11. **Historical Navigation (`GL16`–`GL26`):** Switch across `GL16` (founding partial archive), `GL21` (privacy-redacted Category 15), and `GL23`–`GL26` in the season picker and **History** tab.
 12. **Restart Persistence & Reset:** Stop with `Ctrl+C`, restart `npm run dev:local-phone`, verify synthetic picks survive, then stop and run `npm run local-phone:reset -- --confirm` to wipe cleanly.
 
-## 4. Security Boundaries
+## 5. Security Boundaries
 
 - **Strict `local_dev` LAN isolation:** Private RFC-1918 origins (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`) are accepted by `worker/src/api.ts` **only** when `ENVIRONMENT` is `local_dev` or `local_test` and explicitly listed in `ALLOWED_ORIGINS`. Wildcard `*` is always ignored, and private LAN origins are stripped in `staging` and `production`.
 - **Production `?api=` lockdown:** `site/submissions.js` ignores `?api=` on `molinagentlemen.us` and every public host. The query parameter is honored **only** when the page itself is served from loopback or an RFC-1918 private LAN IP and targets an `http://` loopback or RFC-1918 private LAN address.
 - **No public exposure:** Never expose local test ports through tunnels, port forwarding, Tailscale Funnel, or public DNS.
 
-## 5. Troubleshooting iPhone Connectivity
+## 6. Troubleshooting iPhone Connectivity
 
 - **macOS Firewall blocking incoming connections:** Open **System Settings → Network → Firewall**. If the firewall is enabled, click **Options…** and ensure `node` (and `workerd` if prompted) is allowed to receive incoming connections — or temporarily allow when prompted on first launch.
 - **Wi-Fi Client / AP Isolation:** Guest Wi-Fi networks and some mesh routers enable *AP Isolation* / *Client Isolation*, blocking device-to-device traffic on the same SSID. Connect both Mac and iPhone to your primary trusted home Wi-Fi (not a Guest SSID), and confirm both show IP addresses in the same subnet (for example `192.168.0.x`).
 - **Multiple Network Interfaces (Wi-Fi + Ethernet):** If your Mac has both Ethernet (`en0`) and Wi-Fi (`en1`), `dev:local-phone` prints alternate detected LAN IPs. Re-run with `npm run dev:local-phone -- --lan-ip <ip>` to bind CORS to the subnet your iPhone is on.
 - **DHCP IP changed:** Your Mac’s local IP can change after reconnecting Wi-Fi. Always use the exact iPhone URL printed by `npm run dev:local-phone` (or `npm run local-phone:status`).
+
+## 7. GL27 Entry Controls
+
+Seven questions use searchable team lists. NFL, NBA, NHL and MLB reuse the competition’s established choices. UEFA uses all 36 league-phase clubs. CFP and March Madness use the current NCAA standings directories with a school-name write-in because both tournament fields are selected after the submission cutoff. The directories include programs displayed in the standings and do not decide postseason eligibility. The Masters and Wimbledon retain athlete-name entry while their fields are still open. [CFP bracket and selection schedule](https://collegefootballplayoff.com/sports/2026/8/9/bracket-place-holder?v=1) · [NCAA FBS standings](https://www.ncaa.com/standings/football/fbs) · [NCAA Division I men’s standings](https://www.ncaa.com/standings/basketball-men/d1) · [UEFA league-phase clubs](https://www.uefa.com/uefachampionsleague/news/02a8-2171a88881a0-c70193b972c6-1000--meet-the-2026-27-champions-league-league-phase-teams/)
+
+The MLB opening date uses a native calendar. Nine forecasts use decimal entry, including the Fed target upper bound in percentage points (enter `4.25` for 4.25%). Oil and Fed rate also offer a sign button for phone keyboards that omit the minus key. Three questions have small fixed-choice dropdowns. The Magnificent Seven has seven position dropdowns that swap companies when a company already appears elsewhere in the order. The public option directory lives in [GL27-inputs.json](../site/data/GL27-inputs.json). Official form wording, deadlines and scoring continue to come from the competition configuration.

@@ -82,7 +82,7 @@ npm run migrate:history -- --sqlite /path/to/local.sqlite --reconcile
 - **Google Forms CSV cutover (`#33`):** `cd worker && npm run import:forms-csv -- --csv <outside-repo-csv> --competition GL27 --form-map ../forms/GL27/form_map.json` imports offline Forms exports idempotently into `prediction_versions` + `audit_events` (`--apply`).
 - **Staging rehearsal (`#15`):** `cd worker && node scripts/rehearse-staging.mjs` runs the synthetic 12-step lifecycle rehearsal against `gentlemens-lunch-staging` + local `workerd` while asserting `gentlemens-lunch-production` remains untouched (`0` migrations).
 - **Production roster cutoff override:** `import-roster.mjs` preserves `seasons/GL27/season.json` (`2026-12-05T04:59:00.000Z`) by default; pass `--exclusive-cutoff <ISO>` only after explicit maintainer approval. See [`docs/production-activation-runbook.md`](production-activation-runbook.md).
-- **Local Mac & iPhone testing (`local_dev` only):** Run `npm run dev:local-phone` from the repo root to launch the static site, local Worker, and disposable `.local-phone-state/` D1 store with synthetic GL27 data and CLI controls (`local-phone:inspect`, `history`, `withdrawn`, `audit`, `open`, `expire`, `reveal`, `settle`, `reset -- --confirm`). See [`docs/local-mobile-testing.md`](local-mobile-testing.md).
+- **Local Mac & iPhone testing (`local_dev` only):** Run `npm run dev:local-phone` from the repo root to launch the static site, local Worker, and disposable `.local-phone-state/` D1 store with synthetic GL27 data and CLI controls (`local-phone:invite`, `revoke`, `inspect`, `history`, `withdrawn`, `audit`, `open`, `expire`, `reveal`, `settle`, `reset -- --confirm`). See [`docs/local-mobile-testing.md`](local-mobile-testing.md).
 
 ---
 

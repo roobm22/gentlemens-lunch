@@ -176,6 +176,18 @@ function main() {
   assert.equal(fedParsed.status, "valid");
   assert.deepEqual(fedParsed.answer, { kind: "number", value: 4.25 });
 
+  for (const invalid of ["4,25%", "4 25", "1e3", "4$25", "2.3.4", "$4.25", "1,00"]) {
+    assert.equal(subApi.parseAndValidateAnswer(fedQ, invalid).status, "invalid");
+  }
+  assert.equal(subApi.parseAndValidateAnswer(fedQ, "-0.25").answer.value, -0.25);
+  const options = JSON.parse(fs.readFileSync(path.join(SITE_DIR, "data/GL27-inputs.json"), "utf8"));
+  for (const [id, count] of Object.entries({ cfp: 138, march_madness: 365, ucl: 36 })) {
+    assert.equal(new Set(options[id].options).size, count);
+  }
+  assert(options.cfp.options.includes("Ohio State"));
+  assert(options.march_madness.options.includes("Mount St. Mary's"));
+  assert(options.ucl.options.includes("Paris Saint-Germain"));
+
   // Verify full sheet complete vs incomplete detection
   const evalFull = subApi.evaluateSheetState(apiQuestions, validAnswers23, "full");
   assert.equal(evalFull.canReview, true, `Incomplete IDs: ${evalFull.incompleteIds}, Invalid: ${evalFull.invalidIds}`);
