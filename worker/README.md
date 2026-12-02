@@ -35,11 +35,11 @@ CI=1 npx wrangler d1 migrations apply gentlemens-lunch-local-synth --local
   ```sh
   npm run migrate:history -- --preview
   ```
-- **Pre-migration encrypted backup + restore check (`pre-migration-backup.mjs`):**
+- **Optional manual pre-migration encrypted backup + restore check (`pre-migration-backup.mjs`):**
+  (Not required under the Phase 4 Time Travel + GitHub Actions backup strategy; retained as an optional manual operator utility.)
   ```sh
   GL_BACKUP_KEY_FILE=~/.config/gentlemens-lunch/backup.key \
-  GL_CHECKPOINT_HMAC_KEY_FILE=~/.config/gentlemens-lunch/checkpoint.hmac.key \
   npm run backup:pre-migration -- --source d1 --env staging --out-dir ~/Backups/gentlemens-lunch-staging
   ```
 
-See [docs/workers-d1-architecture.md](../docs/workers-d1-architecture.md) for the simplified trust model, API contract, and audit guarantees, and [docs/d1-operations.md](../docs/d1-operations.md) for D1 inventory, Mac mini backup readiness, and go-live prerequisites.
+See [docs/workers-d1-architecture.md](../docs/workers-d1-architecture.md) for the simplified trust model, API contract, and audit guarantees, [docs/backup-and-snapshots.md](../docs/backup-and-snapshots.md) for Cloudflare D1 Time Travel recovery and automated GitHub Actions backups/snapshots, and [docs/d1-operations.md](../docs/d1-operations.md) for D1 inventory and go-live prerequisites.

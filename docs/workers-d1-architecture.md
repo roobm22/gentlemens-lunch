@@ -22,7 +22,7 @@ The implementation in [`worker/`](../worker/) delivers the Phase 3 simplified, t
 | Participant access | Trust-based name selection (`self_selected`) for pre-deadline writes only | Implemented in `auth.ts`, `prediction-service.ts`, and `api.ts` |
 | Privileged operations | Restricted to authorized repository and Cloudflare CLI operators | `/api/admin/*` disabled (`403 ADMIN_API_DISABLED`) on public HTTP Worker |
 | Historical archive | Immutable `historical_*` tables + `answer_aliases` | Repeatable migration & reconciliation in `worker/scripts/migrate-history.mjs` (tested locally) |
-| Audit & backups | SHA-256 hash-linked `audit_events` + AES-256-GCM exports + HMAC checkpoints | Implemented & verified in `backup-d1.mjs` / `restore-verify.mjs`; daily cron ready for activation |
+| Audit & backups | Internal SHA-256 hash-linked `audit_events` + Cloudflare D1 Time Travel (7-day Free) + GitHub Actions public backups & weekly snapshots | Verified in Phase 4 (`docs/backup-and-snapshots.md`); optional manual encrypted export retained in `backup-d1.mjs` |
 
 ---
 
@@ -85,6 +85,6 @@ All HTTP responses include `Cache-Control: no-store, no-cache, must-revalidate, 
 - **Capacity:** Nine contestants × 23 questions × 10 versions ≈ 2,070 mutations/year (~10,350 D1 row writes/year plus historical archive ~1,200 rows) — comfortably within Cloudflare Workers/D1 Free limits (100k writes/day, 5M reads/day, 5 GB storage).
 - **Decisions before live production cutover (`#21`, `#22`, `#32`, `#33`):**
   1. Confirm shared maintainer Cloudflare account custody (Robert + Jack) and approve API origin (`api.molinagentlemen.us` vs. alternative) before adding any DNS/Worker route.
-  2. Activate off-account encrypted daily backups (`backup-d1.mjs`) + independent checkpoint storage (`#28`, `#29`) and agree retention/RPO targets.
+  2. Run a manual `workflow_dispatch` verification of `monthly-public-backup.yml` and `weekly-standings-snapshot.yml` on `main`; rely on Cloudflare D1 Time Travel (7-day Free retention) for complete database recovery (`docs/backup-and-snapshots.md`).
   3. Approve the private D1-to-Python export path (`#32`) for post-reveal scoring into `scripts/glcore.py`.
   4. Decide separately when/whether to migrate `gentlemens-lunch-production` and connect the static frontend to the Worker API (`#33`).

@@ -1,6 +1,6 @@
 # Cloudflare D1 Operations, Recovery, and Go-Live Safeguards
 
-This runbook documents the provisioned Cloudflare D1 databases, encrypted backup and isolated restore tooling (`#29`), external HMAC-signed audit checkpoints (`#28`), private roster/history import procedures, and remaining prerequisites before production activation (`#21`, `#22`, `#33`).
+This runbook documents the provisioned Cloudflare D1 databases, Cloudflare D1 Time Travel recovery (`#29`), private roster/history import procedures, optional manual recovery tools, and remaining prerequisites before production activation (`#21`, `#22`, `#33`). For automated monthly public backups and weekly standings snapshots, see [`docs/backup-and-snapshots.md`](backup-and-snapshots.md).
 
 > [!IMPORTANT]
 > The live public website (`site/` on GitHub Pages), Python scoring (`scripts/glcore.py`), historical records, and current GL27 Google Forms intake remain unchanged and authoritative. No Cloudflare Worker is publicly routed, `/api/admin/*` is disabled (`403`), and `gentlemens-lunch-production` remains intentionally empty pending maintainer authorization.
@@ -22,7 +22,7 @@ Both remote D1 databases are provisioned on the Cloudflare Free plan (region `WN
 
 - **No implicit remote target:** Unqualified Wrangler commands target local placeholder SQLite (`local_dev`). Remote commands require `--env staging` or `--env production` plus `--remote`.
 - **Staging real-email block:** `worker/scripts/import-roster.mjs` rejects any non-`.example`/`.test`/`.invalid` email whenever `--target staging` is used.
-- **Production write lock:** `import-roster.mjs` and `migrate-history.mjs` refuse `--target production` unless both `--confirm-production` and a SHA-256-verified `--backup-manifest <path>` are supplied.
+- **Production write lock:** `import-roster.mjs` and `migrate-history.mjs` refuse `--target production` unless `--confirm-production` AND a pre-change recovery point are supplied: either `--time-travel-bookmark <bookmark>` (captured via `wrangler d1 time-travel info gentlemens-lunch-production --env production`) or an optional SHA-256-verified `--backup-manifest <path>`.
 - **No secrets or remote writes in CI:** [`.github/workflows/worker-ci.yml`](../.github/workflows/worker-ci.yml) runs read-only (`contents: read`) with zero Cloudflare credentials.
 
 ---
@@ -57,7 +57,7 @@ Real participant email addresses must **never** be committed to Git, SQL migrati
      --target local \
      --dry-run --verify-history --ensure-competition
    ```
-3. Only after maintainer authorization and verified pre-change backup, execute `--apply` (pass `--confirm-production --backup-manifest <path>` when targeting production). Re-running `--apply` is idempotent and supports private email updates without duplicating `users` rows.
+3. Only after maintainer authorization and recording a pre-change Time Travel bookmark (or optional manual encrypted backup), execute `--apply` (pass `--confirm-production --time-travel-bookmark <bookmark>` when targeting production). Re-running `--apply` is idempotent and supports private email updates without duplicating `users` rows.
 
 ---
 
@@ -77,47 +77,29 @@ npm run migrate:history -- --sqlite /path/to/local.sqlite --reconcile
 
 ---
 
-## 4. Encrypted Off-Account Backups, Checkpoints & Restore Verification (`#28`, `#29`)
+## 4. Phase 4 Approved Backup & Recovery Strategy (`#28`, `#29`)
 
-### Tooling status (Configured & Tested — Automated Schedule Not Yet Activated)
+Phase 4 simplifies backup operations to a free, cloud-only model with **no Mac mini dependency, no daily encrypted off-account schedule, no private backup repository, and no mandatory external audit witness**:
 
-> [!NOTE]
-> The backup, encryption, checkpointing, retention pruning, health-check, and restore-verification scripts are implemented and verified against local SQLite and `gentlemens-lunch-staging`, and a ready-to-activate macOS `launchd` template is provided at [`docs/ops/com.gentlemens-lunch.d1-backup.plist.template`](ops/com.gentlemens-lunch.plist.template). **Automated daily backups are NOT yet running** until the maintainer provisions keys, chooses the off-account storage path/replica, and loads the `launchd` job.
-
-### How the pipeline works
-
-1. **Encryption & Manifest (`worker/scripts/backup-d1.mjs`):**
-   - Exports SQL (`wrangler d1 export --remote` for D1 or `sqlite3 .dump` for local SQLite) into an `0700` temp directory, captures Cloudflare Time Travel bookmark metadata (`wrangler d1 time-travel info`, supplementary only — 7-day Free retention, same account trust boundary), compresses with `gzip`, encrypts with `AES-256-GCM` (`GLD1ENC1` header + AAD), computes plaintext and ciphertext SHA-256 manifests, sets `0400` read-only permissions on `.sql.gz.enc` and `.manifest.json` outside the Git repo, and shreds/unlinks plaintext SQL in `finally`.
-   - Encryption keys come strictly from `GL_BACKUP_KEY_FILE` or `GL_BACKUP_KEY` (32-byte hex or base64), never CLI flags.
-2. **Independent Privacy-Safe Checkpoints (`#28`):**
-   - When `GL_CHECKPOINT_HMAC_KEY_FILE` (or `GL_CHECKPOINT_HMAC_KEY`) is configured, appends a hash-chained, HMAC-SHA256-signed record to `<out-dir>/checkpoints.jsonl` containing only `competitionId`, `sequenceNumber`, `eventHash`, `backupId`, `ciphertextSha256`, and `timestamp` — zero prediction values, zero emails, zero secret tokens.
-3. **Mandatory Pre-Migration / Pre-Change Gate (`worker/scripts/pre-migration-backup.mjs`):**
-   - Captures a `pre-migration` encrypted backup and immediately runs `restore-verify.mjs` before allowing schema migrations or production imports:
-   ```sh
-   cd worker
-   export GL_BACKUP_KEY_FILE=~/.config/gentlemens-lunch/backup.key
-   export GL_CHECKPOINT_HMAC_KEY_FILE=~/.config/gentlemens-lunch/checkpoint.hmac.key
-   npm run backup:pre-migration -- --source d1 --env staging --out-dir ~/backups/gentlemens-lunch-staging
-   ```
-4. **Isolated Restore & Chain Verification (`worker/scripts/restore-verify.mjs`):**
-   - Verifies ciphertext SHA-256, authenticates/decrypts AES-256-GCM, verifies plaintext SHA-256, imports into an isolated temporary SQLite database, confirms `d1_migrations`, tables, indexes, and triggers, recomputes every `audit_events` SHA-256 hash and `effective_predictions` replay, and reconciles against `checkpoints.jsonl`.
-5. **Retention Policy & Failure Detection:**
-   - `--prune` retains 30 `daily` snapshots + 12 monthly snapshots while preserving all `pre-migration`, `pre-reveal`, and `pre-maintenance` snapshots indefinitely.
-   - `backup-status.json` tracks `lastSuccessAt`, `lastFailureAt`, and `consecutiveFailures`; run `node scripts/backup-d1.mjs --check-health --out-dir <dir> --max-age-hours 36` to detect missed or failed backups.
-
-### Evaluation of the Maintainer’s Always-Running Mac mini
-
-The maintainer’s always-running Mac mini is **well-suited** as the primary off-Cloudflare backup runner and independent checkpoint holder for a family-scale D1 database (~2–5 MB/year), provided three hygiene controls are completed before production go-live:
-1. Store encrypted archives in a dedicated backup directory outside the Git checkout (e.g., `~/Backups/gentlemens-lunch/`) replicated to an off-machine target (e.g., encrypted external volume, Backblaze B2/R2 in a separate account, or secondary cloud sync of **ciphertext + manifests only**).
-2. Store `backup.key` and `checkpoint.hmac.key` with `chmod 600` in `~/.config/gentlemens-lunch/` AND deposit a copy of the recovery keys with the second maintainer (`roobm22` / `jackheaps98`) so a Mac mini hardware failure neither loses the keys nor blocks recovery.
-3. Install and verify [`docs/ops/com.gentlemens-lunch.d1-backup.plist.template`](ops/com.gentlemens-lunch.plist.template) plus periodic `--check-health` monitoring (note: `wrangler d1 export` briefly blocks D1 queries while running, so the 03:15 AM local schedule avoids active submission hours).
+1. **Cloudflare D1 Time Travel (complete database recovery):**
+   - Verified active on both `gentlemens-lunch-staging` and `gentlemens-lunch-production` (Cloudflare Free plan: **7-day** point-in-time recovery window, 1-minute granularity).
+   - Recovers the entire D1 database — including private emails, pre-reveal predictions, prediction version history, and internal SHA-256 `audit_events` — within the 7-day retention window.
+   - Before any production schema migration or write, record the current bookmark (`npx wrangler d1 time-travel info gentlemens-lunch-production --env production`) and pass `--time-travel-bookmark <bookmark>`.
+   - Full recovery commands and limitations are documented in [`docs/backup-and-snapshots.md`](backup-and-snapshots.md#1-cloudflare-d1-time-travel-complete-database-recovery).
+2. **Automated Public Backups & Weekly Standings Snapshots (GitHub Actions):**
+   - Monthly public backups (`archive/monthly-backups/YYYY/MM/`) and weekly Sunday evening standings snapshots (`archive/weekly-snapshots/<SEASON>/YYYY-MM-DD.json`) preserve all approved public competition records and historical progression indefinitely in GitHub at **$0/month**.
+   - Permanent final competition snapshots (`archive/final-snapshots/<SEASON>.json`) preserve finalized seasons (`GL23`–`GL26` and future seasons) separately from reconciliation notes.
+3. **Optional Manual Operator Utilities (Retained Without Ongoing Maintenance):**
+   - `worker/scripts/backup-d1.mjs`, `worker/scripts/restore-verify.mjs`, and `worker/scripts/pre-migration-backup.mjs` remain available for ad-hoc manual encrypted SQLite/D1 exports and isolated audit-chain verification drills when an operator explicitly wants one.
+   - The obsolete Phase 3 Mac mini `launchd` plist template (`com.gentlemens-lunch.d1-backup.plist.template`) has been removed, and external HMAC checkpoints (`checkpoints.jsonl`) are no longer operationally required.
+   - Internal database integrity protections (append-only `audit_events` SHA-256 chain, `prediction_versions` immutability, submission validation, and database triggers) remain fully enforced.
 
 ---
 
 ## 5. Remaining Prerequisites Before Live Production Go-Live
 
-1. **Maintainer authorization & production migration (`#23`, `#33`):** Confirm shared Cloudflare account custody (`roobm22` + `jackheaps98`), run `pre-migration-backup.mjs`, then apply `0001` and `0002` to `gentlemens-lunch-production`.
-2. **Off-account backup activation (`#28`, `#29`):** Generate Mac mini `backup.key` + `checkpoint.hmac.key`, exchange dual-maintainer recovery copies, install the `launchd` plist, configure off-machine ciphertext replication, and confirm a passing `--check-health` + restore drill.
-3. **Authorized private GL27 roster import:** Run `import-roster.mjs --file ~/.config/gentlemens-lunch/gl27-roster.private.json --target production --apply --verify-history --ensure-competition --confirm-production --backup-manifest <manifest>`.
+1. **Maintainer authorization & production migration (`#23`, `#33`):** Confirm shared Cloudflare account custody (`roobm22` + `jackheaps98`), capture a pre-change Time Travel bookmark via `wrangler d1 time-travel info gentlemens-lunch-production --env production`, then apply `0001`, `0002`, and `0003` to `gentlemens-lunch-production`.
+2. **Verify automated GitHub Actions backups on `main`:** After merging Phase 4, run manual `workflow_dispatch` checks for `monthly-public-backup.yml` and `weekly-standings-snapshot.yml` and confirm zero unintended Pages deployments.
+3. **Authorized private GL27 roster import:** Run `import-roster.mjs --file ~/.config/gentlemens-lunch/gl27-roster.private.json --target production --apply --verify-history --ensure-competition --confirm-production --time-travel-bookmark <bookmark>`.
 4. **Worker deployment, API origin & frontend wiring (`#21`, `#22`, `#26`):** Approve `api.molinagentlemen.us` (or alternative route), deploy the Worker, and connect the static frontend (`site/`) in a separate phase.
-5. **D1-to-Python scoring export (`#32`) & future email transport:** Approve the private post-reveal export into `scripts/glcore.py` and select a free/existing email transport before enabling notifications.
+5. **D1-to-Python scoring export (`#32`) & future email transport:** Approve the post-reveal public export into `scripts/glcore.py` (and `monthly_backup.py --d1-public-export`) and select a free/existing email transport if/when notifications are enabled.
