@@ -3,6 +3,7 @@ name: Worker & D1 CI
 on:
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
   workflow_dispatch:
@@ -53,6 +54,26 @@ jobs:
 
       - name: Run Phase 5.5 local website and mobile testing suite
         run: npm run test:local-phone
+
+      - name: Smoke-test the reviewer startup and simulated email
+        working-directory: .
+        run: |
+          set -euo pipefail
+          LOG="$(mktemp)"
+          npm run review -- --no-browser > "$LOG" 2>&1 &
+          RUNNER=$!
+          trap 'npm run review:ctl -- stop; wait "$RUNNER" || true; rm -f "$LOG"' EXIT
+          for ((attempt = 0; attempt < 60; attempt++)); do
+            if [ -f .review-state/runtime.json ]; then break; fi
+            if ! kill -0 "$RUNNER" 2>/dev/null; then break; fi
+            sleep 1
+          done
+          if [ ! -f .review-state/runtime.json ]; then cat "$LOG"; exit 1; fi
+          grep -F '9 contestants | 23 questions' "$LOG"
+          npm run review:invite -- --player jack
+          if npm run review:invite -- --player jack --send-test; then exit 1; fi
+          test ! -e .local-phone-state
+          git diff --exit-code
 
       - name: Validate local D1 migrations on fresh disposable SQLite store
         run: |
