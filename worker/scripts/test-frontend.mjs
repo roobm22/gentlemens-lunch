@@ -191,6 +191,9 @@ function main() {
     assert.equal(subApi.formatNumericEntry(unit, display, true), editing);
     assert.equal(subApi.parseAndValidateAnswer({ type: "closest", unit }, display).answer.value, numeric);
   }
+  for (const [raw, display] of [["-80", "-$80.00"], ["3456.5", "$3,456.50"]]) {
+    assert.equal(subApi.parseAndValidateAnswer({ type: "closest", unit: "usd" }, raw).display, display);
+  }
   assert.equal(subApi.formatNumericEntry("index", "1e3"), "1e3");
 
   const options = JSON.parse(fs.readFileSync(path.join(SITE_DIR, "data/GL27-inputs.json"), "utf8"));

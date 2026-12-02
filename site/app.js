@@ -474,7 +474,7 @@
       <progress value="${ballot.validCount}" max="${ballot.openCount || 1}" aria-label="Picks complete"></progress>`;
   }
 
-  function renderRankingControl(q, cfg, curArr) {
+  function renderRankingControl(q, cfg, curArr, invalid = false) {
     const items = cfg.items || [];
     const arr = Array.isArray(curArr) ? curArr : [];
     const id = esc(q.questionId);
@@ -485,18 +485,18 @@
       )].join("");
       return `<label class="rank-row">
         <span class="rank-lbl" aria-hidden="true">${idx + 1}</span>
-        <select class="q-input" aria-describedby="rank-hint-${id} q-err-${id}" data-q-rank="${id}"
+        <select class="q-input" aria-describedby="rank-hint-${id} q-err-${id}" aria-invalid="${invalid}" data-q-rank="${id}"
           data-rank-slot="${idx}" aria-label="${esc(cfg.name || q.questionId)}, position ${idx + 1}">${options}</select></label>`;
     }).join("");
     return `<p id="rank-hint-${id}" class="rank-hint">${arr.filter(Boolean).length} of ${items.length} ranked. Largest first. Choosing a ranked company moves or swaps it.</p>
       <div class="rank-grid">${slots}</div>`;
   }
 
-  function renderTeamControl(q, name, raw) {
+  function renderTeamControl(q, name, raw, invalid) {
     const id = esc(q.questionId);
     const current = typeof raw === "string" ? raw : "";
     return `<button type="button" class="q-input team-trigger${current ? "" : " is-placeholder"}" id="in-${id}"
-      data-team-open="${id}" aria-haspopup="dialog" aria-describedby="q-err-${id}"
+      data-team-open="${id}" aria-haspopup="dialog" aria-describedby="q-err-${id}" aria-invalid="${invalid}"
       aria-label="${esc(name)}: ${esc(current || "Choose a team")}">${esc(current || "Choose a team")}</button>`;
   }
 
@@ -534,7 +534,7 @@
     updateProgressAndStatus(qid);
   }
 
-  function renderQuestionControl(meta) {
+  function renderQuestionControl(meta, invalid = false) {
     const { q, cfg, name } = meta;
     const id = esc(q.questionId);
     const raw = sub.answers[q.questionId];
@@ -543,14 +543,14 @@
       return `<p class="meta">${saved.status === "valid" ? `${esc(saved.display)} · ` : ""}Closed ${esc(fmtPicksCloseET(q.effectiveCutoffAt))}</p>`;
     }
     if (q.questionType === "ranking") {
-      return `<div id="q-rank-${id}" class="rank-builder">${renderRankingControl(q, cfg, raw)}</div>`;
+      return `<div id="q-rank-${id}" class="rank-builder">${renderRankingControl(q, cfg, raw, invalid)}</div>`;
     }
     const cur = typeof raw === "string" ? raw : "";
     const added = sub.inputOptions[q.questionId];
     if (q.questionType === "winner_runnerup" && (added || cfg.choices?.length)) {
-      return renderTeamControl(q, name, cur);
+      return renderTeamControl(q, name, cur, invalid);
     }
-    const attrs = `id="in-${id}" data-q-input="${id}" aria-describedby="q-err-${id}"`;
+    const attrs = `id="in-${id}" data-q-input="${id}" aria-describedby="q-err-${id}" aria-invalid="${invalid}"`;
     const label = `aria-label="${esc(name)}"`;
     if (cfg.choices?.length) {
       const opts = ['<option value="">Choose an answer</option>', ...cfg.choices.map((choice) =>
@@ -587,6 +587,10 @@
     return !sub.reviewAttempted && Array.isArray(ranking) && ranking.some((item) => !item);
   }
 
+  function showQuestionError(id, result) {
+    return !result.closed && result.status === "invalid" && !isRankingInProgress(id);
+  }
+
   function questionFeedback(id, result) {
     if (result.closed || isRankingInProgress(id)) return "";
     if (result.error) return result.error;
@@ -606,7 +610,7 @@
             <button type="button" class="ballot-link q-info-toggle" aria-label="Question and rules for ${esc(m.name)}"
               data-details="${id}" aria-expanded="false" aria-controls="q-info-${id}">Details</button>
           </div>
-          <div class="q-value"><div class="q-control">${renderQuestionControl(m)}</div>
+          <div class="q-value"><div class="q-control">${renderQuestionControl(m, showQuestionError(m.q.questionId, result))}</div>
           <div id="q-err-${id}" class="q-err" aria-live="polite">${esc(questionFeedback(m.q.questionId, result))}</div></div>
           <div id="q-info-${id}" class="q-info" hidden>
             <p class="q-prompt">${esc(m.q.prompt)}</p>
@@ -669,7 +673,7 @@
     row.querySelector(".q-done").hidden = result.status !== "valid";
     row.querySelector(".q-err").textContent = questionFeedback(questionId, result);
     row.querySelectorAll(".q-control input, .q-control select, .team-trigger").forEach((input) => {
-      input.setAttribute("aria-invalid", String(result.status === "invalid" && !isRankingInProgress(questionId)));
+      input.setAttribute("aria-invalid", String(showQuestionError(questionId, result)));
     });
   }
 
@@ -1303,15 +1307,20 @@
     if (e.key === "Escape") {
       e.preventDefault();
       dialog.close();
-    } else if (e.target.matches("[data-team-search]")) {
-      const matches = dialog.querySelectorAll(".team-options li:not([hidden]) button");
-      if (e.key === "ArrowDown") {
-        e.preventDefault();
-        matches[0]?.focus();
-      } else if (e.key === "Enter" && matches.length === 1) {
-        e.preventDefault();
-        matches[0].click();
-      }
+      return;
+    }
+    const search = dialog.querySelector("[data-team-search]");
+    const matches = [...dialog.querySelectorAll(".team-options li:not([hidden]) button")];
+    const current = matches.indexOf(e.target);
+    if (e.target === search && e.key === "Enter" && !e.isComposing && matches.length === 1) {
+      e.preventDefault();
+      matches[0].click();
+    } else if (e.key === "ArrowDown" && (e.target === search || current >= 0)) {
+      e.preventDefault();
+      matches[current + 1]?.focus();
+    } else if (e.key === "ArrowUp" && current >= 0) {
+      e.preventDefault();
+      (matches[current - 1] || search).focus();
     }
   });
 

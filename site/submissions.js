@@ -174,15 +174,14 @@
     return `${MONTHS[Number(match[2]) - 1]} ${Number(match[3])}, ${match[1]}`;
   }
 
+  function formatUsd(number) {
+    const amount = Math.abs(number).toLocaleString("en-US", { maximumSignificantDigits: 21 });
+    const [whole, decimals = ""] = amount.split(".");
+    return `${number < 0 ? "-" : ""}$${whole}.${decimals.padEnd(2, "0")}`;
+  }
+
   function formatNumericDisplay(num, unit) {
-    if (unit === "usd") {
-      return (
-        "$" +
-        (Math.abs(num) >= 1000
-          ? num.toLocaleString("en-US", { maximumFractionDigits: 4 })
-          : Number(num.toFixed(4)).toLocaleString("en-US"))
-      );
-    }
+    if (unit === "usd") return formatUsd(num);
     if (unit === "rate" || unit === "pct") {
       return `${Number(num.toFixed(4))}%`;
     }
@@ -209,11 +208,7 @@
     const number = parsed.answer.value;
     const options = { useGrouping: !editing, maximumSignificantDigits: 21 };
     if (editing) return number.toLocaleString("en-US", options);
-    if (unit === "usd") {
-      const amount = Math.abs(number).toLocaleString("en-US", options);
-      const [whole, decimals = ""] = amount.split(".");
-      return `${number < 0 ? "-" : ""}$${whole}.${decimals.padEnd(2, "0")}`;
-    }
+    if (unit === "usd") return formatUsd(number);
     const text = number.toLocaleString("en-US", options);
     return unit === "rate" || unit === "pct" ? text + "%" : text;
   }

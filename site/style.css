@@ -196,21 +196,9 @@ table { width: 100%; border-collapse: collapse; }
 .rules ol li { margin: 6px 0; }
 .rules table.settle tr.grp td { background: var(--gold-soft); padding-top: 10px; }
 .rules table.settle tr:not(.grp) td:first-child { white-space: nowrap; font-weight: 600; }
-.review-card, .confirm-card { padding: clamp(15px, 3vw, 24px); box-shadow: none; }
-.review-card p { margin: 6px 0; color: var(--muted); font-size: .88rem; }
-.review-card .review-note { padding: 8px 10px; border-radius: 8px; background: var(--gold-soft); color: var(--gold); }
-#ballot-review, #ballot-confirmed, .ballot-intro h2 { scroll-margin-top: 72px; }
-.review-card .rev-a { font-variant-numeric: tabular-nums; }
-.review-card .sub-actions { padding-top: 12px; border-top: 1px solid var(--line); justify-content: space-between; }
-#ballot-review:focus, #ballot-confirmed:focus { outline: none; }
-@media (min-width: 601px) {
-  .q-ranking { grid-template-areas: "label label" "value value" "detail detail"; }
-  .q-ranking .rank-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 18px; }
-}
 @media (max-width: 600px) {
-  .ballot-identity select { max-width: none; }
-  .review-card .sub-actions .btn-primary { flex: 1; }
-  .team-dialog { inset-block-start: 16px; max-height: min(460px, 55dvh); } .rules table.settle tr:not(.grp) td:first-child { white-space: normal; } }
+  .rules table.settle tr:not(.grp) td:first-child { white-space: normal; }
+}
 .tpl .settles { line-height: 1.35; }
 
 /* accessibility & archive notes */
@@ -251,7 +239,8 @@ details.archive-notes[open] summary { margin-bottom: 10px; }
 .ballot-identity strong { display: block; line-height: 1.3; }
 .identity-label { display: block; color: var(--muted); font-size: .76rem; }
 .sub-progress {
-  position: sticky; top: 62px; z-index: 4; padding: 4px 14px 10px; border-radius: 13px;
+  position: sticky; top: 62px; z-index: 4; padding: 4px 14px 10px; border-radius: 0 0 13px 13px;
+  box-shadow: 0 2px 4px #19291f20;
   background: var(--green-soft); color: var(--green);
 }
 .progress-line { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0 8px; min-height: 44px; font-size: .9rem; }
@@ -321,7 +310,7 @@ details.archive-notes[open] summary { margin-bottom: 10px; }
   display: flex; align-items: center; border: 1px solid var(--field-line);
   border-radius: 9px; background: var(--field);
 }
-.number-wrap:focus-within { outline: 2px solid var(--green-2); outline-offset: 1px; }
+.number-wrap:has(.q-input:focus-visible) { outline: 2px solid var(--green-2); outline-offset: 1px; }
 .number-wrap:has(input[aria-invalid="true"]) { border-color: var(--burgundy); }
 .number-wrap .q-input:focus-visible { outline: none; }
 .number-field { position: relative; flex: 1; min-width: 0; }
@@ -408,8 +397,22 @@ body:has(.team-dialog[open]) { overflow: hidden; }
 .confirm-card .eyebrow { text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; color: var(--green); font-weight: 700; }
 .confirm-card .who { font: 700 1.45rem Georgia, serif; margin-top: 2px; }
 .settles { overflow-wrap: anywhere; }
+.review-card, .confirm-card { padding: clamp(15px, 3vw, 24px); box-shadow: none; }
+.review-card p { margin: 6px 0; color: var(--muted); font-size: .88rem; }
+.review-card .review-note { padding: 8px 10px; border-radius: 8px; background: var(--gold-soft); color: var(--gold); }
+#ballot-review, #ballot-confirmed, .ballot-intro h2 { scroll-margin-top: 72px; }
+.review-card .rev-a { font-variant-numeric: tabular-nums; }
+.review-card .sub-actions { padding-top: 12px; border-top: 1px solid var(--line); justify-content: space-between; }
+#ballot-review:focus, #ballot-confirmed:focus { outline: none; }
+@media (min-width: 601px) {
+  .q-ranking { grid-template-areas: "label ." "value value" "detail detail"; }
+  .q-ranking .rank-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 18px; }
+}
 @media (max-width: 600px) {
   .ballot-intro { margin-bottom: 12px; }
+  .ballot-identity select { max-width: none; }
+  .review-card .sub-actions .btn-primary { flex: 1; }
+  .team-dialog { inset-block-start: 16px; max-height: min(460px, 55dvh); }
   .ballot-section { margin: 18px 0; }
   .q-row { grid-template-areas: "label" "value" "detail"; grid-template-columns: minmax(0, 1fr); padding: 2px 12px 9px; }
   .q-info { margin-top: 8px; }
