@@ -1,5 +1,11 @@
 import { createSelfSelectedParticipantActor, isVerifiedLocalTestRuntime } from "./auth.js";
 import { MutationError } from "./errors.js";
+import {
+  INVITATION_HEADER,
+  assertInvitationScope,
+  listOwnCurrentPredictions,
+  resolveInvitationToken,
+} from "./invitations.js";
 import { AuditedPredictionService } from "./prediction-service.js";
 import type { Env, PredictionAnswer } from "./types.js";
 import { validateScopedId } from "./validation.js";
@@ -12,6 +18,7 @@ export const SECURITY_HEADERS: Record<string, string> = {
   "Cache-Control": "no-store, no-cache, must-revalidate, private",
   "Pragma": "no-cache",
   "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
 };
 
 const DEFAULT_ALLOWED_ORIGINS_BY_ENV: Record<string, readonly string[]> = {
@@ -107,7 +114,7 @@ function buildCorsHeaders(
   if (originHeader !== null && isAllowedOrigin) {
     headers["Access-Control-Allow-Origin"] = originHeader;
     headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
-    headers["Access-Control-Allow-Headers"] = "Content-Type, Idempotency-Key";
+    headers["Access-Control-Allow-Headers"] = `Content-Type, Idempotency-Key, ${INVITATION_HEADER}`;
     headers["Access-Control-Max-Age"] = "600";
   }
   return headers;
@@ -219,6 +226,26 @@ async function parseParticipantPostBody(
   return { body, participantId, idempotencyKey, actor };
 }
 
+/**
+ * When a request carries a private invitation token, it must be valid and scoped
+ * to exactly this competition and participant. Requests without the header keep
+ * the approved name-selection fallback.
+ */
+async function enforceInvitationIfPresent(
+  request: Request,
+  env: Env,
+  service: AuditedPredictionService,
+  competitionId: string,
+  participantId: string,
+): Promise<void> {
+  const rawToken = request.headers.get(INVITATION_HEADER);
+  if (rawToken === null) {
+    return;
+  }
+  const invitation = await resolveInvitationToken(env.DB, rawToken.trim(), service.nowIsoUtc());
+  assertInvitationScope(invitation, competitionId, participantId);
+}
+
 export async function handleWorkerRequest(
   request: Request,
   env: Env,
@@ -318,6 +345,25 @@ export async function handleWorkerRequest(
       return jsonResponse(200, { competitions }, corsHeaders);
     }
 
+    if (method === "POST" && pathname === "/api/invitations/resolve") {
+      const token = request.headers.get(INVITATION_HEADER);
+      const invitation = await resolveInvitationToken(env.DB, token, service.nowIsoUtc());
+      const predictions = await listOwnCurrentPredictions(env.DB, invitation);
+      return jsonResponse(
+        200,
+        {
+          invitation: {
+            competitionId: invitation.competitionId,
+            participantId: invitation.participantId,
+            displayName: invitation.displayName,
+            expiresAt: invitation.expiresAt,
+          },
+          predictions,
+        },
+        corsHeaders,
+      );
+    }
+
     const segments = pathname.split("/").filter((s) => s.length > 0);
     if (segments.length >= 3 && segments[0] === "api" && segments[1] === "competitions") {
       const competitionId = decodePathSegment(segments[2]!, "competitionId");
@@ -346,6 +392,7 @@ export async function handleWorkerRequest(
           request,
           competitionId,
         );
+        await enforceInvitationIfPresent(request, env, service, competitionId, participantId);
         const result = await service.submitSelfSelectedPrediction(actor, {
           competitionId,
           participantId,
@@ -364,6 +411,7 @@ export async function handleWorkerRequest(
           request,
           competitionId,
         );
+        await enforceInvitationIfPresent(request, env, service, competitionId, participantId);
         const result = await service.submitSelfSelectedBatch(actor, {
           competitionId,
           participantId,
@@ -383,6 +431,7 @@ export async function handleWorkerRequest(
           request,
           competitionId,
         );
+        await enforceInvitationIfPresent(request, env, service, competitionId, participantId);
         const result = await service.withdrawSelfSelectedPrediction(actor, {
           competitionId,
           participantId,

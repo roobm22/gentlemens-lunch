@@ -1,0 +1,95 @@
+#!/usr/bin/env node
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { executeSqlScript, parseCliArgs, querySqlRows, sqlLiteral, validateScopedId } from "./_db-cli.mjs";
+import {
+  assertStrictlyLocalOnly, detectMacLanIps, findMiniflareSqlitePath, getLocalPhonePaths,
+  isPrivateLanIpv4, isProcessAlive, LOCAL_COMPETITION_ID, readRuntimeState,
+} from "./_local-phone-lib.mjs";
+import {
+  createInvitationEmail, getJackTestRecipient, keychainSmtpTransport, privatePreviewTransport,
+} from "./_invitation-mail.mjs";
+
+async function main() {
+  const raw = process.argv.slice(2);
+  assertStrictlyLocalOnly(raw);
+  const { flags, positionals } = parseCliArgs(raw);
+  const paths = getLocalPhonePaths(flags.get("state-dir"));
+  const invitesDir = paths.invitationsDir;
+  const sqlitePath = findMiniflareSqlitePath(paths.d1Dir);
+  if (!sqlitePath) throw new Error("Start npm run dev:local-phone to initialize the local invitation database.");
+  const db = { target: "sqlite", sqlitePath };
+  const competition = sqlLiteral(LOCAL_COMPETITION_ID);
+
+  if (positionals[0] === "revoke") {
+    const id = validateScopedId(flags.get("id"), "invitation ID");
+    const match = querySqlRows(db, `SELECT id FROM participant_invitations WHERE id = ${sqlLiteral(id)} AND competition_id = ${competition};`);
+    if (!match.length) throw new Error("Local invitation was not found.");
+    executeSqlScript(db, [
+      `UPDATE participant_invitations SET revoked_at = ${sqlLiteral(new Date().toISOString())}
+        WHERE id = ${sqlLiteral(id)} AND competition_id = ${competition} AND revoked_at IS NULL;`,
+    ]);
+    fs.rmSync(path.join(invitesDir, `${id}.html`), { force: true });
+    console.log("Local invitation revoked.");
+    return;
+  }
+
+  if (positionals.length) throw new Error("Unknown invitation command.");
+  const player = validateScopedId(flags.get("player"), "contestant ID");
+  const sendTest = flags.get("send-test") === "true";
+  if (sendTest && player !== "jack") throw new Error("Real test email is restricted to Jack’s protected roster record.");
+
+  const runtime = readRuntimeState(paths);
+  if (!runtime || !isProcessAlive(runtime.pid) || runtime.sqlitePath !== sqlitePath
+    || !isPrivateLanIpv4(runtime.lanIp) || !detectMacLanIps().some(({ address }) => address === runtime.lanIp)
+    || ![runtime.webPort, runtime.apiPort].every((port) => Number.isInteger(port) && port >= 1024 && port <= 65535)) {
+    throw new Error("Restart npm run dev:local-phone with an active private LAN address before creating an invitation.");
+  }
+  const web = `http://${runtime.lanIp}:${runtime.webPort}`;
+  const api = `http://${runtime.lanIp}:${runtime.apiPort}`;
+  const checks = await Promise.all([
+    fetch(web, { redirect: "error", signal: AbortSignal.timeout(4000) }),
+    fetch(`${api}/api/competitions/${LOCAL_COMPETITION_ID}`, {
+      headers: { Origin: web }, redirect: "error", signal: AbortSignal.timeout(4000),
+    }),
+  ]).catch(() => []);
+  const detail = checks[1]?.ok ? await checks[1].json().catch(() => null) : null;
+  if (!checks[0]?.ok || checks[1]?.headers.get("access-control-allow-origin") !== web
+    || detail?.competition?.id !== LOCAL_COMPETITION_ID || !detail.competition.acceptingSubmissions) {
+    throw new Error("The local website and open GL27 API must be reachable on the LAN. Check local-phone:status and local-phone:open.");
+  }
+
+  const roster = querySqlRows(db, `SELECT p.display_name, u.email FROM participants p JOIN users u ON u.id = p.user_id
+    WHERE p.competition_id = ${competition} AND p.participant_id = ${sqlLiteral(player)} AND u.is_active = 1;`);
+  if (!roster[0]?.email?.endsWith("@gl-synth.example")) throw new Error("Invitations require an active synthetic local contestant.");
+  const to = sendTest ? getJackTestRecipient() : undefined;
+  const transport = sendTest ? keychainSmtpTransport() : privatePreviewTransport(invitesDir);
+
+  const id = `invite-${randomUUID()}`;
+  const token = randomBytes(32).toString("base64url");
+  const digest = createHash("sha256").update(`gentlemens-lunch.invitation.v1:${token}`).digest("hex");
+  const cutoff = detail.competition.exclusiveCutoffAt;
+  const now = new Date().toISOString();
+  const link = new URL(web);
+  link.searchParams.set("api", api);
+  link.hash = `invite/${LOCAL_COMPETITION_ID}/${token}`;
+  const email = createInvitationEmail({ name: roster[0].display_name, link: link.href, cutoff });
+
+  executeSqlScript(db, [
+    `INSERT INTO participant_invitations (id, competition_id, participant_id, token_digest, created_at, expires_at)
+     VALUES (${[id, LOCAL_COMPETITION_ID, player, digest, now, cutoff].map(sqlLiteral).join(", ")});`,
+  ]);
+  console.log(`Local invitation ID: ${id}`);
+  const result = await transport.send(email, { to, id });
+  console.log(result.accepted
+    ? "SMTP provider accepted one test invitation. Check the inbox to confirm receipt."
+    : `Private email preview: ${result.previewFile}`);
+}
+
+main().catch((error) => {
+  // SQLite/stdout errors can contain SQL details. Report only our explicit errors.
+  const safe = error?.constructor === Error && !error.code && !error.stderr && !error.stdout;
+  console.error(safe ? error.message : "Local invitation operation failed. Check the local server and mail settings.");
+  process.exitCode = 1;
+});

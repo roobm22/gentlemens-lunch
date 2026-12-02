@@ -33,7 +33,9 @@
     "backup:d1": "node scripts/backup-d1.mjs",
     "backup:pre-migration": "node scripts/pre-migration-backup.mjs",
     "restore:verify": "node scripts/restore-verify.mjs",
-    "check": "npm run typecheck && npm run test"
+    "check": "npm run typecheck && npm run test",
+    "local-phone:invite": "node scripts/local-phone-invite.mjs",
+    "local-phone:revoke": "node scripts/local-phone-invite.mjs revoke"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "^1.10.1",

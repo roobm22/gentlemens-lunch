@@ -249,7 +249,10 @@ async function main() {
     ],
     {
       cwd: WORKER_DIR,
-      env: sanitizedLocalChildEnv(),
+      env: sanitizedLocalChildEnv({
+        X_LOCAL_EXPLORER: "false",
+        X_LOCAL_OBSERVABILITY: "false",
+      }),
       detached: process.platform !== "win32",
       stdio: ["ignore", "pipe", "pipe"],
     },
@@ -367,6 +370,7 @@ async function main() {
   console.log("");
   console.log("  Controls (run in another terminal):");
   console.log("    npm run local-phone:status      # Show URLs, state, and counts");
+  console.log("    npm run local-phone:invite -- --player jack  # Create a private local preview");
   console.log("    npm run local-phone:inspect     # View active synthetic predictions");
   console.log("    npm run local-phone:history     # View revision history");
   console.log("    npm run local-phone:withdrawn   # View withdrawn predictions");

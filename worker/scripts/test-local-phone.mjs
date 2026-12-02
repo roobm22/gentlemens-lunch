@@ -16,6 +16,7 @@ import {
 
 const CTL_SCRIPT = path.join(WORKER_DIR, "scripts", "local-phone-ctl.mjs");
 const DEV_SCRIPT = path.join(WORKER_DIR, "scripts", "local-phone-dev.mjs");
+const INVITE_SCRIPT = path.join(WORKER_DIR, "scripts", "local-phone-invite.mjs");
 
 function runCtl(args, stateDir, expectFail = false) {
   try {
@@ -241,6 +242,46 @@ async function main() {
     const siteBase = realLan ? `http://${realLan}:${webPort}` : `http://127.0.0.1:${webPort}`;
     const apiBase = realLan ? `http://${realLan}:${apiPort}` : `http://127.0.0.1:${apiPort}`;
 
+    const explorer = await fetch(`http://127.0.0.1:${apiPort}/cdn-cgi/local/explorer/api`);
+    assert.equal(explorer.status, 404, "Wrangler Explorer must be disabled for a LAN runner.");
+
+    if (realLan) {
+      const inviteCli = (...args) => execFileSync(
+        process.execPath, [INVITE_SCRIPT, ...args, "--state-dir", tempStateDir],
+        { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+      );
+      assert.throws(() => inviteCli("--player", "mike", "--send-test"), /restricted to Jack/);
+      assert.throws(() => inviteCli("--player", "jack", "--remote"), /strictly local-only/);
+      const result = inviteCli("--player", "jack");
+      const id = result.match(/Local invitation ID: ([a-z0-9-]+)/)?.[1];
+      assert(id, "The command should return an invitation ID.");
+      const file = path.join(tempStateDir, "invitations", `${id}.html`);
+      assert.equal(fs.statSync(file).mode & 0o777, 0o600);
+      const preview = fs.readFileSync(file, "utf8");
+      assert(preview.includes("Enter Your Picks") && preview.includes("ET"));
+      const href = preview.match(/href="([^"]+)"/)?.[1];
+      assert(href, "The email preview should have a private link.");
+      const link = new URL(href);
+      assert(link.origin === siteBase && link.searchParams.get("api") === apiBase, "Wrong LAN address or ports.");
+      const token = link.hash.split("/").at(-1);
+      assert(token?.length === 43 && !result.includes(token), "The token should only appear in the preview.");
+      const scanner = await fetch(link);
+      assert.equal(scanner.status, 200);
+      const resolve = () => fetch(`${apiBase}/api/invitations/resolve`, {
+        method: "POST", headers: { Origin: siteBase, "X-GL-Invitation": token },
+      });
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const response = await resolve();
+        assert.equal(response.status, 200);
+        const entry = await response.json();
+        assert.equal(entry.invitation.participantId, "jack");
+        assert.equal(entry.predictions.length, 0);
+      }
+      inviteCli("revoke", "--id", id);
+      assert.equal((await resolve()).status, 401);
+      assert(!fs.existsSync(file));
+    }
+
     const indexHtmlRes = await fetch(`${siteBase}/`);
     assert.equal(indexHtmlRes.status, 200);
     const gl21Res = await fetch(`${siteBase}/data/GL21.json`);
@@ -430,7 +471,8 @@ async function main() {
             "rfc1918-lan-validation",
             "staging-production-refusal",
             "reset-confirm-guard",
-            "one-command-startup-and-cors",
+            "one-command-startup-cors-and-disabled-explorer",
+            ...(realLan ? ["private-email-preview-lan-link-reuse-and-revocation"] : []),
             "full-23-question-submit-replay-revise-withdraw",
             "inspect-history-withdrawn-audit-cli",
             "restart-persistence",

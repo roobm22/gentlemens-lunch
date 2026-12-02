@@ -140,6 +140,7 @@ export function getLocalPhonePaths(stateDirOverride) {
     overlayDataDir: path.join(stateDir, "overlay", "data"),
     snapshotsDir: path.join(stateDir, "snapshots"),
     tmpDir: path.join(stateDir, "tmp"),
+    invitationsDir: path.join(stateDir, "invitations"),
     runtimeFile: path.join(stateDir, "runtime.json"),
   };
 }
@@ -226,6 +227,21 @@ export function findMiniflareSqlitePath(d1Dir) {
     .sort();
   if (files.length === 0) return null;
   return path.join(objectDir, files[0]);
+}
+
+function localMigrationsAreCurrent(sqlitePath) {
+  if (!sqlitePath) return false;
+  try {
+    const applied = new Set(querySqlRows(
+      { target: "sqlite", sqlitePath },
+      "SELECT name FROM d1_migrations;",
+    ).map(({ name }) => name));
+    return fs.readdirSync(path.join(WORKER_DIR, "migrations"))
+      .filter((name) => name.endsWith(".sql"))
+      .every((name) => applied.has(name));
+  } catch {
+    return false;
+  }
 }
 
 function runWranglerLocalMigrations(d1Dir) {
@@ -361,10 +377,15 @@ export function ensureLocalPhoneDb(paths, options = {}) {
     fs.rmSync(paths.overlayDir, { recursive: true, force: true });
     fs.rmSync(paths.snapshotsDir, { recursive: true, force: true });
     fs.rmSync(paths.tmpDir, { recursive: true, force: true });
+    fs.rmSync(paths.invitationsDir, { recursive: true, force: true });
   }
 
   fs.mkdirSync(paths.stateDir, { recursive: true });
   let sqlitePath = findMiniflareSqlitePath(paths.d1Dir);
+  if (!localMigrationsAreCurrent(sqlitePath)) {
+    runWranglerLocalMigrations(paths.d1Dir);
+    sqlitePath = findMiniflareSqlitePath(paths.d1Dir);
+  }
   if (!forceReset && isLocalPhoneDbSeeded(sqlitePath)) {
     return {
       sqlitePath,
@@ -372,8 +393,6 @@ export function ensureLocalPhoneDb(paths, options = {}) {
     };
   }
 
-  runWranglerLocalMigrations(paths.d1Dir);
-  sqlitePath = findMiniflareSqlitePath(paths.d1Dir);
   if (!sqlitePath) {
     throw new Error(
       `Local D1 SQLite database was not created inside ${paths.d1Dir}.`,

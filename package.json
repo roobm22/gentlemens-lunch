@@ -16,6 +16,8 @@
     "local-phone:expire": "node worker/scripts/local-phone-ctl.mjs expire",
     "local-phone:reveal": "node worker/scripts/local-phone-ctl.mjs reveal",
     "local-phone:settle": "node worker/scripts/local-phone-ctl.mjs settle",
-    "local-phone:backups": "node worker/scripts/local-phone-ctl.mjs backups"
+    "local-phone:backups": "node worker/scripts/local-phone-ctl.mjs backups",
+    "local-phone:invite": "node worker/scripts/local-phone-invite.mjs",
+    "local-phone:revoke": "node worker/scripts/local-phone-invite.mjs revoke"
   }
 }
