@@ -24,6 +24,28 @@
     return hostname === "127.0.0.1" || hostname === "localhost";
   }
 
+  function isPrivateLanIpv4(hostname) {
+    if (typeof hostname !== "string") return false;
+    const parts = hostname.split(".");
+    if (parts.length !== 4) return false;
+    const octets = [];
+    for (const part of parts) {
+      if (!/^(?:0|[1-9]\d{0,2})$/.test(part)) return false;
+      const value = Number(part);
+      if (!Number.isInteger(value) || value < 0 || value > 255) return false;
+      octets.push(value);
+    }
+    const [a, b] = octets;
+    if (a === 10) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    return false;
+  }
+
+  function isLocalOrPrivateLanHost(hostname) {
+    return isLoopbackHost(hostname) || isPrivateLanIpv4(hostname);
+  }
+
   function sanitizeHttpBaseUrl(raw, allowHttpNonLoopback) {
     if (typeof raw !== "string") return null;
     const trimmed = raw.trim();
@@ -47,7 +69,7 @@
   function resolveApiBaseUrl(config, loc) {
     const locationObj =
       loc !== undefined ? loc : typeof globalThis !== "undefined" ? globalThis.location : null;
-    if (locationObj && isLoopbackHost(locationObj.hostname)) {
+    if (locationObj && isLocalOrPrivateLanHost(locationObj.hostname)) {
       const search = typeof locationObj.search === "string" ? locationObj.search : "";
       if (search) {
         const params = new URLSearchParams(search);
@@ -64,7 +86,7 @@
             !parsed.username &&
             !parsed.password &&
             parsed.protocol === "http:" &&
-            isLoopbackHost(parsed.hostname)
+            isLocalOrPrivateLanHost(parsed.hostname)
           ) {
             return (parsed.origin + parsed.pathname).replace(/\/+$/, "");
           }
@@ -431,8 +453,10 @@
         return "Submissions from this page origin are not authorized by the API server.";
       case "PREDICTIONS_HIDDEN":
         return "Predictions remain hidden until the official reveal.";
+      case "OFFLINE":
+        return "You appear to be offline. Reconnect to Wi-Fi and tap Retry submission — your answers are still here.";
       case "NETWORK_ERROR":
-        return "Could not reach the submission service. Your answers are still here — click Retry submission without changing anything.";
+        return "Could not reach the submission service. Your answers are still here — tap Retry submission without changing anything.";
       default:
         if (status >= 500) {
           return "The server hit a temporary error while recording your picks. Click Retry submission safely without losing your entries.";
@@ -442,6 +466,7 @@
   }
 
   return {
+    isPrivateLanIpv4,
     resolveApiBaseUrl,
     isNativeSubmissionSeason,
     formatCutoffDisplayET,

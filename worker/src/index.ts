@@ -1,4 +1,4 @@
-import { handleWorkerRequest } from "./api.js";
+import { handleWorkerRequest, isPrivateLanIpv4 } from "./api.js";
 import {
   type AuditChainVerificationResult,
   type ExternalAuditCheckpoint,
@@ -118,6 +118,7 @@ export {
   handleWorkerRequest,
   isAuthenticatedActor,
   isCompetitionRevealed,
+  isPrivateLanIpv4,
   isSelfSelectedParticipantActor,
   isVerifiedLocalTestRuntime,
   listEligibleCommunicationRecipients,

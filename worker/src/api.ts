@@ -43,18 +43,57 @@ const DEFAULT_ALLOWED_ORIGINS_BY_ENV: Record<string, readonly string[]> = {
   ],
 };
 
+export function isPrivateLanIpv4(hostname: string): boolean {
+  const parts = hostname.split(".");
+  if (parts.length !== 4) return false;
+  const octets: number[] = [];
+  for (const part of parts) {
+    if (!/^(?:0|[1-9]\d{0,2})$/.test(part)) return false;
+    const value = Number(part);
+    if (!Number.isInteger(value) || value < 0 || value > 255) return false;
+    octets.push(value);
+  }
+  const [a, b] = octets;
+  if (a === undefined || b === undefined) return false;
+  if (a === 10) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  return false;
+}
+
+function isOriginAllowedForEnvironment(origin: string, envName: string): boolean {
+  if (!origin || origin === "*") return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (parsed.origin !== origin || parsed.username || parsed.password) {
+    return false;
+  }
+  const isLocalRuntime = envName === "local_dev" || envName === "local_test";
+  if (isPrivateLanIpv4(parsed.hostname)) {
+    return isLocalRuntime && parsed.protocol === "http:";
+  }
+  if (envName === "production") {
+    return parsed.protocol === "https:";
+  }
+  return parsed.protocol === "https:" || parsed.protocol === "http:";
+}
+
 function parseAllowedOrigins(env: Env): Set<string> {
+  const envName = env.ENVIRONMENT ?? "local_dev";
   if (typeof env.ALLOWED_ORIGINS === "string" && env.ALLOWED_ORIGINS.trim().length > 0) {
     const out = new Set<string>();
     for (const part of env.ALLOWED_ORIGINS.split(",")) {
       const origin = part.trim();
-      if (origin && origin !== "*") {
+      if (isOriginAllowedForEnvironment(origin, envName)) {
         out.add(origin);
       }
     }
     return out;
   }
-  const envName = env.ENVIRONMENT ?? "local_dev";
   return new Set(DEFAULT_ALLOWED_ORIGINS_BY_ENV[envName] ?? DEFAULT_ALLOWED_ORIGINS_BY_ENV.production);
 }
 

@@ -21,7 +21,19 @@ function main() {
   assert.equal(cfgSandbox.window.GL_CONFIG.apiBaseUrl, null);
   assert.deepEqual([...cfgSandbox.window.GL_CONFIG.nativeSubmissionSeasons], ["GL27"]);
 
-  // 2. Verify resolveApiBaseUrl origin lockdown (?api= allowed ONLY on localhost/127.0.0.1).
+  // 2. Verify resolveApiBaseUrl origin lockdown (?api= allowed ONLY on loopback or RFC-1918 private LAN).
+  assert.equal(subApi.isPrivateLanIpv4("10.0.0.5"), true);
+  assert.equal(subApi.isPrivateLanIpv4("172.16.0.1"), true);
+  assert.equal(subApi.isPrivateLanIpv4("172.31.255.254"), true);
+  assert.equal(subApi.isPrivateLanIpv4("192.168.0.56"), true);
+  assert.equal(subApi.isPrivateLanIpv4("172.15.0.1"), false);
+  assert.equal(subApi.isPrivateLanIpv4("172.32.0.1"), false);
+  assert.equal(subApi.isPrivateLanIpv4("100.64.0.1"), false);
+  assert.equal(subApi.isPrivateLanIpv4("169.254.1.1"), false);
+  assert.equal(subApi.isPrivateLanIpv4("8.8.8.8"), false);
+  assert.equal(subApi.isPrivateLanIpv4("127.0.0.1"), false);
+  assert.equal(subApi.isPrivateLanIpv4("molinagentlemen.us"), false);
+
   assert.equal(
     subApi.resolveApiBaseUrl(cfgSandbox.window.GL_CONFIG, {
       hostname: "molinagentlemen.us",
@@ -31,10 +43,45 @@ function main() {
   );
   assert.equal(
     subApi.resolveApiBaseUrl(cfgSandbox.window.GL_CONFIG, {
+      hostname: "molinagentlemen.us",
+      search: "?api=http://192.168.0.56:8788",
+    }),
+    null,
+  );
+  assert.equal(
+    subApi.resolveApiBaseUrl(cfgSandbox.window.GL_CONFIG, {
       hostname: "127.0.0.1",
       search: "?api=http://127.0.0.1:8787/",
     }),
     "http://127.0.0.1:8787",
+  );
+  assert.equal(
+    subApi.resolveApiBaseUrl(cfgSandbox.window.GL_CONFIG, {
+      hostname: "192.168.0.56",
+      search: "?api=http://192.168.0.56:8788/",
+    }),
+    "http://192.168.0.56:8788",
+  );
+  assert.equal(
+    subApi.resolveApiBaseUrl(cfgSandbox.window.GL_CONFIG, {
+      hostname: "10.0.1.15",
+      search: "?api=http://10.0.1.15:8788",
+    }),
+    "http://10.0.1.15:8788",
+  );
+  assert.equal(
+    subApi.resolveApiBaseUrl(cfgSandbox.window.GL_CONFIG, {
+      hostname: "192.168.0.56",
+      search: "?api=http://100.121.42.3:8788",
+    }),
+    null,
+  );
+  assert.equal(
+    subApi.resolveApiBaseUrl(cfgSandbox.window.GL_CONFIG, {
+      hostname: "192.168.0.56",
+      search: "?api=https://evil.example",
+    }),
+    null,
   );
   assert.equal(
     subApi.resolveApiBaseUrl(cfgSandbox.window.GL_CONFIG, {

@@ -325,4 +325,68 @@ describe("Phase 5 CORS, Origin Protection & Full 23-Question GL27 Submissions", 
     expect(chain.valid).toBe(true);
     expect(chain.eventCount).toBe(24);
   });
+
+  it("allows explicit RFC-1918 LAN origins only in local_dev/local_test and strips them in staging/production", async () => {
+    const lanOrigin = "http://192.168.1.42:8000";
+
+    const localAllowed = await handleWorkerRequest(
+      new Request(`https://api.molinagentlemen.us/api/competitions/${COMP_ID}`, {
+        method: "OPTIONS",
+        headers: { Origin: lanOrigin },
+      }),
+      {
+        ...(env as unknown as { DB: D1Database }),
+        ENVIRONMENT: "local_dev",
+        ALLOWED_ORIGINS: `http://127.0.0.1:8000,${lanOrigin},*`,
+      },
+      service,
+    );
+    expect(localAllowed.status).toBe(204);
+    expect(localAllowed.headers.get("Access-Control-Allow-Origin")).toBe(lanOrigin);
+
+    const unlistedLan = await handleWorkerRequest(
+      new Request(`https://api.molinagentlemen.us/api/competitions/${COMP_ID}`, {
+        method: "OPTIONS",
+        headers: { Origin: "http://192.168.1.99:8000" },
+      }),
+      {
+        ...(env as unknown as { DB: D1Database }),
+        ENVIRONMENT: "local_dev",
+        ALLOWED_ORIGINS: `http://127.0.0.1:8000,${lanOrigin},*`,
+      },
+      service,
+    );
+    expect(unlistedLan.status).toBe(403);
+    expect(unlistedLan.headers.get("Access-Control-Allow-Origin")).toBeNull();
+
+    const prodStripped = await handleWorkerRequest(
+      new Request(`https://api.molinagentlemen.us/api/competitions/${COMP_ID}`, {
+        method: "OPTIONS",
+        headers: { Origin: lanOrigin },
+      }),
+      {
+        ...(env as unknown as { DB: D1Database }),
+        ENVIRONMENT: "production",
+        ALLOWED_ORIGINS: `https://molinagentlemen.us,${lanOrigin},http://127.0.0.1:8000`,
+      },
+      service,
+    );
+    expect(prodStripped.status).toBe(403);
+    expect(prodStripped.headers.get("Access-Control-Allow-Origin")).toBeNull();
+
+    const stagingStripped = await handleWorkerRequest(
+      new Request(`https://api.molinagentlemen.us/api/competitions/${COMP_ID}`, {
+        method: "OPTIONS",
+        headers: { Origin: lanOrigin },
+      }),
+      {
+        ...(env as unknown as { DB: D1Database }),
+        ENVIRONMENT: "staging",
+        ALLOWED_ORIGINS: `https://molinagentlemen.us,${lanOrigin}`,
+      },
+      service,
+    );
+    expect(stagingStripped.status).toBe(403);
+    expect(stagingStripped.headers.get("Access-Control-Allow-Origin")).toBeNull();
+  });
 });
