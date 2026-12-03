@@ -9,7 +9,16 @@
     "total_monthly_backups": 1,
     "data_completeness_status": "complete_with_expected_unrevealed"
   },
-  "weekly_snapshot": null,
+  "weekly_snapshot": {
+    "last_success_at": "2026-12-03T02:19:34Z",
+    "last_season": "GL27",
+    "last_period_date": "2026-12-02",
+    "last_path": "archive/weekly-snapshots/GL27/2026-12-02.json",
+    "last_payload_sha256": "e02ddb1c22c460baa7b9565262a3897f8048b02db21e8018c43e41247194ebef",
+    "total_weekly_snapshots": 1,
+    "data_freshness_status": "fresh",
+    "completeness_status": "unrevealed"
+  },
   "final_snapshots": {
     "preserved_seasons": [
       "GL23",
@@ -20,5 +29,5 @@
     "last_verified_at": "2026-12-03T02:17:59Z"
   },
   "historical_champions_count": 11,
-  "last_updated_at": "2026-12-03T02:17:59Z"
+  "last_updated_at": "2026-12-03T02:19:34Z"
 }
