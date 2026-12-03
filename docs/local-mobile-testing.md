@@ -75,7 +75,7 @@ The link grants access to the named contestant’s picks to anyone who holds it.
 8. **Deadline Enforcement:** Run `npm run local-phone:expire`, refresh, and confirm the UI shows submissions closed (or an in-flight submit receives the clear deadline-passed error). Run `npm run local-phone:open` to reopen.
 9. **Reveal, Standings & Markets:** Run `npm run local-phone:reveal` and refresh Safari. Confirm revealed picks, live market cards, and Locked-in vs Projected standings render via real `glcore.py`.
 10. **Final Settlement & Backups:** Run `npm run local-phone:settle`, refresh Safari to verify final standings/champion, and verify the local weekly snapshot + monthly backup output under `.local-phone-state/snapshots/`.
-11. **Historical Navigation (`GL16`–`GL26`):** Switch across `GL16` (founding partial archive), `GL21` (privacy-redacted Category 15), and `GL23`–`GL26` in the season picker and **History** tab.
+11. **Historical navigation.** Switch across `GL17`, `GL21` (privacy-redacted Category 15), and `GL23`–`GL26` in the season picker and **History** tab. Confirm GL16 is absent from the picker and both History lists. Open `#history/GL16` and confirm it opens History for the active season.
 12. **Restart Persistence & Reset:** Stop with `Ctrl+C`, restart `npm run dev:local-phone`, verify synthetic picks survive, then stop and run `npm run local-phone:reset -- --confirm` to wipe cleanly.
 
 ## 5. Security Boundaries

@@ -1,4 +1,4 @@
-"""Phase 5 verification suite: historical archive site data (GL16-GL26),
+"""Phase 5 verification suite: historical archive site data (GL17-GL26),
 GL27 configuration & form parity, fail-closed preview privacy, and the
 D1-to-Python scoring bridge + Phase 4 archive integration (#32).
 
@@ -22,6 +22,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 SCRIPTS_DIR = Path(__file__).resolve().parent.parent
 REPO_ROOT = SCRIPTS_DIR.parent
@@ -92,37 +93,58 @@ def _run_worker_node(script_rel: str, args: list[str], expect_ok: bool = True) -
 
 
 class TestHistoricalWebsiteIntegration(unittest.TestCase):
-    def test_site_data_index_and_all_11_historical_champions(self) -> None:
+    def test_site_data_index_and_published_champions(self) -> None:
         site_data = REPO_ROOT / "site" / "data"
         idx = json.loads((site_data / "index.json").read_text(encoding="utf-8"))
         self.assertEqual(idx["active"], "GL26")
         season_ids = [s["id"] for s in idx["seasons"]]
         expected_ids = [
             "GL27", "GL26", "GL25", "GL24", "GL23", "GL22",
-            "GL21", "GL20", "GL19", "GL18", "GL17", "GL16",
+            "GL21", "GL20", "GL19", "GL18", "GL17",
         ]
         self.assertEqual(season_ids, expected_ids)
 
         history = json.loads((REPO_ROOT / "history.json").read_text(encoding="utf-8"))
-        history_by_id = {h["season"]: h for h in history}
-        self.assertEqual(len(history_by_id), 11)
+        self.assertEqual(len(history), 11)
+        self.assertEqual(
+            [(h["champions"], h["points"]) for h in history if h["season"] == "GL16"],
+            [(["carlos"], None)],
+        )
+        self.assertFalse((site_data / "GL16.json").exists())
+        self.assertEqual(idx["history"], [h for h in history if h["season"] != "GL16"])
 
-        for sid, h in history_by_id.items():
+        for h in idx["history"]:
+            sid = h["season"]
             payload = json.loads((site_data / f"{sid}.json").read_text(encoding="utf-8"))
             pal.assert_public_payload_safe(payload, f"site_data:{sid}")
             self.assertEqual(payload["champions"], h["champions"], sid)
-            if sid == "GL16":
-                self.assertIsNone(h["points"])
-                self.assertIsNone(payload["official_winning_points"])
-                self.assertEqual(payload["season"]["archive_mode"], "founding_partial_archive")
-                self.assertEqual(len(payload["players"]), 6)
-                self.assertEqual(payload["categories"], [])
-                self.assertEqual(len(payload["intermediate_standings"]["standings"]), 6)
-                self.assertEqual(len(payload["known_categories"]), 4)
-            else:
-                self.assertGreater(len(payload["standings_current"]), 0, sid)
-                self.assertEqual(payload["standings_current"][0]["player"], h["champions"][0], sid)
-                self.assertEqual(payload["standings_current"][0]["points"], h["points"], sid)
+            self.assertGreater(len(payload["standings_current"]), 0, sid)
+            self.assertEqual(payload["standings_current"][0]["player"], h["champions"][0], sid)
+            self.assertEqual(payload["standings_current"][0]["points"], h["points"], sid)
+
+    def test_build_removes_stale_gl16_website_data(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = _copy_minimal_repo(Path(td))
+            site_data = root / "site" / "data"
+            stale_payload = site_data / "GL16.json"
+            stale_payload.write_text("{}", encoding="utf-8")
+            canonical = root / "archive" / "historical-data" / "GL16.json"
+            archive_before = canonical.read_bytes()
+            history = root / "history.json"
+            history_before = history.read_bytes()
+
+            with (
+                patch.multiple(site_build, ROOT=root, SEASONS=root / "seasons", SITE_DATA=site_data),
+                patch.multiple(glcore, ROOT=root, SEASONS=root / "seasons"),
+            ):
+                site_build.main()
+
+            self.assertFalse(stale_payload.exists())
+            self.assertEqual(canonical.read_bytes(), archive_before)
+            self.assertEqual(history.read_bytes(), history_before)
+            built_index = json.loads((site_data / "index.json").read_text(encoding="utf-8"))
+            self.assertNotIn("GL16", [s["id"] for s in built_index["seasons"]])
+            self.assertNotIn("GL16", [h["season"] for h in built_index["history"]])
 
     def test_historical_special_cases_redaction_withdrawn_cancellations_and_hockey(self) -> None:
         site_data = REPO_ROOT / "site" / "data"

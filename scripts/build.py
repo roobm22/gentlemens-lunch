@@ -55,10 +55,18 @@ def _build_historical_archive_payload(
     entry: dict,
     players: dict,
     generated_at: str,
-) -> tuple[dict, dict]:
+) -> tuple[dict, dict] | None:
     sid = entry["id"]
     raw_hist = load_json(ROOT / entry["data_path"])
     clean_hist = sanitize_historical_archive_season(sid, raw_hist, root=ROOT)
+    if sid == "GL16":
+        completeness = clean_hist.get("completeness") or {}
+        if (
+            any(completeness.get(field) != "complete" for field in ("picks", "results", "standings"))
+            or not clean_hist.get("categories")
+            or not clean_hist.get("official_recorded_standings")
+        ):
+            return None
     hnames = clean_hist.get("historical_display_names") or {}
     players_out = [
         {
@@ -68,52 +76,6 @@ def _build_historical_archive_payload(
         }
         for pid in clean_hist.get("players") or []
     ]
-
-    if entry.get("source_type") == "historical_founding_json":
-        out = {
-            "generated_at": generated_at,
-            "season": {
-                "id": clean_hist["id"],
-                "year": clean_hist["year"],
-                "title": clean_hist["title"],
-                "status": "final",
-                "edition": clean_hist.get("edition"),
-                "venue": clean_hist.get("venue"),
-                "picks_close": clean_hist.get("picks_close"),
-                "settlement_date": clean_hist.get("settlement_date"),
-                "players": clean_hist.get("players") or [],
-                "archive_mode": "founding_partial_archive",
-                "completeness": clean_hist.get("completeness") or {},
-                "provenance": clean_hist.get("provenance"),
-                "champion_notes": clean_hist.get("champion_notes"),
-                "roster_note": clean_hist.get("roster_note"),
-                "settlement_note": clean_hist.get("champion_notes"),
-                "source_documents": clean_hist.get("source_documents") or [],
-            },
-            "players": players_out,
-            "categories": [],
-            "standings_current": [],
-            "standings_projected": [],
-            "champions": clean_hist.get("official_champions") or [],
-            "official_winning_points": clean_hist.get("official_winning_points"),
-            "intermediate_standings": clean_hist.get("intermediate_standings_recorded"),
-            "known_categories": clean_hist.get("known_categories_from_emails") or [],
-            "tiebreak": None,
-            "tiebreak_projected": None,
-            "prices_as_of": None,
-            "prices_start_date": None,
-            "market_caps": {},
-            "today": {},
-        }
-        meta = {
-            "id": sid,
-            "title": clean_hist.get("title", sid),
-            "status": "final",
-            "settlement_date": clean_hist.get("settlement_date"),
-            "archive_mode": "founding_partial_archive",
-        }
-        assert_public_payload_safe(out, f"site_data:{sid}")
-        return out, meta
 
     withdrawn_set = set(clean_hist.get("withdrawn_dnp_players") or [])
     categories_out = []
@@ -309,7 +271,7 @@ def main():
         if season.get("status") not in PREVIEW:
             all_flags += flags_for(scored, players)
 
-    # Also build GL16-GL22 historical archive payloads for the website year selector.
+    # Add the historical archive seasons cleared for the website.
     archive_index = load_json(ROOT / "archive" / "historical-data" / "index.json", {}) or {}
     seen_ids = set(built_ids)
     for entry in reversed(archive_index.get("seasons") or []):
@@ -318,11 +280,18 @@ def main():
             continue
         if entry.get("source_type") not in ("historical_archive_json", "historical_founding_json"):
             continue
-        out, meta = _build_historical_archive_payload(entry, players, now)
+        payload = _build_historical_archive_payload(entry, players, now)
+        if payload is None:
+            continue
+        out, meta = payload
         save_json(SITE_DATA / f"{sid}.json", out)
         built_ids.append(sid)
         seen_ids.add(sid)
         seasons_meta.append(meta)
+
+    if "GL16" not in seen_ids:
+        (SITE_DATA / "GL16.json").unlink(missing_ok=True)
+        history = [entry for entry in history if entry["season"] != "GL16"]
 
     index_payload = {
         "generated_at": now, "active": index["active"], "seasons": seasons_meta,

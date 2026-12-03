@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T02:23+00:00",
+  "generated_at": "2026-12-03T15:56+00:00",
   "active": "GL26",
   "seasons": [
     {
@@ -73,13 +73,6 @@
       "status": "final",
       "settlement_date": "2017-12-31",
       "archive_mode": "historical_archive"
-    },
-    {
-      "id": "GL16",
-      "title": "Gentlemen's Lunch 2016 (1st Annual)",
-      "status": "final",
-      "settlement_date": null,
-      "archive_mode": "founding_partial_archive"
     }
   ],
   "players": {
@@ -193,14 +186,6 @@
       ],
       "points": 27,
       "note": "Confirmed by Pablo's 2017-11-25 final email and GL18 header (Bob 19, Robert 19)"
-    },
-    {
-      "season": "GL16",
-      "champions": [
-        "carlos"
-      ],
-      "points": null,
-      "note": "1st Annual contest; confirmed in GL17 Welcome doc ('landslide victory'; exact final score unrecovered)"
     }
   ],
   "settlement_rules": {

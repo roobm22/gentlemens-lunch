@@ -3,7 +3,7 @@
 > **Scope & Authority Notice:** This document presents the Phase 3.5 historical email recovery, primary-source archival preservation, and definitive scoring audit covering every Gentlemen’s Lunch contest from the inaugural **1st Annual (`GL16`, 2016)** through the **11th Annual (`GL26`, 2026)**.
 >
 > - **Official records preserved separately:** Original official champions, contemporaneous standings, retroactive legacy `family-bets` import values, and independent scoring verification are stored and labeled separately so official history is never silently overwritten.
-> - **Authorized `history.json` update & untouched season inputs:** With explicit maintainer authorization, `history.json` (and `site/data/index.json` Hall of Champions) now records all 11 confirmed champions (`GL16`–`GL26`) and corrects `GL22`'s runner-up note to the official final standings (`Carlos 39, Pablo 35`). Official `seasons/GL23`–`GL27`, `forms/`, and `scripts/glcore.py` remain untouched.
+> - **Authorized `history.json` update & untouched season inputs:** With explicit maintainer authorization, `history.json` records all 11 confirmed champions (`GL16`–`GL26`) and corrects `GL22`'s runner-up note to the official final standings (`Carlos 39, Pablo 35`). Official `seasons/GL23`–`GL27`, `forms/`, and `scripts/glcore.py` remain untouched.
 > - **Public-repository privacy boundary:** Every branch of this GitHub repository is public even when excluded from GitHub Pages. Zero raw emails, email addresses, private headers, credentials, edit links, Venmo payment identifiers, personal travel/family files, or non-contestant personal medical details are committed. The 3 raw `GL21` binary source documents are withheld offline for non-contestant privacy, and `GL21` Category 15 is redacted in `archive/historical-data/GL21.json` while preserving all official and verified point totals.
 
 ---
@@ -194,7 +194,7 @@ The earlier Phase 3.5 baseline inherited four retroactive import bugs from `fami
 ## 6. Finalized Decisions & Remaining Audit Notes
 
 - **Finalized in PR #37 (with maintainer authorization):**
-  1. `history.json` (and `site/data/index.json`) expanded to include all 11 confirmed champions (`GL16`–`GL26`) while preserving all original official champions and contemporaneous winning scores.
+  1. `history.json` expanded to include all 11 confirmed champions (`GL16`–`GL26`) while preserving all original official champions and contemporaneous winning scores.
   2. `GL22`'s `history.json` runner-up note corrected to the official final standings (`Carlos 39, Pablo 35`).
   3. All independently verified scoring corrections (`GL18`, `GL20`, `GL21`, `GL22`) retained separately in historical audit records without overwriting official totals.
   4. `GL23` Biden Approval (`0.46`) independently confirmed against Rasmussen Reports (`22-Dec-23` Total Approve = `46%`) and proven mathematically against the Dec 23 workbook swap; `seasons/GL23/results.json` left intact and the contemporaneous Dec 23 announcement (`Bob 28, Tony 27`) preserved in audit records.
