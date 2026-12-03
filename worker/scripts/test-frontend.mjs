@@ -14,14 +14,15 @@ const require = createRequire(import.meta.url);
 const subApi = require(path.join(SITE_DIR, "submissions.js"));
 
 function main() {
-  // 1. Verify runtime config defaults stay safe (no production cutover before approval).
+  // 1. Verify production runtime config points to the authorized HTTPS API custom domain.
   const cfgSrc = fs.readFileSync(path.join(SITE_DIR, "config.js"), "utf8");
   const cfgSandbox = { window: {} };
   vm.runInNewContext(cfgSrc, cfgSandbox);
-  assert.equal(cfgSandbox.window.GL_CONFIG.apiBaseUrl, null);
+  assert.equal(cfgSandbox.window.GL_CONFIG.apiBaseUrl, "https://api.molinagentlemen.us");
   assert.deepEqual([...cfgSandbox.window.GL_CONFIG.nativeSubmissionSeasons], ["GL27"]);
 
   // 2. Verify resolveApiBaseUrl origin lockdown (?api= allowed ONLY on loopback or RFC-1918 private LAN).
+  const nullConfig = { apiBaseUrl: null, nativeSubmissionSeasons: ["GL27"] };
   assert.equal(subApi.isPrivateLanIpv4("10.0.0.5"), true);
   assert.equal(subApi.isPrivateLanIpv4("172.16.0.1"), true);
   assert.equal(subApi.isPrivateLanIpv4("172.31.255.254"), true);
@@ -39,12 +40,19 @@ function main() {
       hostname: "molinagentlemen.us",
       search: "?api=http://127.0.0.1:8787",
     }),
-    null,
+    "https://api.molinagentlemen.us",
   );
   assert.equal(
     subApi.resolveApiBaseUrl(cfgSandbox.window.GL_CONFIG, {
       hostname: "molinagentlemen.us",
       search: "?api=http://192.168.0.56:8788",
+    }),
+    "https://api.molinagentlemen.us",
+  );
+  assert.equal(
+    subApi.resolveApiBaseUrl(nullConfig, {
+      hostname: "molinagentlemen.us",
+      search: "?api=http://127.0.0.1:8787",
     }),
     null,
   );
@@ -70,21 +78,21 @@ function main() {
     "http://10.0.1.15:8788",
   );
   assert.equal(
-    subApi.resolveApiBaseUrl(cfgSandbox.window.GL_CONFIG, {
+    subApi.resolveApiBaseUrl(nullConfig, {
       hostname: "192.168.0.56",
       search: "?api=http://100.121.42.3:8788",
     }),
     null,
   );
   assert.equal(
-    subApi.resolveApiBaseUrl(cfgSandbox.window.GL_CONFIG, {
+    subApi.resolveApiBaseUrl(nullConfig, {
       hostname: "192.168.0.56",
       search: "?api=https://evil.example",
     }),
     null,
   );
   assert.equal(
-    subApi.resolveApiBaseUrl(cfgSandbox.window.GL_CONFIG, {
+    subApi.resolveApiBaseUrl(nullConfig, {
       hostname: "localhost",
       search: "?api=http://evil.example:8787",
     }),

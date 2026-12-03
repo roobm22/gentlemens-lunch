@@ -1,7 +1,8 @@
 /* Gentlemen's Lunch runtime submission configuration.
- * Keep apiBaseUrl null until maintainer authorization for production cutover.
+ * Native GL27 submissions activated via api.molinagentlemen.us (maintainer-authorized).
+ * Instant rollback: set apiBaseUrl back to null.
  */
 window.GL_CONFIG = {
-  apiBaseUrl: null,
+  apiBaseUrl: "https://api.molinagentlemen.us",
   nativeSubmissionSeasons: ["GL27"],
 };

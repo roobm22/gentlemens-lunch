@@ -1065,7 +1065,12 @@ describe("Security Audit — Regression Suite", () => {
     expect(staging?.routes).toBeUndefined();
     expect(production?.workers_dev).toBe(false);
     expect(production?.preview_urls).toBe(false);
-    expect(production?.routes).toBeUndefined();
+    expect(production?.routes).toEqual([
+      {
+        pattern: "api.molinagentlemen.us",
+        custom_domain: true,
+      },
+    ]);
 
     const stagingDb = staging?.d1_databases?.[0];
     const prodDb = production?.d1_databases?.[0];
