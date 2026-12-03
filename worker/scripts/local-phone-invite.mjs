@@ -8,7 +8,7 @@ import {
   isPrivateLanIpv4, isProcessAlive, LOCAL_COMPETITION_ID, readRuntimeState, REVIEW_STATE_DIR,
 } from "./_local-phone-lib.mjs";
 import {
-  getJackTestRecipient, readLocalResendKey, readPrivateFile, writeInvitationPreview,
+  getJackTestRecipient, getReviewerTestRecipient, readLocalResendKey, readPrivateFile, writeInvitationPreview,
 } from "./_invitation-mail.mjs";
 import {
   buildResendPayload, createInvitationEmail, InvitationDeliveryError, sendResendInvitation,
@@ -22,7 +22,15 @@ async function main() {
   assertStrictlyLocalOnly(raw);
   const { flags, positionals } = parseCliArgs(raw);
   const review = flags.has("review");
-  if (review && flags.has("send-test")) throw new Error("Reviewer email delivery is simulated.");
+  const sendTest = flags.get("send-test") === "true";
+  if (!sendTest && flags.has("send-test")) throw new Error("Use --send-test with --id and --confirm to deliver a reviewed test.");
+  if (sendTest && flags.get("player") !== (review ? "robert" : "jack")) {
+    throw new Error(review ? "Reviewer email delivery is simulated except for an approved test to Robert."
+      : "Real test email is restricted to Jack’s protected roster record.");
+  }
+  if (sendTest && (positionals.length || flags.get("confirm") !== "true")) {
+    throw new Error("Approve the exact local preview before sending with --confirm.");
+  }
   const paths = getLocalPhonePaths(review ? REVIEW_STATE_DIR : flags.get("state-dir"));
   const invitesDir = paths.invitationsDir;
   const sqlitePath = findMiniflareSqlitePath(paths.d1Dir);
@@ -45,9 +53,6 @@ async function main() {
 
   if (positionals.length) throw new Error("Unknown invitation command.");
   const player = validateScopedId(flags.get("player"), "contestant ID");
-  const sendTest = flags.get("send-test") === "true";
-  if (!sendTest && flags.has("send-test")) throw new Error("Use --send-test with --id and --confirm to deliver a reviewed test.");
-  if (sendTest && player !== "jack") throw new Error("Real test email is restricted to Jack’s protected roster record.");
 
   const runtime = readRuntimeState(paths);
   if (!runtime || !isProcessAlive(runtime.pid) || runtime.sqlitePath !== sqlitePath
@@ -87,19 +92,19 @@ async function main() {
   };
   if (sendTest) {
     const id = validateScopedId(flags.get("id"), "invitation ID");
-    if (flags.get("confirm") !== "true") throw new Error("Approve the exact local preview before sending with --confirm.");
     const row = querySqlRows(db, `SELECT token_digest FROM participant_invitations
-      WHERE id = ${sqlLiteral(id)} AND competition_id = ${competition} AND participant_id = 'jack'
+      WHERE id = ${sqlLiteral(id)} AND competition_id = ${competition} AND participant_id = ${sqlLiteral(player)}
       AND expires_at = ${sqlLiteral(cutoff)} AND revoked_at IS NULL;`)[0];
-    if (!row) throw new Error("Create and review a current local invitation for Jack first.");
+    if (!row) throw new Error("Create and review a current local invitation for the test contestant first.");
     const preview = readPrivateFile(path.join(invitesDir, `${id}.html`), "invitation preview");
     const token = preview.match(/#invite\/GL27\/([A-Za-z0-9_-]{43})"/)?.[1];
     if (!token || digestToken(token) !== row.token_digest) throw new Error("The preview does not match the invitation.");
     const email = makeEmail(token);
     if (email.html !== preview) throw new Error("The preview changed. Create and review a new preview.");
-    const apiKey = readLocalResendKey();
-    const recipient = getJackTestRecipient();
-    const marker = path.join(invitesDir, `${id}.resend-attempt`);
+    const apiKey = readLocalResendKey({ review });
+    const recipient = review ? getReviewerTestRecipient() : getJackTestRecipient();
+    const marker = review ? path.join(paths.stateDir, "review-resend-attempt")
+      : path.join(invitesDir, `${id}.resend-attempt`);
     try {
       fs.writeFileSync(marker, new Date().toISOString() + "\n", { flag: "wx", mode: 0o600 });
     } catch (error) {

@@ -37,8 +37,17 @@ export function getJackTestRecipient() {
   return matches[0].email;
 }
 
-export function readLocalResendKey() {
-  const file = path.join(PRIVATE_CONFIG_DIR, "resend-invitations.key");
+export function getReviewerTestRecipient() {
+  const file = path.join(PRIVATE_CONFIG_DIR, "review-resend-recipient.txt");
+  const email = readPrivateFile(file, "reviewer’s own email address").trim();
+  if (!MAILBOX.test(email) || /\.(example|test|invalid)$/i.test(email)) {
+    throw new Error("The reviewer recipient file must contain one real email address.");
+  }
+  return email;
+}
+
+export function readLocalResendKey({ review = false } = {}) {
+  const file = path.join(PRIVATE_CONFIG_DIR, review ? "review-resend-invitations.key" : "resend-invitations.key");
   const apiKey = readPrivateFile(file, "Resend sending key").trim();
   if (!/^re_[A-Za-z0-9_-]+$/.test(apiKey)) throw new Error("Invalid Resend sending key.");
   return apiKey;
