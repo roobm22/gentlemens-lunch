@@ -5,7 +5,7 @@ Use a feature branch and a pull request. A direct push to `main` requires specif
 - Keep the site static, the scoring readable and the JSON easy to review. Introduce dependencies or infrastructure only for a demonstrated need.
 - Run the relevant [existing checks](README.md#local-build-and-checks). Inspect generated files, logs and the complete staged diff before publishing. State which checks passed or were unavailable.
 - Preserve original predictions, historical awards and commissioner decisions. Describe a proposed recalculation separately, with the evidence and affected entries.
-- Keep credentials, edit links, response sheets, raw exports and unreleased picks out of Git, generated JSON, printable sheets, logs and deployment artifacts. Every branch of this repository is public.
+- Keep credentials, edit links, private response data, raw exports and unreleased picks out of Git, generated JSON, printable sheets, logs and deployment artifacts. Every branch of this repository is public.
 - Label assumptions, unverified settings and unresolved policy decisions. Refer to the [maintainer notes](docs/maintainer-notes.md) and [backlog](docs/TODO.md) for the current boundaries.
 
 ## Documentation in the same PR
@@ -14,4 +14,4 @@ Update the relevant docs for changes to user workflows, submissions, participant
 
 ## Decisions that need explicit maintainer authorization
 
-Obtain authorization before changing official results or historical champions, live Google Forms or response-sheet permissions, publication policy, hosting or DNS, repository access or production credentials, or before publishing unreleased predictions. Record the authorized scope and decision without including private evidence in the public PR.
+Obtain authorization before changing official results or historical champions, live Google Forms or access to private responses, publication policy, hosting or DNS, repository access or production credentials, or before publishing unreleased predictions. Record the authorized scope and decision without including private evidence in the public PR.
