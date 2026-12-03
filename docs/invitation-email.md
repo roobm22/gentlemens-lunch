@@ -29,7 +29,15 @@ npm run local-phone:invite -- --player jack --send-test --id INVITATION_ID --con
 
 The command checks the approved preview against the running local service, cutoff and stored invitation digest. It records the attempt before contacting Resend and returns only a provider ID. Check that ID in the Resend dashboard for acceptance and delivery, then confirm inbox receipt and open the link on the same Wi-Fi. An uncertain result requires checking Resend before taking any further action.
 
+## Isolated online iPhone test
+
+The approved test uses `https://acceptance.molinagentlemen.us`, a dedicated Cloudflare Worker, and a separate D1 database. Open **Make Your Picks** from the invitation in Safari. If Cloudflare Access asks for a login code, sign in with the recipient address and reopen the original button if Safari lands on the home page. Submit test picks, reopen the original invitation, and revise a pick. The test records stay in the isolated database. The test route works over cellular data.
+
+The temporary verification access and invitation-sending credentials were removed after the single live test was delivered. Google Forms continues to collect official GL27 responses.
+
 ## Future production operator use
+
+The Worker uses manual redirect handling for the Resend request. A redirect response is a permanent failure, so the Worker can never forward the API key to a redirect target. [Cloudflare redirect compatibility](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#fetch-redirect-error-mode)
 
 Follow the [production activation runbook](production-activation-runbook.md), including explicit approval, verified HTTPS frontend/API and the private roster. GL27 accepts picks through **Tuesday, December 8, 2026 at 11:59 p.m. Eastern**. The exclusive cutoff is `2026-12-09T05:00:00.000Z`. Verify the live intake uses that instant before enabling invitations. The operator reads D1’s actual competition window and blocks sends at the previously checked-in December 4 cutoff.
 
