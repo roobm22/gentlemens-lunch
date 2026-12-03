@@ -1,0 +1,28 @@
+{
+  "name": "gentlemens-lunch-local-tools",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local-only testing shortcuts for Gentlemen's Lunch (no runtime dependencies).",
+  "scripts": {
+    "dev:local-phone": "node worker/scripts/local-phone-dev.mjs",
+    "local-phone:status": "node worker/scripts/local-phone-ctl.mjs status",
+    "local-phone:stop": "node worker/scripts/local-phone-ctl.mjs stop",
+    "local-phone:reset": "node worker/scripts/local-phone-ctl.mjs reset",
+    "local-phone:inspect": "node worker/scripts/local-phone-ctl.mjs inspect",
+    "local-phone:history": "node worker/scripts/local-phone-ctl.mjs history",
+    "local-phone:withdrawn": "node worker/scripts/local-phone-ctl.mjs withdrawn",
+    "local-phone:audit": "node worker/scripts/local-phone-ctl.mjs audit",
+    "local-phone:open": "node worker/scripts/local-phone-ctl.mjs open",
+    "local-phone:expire": "node worker/scripts/local-phone-ctl.mjs expire",
+    "local-phone:reveal": "node worker/scripts/local-phone-ctl.mjs reveal",
+    "local-phone:settle": "node worker/scripts/local-phone-ctl.mjs settle",
+    "local-phone:backups": "node worker/scripts/local-phone-ctl.mjs backups",
+    "local-phone:invite": "node worker/scripts/local-phone-invite.mjs",
+    "local-phone:revoke": "node worker/scripts/local-phone-invite.mjs revoke",
+    "review": "node worker/scripts/local-phone-dev.mjs --review=true",
+    "review:ctl": "node worker/scripts/local-phone-ctl.mjs --review=true",
+    "review:invite": "node worker/scripts/local-phone-invite.mjs --review=true",
+    "review:revoke": "node worker/scripts/local-phone-invite.mjs revoke --review=true",
+    "invitations:operator": "node worker/scripts/invitation-operator.mjs"
+  }
+}

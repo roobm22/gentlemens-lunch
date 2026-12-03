@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T16:58+00:00",
+  "generated_at": "2026-12-02T23:41+00:00",
   "season": {
     "id": "GL23",
     "year": 2023,
@@ -1500,5 +1500,105 @@
   "prices_as_of": null,
   "prices_start_date": null,
   "market_caps": {},
-  "today": {}
+  "today": {},
+  "historical_reconciliation": {
+    "year": 2023,
+    "official_source": "seasons/GL23/* + history.json#GL23",
+    "official_champions": [
+      "robert"
+    ],
+    "official_winning_points": 40,
+    "external_sources_checked": [
+      "external:molina-launch-source/source-6d187e0f2997a6ba958e36d3.json (score-only, 24 items, 192 scores)",
+      "external:family-bets/instance/2023_import.json"
+    ],
+    "matching_categories": 23,
+    "total_categories": 24,
+    "champion_agrees": true,
+    "discrepancies": [
+      {
+        "category_id": "approval",
+        "name": "Joe Biden Approval Rating 12/22/2023 (Rasmussen)",
+        "repo_official": {
+          "tony": 5,
+          "pablo": 3,
+          "bob": 1
+        },
+        "external_legacy_db": {
+          "bob": 5,
+          "pablo": 3,
+          "tony": 1
+        },
+        "impact": "Repo standings: Robert 40, Pablo 37, Jack 33, Tony 31, Carlos 28, Bob 24, Max 23, Jose 22. External legacy DB swapped Bob/Tony (+4/-4 -> Bob 28, Tony 27). Top 3 and champion unchanged."
+      }
+    ],
+    "recovered_primary_sources": [
+      "archive/historical-sources/GL23/Gentlemen's Luncheon 2023 Picks.docx",
+      "archive/historical-sources/GL23/GL Final Standings 2023.xlsx",
+      "2023-12-23 official commissioner standings email"
+    ],
+    "workbook_vs_repo_status": "1_category_workbook_transcription_swap_proven",
+    "workbook_official_standings": [
+      {
+        "player": "robert",
+        "points": 40,
+        "rank": 1
+      },
+      {
+        "player": "pablo",
+        "points": 37,
+        "rank": 2
+      },
+      {
+        "player": "jack",
+        "points": 33,
+        "rank": 3
+      },
+      {
+        "player": "bob",
+        "points": 28,
+        "rank": 4
+      },
+      {
+        "player": "carlos",
+        "points": 28,
+        "rank": 4
+      },
+      {
+        "player": "tony",
+        "points": 27,
+        "rank": 6
+      },
+      {
+        "player": "max",
+        "points": 23,
+        "rank": 7
+      },
+      {
+        "player": "jose",
+        "points": 22,
+        "rank": 8
+      }
+    ],
+    "workbook_vs_repo_discrepancy": "23 of 24 categories match seasons/GL23/* identically. On Row 15 (Joe Biden Approval Rating 12/22/2023, Rasmussen Total Approve), authoritative Rasmussen Reports history for 22-Dec-23 confirms Total Approve = 46% (0.46), matching both seasons/GL23/results.json and Robert's own 2023-12-21 Forecast!C18 (Tony 5, Pablo 3, Bob 1 -> Tony 31, Bob 24). The hardcoded 2023-12-23 final workbook (Bob 5, Pablo 3, Tony 1 -> Bob 28, Tony 27) is mathematically impossible for any approval value because Tony (0.47) sits strictly between Bob (0.42) and Pablo (0.49), proving a Bob/Tony transcription swap. Both records are preserved; champion Robert Molina (40) is unchanged.",
+    "biden_approval_independent_verification": {
+      "question": "Joe Biden Approval Rating 12/22/2023 (Rasmussen Reports: Biden Approval Index History 'Total Approve')",
+      "settlement_date": "2023-12-22",
+      "authoritative_source_value": 0.46,
+      "authoritative_source_citation": "Rasmussen Reports Biden Approval Index History row 22-Dec-23: Total Approve 46%, Total Disapprove 53%, Strongly Approve 26%, Strongly Disapprove 44%, Index -18 (independently verified against rasmussenreports.com).",
+      "commissioner_2023_12_21_forecast_tab": "2023-12-21 GL_Standings_2023.xlsx cell Forecast!C18 also recorded 0.46, awarding Tony (0.47) 5 pts, Pablo (0.49) 3 pts, Bob (0.42) 1 pt.",
+      "all_picks": {
+        "robert": 0.401,
+        "carlos": 0.38,
+        "jack": 0.53,
+        "bob": 0.42,
+        "pablo": 0.49,
+        "max": 0.38,
+        "tony": 0.47,
+        "jose": 0.4
+      },
+      "mathematical_proof_of_workbook_swap": "No real number x in [0, 1] can rank Bob (0.42) 1st, Pablo (0.49) 2nd, and Tony (0.47) 3rd, because Tony's pick (0.47) lies strictly between Bob's (0.42) and Pablo's (0.49). If |x - 0.42| <= |x - 0.49| then x <= 0.455, forcing |x - 0.47| < |x - 0.49| (Tony strictly closer than Pablo). Therefore, Row 15 of the hardcoded 2023-12-23 GL Final Standings 2023.xlsx (G15=5 Bob, H15=3 Pablo, J15=1 Tony) is a proven 1-cell swap between Bob and Tony when copying from the Forecast tab (G4=1, H4=3, J4=5).",
+      "disposition": "seasons/GL23/results.json (0.46 -> Tony 5, Pablo 3, Bob 1; Tony 31, Bob 24) is independently verified accurate and retained unmodified. The contemporaneous 2023-12-23 commissioner email and final workbook standings (Robert 40, Pablo 37, Jack 33, Carlos 28, Bob 28, Tony 27, Max 23, Jose 22) are preserved separately in archive metadata. Official champion Robert Molina (40 pts) is identical in both."
+    }
+  }
 }

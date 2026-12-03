@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T16:58+00:00",
+  "generated_at": "2026-12-02T23:41+00:00",
   "season": {
     "id": "GL27",
     "year": 2027,
@@ -18,7 +18,8 @@
       "pablo",
       "max",
       "tony",
-      "jose"
+      "jose",
+      "mike"
     ],
     "notes": [
       "Event dates are estimates until confirmed; Claude refines them during monthly runs.",
@@ -65,6 +66,10 @@
     {
       "id": "jose",
       "name": "Jose"
+    },
+    {
+      "id": "mike",
+      "name": "Mike"
     }
   ],
   "categories": [
@@ -94,7 +99,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -105,7 +111,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {}
@@ -170,7 +177,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -181,7 +189,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {}
@@ -212,7 +221,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -223,7 +233,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {}
@@ -254,7 +265,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -265,7 +277,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {}
@@ -296,7 +309,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -307,7 +321,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {}
@@ -338,7 +353,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -349,7 +365,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {}
@@ -414,7 +431,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -425,7 +443,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {}
@@ -488,7 +507,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -499,7 +519,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {}
@@ -530,7 +551,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -541,7 +563,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {}
@@ -573,7 +596,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -584,7 +608,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {}
@@ -647,7 +672,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -658,7 +684,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {}
@@ -694,7 +721,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -705,7 +733,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {
@@ -745,7 +774,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -756,7 +786,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {
@@ -796,7 +827,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -807,7 +839,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {
@@ -847,7 +880,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -858,7 +892,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {
@@ -898,7 +933,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -909,7 +945,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {
@@ -949,7 +986,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -960,7 +998,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {
@@ -1000,7 +1039,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -1011,7 +1051,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {
@@ -1051,7 +1092,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -1062,7 +1104,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {
@@ -1117,7 +1160,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {
         "robert": {
@@ -1143,6 +1187,9 @@
         },
         "jose": {
           "error": "pick is not a full ordering of the list"
+        },
+        "mike": {
+          "error": "pick is not a full ordering of the list"
         }
       },
       "picks": {
@@ -1153,7 +1200,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {}
@@ -1187,7 +1235,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -1198,7 +1247,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {}
@@ -1231,7 +1281,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -1242,7 +1293,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {}
@@ -1274,7 +1326,8 @@
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 0
+        "jose": 0,
+        "mike": 0
       },
       "detail": {},
       "picks": {
@@ -1285,7 +1338,8 @@
         "pablo": null,
         "max": null,
         "tony": null,
-        "jose": null
+        "jose": null,
+        "mike": null
       },
       "result_meta": {},
       "market": {}
@@ -1331,6 +1385,11 @@
       "player": "jose",
       "points": 0,
       "rank": 1
+    },
+    {
+      "player": "mike",
+      "points": 0,
+      "rank": 1
     }
   ],
   "standings_projected": [
@@ -1373,6 +1432,11 @@
       "player": "jose",
       "points": 0,
       "rank": 1
+    },
+    {
+      "player": "mike",
+      "points": 0,
+      "rank": 1
     }
   ],
   "champions": [
@@ -1383,7 +1447,8 @@
     "pablo",
     "max",
     "tony",
-    "jose"
+    "jose",
+    "mike"
   ],
   "tiebreak": null,
   "tiebreak_projected": null,

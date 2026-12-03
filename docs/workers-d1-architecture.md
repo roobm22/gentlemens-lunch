@@ -13,11 +13,11 @@ The implementation in [`worker/`](../worker/) delivers the Phase 3 simplified, t
 
 | Component | Selected Approach | Current Status |
 | --- | --- | --- |
-| Public website | Static HTML/CSS/JS on GitHub Pages (`site/`) | Live and unchanged (not yet connected to Worker) |
-| Official scoring | Existing Python engine (`scripts/glcore.py`) | Authoritative and unchanged |
-| Native Worker API | Cloudflare Worker in strict TypeScript (`worker/src/api.ts`) | Implemented & tested locally; undeployed (`workers_dev: false`, no routes) |
-| Competition database | Cloudflare D1 (SQLite) with migrations `0001` & `0002` | `gentlemens-lunch-staging` migrated (`0001` + `0002`); `gentlemens-lunch-production` empty |
-| CI validation | Read-only GitHub Actions workflow (`.github/workflows/worker-ci.yml`) | Runs `npm ci`, `tsc`, `workerd` D1 tests (`23` tests), `test:ops`, local migration check & offline dry-runs |
+| Public website | Static HTML/CSS/JS on GitHub Pages (`site/`) | Live; `site/config.js` keeps `apiBaseUrl: null` pending cutover |
+| Official scoring | Existing Python engine (`scripts/glcore.py` + `scripts/d1_scoring_bridge.py`) | Authoritative and unchanged; D1 bridge verified across `GL23`–`GL26` & synthetic `GL27` |
+| Native Worker API | Cloudflare Worker in strict TypeScript (`worker/src/api.ts`) | Origin-allowlisted CORS + `25` Vitest tests passing; undeployed (`workers_dev: false`, `preview_urls: false`, zero routes) |
+| Competition database | Cloudflare D1 (SQLite) with migrations `0001`–`0003` | `gentlemens-lunch-staging` migrated (`0001`–`0003`) & rehearsed; `gentlemens-lunch-production` empty |
+| CI validation | Read-only GitHub Actions workflow (`.github/workflows/worker-ci.yml`) | Runs `npm ci`, `tsc`, `workerd` D1 tests (`25`), `test:ops` (`9`), `test:frontend`, Python Phase 4/5 tests, local migrations & offline dry-runs |
 | Permanent users & roster | `users` table linked to annual `participants.user_id` | Implemented in `0002`; repeatable private importer `worker/scripts/import-roster.mjs` |
 | Participant access | Trust-based name selection (`self_selected`) for pre-deadline writes only | Implemented in `auth.ts`, `prediction-service.ts`, and `api.ts` |
 | Privileged operations | Restricted to authorized repository and Cloudflare CLI operators | `/api/admin/*` disabled (`403 ADMIN_API_DISABLED`) on public HTTP Worker |
@@ -58,7 +58,7 @@ Key separation guarantees:
 | `POST /api/competitions/:id/predictions/withdraw` | Pre-deadline prediction withdrawal | Appends `'withdraw'` version; rejects if no active pick (`409 NO_SUBMISSION_TO_WITHDRAW`) |
 | `ALL /api/admin/*` | Disabled public admin surface | Always returns `403 ADMIN_API_DISABLED` |
 
-All HTTP responses include `Cache-Control: no-store, no-cache, must-revalidate, private`, `Pragma: no-cache`, and `X-Content-Type-Options: nosniff`. JSON bodies are capped at `64 KiB` (`413`) with strict `Content-Type: application/json` (`415`).
+All HTTP responses include strict origin-allowlisted CORS (`ALLOWED_ORIGINS` per environment, `Vary: Origin`, `403 FORBIDDEN_ORIGIN` on disallowed preflights and cross-origin writes), `Cache-Control: no-store, no-cache, must-revalidate, private`, `Pragma: no-cache`, and `X-Content-Type-Options: nosniff`. JSON bodies are capped at `64 KiB` (`413`) with strict `Content-Type: application/json` (`415`).
 
 ---
 

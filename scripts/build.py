@@ -12,6 +12,12 @@ import shutil
 
 from glcore import ROOT, SEASONS, closest_number, load_json, save_json, score_season
 from make_forms import today_values
+from public_archive_lib import (
+    PrivacyViolationError,
+    assert_public_payload_safe,
+    has_any_non_null_pick,
+    sanitize_historical_archive_season,
+)
 
 PREVIEW = ("planning", "picks_open")
 
@@ -45,19 +51,226 @@ def flags_for(scored: dict, players: dict) -> list[str]:
     return out
 
 
+def _build_historical_archive_payload(
+    entry: dict,
+    players: dict,
+    generated_at: str,
+) -> tuple[dict, dict]:
+    sid = entry["id"]
+    raw_hist = load_json(ROOT / entry["data_path"])
+    clean_hist = sanitize_historical_archive_season(sid, raw_hist, root=ROOT)
+    hnames = clean_hist.get("historical_display_names") or {}
+    players_out = [
+        {
+            "id": pid,
+            **players.get(pid, {"name": pid}),
+            **({"historical_name": hnames[pid]} if hnames.get(pid) else {}),
+        }
+        for pid in clean_hist.get("players") or []
+    ]
+
+    if entry.get("source_type") == "historical_founding_json":
+        out = {
+            "generated_at": generated_at,
+            "season": {
+                "id": clean_hist["id"],
+                "year": clean_hist["year"],
+                "title": clean_hist["title"],
+                "status": "final",
+                "edition": clean_hist.get("edition"),
+                "venue": clean_hist.get("venue"),
+                "picks_close": clean_hist.get("picks_close"),
+                "settlement_date": clean_hist.get("settlement_date"),
+                "players": clean_hist.get("players") or [],
+                "archive_mode": "founding_partial_archive",
+                "completeness": clean_hist.get("completeness") or {},
+                "provenance": clean_hist.get("provenance"),
+                "champion_notes": clean_hist.get("champion_notes"),
+                "roster_note": clean_hist.get("roster_note"),
+                "settlement_note": clean_hist.get("champion_notes"),
+                "source_documents": clean_hist.get("source_documents") or [],
+            },
+            "players": players_out,
+            "categories": [],
+            "standings_current": [],
+            "standings_projected": [],
+            "champions": clean_hist.get("official_champions") or [],
+            "official_winning_points": clean_hist.get("official_winning_points"),
+            "intermediate_standings": clean_hist.get("intermediate_standings_recorded"),
+            "known_categories": clean_hist.get("known_categories_from_emails") or [],
+            "tiebreak": None,
+            "tiebreak_projected": None,
+            "prices_as_of": None,
+            "prices_start_date": None,
+            "market_caps": {},
+            "today": {},
+        }
+        meta = {
+            "id": sid,
+            "title": clean_hist.get("title", sid),
+            "status": "final",
+            "settlement_date": clean_hist.get("settlement_date"),
+            "archive_mode": "founding_partial_archive",
+        }
+        assert_public_payload_safe(out, f"site_data:{sid}")
+        return out, meta
+
+    withdrawn_set = set(clean_hist.get("withdrawn_dnp_players") or [])
+    categories_out = []
+    for cat in clean_hist.get("categories") or []:
+        raw_res = dict(cat.get("result") or {})
+        is_cancelled = bool(cat.get("cancelled")) or raw_res.get("status") == "cancelled"
+        cat_status = "cancelled" if is_cancelled else raw_res.get("status", "final")
+        is_redacted = bool(raw_res.get("value_redacted_for_privacy"))
+
+        official_scores = cat.get("official_recorded_scores") or {}
+        cat_picks = cat.get("picks") or {}
+        picks_map = {}
+        detail_map = {}
+        points_awarded = {}
+        for pid in clean_hist.get("players") or []:
+            if is_redacted:
+                picks_map[pid] = None
+                detail_map[pid] = {"redacted": True}
+            else:
+                p_entry = cat_picks.get(pid)
+                picks_map[pid] = p_entry.get("raw") if isinstance(p_entry, dict) else p_entry
+                if pid in withdrawn_set:
+                    detail_map[pid] = {"withdrawn": True}
+            pts_val = official_scores.get(pid)
+            points_awarded[pid] = (
+                0 if (pts_val is None or pid in withdrawn_set or is_cancelled) else pts_val
+            )
+
+        clean_result = {}
+        for k in (
+            "winner",
+            "runner_up",
+            "answer",
+            "order",
+            "gold",
+            "silver",
+            "bronze",
+            "value_redacted_for_privacy",
+            "note",
+        ):
+            if k in raw_res:
+                clean_result[k] = raw_res[k]
+        if not is_redacted and "value" in raw_res:
+            clean_result["value"] = raw_res["value"]
+
+        cat_out = {
+            "id": cat["id"],
+            "name": cat.get("name", cat["id"]),
+            "question": cat.get("question", cat.get("name", cat["id"])),
+            "group": cat.get("group", "General"),
+            "type": cat["type"],
+            "points": cat.get("points"),
+            "date": cat.get("date"),
+            "unit": cat.get("unit"),
+            "cancelled": is_cancelled,
+            "status": cat_status,
+            "result": clean_result,
+            "points_awarded": points_awarded,
+            "detail": detail_map,
+            "picks": picks_map,
+            "result_meta": {
+                k: v for k, v in raw_res.items() if k in ("date", "source", "note", "score")
+            },
+            "market": {},
+        }
+        if cat.get("notes"):
+            cat_out["notes"] = cat["notes"]
+        categories_out.append(cat_out)
+
+    standings = clean_hist.get("official_recorded_standings") or []
+    indep = clean_hist.get("independent_verification") or {}
+    reconciliation = {
+        "status": indep.get("status"),
+        "scoring_rule_applied": indep.get("scoring_rule_applied"),
+        "champion_verified": indep.get("champion_verified"),
+        "winning_points_verified": indep.get("winning_points_verified"),
+        "standings": indep.get("standings") or [],
+        "discrepancies": indep.get("discrepancies") or [],
+        "commissioner_notes": indep.get("commissioner_notes") or [],
+        "official_standings_note": clean_hist.get("official_recorded_standings_note"),
+    }
+
+    out = {
+        "generated_at": generated_at,
+        "season": {
+            "id": clean_hist["id"],
+            "year": clean_hist["year"],
+            "title": clean_hist["title"],
+            "status": "final",
+            "edition": clean_hist.get("edition"),
+            "venue": clean_hist.get("venue"),
+            "picks_close": clean_hist.get("picks_close"),
+            "settlement_date": clean_hist.get("settlement_date"),
+            "players": clean_hist.get("players") or [],
+            "archive_mode": "historical_archive",
+            "completeness": clean_hist.get("completeness") or {},
+            "provenance": clean_hist.get("provenance"),
+            "champion_notes": clean_hist.get("champion_notes"),
+            "scoring_rules_historical": clean_hist.get("scoring_rules_historical"),
+            "withdrawn_dnp_players": clean_hist.get("withdrawn_dnp_players") or [],
+            "withdrawn_dnp_note": clean_hist.get("withdrawn_dnp_note"),
+            "settlement_note": clean_hist.get("champion_notes"),
+            "source_documents": clean_hist.get("source_documents") or [],
+        },
+        "players": players_out,
+        "categories": categories_out,
+        "standings_current": standings,
+        "standings_projected": standings,
+        "champions": clean_hist.get("official_champions") or [],
+        "tiebreak": None,
+        "tiebreak_projected": None,
+        "prices_as_of": None,
+        "prices_start_date": None,
+        "market_caps": {},
+        "today": {},
+        "historical_reconciliation": reconciliation,
+    }
+    meta = {
+        "id": sid,
+        "title": clean_hist.get("title", sid),
+        "status": "final",
+        "settlement_date": clean_hist.get("settlement_date"),
+        "archive_mode": "historical_archive",
+    }
+    assert_public_payload_safe(out, f"site_data:{sid}")
+    return out, meta
+
+
 def main():
     index = load_json(SEASONS / "index.json")
     players = {k: v for k, v in load_json(ROOT / "players.json").items() if not k.startswith("_")}
     history = load_json(ROOT / "history.json", []) or []
+    reconciliation_doc = load_json(
+        ROOT / "archive" / "historical-data" / "reconciliation-GL23-GL26.json", {}
+    ) or {}
+    reconciliation_by_season = reconciliation_doc.get("seasons") or {}
     now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
 
     seasons_meta, all_flags = [], []
     settlement_rules = None
+    built_ids = []
     for sid in index["seasons"]:
         scored = score_season(sid)
         season = scored["season"]
+        if season.get("status") in PREVIEW:
+            raw_picks = load_json(SEASONS / sid / "picks.json")
+            if has_any_non_null_pick(raw_picks):
+                raise PrivacyViolationError(
+                    f"Refusing site build: unrevealed picks exist for pre-reveal season '{sid}'."
+                )
         for c in scored["categories"]:
             c["market"] = category_market_info(c, scored["prices"])
+            if season.get("status") in PREVIEW:
+                if any(v not in (None, "") for v in (c.get("picks") or {}).values()):
+                    raise PrivacyViolationError(
+                        f"Refusing site build: non-null pick in preview payload for '{sid}'."
+                    )
         out = {
             "generated_at": now,
             "season": {k: v for k, v in season.items() if k not in ("categories", "source_files")},
@@ -73,6 +286,8 @@ def main():
             "market_caps": (scored["prices"] or {}).get("market_caps") or {},
             "today": today_values(season, scored["prices"]),
         }
+        if sid in reconciliation_by_season:
+            out["historical_reconciliation"] = reconciliation_by_season[sid]
         for ext, key in (("html", "sheet_url"), ("pdf", "sheet_pdf_url")):
             sheet = ROOT / "forms" / sid / f"picks_sheet.{ext}"
             if sheet.exists():  # printable sheet, linked from the next-season preview
@@ -86,17 +301,36 @@ def main():
                 "categories": [{"name": c["name"], "group": c["group"], "settles": c["settles"]}
                                for c in season["categories"] if c.get("settles")],
             }
+        assert_public_payload_safe(out, f"site_data:{sid}")
         save_json(SITE_DATA / f"{sid}.json", out)
+        built_ids.append(sid)
         seasons_meta.append({"id": sid, "title": season.get("title", sid), "status": season.get("status"),
                              "settlement_date": season.get("settlement_date")})
         if season.get("status") not in PREVIEW:
             all_flags += flags_for(scored, players)
 
-    save_json(SITE_DATA / "index.json", {
+    # Also build GL16-GL22 historical archive payloads for the website year selector.
+    archive_index = load_json(ROOT / "archive" / "historical-data" / "index.json", {}) or {}
+    seen_ids = set(built_ids)
+    for entry in reversed(archive_index.get("seasons") or []):
+        sid = entry.get("id")
+        if not sid or sid in seen_ids:
+            continue
+        if entry.get("source_type") not in ("historical_archive_json", "historical_founding_json"):
+            continue
+        out, meta = _build_historical_archive_payload(entry, players, now)
+        save_json(SITE_DATA / f"{sid}.json", out)
+        built_ids.append(sid)
+        seen_ids.add(sid)
+        seasons_meta.append(meta)
+
+    index_payload = {
         "generated_at": now, "active": index["active"], "seasons": seasons_meta,
         "players": players, "history": history, "settlement_rules": settlement_rules,
-    })
-    print(f"Built site data for {', '.join(index['seasons'])} -> {SITE_DATA.relative_to(ROOT)}")
+    }
+    assert_public_payload_safe(index_payload, "site_data:index")
+    save_json(SITE_DATA / "index.json", index_payload)
+    print(f"Built site data for {', '.join(built_ids)} -> {SITE_DATA.relative_to(ROOT)}")
     if all_flags:
         print("\nFLAGS for Robert:")
         for f in all_flags:

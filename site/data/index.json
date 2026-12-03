@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T16:58+00:00",
+  "generated_at": "2026-12-02T23:41+00:00",
   "active": "GL26",
   "seasons": [
     {
@@ -31,6 +31,55 @@
       "title": "Gentlemen's Lunch 2023",
       "status": "final",
       "settlement_date": "2023-12-22"
+    },
+    {
+      "id": "GL22",
+      "title": "Gentlemen's Lunch 2022",
+      "status": "final",
+      "settlement_date": "2022-11-23",
+      "archive_mode": "historical_archive"
+    },
+    {
+      "id": "GL21",
+      "title": "Gentlemen's Lunch 2021",
+      "status": "final",
+      "settlement_date": "2021-12-23",
+      "archive_mode": "historical_archive"
+    },
+    {
+      "id": "GL20",
+      "title": "Gentlemen's Lunch 2020",
+      "status": "final",
+      "settlement_date": "2020-11-25",
+      "archive_mode": "historical_archive"
+    },
+    {
+      "id": "GL19",
+      "title": "Gentlemen's Lunch 2019",
+      "status": "final",
+      "settlement_date": "2019-12-23",
+      "archive_mode": "historical_archive"
+    },
+    {
+      "id": "GL18",
+      "title": "Gentlemen's Lunch 2018",
+      "status": "final",
+      "settlement_date": "2018-11-21",
+      "archive_mode": "historical_archive"
+    },
+    {
+      "id": "GL17",
+      "title": "Gentlemen's Lunch 2017",
+      "status": "final",
+      "settlement_date": "2017-12-31",
+      "archive_mode": "historical_archive"
+    },
+    {
+      "id": "GL16",
+      "title": "Gentlemen's Lunch 2016 (1st Annual)",
+      "status": "final",
+      "settlement_date": null,
+      "archive_mode": "founding_partial_archive"
     }
   ],
   "players": {
@@ -59,6 +108,9 @@
     },
     "jose": {
       "name": "Jose"
+    },
+    "mike": {
+      "name": "Mike"
     }
   },
   "history": [

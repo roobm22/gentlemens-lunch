@@ -1,0 +1,1280 @@
+{
+  "cfp": {
+    "options": [
+      "Air Force",
+      "Akron",
+      "Alabama",
+      "Appalachian State",
+      "Arizona",
+      "Arizona State",
+      "Arkansas",
+      "Arkansas State",
+      "Army",
+      "Auburn",
+      "Ball State",
+      "Baylor",
+      "Boise State",
+      "Boston College",
+      "Bowling Green",
+      "Buffalo",
+      "BYU",
+      "California",
+      "Central Michigan",
+      "Charlotte",
+      "Cincinnati",
+      "Clemson",
+      "Coastal Carolina",
+      "Colorado",
+      "Colorado State",
+      "Delaware",
+      "Duke",
+      "East Carolina",
+      "Eastern Michigan",
+      "FIU",
+      "Florida",
+      "Florida Atlantic",
+      "Florida State",
+      "Fresno State",
+      "Georgia",
+      "Georgia Southern",
+      "Georgia State",
+      "Georgia Tech",
+      "Hawaii",
+      "Houston",
+      "Illinois",
+      "Indiana",
+      "Iowa",
+      "Iowa State",
+      "Jacksonville State",
+      "James Madison",
+      "Kansas",
+      "Kansas State",
+      "Kennesaw State",
+      "Kent State",
+      "Kentucky",
+      "Liberty",
+      "Louisiana",
+      "Louisiana Tech",
+      "Louisville",
+      "LSU",
+      "Marshall",
+      "Maryland",
+      "Massachusetts",
+      "Memphis",
+      "Miami (FL)",
+      "Miami (OH)",
+      "Michigan",
+      "Michigan State",
+      "Middle Tennessee",
+      "Minnesota",
+      "Mississippi State",
+      "Missouri",
+      "Missouri State",
+      "Navy",
+      "NC State",
+      "Nebraska",
+      "Nevada",
+      "New Mexico",
+      "New Mexico State",
+      "NIU",
+      "North Carolina",
+      "North Dakota State",
+      "North Texas",
+      "Northwestern",
+      "Notre Dame",
+      "Ohio",
+      "Ohio State",
+      "Oklahoma",
+      "Oklahoma State",
+      "Old Dominion",
+      "Ole Miss",
+      "Oregon",
+      "Oregon State",
+      "Penn State",
+      "Pittsburgh",
+      "Purdue",
+      "Rice",
+      "Rutgers",
+      "Sacramento State",
+      "Sam Houston",
+      "San Diego State",
+      "San Jose State",
+      "SMU",
+      "South Alabama",
+      "South Carolina",
+      "South Florida",
+      "Southern Mississippi",
+      "Stanford",
+      "Syracuse",
+      "TCU",
+      "Temple",
+      "Tennessee",
+      "Texas",
+      "Texas A&M",
+      "Texas State",
+      "Texas Tech",
+      "Toledo",
+      "Troy",
+      "Tulane",
+      "Tulsa",
+      "UAB",
+      "UCF",
+      "UCLA",
+      "UConn",
+      "ULM",
+      "UNLV",
+      "USC",
+      "Utah",
+      "Utah State",
+      "UTEP",
+      "UTSA",
+      "Vanderbilt",
+      "Virginia",
+      "Virginia Tech",
+      "Wake Forest",
+      "Washington",
+      "Washington State",
+      "West Virginia",
+      "Western Kentucky",
+      "Western Michigan",
+      "Wisconsin",
+      "Wyoming"
+    ],
+    "writeIn": true
+  },
+  "march_madness": {
+    "options": [
+      "A&M-Corpus Christi",
+      "Abilene Christian",
+      "Air Force",
+      "Akron",
+      "Alabama",
+      "Alabama A&M",
+      "Alabama State",
+      "Alcorn",
+      "American",
+      "App State",
+      "Arizona",
+      "Arizona State",
+      "Ark.-Pine Bluff",
+      "Arkansas",
+      "Arkansas State",
+      "Army West Point",
+      "Auburn",
+      "Austin Peay",
+      "Ball State",
+      "Baylor",
+      "Bellarmine",
+      "Belmont",
+      "Bethune-Cookman",
+      "Binghamton",
+      "Boise State",
+      "Boston College",
+      "Boston U.",
+      "Bowling Green",
+      "Bradley",
+      "Brown",
+      "Bryant",
+      "Bucknell",
+      "Buffalo",
+      "Butler",
+      "BYU",
+      "Cal Poly",
+      "Cal State Fullerton",
+      "California",
+      "California Baptist",
+      "Campbell",
+      "Canisius",
+      "Central Ark.",
+      "Central Connecticut State",
+      "Central Mich.",
+      "Charleston So.",
+      "Charlotte",
+      "Chattanooga",
+      "Chicago State",
+      "Cincinnati",
+      "Clemson",
+      "Cleveland State",
+      "Coastal Carolina",
+      "Col. of Charleston",
+      "Colgate",
+      "Colorado",
+      "Colorado State",
+      "Columbia",
+      "Coppin State",
+      "Cornell",
+      "Creighton",
+      "CSU Bakersfield",
+      "CSUN",
+      "Dartmouth",
+      "Davidson",
+      "Dayton",
+      "Delaware",
+      "Delaware State",
+      "Denver",
+      "DePaul",
+      "Detroit Mercy",
+      "Drake",
+      "Drexel",
+      "Duke",
+      "Duquesne",
+      "East Carolina",
+      "East Texas A&M",
+      "Eastern Ill.",
+      "Eastern Ky.",
+      "Eastern Mich.",
+      "Eastern Wash.",
+      "Elon",
+      "ETSU",
+      "Evansville",
+      "Fairfield",
+      "FDU",
+      "FGCU",
+      "FIU",
+      "Fla. Atlantic",
+      "Florida",
+      "Florida A&M",
+      "Florida State",
+      "Fordham",
+      "Fresno State",
+      "Furman",
+      "Ga. Southern",
+      "Gardner-Webb",
+      "George Mason",
+      "George Washington",
+      "Georgetown",
+      "Georgia",
+      "Georgia State",
+      "Georgia Tech",
+      "Gonzaga",
+      "Grambling",
+      "Grand Canyon",
+      "Green Bay",
+      "Hampton",
+      "Harvard",
+      "Hawaii",
+      "High Point",
+      "Hofstra",
+      "Holy Cross",
+      "Houston",
+      "Houston Christian",
+      "Howard",
+      "Idaho",
+      "Idaho State",
+      "Illinois",
+      "Illinois State",
+      "Indiana",
+      "Indiana State",
+      "Iona",
+      "Iowa",
+      "Iowa State",
+      "IU Indy",
+      "Jackson State",
+      "Jacksonville",
+      "Jacksonville State",
+      "James Madison",
+      "Kansas",
+      "Kansas City",
+      "Kansas State",
+      "Kennesaw State",
+      "Kent State",
+      "Kentucky",
+      "La Salle",
+      "Lafayette",
+      "Lamar University",
+      "Le Moyne",
+      "Lehigh",
+      "Liberty",
+      "Lindenwood",
+      "Lipscomb",
+      "Little Rock",
+      "LIU",
+      "LMU (CA)",
+      "Long Beach State",
+      "Longwood",
+      "Louisiana",
+      "Louisiana Tech",
+      "Louisville",
+      "Loyola Chicago",
+      "Loyola Maryland",
+      "LSU",
+      "LSU New Orleans",
+      "Maine",
+      "Manhattan",
+      "Marist",
+      "Marquette",
+      "Marshall",
+      "Maryland",
+      "Massachusetts",
+      "McNeese",
+      "Memphis",
+      "Mercer",
+      "Mercyhurst",
+      "Merrimack",
+      "Miami (FL)",
+      "Miami (OH)",
+      "Michigan",
+      "Michigan State",
+      "Middle Tenn.",
+      "Milwaukee",
+      "Minnesota",
+      "Mississippi State",
+      "Mississippi Val.",
+      "Missouri",
+      "Missouri State",
+      "Monmouth",
+      "Montana",
+      "Montana State",
+      "Morehead State",
+      "Morgan State",
+      "Mount St. Mary's",
+      "Murray State",
+      "N.C. A&T",
+      "N.C. Central",
+      "Navy",
+      "NC State",
+      "Nebraska",
+      "Nevada",
+      "New Hampshire",
+      "New Haven",
+      "New Mexico",
+      "New Mexico State",
+      "Niagara",
+      "Nicholls",
+      "NIU",
+      "NJIT",
+      "Norfolk State",
+      "North Ala.",
+      "North Carolina",
+      "North Dakota",
+      "North Dakota State",
+      "North Florida",
+      "North Texas",
+      "Northeastern",
+      "Northern Ariz.",
+      "Northern Colo.",
+      "Northern Ky.",
+      "Northwestern",
+      "Northwestern State",
+      "Notre Dame",
+      "Oakland",
+      "Ohio",
+      "Ohio State",
+      "Oklahoma",
+      "Oklahoma State",
+      "Old Dominion",
+      "Ole Miss",
+      "Omaha",
+      "Oral Roberts",
+      "Oregon",
+      "Oregon State",
+      "Pacific",
+      "Penn",
+      "Penn State",
+      "Pepperdine",
+      "Pittsburgh",
+      "Portland",
+      "Portland State",
+      "Prairie View",
+      "Presbyterian",
+      "Princeton",
+      "Providence",
+      "Purdue",
+      "Purdue Fort Wayne",
+      "Queens (NC)",
+      "Quinnipiac",
+      "Radford",
+      "Rhode Island",
+      "Rice",
+      "Richmond",
+      "Rider",
+      "Robert Morris",
+      "Rutgers",
+      "Sacramento State",
+      "Sacred Heart",
+      "Saint Joseph's",
+      "Saint Louis",
+      "Saint Mary's (CA)",
+      "Saint Peter's",
+      "Sam Houston",
+      "Samford",
+      "San Diego",
+      "San Diego State",
+      "San Francisco",
+      "San Jose State",
+      "Santa Clara",
+      "Seattle U",
+      "Seton Hall",
+      "SFA",
+      "Siena",
+      "SIUE",
+      "SMU",
+      "South Alabama",
+      "South Carolina",
+      "South Carolina State",
+      "South Dakota",
+      "South Dakota State",
+      "South Fla.",
+      "Southeast Mo. State",
+      "Southeastern La.",
+      "Southern California",
+      "Southern Ill.",
+      "Southern Ind.",
+      "Southern Miss.",
+      "Southern U.",
+      "Southern Utah",
+      "St. Bonaventure",
+      "St. John's (NY)",
+      "St. Thomas (MN)",
+      "Stanford",
+      "Stetson",
+      "Stonehill",
+      "Stony Brook",
+      "Syracuse",
+      "Tarleton State",
+      "TCU",
+      "Temple",
+      "Tennessee",
+      "Tennessee State",
+      "Tennessee Tech",
+      "Texas",
+      "Texas A&M",
+      "Texas Southern",
+      "Texas State",
+      "Texas Tech",
+      "The Citadel",
+      "Toledo",
+      "Towson",
+      "Troy",
+      "Tulane",
+      "Tulsa",
+      "UAB",
+      "UAlbany",
+      "UC Davis",
+      "UC Irvine",
+      "UC Riverside",
+      "UC San Diego",
+      "UC Santa Barbara",
+      "UCF",
+      "UCLA",
+      "UConn",
+      "UIC",
+      "UIW",
+      "ULM",
+      "UMass Lowell",
+      "UMBC",
+      "UMES",
+      "UNC Asheville",
+      "UNC Greensboro",
+      "UNCW",
+      "UNI",
+      "UNLV",
+      "USC Upstate",
+      "UT Arlington",
+      "UT Martin",
+      "Utah",
+      "Utah State",
+      "Utah Tech",
+      "Utah Valley",
+      "UTEP",
+      "UTRGV",
+      "UTSA",
+      "Valparaiso",
+      "Vanderbilt",
+      "VCU",
+      "Vermont",
+      "Villanova",
+      "Virginia",
+      "Virginia Tech",
+      "VMI",
+      "Wagner",
+      "Wake Forest",
+      "Washington",
+      "Washington State",
+      "Weber State",
+      "West Florida",
+      "West Ga.",
+      "West Virginia",
+      "Western Caro.",
+      "Western Ill.",
+      "Western Ky.",
+      "Western Mich.",
+      "Wichita State",
+      "William & Mary",
+      "Winthrop",
+      "Wisconsin",
+      "Wofford",
+      "Wright State",
+      "Wyoming",
+      "Xavier",
+      "Yale",
+      "Youngstown State"
+    ],
+    "writeIn": true
+  },
+  "ucl": {
+    "options": [
+      "AEK Athens",
+      "Arsenal",
+      "Aston Villa",
+      "Atlético de Madrid",
+      "Barcelona",
+      "Bayern Munich",
+      "Bodø/Glimt",
+      "Borussia Dortmund",
+      "Club Brugge",
+      "Como",
+      "Fenerbahçe",
+      "Feyenoord",
+      "Galatasaray",
+      "Inter Milan",
+      "LASK",
+      "Lens",
+      "Lille",
+      "Liverpool",
+      "Manchester City",
+      "Manchester United",
+      "Napoli",
+      "Paris Saint-Germain",
+      "Porto",
+      "PSV Eindhoven",
+      "RB Leipzig",
+      "Real Betis",
+      "Real Madrid",
+      "Roma",
+      "Sabah",
+      "Shakhtar Donetsk",
+      "Slavia Praha",
+      "Slovan Bratislava",
+      "Sporting CP",
+      "Stuttgart",
+      "Viking",
+      "Villarreal"
+    ]
+  },
+  "oil": {
+    "negative": true
+  },
+  "fed_rate": {
+    "negative": true
+  },
+  "teamAliases": {
+    "Alex de Minaur": [
+      "De Minaur",
+      "Demon"
+    ],
+    "Alex Noren": [
+      "Alex Norén",
+      "Noren"
+    ],
+    "App State": [
+      "Appalachian State"
+    ],
+    "Arizona": [
+      "Arizona Wildcats"
+    ],
+    "Arizona Diamondbacks": [
+      "D-backs",
+      "Diamondbacks"
+    ],
+    "Atlanta Braves": [
+      "Braves"
+    ],
+    "Borussia Dortmund": [
+      "Dortmund"
+    ],
+    "Boston Bruins": [
+      "Bruins"
+    ],
+    "Boston Celtics": [
+      "Celtics"
+    ],
+    "Botic van de Zandschulp": [
+      "Van De Zandschulp",
+      "Zandschulp"
+    ],
+    "Buffalo Bills": [
+      "Bills"
+    ],
+    "Carlos Alcaraz": [
+      "Alcaraz"
+    ],
+    "Carolina Hurricanes": [
+      "Hurricane",
+      "Hurricanes"
+    ],
+    "Central Mich.": [
+      "Central Michigan"
+    ],
+    "Colorado Avalanche": [
+      "Avalanche"
+    ],
+    "Dallas Cowboys": [
+      "Cowboys"
+    ],
+    "Denver Nuggets": [
+      "Nuggets"
+    ],
+    "Felix Auger-Aliassime": [
+      "Félix Auger-Aliassime",
+      "FAA",
+      "Auger Aliassime"
+    ],
+    "Fla. Atlantic": [
+      "Florida Atlantic"
+    ],
+    "Francisco Cerundolo": [
+      "Francisco Cerúndolo",
+      "Cerundolo"
+    ],
+    "Georgia": [
+      "Georgia Bulldogs"
+    ],
+    "Golden State Warriors": [
+      "Golden State",
+      "Warriors"
+    ],
+    "Green Bay Packers": [
+      "GB Packers",
+      "Packers"
+    ],
+    "Houston": [
+      "Houston Cougars"
+    ],
+    "Houston Astros": [
+      "Astros"
+    ],
+    "Indiana": [
+      "Indiana Hoosiers"
+    ],
+    "Indiana Pacers": [
+      "Pacers"
+    ],
+    "Inter Milan": [
+      "Inter",
+      "Internazionale"
+    ],
+    "J.J. Spaun": [
+      "JJ Spaun",
+      "Spaun"
+    ],
+    "J.T. Poston": [
+      "JT Poston",
+      "Poston"
+    ],
+    "Jakub Mensik": [
+      "Jakub Menšík",
+      "Mensik"
+    ],
+    "Jannik Sinner": [
+      "Sinner"
+    ],
+    "Jiri Lehecka": [
+      "Jiří Lehečka",
+      "Lehecka"
+    ],
+    "Joaquin Niemann": [
+      "Joaquín Niemann",
+      "Niemann"
+    ],
+    "Kansas City Chiefs": [
+      "Chiefs",
+      "KC Chiefs"
+    ],
+    "Los Angeles Angels": [
+      "LA Angels"
+    ],
+    "Los Angeles Chargers": [
+      "LA Chargers"
+    ],
+    "Los Angeles Dodgers": [
+      "LA Dodgers",
+      "Dodgers"
+    ],
+    "Los Angeles Kings": [
+      "LA Kings"
+    ],
+    "Los Angeles Lakers": [
+      "LA Lakers"
+    ],
+    "Los Angeles Rams": [
+      "LA Rams",
+      "Rams"
+    ],
+    "Ludvig Aberg": [
+      "Ludvig Åberg",
+      "Aberg",
+      "Åberg"
+    ],
+    "Manchester City": [
+      "Man City"
+    ],
+    "Massachusetts": [
+      "UMass"
+    ],
+    "Miami Heat": [
+      "Heat"
+    ],
+    "Michigan": [
+      "Michigan Wolverines"
+    ],
+    "Middle Tenn.": [
+      "Middle Tennessee"
+    ],
+    "Milwaukee Bucks": [
+      "Bucks"
+    ],
+    "New York Giants": [
+      "NY Giants"
+    ],
+    "New York Islanders": [
+      "NY Islanders"
+    ],
+    "New York Jets": [
+      "NY Jets"
+    ],
+    "New York Knicks": [
+      "NY Knicks"
+    ],
+    "New York Mets": [
+      "Mets",
+      "NY Mets"
+    ],
+    "New York Rangers": [
+      "NY Rangers"
+    ],
+    "New York Yankees": [
+      "NY Yankees",
+      "Yankees"
+    ],
+    "North Carolina": [
+      "UNC"
+    ],
+    "Novak Djokovic": [
+      "Djokovic"
+    ],
+    "Ohio State": [
+      "Ohio State Buckeyes"
+    ],
+    "Oklahoma City Thunder": [
+      "OKC Thunder",
+      "OKC",
+      "Thunder"
+    ],
+    "Paris Saint-Germain": [
+      "PSG",
+      "Paris Saint Germain"
+    ],
+    "Philadelphia Eagles": [
+      "PHI Eagles",
+      "Eagles"
+    ],
+    "Philadelphia Phillies": [
+      "Phillies"
+    ],
+    "Phoenix Suns": [
+      "Suns"
+    ],
+    "Rafael Jodar": [
+      "Rafael Jódar",
+      "Jodar"
+    ],
+    "Real Madrid": [
+      "Real"
+    ],
+    "Rory McIlroy": [
+      "McIlroy"
+    ],
+    "Saint Mary's (CA)": [
+      "St Marys",
+      "St Mary"
+    ],
+    "San Francisco 49ers": [
+      "SF 49ers",
+      "49ers",
+      "Niners"
+    ],
+    "Scottie Scheffler": [
+      "Scheffler",
+      "Scotty Scheffler"
+    ],
+    "South Fla.": [
+      "South Florida"
+    ],
+    "Southern California": [
+      "USC"
+    ],
+    "Southern Miss.": [
+      "Southern Mississippi"
+    ],
+    "Tampa Bay Lightning": [
+      "Lightning"
+    ],
+    "Tomas Martin Etcheverry": [
+      "Tomás Martín Etcheverry",
+      "Etcheverry"
+    ],
+    "Toronto Blue Jays": [
+      "Blue Jays"
+    ],
+    "UConn": [
+      "Connecticut",
+      "UConn Huskies",
+      "Connecticut Huskies"
+    ],
+    "Vegas Golden Knights": [
+      "Golden Knights"
+    ],
+    "Virginia": [
+      "UVA"
+    ]
+  },
+  "rankingCompanies": {
+    "AAPL": "Apple",
+    "AMZN": "Amazon",
+    "GOOG": "Alphabet",
+    "META": "Meta",
+    "MSFT": "Microsoft",
+    "NVDA": "Nvidia",
+    "TSLA": "Tesla"
+  },
+  "masters": {
+    "kind": "player",
+    "ranked": true,
+    "writeIn": true,
+    "source": "Official World Golf Ranking (OWGR)",
+    "sourceUrl": "https://www.owgr.com/ranking",
+    "observed": "2026-11-29",
+    "verified": "2026-12-02",
+    "options": [
+      {
+        "rank": 1,
+        "name": "Scottie Scheffler"
+      },
+      {
+        "rank": 2,
+        "name": "Rory McIlroy"
+      },
+      {
+        "rank": 3,
+        "name": "Matt Fitzpatrick"
+      },
+      {
+        "rank": 4,
+        "name": "Cameron Young"
+      },
+      {
+        "rank": 5,
+        "name": "Wyndham Clark"
+      },
+      {
+        "rank": 6,
+        "name": "Jon Rahm"
+      },
+      {
+        "rank": 7,
+        "name": "Chris Gotterup"
+      },
+      {
+        "rank": 8,
+        "name": "Xander Schauffele"
+      },
+      {
+        "rank": 9,
+        "name": "Tommy Fleetwood"
+      },
+      {
+        "rank": 10,
+        "name": "Sam Burns"
+      },
+      {
+        "rank": 11,
+        "name": "J.J. Spaun"
+      },
+      {
+        "rank": 12,
+        "name": "Russell Henley"
+      },
+      {
+        "rank": 13,
+        "name": "Collin Morikawa"
+      },
+      {
+        "rank": 14,
+        "name": "Viktor Hovland"
+      },
+      {
+        "rank": 15,
+        "name": "Si Woo Kim"
+      },
+      {
+        "rank": 16,
+        "name": "Tyrrell Hatton"
+      },
+      {
+        "rank": 17,
+        "name": "Jacob Bridgeman"
+      },
+      {
+        "rank": 18,
+        "name": "Michael Brennan"
+      },
+      {
+        "rank": 19,
+        "name": "Justin Rose"
+      },
+      {
+        "rank": 20,
+        "name": "Aaron Rai"
+      },
+      {
+        "rank": 21,
+        "name": "Ludvig Aberg"
+      },
+      {
+        "rank": 22,
+        "name": "Robert MacIntyre"
+      },
+      {
+        "rank": 23,
+        "name": "Ryan Fox"
+      },
+      {
+        "rank": 24,
+        "name": "Ryan Gerard"
+      },
+      {
+        "rank": 25,
+        "name": "Alex Noren"
+      },
+      {
+        "rank": 26,
+        "name": "Ben Griffin"
+      },
+      {
+        "rank": 27,
+        "name": "Min Woo Lee"
+      },
+      {
+        "rank": 28,
+        "name": "Tom Kim"
+      },
+      {
+        "rank": 29,
+        "name": "Hideki Matsuyama"
+      },
+      {
+        "rank": 30,
+        "name": "Patrick Cantlay"
+      },
+      {
+        "rank": 31,
+        "name": "Kristoffer Reitan"
+      },
+      {
+        "rank": 32,
+        "name": "Patrick Reed"
+      },
+      {
+        "rank": 33,
+        "name": "Justin Thomas"
+      },
+      {
+        "rank": 34,
+        "name": "Eugenio Chacarra"
+      },
+      {
+        "rank": 35,
+        "name": "Michael Thorbjornsen"
+      },
+      {
+        "rank": 36,
+        "name": "Joaquin Niemann"
+      },
+      {
+        "rank": 37,
+        "name": "Akshay Bhatia"
+      },
+      {
+        "rank": 38,
+        "name": "J.T. Poston"
+      },
+      {
+        "rank": 39,
+        "name": "Marco Penge"
+      },
+      {
+        "rank": 40,
+        "name": "Bryson DeChambeau"
+      }
+    ]
+  },
+  "wimbledon": {
+    "kind": "player",
+    "ranked": true,
+    "writeIn": true,
+    "source": "PIF ATP Singles Rankings",
+    "sourceUrl": "https://www.atptour.com/en/rankings/singles",
+    "observed": "2026-11-30",
+    "verified": "2026-12-02",
+    "options": [
+      {
+        "rank": 1,
+        "name": "Alexander Zverev"
+      },
+      {
+        "rank": 2,
+        "name": "Jannik Sinner"
+      },
+      {
+        "rank": 3,
+        "name": "Carlos Alcaraz"
+      },
+      {
+        "rank": 4,
+        "name": "Ben Shelton"
+      },
+      {
+        "rank": 5,
+        "name": "Daniil Medvedev"
+      },
+      {
+        "rank": 6,
+        "name": "Arthur Fils"
+      },
+      {
+        "rank": 7,
+        "name": "Flavio Cobolli"
+      },
+      {
+        "rank": 8,
+        "name": "Frances Tiafoe"
+      },
+      {
+        "rank": 9,
+        "name": "Taylor Fritz"
+      },
+      {
+        "rank": 10,
+        "name": "Rafael Jodar"
+      },
+      {
+        "rank": 11,
+        "name": "Alex de Minaur"
+      },
+      {
+        "rank": 12,
+        "name": "Novak Djokovic"
+      },
+      {
+        "rank": 13,
+        "name": "Tommy Paul"
+      },
+      {
+        "rank": 14,
+        "name": "Jiri Lehecka"
+      },
+      {
+        "rank": 15,
+        "name": "Jakub Mensik"
+      },
+      {
+        "rank": 16,
+        "name": "Alejandro Davidovich Fokina"
+      },
+      {
+        "rank": 17,
+        "name": "Felix Auger-Aliassime"
+      },
+      {
+        "rank": 18,
+        "name": "Casper Ruud"
+      },
+      {
+        "rank": 19,
+        "name": "Brandon Nakashima"
+      },
+      {
+        "rank": 20,
+        "name": "Francisco Cerundolo"
+      },
+      {
+        "rank": 21,
+        "name": "Luciano Darderi"
+      },
+      {
+        "rank": 22,
+        "name": "Learner Tien"
+      },
+      {
+        "rank": 23,
+        "name": "Andrey Rublev"
+      },
+      {
+        "rank": 24,
+        "name": "Karen Khachanov"
+      },
+      {
+        "rank": 25,
+        "name": "Alexander Bublik"
+      },
+      {
+        "rank": 26,
+        "name": "Valentin Vacherot"
+      },
+      {
+        "rank": 27,
+        "name": "Lorenzo Musetti"
+      },
+      {
+        "rank": 28,
+        "name": "Alexander Blockx"
+      },
+      {
+        "rank": 29,
+        "name": "Tomas Martin Etcheverry"
+      },
+      {
+        "rank": 30,
+        "name": "Hubert Hurkacz"
+      },
+      {
+        "rank": 31,
+        "name": "Alejandro Tabilo"
+      },
+      {
+        "rank": 32,
+        "name": "Ignacio Buse"
+      },
+      {
+        "rank": 33,
+        "name": "Luca Van Assche"
+      },
+      {
+        "rank": 34,
+        "name": "Arthur Fery"
+      },
+      {
+        "rank": 35,
+        "name": "Alex Michelsen"
+      },
+      {
+        "rank": 36,
+        "name": "Stefanos Tsitsipas"
+      },
+      {
+        "rank": 37,
+        "name": "Matteo Arnaldi"
+      },
+      {
+        "rank": 38,
+        "name": "Ugo Humbert"
+      },
+      {
+        "rank": 39,
+        "name": "Jan-Lennard Struff"
+      },
+      {
+        "rank": 40,
+        "name": "Botic van de Zandschulp"
+      }
+    ]
+  },
+  "sp500": {
+    "displayUnit": "usd"
+  },
+  "questionDetails": {
+    "cfp": {
+      "settlement": "Winner of the CFP National Championship game (Jan 2027). Runner-up = the losing finalist.",
+      "officialSource": "Official CFP result (second-source confirmed)"
+    },
+    "super_bowl": {
+      "settlement": "Winner of Super Bowl LXI (Feb 2027). Runner-up = the losing team.",
+      "officialSource": "Official NFL result (second-source confirmed)"
+    },
+    "sb_coin_flip": {
+      "settlement": "Opening coin toss of Super Bowl LXI as shown on the broadcast. An overtime toss does not count.",
+      "officialSource": "Super Bowl LXI broadcast"
+    },
+    "march_madness": {
+      "settlement": "Winner of the NCAA Division I men's championship game (Apr 2027). Runner-up = the losing finalist.",
+      "officialSource": "Official NCAA result (second-source confirmed)"
+    },
+    "masters": {
+      "settlement": "Winner of the 2027 Masters, including any playoff. Runner-up = 2nd place; everyone tied for 2nd counts.",
+      "officialSource": "Official Masters result (second-source confirmed)"
+    },
+    "ucl": {
+      "settlement": "Winner of the 2027 UEFA Champions League final (extra time and penalties count). Runner-up = the losing finalist.",
+      "officialSource": "Official UEFA result (second-source confirmed)"
+    },
+    "stanley_cup": {
+      "settlement": "Winner of the 2027 Stanley Cup Final. Runner-up = the team that loses the Final.",
+      "officialSource": "Official NHL result (second-source confirmed)"
+    },
+    "nba": {
+      "settlement": "Winner of the 2027 NBA Finals. Runner-up = the team that loses the Finals.",
+      "officialSource": "Official NBA result (second-source confirmed)"
+    },
+    "wimbledon": {
+      "settlement": "Winner of the 2027 Wimbledon men's singles final. Runner-up = the losing finalist (even if he retires hurt).",
+      "officialSource": "Official Wimbledon result (second-source confirmed)"
+    },
+    "ryder_cup": {
+      "settlement": "Winning team of the 2027 Ryder Cup at Adare Manor, Ireland (Sept 2027).",
+      "officialSource": "rydercup.com"
+    },
+    "world_series": {
+      "settlement": "Winner of the 2027 World Series. Runner-up = the team that loses the Series.",
+      "officialSource": "Official MLB result (second-source confirmed)"
+    },
+    "sp500": {
+      "settlement": "Official S&P 500 closing value at 4:00 pm ET on Thu 12/23/2027. After-hours futures don't count.",
+      "officialSource": "Yahoo Finance or WSJ (\"Close\")"
+    },
+    "gold": {
+      "settlement": "Daily close of GC00 (front-month COMEX gold futures) on Thu 12/23/2027 — exchange settlement around 1:30 pm ET.",
+      "officialSource": "MarketWatch (GC00)"
+    },
+    "oil": {
+      "settlement": "Daily close of CL00 (front-month NYMEX WTI crude futures) on Thu 12/23/2027 — exchange settlement around 2:30 pm ET.",
+      "officialSource": "MarketWatch (CL00)"
+    },
+    "bitcoin": {
+      "settlement": "Daily close of BTCUSD at 4:00 pm ET on Thu 12/23/2027. Not midnight or later evening trading.",
+      "officialSource": "MarketWatch (BTCUSD)"
+    },
+    "aapl": {
+      "settlement": "Official Nasdaq closing price at 4:00 pm ET on Thu 12/23/2027. After-hours trading doesn't count.",
+      "officialSource": "Nasdaq.com or Yahoo Finance (\"Close\")"
+    },
+    "spcx": {
+      "settlement": "Official Nasdaq closing price at 4:00 pm ET on Thu 12/23/2027. After-hours trading doesn't count.",
+      "officialSource": "Nasdaq.com or Yahoo Finance (\"Close\")"
+    },
+    "ant": {
+      "settlement": "Official Nasdaq closing price at 4:00 pm ET on Thu 12/23/2027. After-hours trading doesn't count.",
+      "officialSource": "Nasdaq.com or Yahoo Finance (\"Close\")"
+    },
+    "nvda": {
+      "settlement": "Official Nasdaq closing price at 4:00 pm ET on Thu 12/23/2027. After-hours trading doesn't count.",
+      "officialSource": "Nasdaq.com or Yahoo Finance (\"Close\")"
+    },
+    "mag7": {
+      "settlement": "Market cap ranking at the 4:00 pm ET close on Thu 12/23/2027. Alphabet counts all share classes.",
+      "officialSource": "companiesmarketcap.com (cross-checked with Yahoo Finance)"
+    },
+    "fed_rate": {
+      "settlement": "Upper bound of the Fed's federal funds target range in effect at 4:00 pm ET on Thu 12/23/2027. A Dec 2027 decision counts if announced by then.",
+      "officialSource": "federalreserve.gov (latest FOMC statement)"
+    },
+    "mlb_opening": {
+      "settlement": "Date (ET) of the first official 2027 MLB regular-season game anywhere (overseas openers count; spring training doesn't). Scored by days off, early or late.",
+      "officialSource": "MLB.com"
+    },
+    "scotus": {
+      "settlement": "Yes if any justice dies, leaves the Court, or publicly announces a retirement or resignation after 12/4/2026 and by 12/23/2027 (even if effective later).",
+      "officialSource": "Official U.S. Supreme Court announcement (second-source confirmed)"
+    }
+  }
+}

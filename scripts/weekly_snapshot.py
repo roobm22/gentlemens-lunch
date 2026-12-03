@@ -330,7 +330,7 @@ def build_weekly_snapshot_payload(
     stale_threshold_hours: float = DEFAULT_STALE_THRESHOLD_HOURS,
 ) -> dict[str, Any]:
     """Build a complete, privacy-checked weekly snapshot payload."""
-    if provenance not in ("contemporaneous", "reconstructed"):
+    if provenance not in ("contemporaneous", "manual", "reconstructed"):
         raise IntegrityError(f"Unsupported provenance '{provenance}'")
 
     now = now or utc_now()
@@ -655,7 +655,11 @@ def build_weekly_snapshot_payload(
             "date": period_date.isoformat(),
             "iso_week": f"{iso_year:04d}-W{iso_week:02d}",
             "timezone": "America/New_York",
-            "scheduled_window": "Sunday 20:00 America/New_York",
+            "scheduled_window": (
+                "Manual capture (America/New_York)"
+                if provenance == "manual"
+                else "Sunday 20:00 America/New_York"
+            ),
         },
         "captured_at": format_iso_utc(now),
         "captured_at_et": format_iso_et(now),
@@ -909,7 +913,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--period-date", help="Scheduled Sunday period date YYYY-MM-DD (default: America/New_York Sunday)")
     ap.add_argument(
         "--provenance",
-        choices=("contemporaneous", "reconstructed"),
+        choices=("contemporaneous", "manual", "reconstructed"),
         default="contemporaneous",
         help="Snapshot provenance tag",
     )

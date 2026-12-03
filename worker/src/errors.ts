@@ -17,6 +17,9 @@ export type MutationErrorCode =
   | "IMMUTABLE_RECORD"
   | "AUDIT_CHAIN_CONFLICT"
   | "RAPID_DUPLICATE_SUBMISSION"
+  | "INVITATION_INVALID"
+  | "INVITATION_EXPIRED"
+  | "INVITATION_MISMATCH"
   | "TRANSACTION_ABORTED";
 
 export class MutationError extends Error {
@@ -34,10 +37,13 @@ export class MutationError extends Error {
 function statusForCode(code: MutationErrorCode): number {
   switch (code) {
     case "UNAUTHENTICATED":
+    case "INVITATION_INVALID":
+    case "INVITATION_EXPIRED":
       return 401;
     case "UNAUTHORIZED":
     case "ADMIN_API_DISABLED":
     case "PREDICTIONS_HIDDEN":
+    case "INVITATION_MISMATCH":
       return 403;
     case "INVALID_INPUT":
     case "SECRET_MATERIAL_FORBIDDEN":

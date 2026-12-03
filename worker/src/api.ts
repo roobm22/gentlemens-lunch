@@ -1,5 +1,12 @@
 import { createSelfSelectedParticipantActor, isVerifiedLocalTestRuntime } from "./auth.js";
 import { MutationError } from "./errors.js";
+import { allowsInvitationOperator, runInvitationOperator } from "./invitation-operator.js";
+import {
+  INVITATION_HEADER,
+  assertInvitationScope,
+  listOwnCurrentPredictions,
+  resolveInvitationToken,
+} from "./invitations.js";
 import { AuditedPredictionService } from "./prediction-service.js";
 import type { Env, PredictionAnswer } from "./types.js";
 import { validateScopedId } from "./validation.js";
@@ -12,12 +19,119 @@ export const SECURITY_HEADERS: Record<string, string> = {
   "Cache-Control": "no-store, no-cache, must-revalidate, private",
   "Pragma": "no-cache",
   "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
 };
 
-export function jsonResponse(status: number, body: unknown): Response {
+const DEFAULT_ALLOWED_ORIGINS_BY_ENV: Record<string, readonly string[]> = {
+  local_test: [
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+    "http://127.0.0.1:8787",
+    "http://localhost:8787",
+    "https://molinagentlemen.us",
+  ],
+  local_dev: [
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+    "http://127.0.0.1:8787",
+    "http://localhost:8787",
+    "https://molinagentlemen.us",
+  ],
+  staging: [
+    "http://127.0.0.1:8000",
+    "http://localhost:8000",
+    "http://127.0.0.1:8787",
+    "http://localhost:8787",
+    "https://molinagentlemen.us",
+    "https://www.molinagentlemen.us",
+  ],
+  production: [
+    "https://molinagentlemen.us",
+    "https://www.molinagentlemen.us",
+  ],
+};
+
+export function isPrivateLanIpv4(hostname: string): boolean {
+  const parts = hostname.split(".");
+  if (parts.length !== 4) return false;
+  const octets: number[] = [];
+  for (const part of parts) {
+    if (!/^(?:0|[1-9]\d{0,2})$/.test(part)) return false;
+    const value = Number(part);
+    if (!Number.isInteger(value) || value < 0 || value > 255) return false;
+    octets.push(value);
+  }
+  const [a, b] = octets;
+  if (a === undefined || b === undefined) return false;
+  if (a === 10) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  return false;
+}
+
+function isOriginAllowedForEnvironment(origin: string, envName: string): boolean {
+  if (!origin || origin === "*") return false;
+  let parsed: URL;
+  try {
+    parsed = new URL(origin);
+  } catch {
+    return false;
+  }
+  if (parsed.origin !== origin || parsed.username || parsed.password) {
+    return false;
+  }
+  const isLocalRuntime = envName === "local_dev" || envName === "local_test";
+  if (isPrivateLanIpv4(parsed.hostname)) {
+    return isLocalRuntime && parsed.protocol === "http:";
+  }
+  if (envName === "production") {
+    return parsed.protocol === "https:";
+  }
+  return parsed.protocol === "https:" || parsed.protocol === "http:";
+}
+
+function parseAllowedOrigins(env: Env): Set<string> {
+  const envName = env.ENVIRONMENT ?? "local_dev";
+  if (typeof env.ALLOWED_ORIGINS === "string" && env.ALLOWED_ORIGINS.trim().length > 0) {
+    const out = new Set<string>();
+    for (const part of env.ALLOWED_ORIGINS.split(",")) {
+      const origin = part.trim();
+      if (isOriginAllowedForEnvironment(origin, envName)) {
+        out.add(origin);
+      }
+    }
+    return out;
+  }
+  return new Set(DEFAULT_ALLOWED_ORIGINS_BY_ENV[envName] ?? DEFAULT_ALLOWED_ORIGINS_BY_ENV.production);
+}
+
+function buildCorsHeaders(
+  originHeader: string | null,
+  isAllowedOrigin: boolean,
+): Record<string, string> {
+  const headers: Record<string, string> = {
+    Vary: "Origin",
+  };
+  if (originHeader !== null && isAllowedOrigin) {
+    headers["Access-Control-Allow-Origin"] = originHeader;
+    headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
+    headers["Access-Control-Allow-Headers"] = `Content-Type, Idempotency-Key, ${INVITATION_HEADER}`;
+    headers["Access-Control-Max-Age"] = "600";
+  }
+  return headers;
+}
+
+export function jsonResponse(
+  status: number,
+  body: unknown,
+  extraHeaders?: Record<string, string>,
+): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: SECURITY_HEADERS,
+    headers: {
+      ...SECURITY_HEADERS,
+      ...extraHeaders,
+    },
   });
 }
 
@@ -113,37 +227,114 @@ async function parseParticipantPostBody(
   return { body, participantId, idempotencyKey, actor };
 }
 
+/**
+ * When a request carries a private invitation token, it must be valid and scoped
+ * to exactly this competition and participant. Requests without the header keep
+ * the approved name-selection fallback.
+ */
+async function enforceInvitationIfPresent(
+  request: Request,
+  env: Env,
+  service: AuditedPredictionService,
+  competitionId: string,
+  participantId: string,
+): Promise<void> {
+  const rawToken = request.headers.get(INVITATION_HEADER);
+  if (rawToken === null) {
+    return;
+  }
+  const invitation = await resolveInvitationToken(env.DB, rawToken.trim(), service.nowIsoUtc());
+  assertInvitationScope(invitation, competitionId, participantId);
+}
+
 export async function handleWorkerRequest(
   request: Request,
   env: Env,
   serviceOverride?: AuditedPredictionService,
 ): Promise<Response> {
+  const allowedOrigins = parseAllowedOrigins(env);
+  const rawOrigin = request.headers.get("Origin");
+  const originHeader = rawOrigin !== null ? rawOrigin.trim() : null;
+  const isAllowedOrigin = originHeader !== null && allowedOrigins.has(originHeader);
+  const corsHeaders = buildCorsHeaders(originHeader, isAllowedOrigin);
+
   if (env.ENVIRONMENT === "local_test" && !isVerifiedLocalTestRuntime()) {
-    return jsonResponse(500, {
-      error: "MISCONFIGURED_ENVIRONMENT",
-      message: "local_test environment is prohibited outside the verified test harness.",
-    });
+    return jsonResponse(
+      500,
+      {
+        error: "MISCONFIGURED_ENVIRONMENT",
+        message: "local_test environment is prohibited outside the verified test harness.",
+      },
+      corsHeaders,
+    );
   }
 
   const url = new URL(request.url);
   const pathname = url.pathname;
   const method = request.method.toUpperCase();
+  const invitationOperator = pathname === "/api/operator/invitations";
+  if (invitationOperator && !allowsInvitationOperator(request, env)) {
+    return jsonResponse(404, { error: "NOT_FOUND", message: "Route not found." });
+  }
 
-  if (method === "GET" && pathname === "/health") {
-    return jsonResponse(200, {
-      status: "ok",
-      service: "gentlemens-lunch-worker",
-      phase: "phase-3-simplified",
-      publicSubmissionsEnabled: true,
-      adminApiEnabled: false,
+  if (method === "OPTIONS") {
+    if (originHeader !== null && !isAllowedOrigin) {
+      return jsonResponse(
+        403,
+        {
+          error: "FORBIDDEN_ORIGIN",
+          message: "Origin is not allowed.",
+        },
+        corsHeaders,
+      );
+    }
+    return new Response(null, {
+      status: 204,
+      headers: {
+        ...SECURITY_HEADERS,
+        ...corsHeaders,
+      },
     });
   }
 
+  if (
+    (method === "POST" || method === "PUT" || method === "PATCH" || method === "DELETE") &&
+    originHeader !== null &&
+    !isAllowedOrigin
+  ) {
+    return jsonResponse(
+      403,
+      {
+        error: "FORBIDDEN_ORIGIN",
+        message: "Cross-origin write from disallowed origin rejected.",
+      },
+      corsHeaders,
+    );
+  }
+
+  if (method === "GET" && pathname === "/health") {
+    return jsonResponse(
+      200,
+      {
+        status: "ok",
+        service: "gentlemens-lunch-worker",
+        phase: "phase-3-simplified",
+        publicSubmissionsEnabled: true,
+        adminApiEnabled: false,
+      },
+      corsHeaders,
+    );
+  }
+
   if (pathname === "/api/admin" || pathname.startsWith("/api/admin/")) {
-    return jsonResponse(403, {
-      error: "ADMIN_API_DISABLED",
-      message: "Administrative operations are restricted to authenticated CLI/Cloudflare operators.",
-    });
+    return jsonResponse(
+      403,
+      {
+        error: "ADMIN_API_DISABLED",
+        message: "Administrative operations are restricted to authenticated CLI/Cloudflare operators.",
+      },
+      corsHeaders,
+    );
   }
 
   const service =
@@ -154,9 +345,34 @@ export async function handleWorkerRequest(
     });
 
   try {
+    if (invitationOperator) {
+      const command = await parseJsonObjectBody(request);
+      const result = await runInvitationOperator(command, env, service);
+      return jsonResponse(result.status, result.body);
+    }
+
     if (method === "GET" && pathname === "/api/competitions") {
       const competitions = await service.listPublicCompetitions();
-      return jsonResponse(200, { competitions });
+      return jsonResponse(200, { competitions }, corsHeaders);
+    }
+
+    if (method === "POST" && pathname === "/api/invitations/resolve") {
+      const token = request.headers.get(INVITATION_HEADER);
+      const invitation = await resolveInvitationToken(env.DB, token, service.nowIsoUtc());
+      const predictions = await listOwnCurrentPredictions(env.DB, invitation);
+      return jsonResponse(
+        200,
+        {
+          invitation: {
+            competitionId: invitation.competitionId,
+            participantId: invitation.participantId,
+            displayName: invitation.displayName,
+            expiresAt: invitation.expiresAt,
+          },
+          predictions,
+        },
+        corsHeaders,
+      );
     }
 
     const segments = pathname.split("/").filter((s) => s.length > 0);
@@ -165,7 +381,7 @@ export async function handleWorkerRequest(
 
       if (method === "GET" && segments.length === 3) {
         const detail = await service.getPublicCompetitionDetail(competitionId);
-        return jsonResponse(200, detail);
+        return jsonResponse(200, detail, corsHeaders);
       }
 
       if (method === "GET" && segments.length === 4 && segments[3] === "predictions") {
@@ -174,12 +390,12 @@ export async function handleWorkerRequest(
           competitionId,
           participantFilter,
         );
-        return jsonResponse(200, revealed);
+        return jsonResponse(200, revealed, corsHeaders);
       }
 
       if (method === "GET" && segments.length === 4 && segments[3] === "results") {
         const results = await service.getPublicHistoricalResults(competitionId);
-        return jsonResponse(200, results);
+        return jsonResponse(200, results, corsHeaders);
       }
 
       if (method === "POST" && segments.length === 4 && segments[3] === "predictions") {
@@ -187,6 +403,7 @@ export async function handleWorkerRequest(
           request,
           competitionId,
         );
+        await enforceInvitationIfPresent(request, env, service, competitionId, participantId);
         const result = await service.submitSelfSelectedPrediction(actor, {
           competitionId,
           participantId,
@@ -197,7 +414,7 @@ export async function handleWorkerRequest(
           answer: body.answer as PredictionAnswer,
           idempotencyKey,
         });
-        return jsonResponse(result.status === "committed" ? 201 : 200, result);
+        return jsonResponse(result.status === "committed" ? 201 : 200, result, corsHeaders);
       }
 
       if (method === "POST" && segments.length === 4 && segments[3] === "submissions") {
@@ -205,13 +422,14 @@ export async function handleWorkerRequest(
           request,
           competitionId,
         );
+        await enforceInvitationIfPresent(request, env, service, competitionId, participantId);
         const result = await service.submitSelfSelectedBatch(actor, {
           competitionId,
           participantId,
           idempotencyKey,
           submissions: body.submissions as Array<{ questionId: string; answer: PredictionAnswer }>,
         });
-        return jsonResponse(result.status === "committed" ? 201 : 200, result);
+        return jsonResponse(result.status === "committed" ? 201 : 200, result, corsHeaders);
       }
 
       if (
@@ -224,6 +442,7 @@ export async function handleWorkerRequest(
           request,
           competitionId,
         );
+        await enforceInvitationIfPresent(request, env, service, competitionId, participantId);
         const result = await service.withdrawSelfSelectedPrediction(actor, {
           competitionId,
           participantId,
@@ -233,7 +452,7 @@ export async function handleWorkerRequest(
             : {}),
           idempotencyKey,
         });
-        return jsonResponse(result.status === "committed" ? 201 : 200, result);
+        return jsonResponse(result.status === "committed" ? 201 : 200, result, corsHeaders);
       }
     }
 
@@ -243,26 +462,42 @@ export async function handleWorkerRequest(
       method === "PATCH" ||
       method === "DELETE"
     ) {
-      return jsonResponse(401, {
-        error: "UNAUTHENTICATED",
-        message: "Unrecognized write endpoint; operation rejected.",
-      });
+      return jsonResponse(
+        401,
+        {
+          error: "UNAUTHENTICATED",
+          message: "Unrecognized write endpoint; operation rejected.",
+        },
+        corsHeaders,
+      );
     }
 
-    return jsonResponse(404, {
-      error: "NOT_FOUND",
-      message: "Route not found.",
-    });
+    return jsonResponse(
+      404,
+      {
+        error: "NOT_FOUND",
+        message: "Route not found.",
+      },
+      corsHeaders,
+    );
   } catch (err) {
     if (err instanceof MutationError) {
-      return jsonResponse(err.httpStatus, {
-        error: err.code,
-        message: sanitizeHttpErrorMessage(err),
-      });
+      return jsonResponse(
+        err.httpStatus,
+        {
+          error: err.code,
+          message: sanitizeHttpErrorMessage(err),
+        },
+        corsHeaders,
+      );
     }
-    return jsonResponse(500, {
-      error: "INTERNAL_ERROR",
-      message: "An unexpected internal error occurred.",
-    });
+    return jsonResponse(
+      500,
+      {
+        error: "INTERNAL_ERROR",
+        message: "An unexpected internal error occurred.",
+      },
+      corsHeaders,
+    );
   }
 }

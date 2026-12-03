@@ -72,7 +72,7 @@ function loadAuthoritativeArchive() {
   const playersRaw = loadJson("players.json");
   const players = new Map();
   for (const [id, info] of Object.entries(playersRaw)) {
-    if (id.startsWith("_")) continue;
+    if (id.startsWith("_") || GL27_ONLY_USER_IDS.has(id)) continue;
     validateScopedId(id, "playerId");
     players.set(id, {
       id,

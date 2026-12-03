@@ -1,0 +1,1419 @@
+{
+  "generated_at": "2026-12-02T01:37+00:00",
+  "season": {
+    "id": "GL22",
+    "year": 2022,
+    "title": "Gentlemen's Lunch 2022",
+    "status": "final",
+    "edition": "7th Annual Contest",
+    "venue": null,
+    "picks_close": null,
+    "settlement_date": "2022-11-23",
+    "players": [
+      "robert",
+      "carlos",
+      "jack",
+      "bob",
+      "pablo",
+      "max",
+      "tony",
+      "jose"
+    ],
+    "archive_mode": "historical_archive",
+    "completeness": {
+      "picks": "complete",
+      "results": "complete",
+      "standings": "complete",
+      "official_champion": "confirmed"
+    },
+    "provenance": "partial_archive",
+    "champion_notes": "Confirmed by Robert's 2022-11-26 championship email ('Congratulations to Jack on another win and receiving the first Burgundy Jacket'), official final GP Standings 2022.xlsx (Jack 40, Carlos 39, Pablo 35, Tony 27, Bob 25, Robert 25, Max 24, Jose 16), and history.json (updated in Phase 3.5 finalization from the preliminary Nov 22 note 'Pablo and Carlos 37' to the official final runners-up 'Carlos 39, Pablo 35').",
+    "scoring_rules_historical": {
+      "closest_tie_rule": "dense_tier_ranking",
+      "settlement_date": "2022-11-23",
+      "split_adjustments_applied": "TSLA 3:1 split adjusted back to pre-split basis (3 x $183.20 = $549.60); GME 4:1 split adjusted back to pre-split basis (4 x $26.70 = $106.80).",
+      "note": "Official final standings came from 2022-11-26 GP Standings 2022.xlsx (Jack 40, Carlos 39, Pablo 35). The note 'Pablo and Carlos 37' in history.json reflects the preliminary pre-settlement 2022-11-22 workbook."
+    },
+    "withdrawn_dnp_players": [],
+    "withdrawn_dnp_note": null,
+    "settlement_note": "Confirmed by Robert's 2022-11-26 championship email ('Congratulations to Jack on another win and receiving the first Burgundy Jacket'), official final GP Standings 2022.xlsx (Jack 40, Carlos 39, Pablo 35, Tony 27, Bob 25, Robert 25, Max 24, Jose 16), and history.json (updated in Phase 3.5 finalization from the preliminary Nov 22 note 'Pablo and Carlos 37' to the official final runners-up 'Carlos 39, Pablo 35').",
+    "source_documents": [
+      "archive/historical-sources/GL22/Gentlemen's Luncheon 2022 Picks.docx",
+      "archive/historical-sources/GL22/GP Standings 2022.xlsx",
+      "archive/historical-sources/GL22/GP Standings 2022 (2022-11-22 preliminary).xlsx",
+      "archive/historical-sources/GL22/Gentlemen's Luncheon 2022-2.docx",
+      "Contemporaneous dated 2022 commissioner emails (2022-05-17, 2022-10-17, 2022-11-22 preliminary update, 2022-11-26 official final standings & first 'Burgundy Jacket' announcement)"
+    ]
+  },
+  "players": [
+    {
+      "id": "robert",
+      "name": "Robert",
+      "role": "Commissioner",
+      "historical_name": "Robert"
+    },
+    {
+      "id": "carlos",
+      "name": "Carlos",
+      "historical_name": "Carlos"
+    },
+    {
+      "id": "jack",
+      "name": "Jack",
+      "historical_name": "Jack"
+    },
+    {
+      "id": "bob",
+      "name": "Bob",
+      "historical_name": "Bob"
+    },
+    {
+      "id": "pablo",
+      "name": "Pablo",
+      "role": "Founder",
+      "historical_name": "Pablo"
+    },
+    {
+      "id": "max",
+      "name": "Max",
+      "historical_name": "Max"
+    },
+    {
+      "id": "tony",
+      "name": "Tony",
+      "historical_name": "Tony"
+    },
+    {
+      "id": "jose",
+      "name": "Jose",
+      "historical_name": "Jose"
+    }
+  ],
+  "categories": [
+    {
+      "id": "super_bowl",
+      "name": "2022 Super Bowl",
+      "question": "Winner of 2022 Super Bowl",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2022-02-13",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Los Angeles Rams",
+        "runner_up": "Cincinnati Bengals"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Chiefs",
+        "carlos": "Chiefs",
+        "jack": "Packers",
+        "bob": "GB Packers",
+        "pablo": "Dallas Cowboys",
+        "max": "Packers",
+        "tony": "Green Bay Packers",
+        "jose": "Cowboys"
+      },
+      "result_meta": {
+        "date": "2022-02-13",
+        "score": "23-20",
+        "source": "NFL Super Bowl LVI"
+      },
+      "market": {}
+    },
+    {
+      "id": "sb_coin_flip",
+      "name": "Super Bowl Coin Flip",
+      "question": "Super Bowl Coin Flip: Heads or Tails",
+      "group": "Sports",
+      "type": "exact",
+      "points": 1,
+      "date": "2022-02-13",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "answer": "Heads"
+      },
+      "points_awarded": {
+        "robert": 1,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 1,
+        "max": 1,
+        "tony": 1,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Heads",
+        "carlos": "Tails",
+        "jack": "Tails",
+        "bob": "tails",
+        "pablo": "Heads",
+        "max": "Heads",
+        "tony": "Heads",
+        "jose": "Tails"
+      },
+      "result_meta": {
+        "date": "2022-02-13",
+        "source": "Super Bowl LVI coin toss"
+      },
+      "market": {}
+    },
+    {
+      "id": "cfp",
+      "name": "2022 College Football Champion",
+      "question": "NCAAF - College Football Champion 2022 (Alabama, Michigan, Georgia, or Cincinnati)",
+      "group": "Sports",
+      "type": "exact",
+      "points": 3,
+      "date": "2022-01-10",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "answer": "Georgia"
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Georgia",
+        "carlos": "Alabama",
+        "jack": "Alabama",
+        "bob": "Alabama",
+        "pablo": "Alabama",
+        "max": "Alabama",
+        "tony": "Alabama",
+        "jose": "Cincinnati"
+      },
+      "result_meta": {
+        "date": "2022-01-10",
+        "score": "33-18 over Alabama",
+        "source": "CFP National Championship"
+      },
+      "market": {},
+      "notes": "Present in scored 2022 workbook/legacy DB (26 categories) but not in earlier 24-category draft template Gentlemen's Luncheon 2022-2.docx."
+    },
+    {
+      "id": "covid_vax_pct",
+      "name": "CDC COVID-19 >=1 Dose % (11/23/22)",
+      "question": "Percentage of Americans with at least 1 dose as of 11/23/2022 (per CDC COVID Data Tracker)",
+      "group": "Novelty",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2022-11-23",
+      "unit": "pct",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 80.6
+      },
+      "points_awarded": {
+        "robert": 1,
+        "carlos": 0,
+        "jack": 5,
+        "bob": 0,
+        "pablo": 0,
+        "max": 3,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "79.4%",
+        "carlos": "78%",
+        "jack": "80.2",
+        "bob": "82",
+        "pablo": "78%",
+        "max": "80%",
+        "tony": "86%",
+        "jose": "75%"
+      },
+      "result_meta": {
+        "date": "2022-11-23",
+        "source": "CDC COVID Data Tracker >=1 dose US population (80.6%, cited in Robert's 2022-11-22 email)"
+      },
+      "market": {}
+    },
+    {
+      "id": "march_madness",
+      "name": "2022 March Madness",
+      "question": "2022 March Madness Winner (NCAA men's)",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2022-04-04",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Kansas",
+        "runner_up": "North Carolina"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Duke",
+        "carlos": "Baylor",
+        "jack": "Duke",
+        "bob": "Duke",
+        "pablo": "Baylor",
+        "max": "Gonzaga",
+        "tony": "Gonzaga",
+        "jose": "UCLA"
+      },
+      "result_meta": {
+        "date": "2022-04-04",
+        "score": "72-69",
+        "source": "NCAA"
+      },
+      "market": {}
+    },
+    {
+      "id": "masters",
+      "name": "2022 Masters",
+      "question": "2021 Masters Winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2022-04-10",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Scottie Scheffler",
+        "runner_up": "Rory McIlroy"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Brooks Koepka",
+        "carlos": "Rahm",
+        "jack": "Dustin Johnson",
+        "bob": "John Rahm",
+        "pablo": "Collin Morikawa",
+        "max": "Jon Rahm",
+        "tony": "John Rahm",
+        "jose": "Rahm"
+      },
+      "result_meta": {
+        "date": "2022-04-10",
+        "source": "Masters.com"
+      },
+      "market": {}
+    },
+    {
+      "id": "us_open_golf",
+      "name": "2022 US Open Golf",
+      "question": "2022 US Open Golf Winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2022-06-19",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Matt Fitzpatrick",
+        "runner_up": [
+          "Will Zalatoris",
+          "Scottie Scheffler"
+        ]
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Bryson DeChambeau",
+        "carlos": "Rahm",
+        "jack": "Colin Morikawa",
+        "bob": "Brooks Koepka",
+        "pablo": "Bryson DeChambeau",
+        "max": "DJ",
+        "tony": "John Rahm",
+        "jose": "Rahm"
+      },
+      "result_meta": {
+        "date": "2022-06-19",
+        "source": "USGA"
+      },
+      "market": {}
+    },
+    {
+      "id": "stanley_cup",
+      "name": "2022 Stanley Cup",
+      "question": "2022 Stanley Cup Champs",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2022-06-26",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Colorado Avalanche",
+        "runner_up": "Tampa Bay Lightning"
+      },
+      "points_awarded": {
+        "robert": 5,
+        "carlos": 3,
+        "jack": 5,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 5,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Avalanche",
+        "carlos": "Tampa",
+        "jack": "Avalanche",
+        "bob": "Avalanche",
+        "pablo": "Capitals",
+        "max": "Capitals",
+        "tony": "Avalanche",
+        "jose": "Rangers"
+      },
+      "result_meta": {
+        "date": "2022-06-26",
+        "score": "4-2 series",
+        "source": "NHL"
+      },
+      "market": {}
+    },
+    {
+      "id": "nba",
+      "name": "2022 NBA Finals",
+      "question": "2022 NBA Champs",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2022-06-16",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Golden State Warriors",
+        "runner_up": "Boston Celtics"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 5,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Nets",
+        "carlos": "Brooklyn",
+        "jack": "Brooklyn Nets",
+        "bob": "Warriors",
+        "pablo": "Brooklyn Nets",
+        "max": "Bulls",
+        "tony": "Warriors",
+        "jose": "Suns"
+      },
+      "result_meta": {
+        "date": "2022-06-16",
+        "score": "4-2 series",
+        "source": "NBA"
+      },
+      "market": {}
+    },
+    {
+      "id": "wimbledon",
+      "name": "2022 Men's Wimbledon",
+      "question": "2022 Men's Wimbledon Champ",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2022-07-10",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Novak Djokovic",
+        "runner_up": "Nick Kyrgios"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 5,
+        "jack": 5,
+        "bob": 5,
+        "pablo": 5,
+        "max": 5,
+        "tony": 5,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Daniil Medvedev",
+        "carlos": "Djokovic",
+        "jack": "Djokovic",
+        "bob": "Djokovic",
+        "pablo": "Djokovic",
+        "max": "Djokovic",
+        "tony": "Novak Djokovic",
+        "jose": "Medvedev"
+      },
+      "result_meta": {
+        "date": "2022-07-10",
+        "source": "Wimbledon"
+      },
+      "market": {}
+    },
+    {
+      "id": "british_open",
+      "name": "2022 British Open",
+      "question": "2022 British Open Champ",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2022-07-17",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Cameron Smith",
+        "runner_up": "Cameron Young"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Jon Rahm",
+        "carlos": "Rahm",
+        "jack": "Jon Rahm",
+        "bob": "Spieth",
+        "pablo": "Jordan Spieth",
+        "max": "Bryson De Chambeau",
+        "tony": "John Rahm",
+        "jose": "Rahm"
+      },
+      "result_meta": {
+        "date": "2022-07-17",
+        "source": "The Open"
+      },
+      "market": {}
+    },
+    {
+      "id": "ucl",
+      "name": "2022 UEFA Champions League",
+      "question": "2022 UEFA Champions League Winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2022-05-28",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Real Madrid",
+        "runner_up": "Liverpool"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 0,
+        "pablo": 0,
+        "max": 5,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Bayern Munich",
+        "carlos": "Bayern Munich",
+        "jack": "Liverpool",
+        "bob": "Bayern Munich",
+        "pablo": "Manchester City",
+        "max": "Real Madrid",
+        "tony": "Manchester City",
+        "jose": "Manchester"
+      },
+      "result_meta": {
+        "date": "2022-05-28",
+        "score": "1-0",
+        "source": "UEFA"
+      },
+      "market": {}
+    },
+    {
+      "id": "world_series",
+      "name": "2022 World Series",
+      "question": "2022 World Series Champion",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2022-11-05",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Houston Astros",
+        "runner_up": "Philadelphia Phillies"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 5,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Dodgers",
+        "carlos": "LA Dodgers",
+        "jack": "Boston Red Sox",
+        "bob": "LA Dodgers",
+        "pablo": "White Sox",
+        "max": "Dodgers",
+        "tony": "Astros",
+        "jose": "LAD"
+      },
+      "result_meta": {
+        "date": "2022-11-05",
+        "score": "4-2 series",
+        "source": "MLB"
+      },
+      "market": {}
+    },
+    {
+      "id": "house",
+      "name": "2022 Midterm House Majority",
+      "question": "2022 Midterm HoR Majority: Democrat or Republican",
+      "group": "Politics",
+      "type": "exact",
+      "points": 3,
+      "date": "2022-11-08",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "answer": "Republican"
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 3,
+        "tony": 3,
+        "jose": 3
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Republican",
+        "carlos": "Republican",
+        "jack": "Republican",
+        "bob": "Rep",
+        "pablo": "Republican",
+        "max": "Republican",
+        "tony": "Republican",
+        "jose": "Republican"
+      },
+      "result_meta": {
+        "date": "2022-11-16",
+        "source": "AP call (2022 U.S. House midterms)"
+      },
+      "market": {}
+    },
+    {
+      "id": "senate",
+      "name": "2022 Midterm Senate Majority",
+      "question": "2022 Midterm Senate Majority: Democrat or Republican",
+      "group": "Politics",
+      "type": "exact",
+      "points": 3,
+      "date": "2022-11-08",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "answer": "Democrat"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Republican",
+        "carlos": "Republican",
+        "jack": "republican",
+        "bob": "Rep",
+        "pablo": "Republican",
+        "max": "Republican",
+        "tony": "Republican",
+        "jose": "Republican"
+      },
+      "result_meta": {
+        "date": "2022-11-12",
+        "source": "AP call (2022 U.S. Senate midterms)"
+      },
+      "market": {}
+    },
+    {
+      "id": "olympic_hockey",
+      "name": "2022 Winter Olympics Ice Hockey Medalists",
+      "question": "2022 Winter Olympics: Ice Hockey Medalists (Select 3 countries)",
+      "group": "Sports",
+      "type": "exact",
+      "points": [
+        4,
+        2,
+        1
+      ],
+      "date": "2022-02-20",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "gold": "Finland",
+        "silver": "ROC (Russia)",
+        "bronze": "Slovakia"
+      },
+      "points_awarded": {
+        "robert": 6,
+        "carlos": 2,
+        "jack": 2,
+        "bob": 0,
+        "pablo": 6,
+        "max": 0,
+        "tony": 0,
+        "jose": 2
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Russia, Canada, Finland",
+        "carlos": "Canada, Russia, USA",
+        "jack": "Canada, USA, ROC",
+        "bob": "Canada/Sweden/USA",
+        "pablo": "Russia, Finland, Sweden",
+        "max": "CanadaUSA Sweden",
+        "tony": "Canada, USA, Russia",
+        "jose": "Russia, Canada, Czechia"
+      },
+      "result_meta": {
+        "date": "2022-02-20",
+        "source": "Beijing 2022 Winter Olympics Men's Ice Hockey (4 gold / 2 silver / 1 bronze)"
+      },
+      "market": {}
+    },
+    {
+      "id": "nasdaq",
+      "name": "NASDAQ Close (11/23/22)",
+      "question": "Stock Market-NASDAQ Closing 11/23/2022",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2022-11-23",
+      "unit": "number",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 11285.32
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 1,
+        "bob": 0,
+        "pablo": 5,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$17,850",
+        "carlos": "16,000",
+        "jack": "$16,864",
+        "bob": "16950",
+        "pablo": "14,100",
+        "max": "18,000",
+        "tony": "$19,001",
+        "jose": "18,300"
+      },
+      "result_meta": {
+        "date": "2022-11-23",
+        "source": "NASDAQ Composite close 2022-11-23"
+      },
+      "market": {}
+    },
+    {
+      "id": "djia",
+      "name": "DJIA Close (11/23/22)",
+      "question": "Stock Market-DJIA Closing 11/23/2022",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2022-11-23",
+      "unit": "number",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 34194.06
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 5,
+        "jack": 1,
+        "bob": 5,
+        "pablo": 3,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$39,600",
+        "carlos": "38,000",
+        "jack": "$38,929",
+        "bob": "38000",
+        "pablo": "38,100",
+        "max": "39,500",
+        "tony": "$40,001",
+        "jose": "39,600"
+      },
+      "result_meta": {
+        "date": "2022-11-23",
+        "source": "DJIA close 2022-11-23"
+      },
+      "market": {}
+    },
+    {
+      "id": "gold",
+      "name": "Gold COMEX (11/23/22)",
+      "question": "Price of Gold-COMEX Futures 11/23/2022",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2022-11-23",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 1750.8
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 1,
+        "jack": 5,
+        "bob": 1,
+        "pablo": 0,
+        "max": 1,
+        "tony": 3,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$1,990",
+        "carlos": "1,900",
+        "jack": "$1750",
+        "bob": "1900",
+        "pablo": "$1,910",
+        "max": "1,900",
+        "tony": "$1,701",
+        "jose": "$2,100.00"
+      },
+      "result_meta": {
+        "date": "2022-11-23",
+        "source": "COMEX Gold close 2022-11-23"
+      },
+      "market": {}
+    },
+    {
+      "id": "oil",
+      "name": "Crude Oil (11/23/22)",
+      "question": "Price of Crude Oil 11/23/22 (marketwatch.com)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2022-11-23",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 77.94
+      },
+      "points_awarded": {
+        "robert": 1,
+        "carlos": 5,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 3,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$84",
+        "carlos": "$80",
+        "jack": "$86.69",
+        "bob": "70",
+        "pablo": "$83",
+        "max": "60",
+        "tony": "$62",
+        "jose": "$63.50"
+      },
+      "result_meta": {
+        "date": "2022-11-23",
+        "source": "WTI Crude Oil close 2022-11-23"
+      },
+      "market": {}
+    },
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin (11/23/22)",
+      "question": "Price of Bitcoin 11/23/22 (marketwatch.com)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2022-11-23",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 16610.71
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 1,
+        "bob": 0,
+        "pablo": 3,
+        "max": 0,
+        "tony": 0,
+        "jose": 5
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$83,000",
+        "carlos": "75,000",
+        "jack": "$59,420",
+        "bob": "64000",
+        "pablo": "$30,000",
+        "max": "65,000",
+        "tony": "$100,001",
+        "jose": "$21,000.00"
+      },
+      "result_meta": {
+        "date": "2022-11-23",
+        "source": "BTC/USD close 2022-11-23"
+      },
+      "market": {}
+    },
+    {
+      "id": "tsla",
+      "name": "Tesla (TSLA) 11/23/22",
+      "question": "Tesla Stock Price 11/23/22 (TSLA)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2022-11-23",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 549.6
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 1,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 5,
+        "max": 0,
+        "tony": 0,
+        "jose": 3
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$1,400",
+        "carlos": "1,200",
+        "jack": "$1,221",
+        "bob": "1201",
+        "pablo": "$950",
+        "max": "1,300",
+        "tony": "$1401",
+        "jose": "$1,000.00"
+      },
+      "result_meta": {
+        "date": "2022-11-23",
+        "source": "TSLA 2022-11-23 close ($183.20) x 3 for Aug 2022 3:1 split = $549.60 pre-split basis"
+      },
+      "market": {}
+    },
+    {
+      "id": "aapl",
+      "name": "Apple (AAPL) 11/23/22",
+      "question": "Apple Stock Price 11/23/22 (AAPL)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2022-11-23",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 151.07
+      },
+      "points_awarded": {
+        "robert": 5,
+        "carlos": 3,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 1,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$160",
+        "carlos": "182",
+        "jack": "$198",
+        "bob": "221",
+        "pablo": "$199",
+        "max": "195",
+        "tony": "$249",
+        "jose": "$250.00"
+      },
+      "result_meta": {
+        "date": "2022-11-23",
+        "source": "AAPL close 2022-11-23"
+      },
+      "market": {}
+    },
+    {
+      "id": "baba",
+      "name": "Alibaba (BABA) 11/23/22",
+      "question": "Alibaba Stock Price 11/23/22 (BABA)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2022-11-23",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 77.89
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 1,
+        "pablo": 0,
+        "max": 5,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$249",
+        "carlos": "200",
+        "jack": "$94",
+        "bob": "98",
+        "pablo": "$149",
+        "max": "75",
+        "tony": "$201",
+        "jose": "$250.00"
+      },
+      "result_meta": {
+        "date": "2022-11-23",
+        "source": "BABA close 2022-11-23"
+      },
+      "market": {}
+    },
+    {
+      "id": "gme",
+      "name": "GameStop (GME) 11/23/22",
+      "question": "Gamestop Stock Price 11/23/22 (GME)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2022-11-23",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 106.8
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 5,
+        "jack": 1,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 3
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$228",
+        "carlos": "90",
+        "jack": "$132",
+        "bob": "75",
+        "pablo": "$45",
+        "max": "150",
+        "tony": "$59",
+        "jose": "$87.00"
+      },
+      "result_meta": {
+        "date": "2022-11-23",
+        "source": "GME 2022-11-23 close ($26.70) x 4 for Jul 2022 4:1 split = $106.80 pre-split basis"
+      },
+      "market": {}
+    },
+    {
+      "id": "fb",
+      "name": "Facebook / Meta (FB) 11/23/22",
+      "question": "Facebook Stock Price 11/23/22 (FB)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2022-11-23",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 112.24
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 5,
+        "bob": 0,
+        "pablo": 1,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$415",
+        "carlos": "370",
+        "jack": "$369",
+        "bob": "390",
+        "pablo": "$375",
+        "max": "400",
+        "tony": "$461",
+        "jose": "$400.00"
+      },
+      "result_meta": {
+        "date": "2022-11-23",
+        "source": "Meta Platforms (META, formerly FB) close 2022-11-23"
+      },
+      "market": {},
+      "notes": "Present in scored 2022 workbook/legacy DB (26 categories) but not in earlier 24-category draft template Gentlemen's Luncheon 2022-2.docx."
+    }
+  ],
+  "standings_current": [
+    {
+      "player": "jack",
+      "points": 40,
+      "rank": 1
+    },
+    {
+      "player": "carlos",
+      "points": 39,
+      "rank": 2
+    },
+    {
+      "player": "pablo",
+      "points": 35,
+      "rank": 3
+    },
+    {
+      "player": "tony",
+      "points": 27,
+      "rank": 4
+    },
+    {
+      "player": "bob",
+      "points": 25,
+      "rank": 5
+    },
+    {
+      "player": "robert",
+      "points": 25,
+      "rank": 5
+    },
+    {
+      "player": "max",
+      "points": 24,
+      "rank": 7
+    },
+    {
+      "player": "jose",
+      "points": 16,
+      "rank": 8
+    }
+  ],
+  "standings_projected": [
+    {
+      "player": "jack",
+      "points": 40,
+      "rank": 1
+    },
+    {
+      "player": "carlos",
+      "points": 39,
+      "rank": 2
+    },
+    {
+      "player": "pablo",
+      "points": 35,
+      "rank": 3
+    },
+    {
+      "player": "tony",
+      "points": 27,
+      "rank": 4
+    },
+    {
+      "player": "bob",
+      "points": 25,
+      "rank": 5
+    },
+    {
+      "player": "robert",
+      "points": 25,
+      "rank": 5
+    },
+    {
+      "player": "max",
+      "points": 24,
+      "rank": 7
+    },
+    {
+      "player": "jose",
+      "points": 16,
+      "rank": 8
+    }
+  ],
+  "champions": [
+    "jack"
+  ],
+  "tiebreak": null,
+  "tiebreak_projected": null,
+  "prices_as_of": null,
+  "prices_start_date": null,
+  "market_caps": {},
+  "today": {},
+  "historical_reconciliation": {
+    "status": "verified_matches_official_champion_with_1_non_outcome_changing_workbook_error",
+    "scoring_rule_applied": "2022 dense-tier tie ranking + split-adjusted TSLA (3:1) and GME (4:1) + 4/2/1 Olympic Hockey medal scoring; 207/208 cells match official final workbook",
+    "champion_verified": [
+      "jack"
+    ],
+    "winning_points_verified": 40,
+    "standings": [
+      {
+        "player": "jack",
+        "points": 40,
+        "rank": 1
+      },
+      {
+        "player": "carlos",
+        "points": 39,
+        "rank": 2
+      },
+      {
+        "player": "pablo",
+        "points": 35,
+        "rank": 3
+      },
+      {
+        "player": "tony",
+        "points": 29,
+        "rank": 4
+      },
+      {
+        "player": "bob",
+        "points": 25,
+        "rank": 5
+      },
+      {
+        "player": "robert",
+        "points": 25,
+        "rank": 5
+      },
+      {
+        "player": "max",
+        "points": 24,
+        "rank": 7
+      },
+      {
+        "player": "jose",
+        "points": 16,
+        "rank": 8
+      }
+    ],
+    "discrepancies": [
+      {
+        "category_id": "olympic_hockey",
+        "scope": "workbook_omission_non_champion_changing",
+        "detail": "Anthony Molina's original sheet (word/media/image2.png) picked 'Canada, USA, Russia' (ROC won silver = 2 pts), matching Carlos, Jack, and Jose who all received 2 pts, but cell J18 in GP Standings 2022.xlsx was left blank (0). Correcting moves Tony 27->29 (still 4th); Jack's 40-point championship is unaffected."
+      },
+      {
+        "category_id": "standings_note",
+        "scope": "history_json_preliminary_note_trace",
+        "detail": "Previously, history.json recorded 'Pablo and Carlos 37' from the preliminary 2022-11-22 pre-settlement workbook (archived separately). In Phase 3.5 finalization, history.json was corrected to the official final 2022-11-26 standings: Jack 40, Carlos 39, Pablo 35."
+      }
+    ],
+    "commissioner_notes": [],
+    "official_standings_note": null
+  }
+}

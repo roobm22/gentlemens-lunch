@@ -1,0 +1,1052 @@
+{
+  "generated_at": "2026-12-02T01:37+00:00",
+  "season": {
+    "id": "GL18",
+    "year": 2018,
+    "title": "Gentlemen's Lunch 2018",
+    "status": "final",
+    "edition": "3rd Annual Contest",
+    "venue": null,
+    "picks_close": "2017-12-26",
+    "settlement_date": "2018-11-21",
+    "players": [
+      "robert",
+      "carlos",
+      "jack",
+      "bob",
+      "pablo",
+      "max",
+      "tony",
+      "jose"
+    ],
+    "archive_mode": "historical_archive",
+    "completeness": {
+      "participants": "complete (8/8 in primary PDF; Max Molina omitted from legacy DB)",
+      "categories": "complete (17/17)",
+      "original_picks": "complete with 4 authentic blank entries by Max Molina (132/136 filled, 4 blank)",
+      "outcomes": "complete (17/17 from legacy archive)",
+      "recorded_scores": "partial (115/136 legacy DB score rows; Max Molina completely missing and World Series had only 3 rows in legacy DB)",
+      "official_champion": "unconfirmed (legacy DB leader Bob Heaps 33 pts; independent glcore verification leader Bob Heaps 38 pts; requires commissioner confirmation)"
+    },
+    "provenance": "partial_archive",
+    "champion_notes": "Confirmed by Pablo's 2018-11-21 official final standings email (Bob 36, Robert 31, Jack 27, Anthony 22, Carlos 17, Pablo 16, Jose 14) and printed in the GL19 Welcome DOCX ('2018 Winner - Bob Heaps'). On 2018-02-05, Pablo formally ruled Max Molina withdrawn (DNP) after Max submitted an incomplete sheet with 4 blanks and elected to sit out the 2018 contest.",
+    "scoring_rules_historical": {
+      "closest_tie_rule": "standard_competition_ranking",
+      "note": "Explicitly documented in Pablo's 2018-09-07 email: on Aug 2018 DCA mean temp (80F cited), Robert (79.9F) won 5 pts, Carlos and Bob (81F) tied for 2nd for 3 pts each, and 3rd place (1 pt) was skipped (Pablo 81.7F received 0)."
+    },
+    "withdrawn_dnp_players": [
+      "max"
+    ],
+    "withdrawn_dnp_note": "Max Molina's original PDF sheet (4 blank categories: DJIA, Gold, Crude Oil, Best Picture) is preserved verbatim for archival completeness, with official 2018 participation status = withdrawn/DNP per Pablo's 2018-02-05 ruling.",
+    "settlement_note": "Confirmed by Pablo's 2018-11-21 official final standings email (Bob 36, Robert 31, Jack 27, Anthony 22, Carlos 17, Pablo 16, Jose 14) and printed in the GL19 Welcome DOCX ('2018 Winner - Bob Heaps'). On 2018-02-05, Pablo formally ruled Max Molina withdrawn (DNP) after Max submitted an incomplete sheet with 4 blanks and elected to sit out the 2018 contest.",
+    "source_documents": [
+      "archive/historical-sources/GL18/Welcome to the 3rd annual Molina Gentleman's Luncheon.docx",
+      "archive/historical-sources/GL18/2018 Gentleman's Picks 12-26-17.pdf",
+      "archive/historical-sources/GL19/Welcome to the 4th annual Molina Gentleman's Luncheon.docx",
+      "Contemporaneous dated 2018 commissioner emails (2018-02-05 withdrawal ruling, 2018-09-07 Aug temp tie rule, 2018-11-21 final standings)"
+    ]
+  },
+  "players": [
+    {
+      "id": "robert",
+      "name": "Robert",
+      "role": "Commissioner",
+      "historical_name": "Robert"
+    },
+    {
+      "id": "carlos",
+      "name": "Carlos",
+      "historical_name": "Carlos"
+    },
+    {
+      "id": "jack",
+      "name": "Jack",
+      "historical_name": "Jack Heaps"
+    },
+    {
+      "id": "bob",
+      "name": "Bob",
+      "historical_name": "Bob"
+    },
+    {
+      "id": "pablo",
+      "name": "Pablo",
+      "role": "Founder",
+      "historical_name": "Pablo"
+    },
+    {
+      "id": "max",
+      "name": "Max",
+      "historical_name": "Max"
+    },
+    {
+      "id": "tony",
+      "name": "Tony",
+      "historical_name": "Anthony Molina"
+    },
+    {
+      "id": "jose",
+      "name": "Jose",
+      "historical_name": "Jose"
+    }
+  ],
+  "categories": [
+    {
+      "id": "djia",
+      "name": "DJIA Close (11/21/18)",
+      "question": "Stock Market-DJIA Closing 11/21/18",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2018-11-21",
+      "unit": "number",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 24464.69
+      },
+      "points_awarded": {
+        "robert": 1,
+        "carlos": 3,
+        "jack": 5,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {
+        "max": {
+          "withdrawn": true
+        }
+      },
+      "picks": {
+        "robert": "27,000",
+        "carlos": "26,500",
+        "jack": "26050",
+        "bob": "28,790",
+        "pablo": "$28,500",
+        "max": null,
+        "tony": "27,687.50",
+        "jose": "28,000"
+      },
+      "result_meta": {
+        "date": "2018-11-21",
+        "source": "NYSE DJIA close 2018-11-21 (confirmed in Pablo 2018-11-21 email)"
+      },
+      "market": {}
+    },
+    {
+      "id": "gold",
+      "name": "Gold COMEX (11/21/18)",
+      "question": "Price of Gold-COMEX Futures on 11/21/18",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2018-11-21",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 1225.8
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 1,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 5
+      },
+      "detail": {
+        "max": {
+          "withdrawn": true
+        }
+      },
+      "picks": {
+        "robert": "$1397",
+        "carlos": "1450",
+        "jack": "1295",
+        "bob": "1305.01",
+        "pablo": "$1,350",
+        "max": null,
+        "tony": "1,148.30",
+        "jose": "1,200"
+      },
+      "result_meta": {
+        "date": "2018-11-21",
+        "source": "COMEX Gold front-month settlement 2018-11-21 ($1,225.80); Pablo cited $1,226.50 in 2018-11-21 email"
+      },
+      "market": {}
+    },
+    {
+      "id": "oil",
+      "name": "Crude Oil (11/21/18)",
+      "question": "Price of Crude Oil on 11/21/18",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2018-11-21",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 54.63
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 1,
+        "jose": 0
+      },
+      "detail": {
+        "max": {
+          "withdrawn": true
+        }
+      },
+      "picks": {
+        "robert": "$63",
+        "carlos": "65",
+        "jack": "59.50",
+        "bob": "56.50",
+        "pablo": "$65",
+        "max": null,
+        "tony": "59.68",
+        "jose": "80.00"
+      },
+      "result_meta": {
+        "date": "2018-11-21",
+        "source": "WTI Crude Oil close 2018-11-21 ($54.63; confirmed in Pablo 2018-11-21 email)"
+      },
+      "market": {}
+    },
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin (11/21/18)",
+      "question": "Price of Bitcoin on 11/21/18",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2018-11-21",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 4541.58
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 3,
+        "pablo": 5,
+        "max": 0,
+        "tony": 0,
+        "jose": 1
+      },
+      "detail": {
+        "max": {
+          "withdrawn": true
+        }
+      },
+      "picks": {
+        "robert": "$40,000",
+        "carlos": "$20,000",
+        "jack": "$45,000",
+        "bob": "5400.00",
+        "pablo": "$5,000",
+        "max": "36,000",
+        "tony": "38,000",
+        "jose": "2,000"
+      },
+      "result_meta": {
+        "date": "2018-11-21",
+        "source": "CoinMarketCap BTC price 2018-11-21 ($4,541.58; confirmed in Pablo 2018-11-21 email)"
+      },
+      "market": {}
+    },
+    {
+      "id": "super_bowl",
+      "name": "2018 Super Bowl",
+      "question": "Winner of 2018 Super Bowl",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2018-02-04",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Philadelphia Eagles",
+        "runner_up": "New England Patriots"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 3,
+        "pablo": 0,
+        "max": 0,
+        "tony": 3,
+        "jose": 0
+      },
+      "detail": {
+        "max": {
+          "withdrawn": true
+        }
+      },
+      "picks": {
+        "robert": "Jags",
+        "carlos": "MINNESOTTA",
+        "jack": "Vikings",
+        "bob": "NE Patriots",
+        "pablo": "Pittsburgh",
+        "max": "Pats",
+        "tony": "Patriots",
+        "jose": "Steelers"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "best_picture",
+      "name": "2018 Academy Award Best Picture",
+      "question": "Academy Award Best Picture (2018)",
+      "group": "Entertainment",
+      "type": "exact",
+      "points": 3,
+      "date": "2018-03-04",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "answer": "The Shape of Water"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {
+        "max": {
+          "withdrawn": true
+        }
+      },
+      "picks": {
+        "robert": "Dunkirk",
+        "carlos": "DUNKIRK",
+        "jack": "Lady bird",
+        "bob": "Darkest Hour",
+        "pablo": "The Post",
+        "max": null,
+        "tony": "Call me by your name",
+        "jose": "All the Money in the World"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "march_madness",
+      "name": "2018 March Madness",
+      "question": "2018 March Madness Winner (NCAA men's)",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2018-04-02",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Villanova",
+        "runner_up": "Michigan"
+      },
+      "points_awarded": {
+        "robert": 5,
+        "carlos": 5,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 5,
+        "jose": 0
+      },
+      "detail": {
+        "max": {
+          "withdrawn": true
+        }
+      },
+      "picks": {
+        "robert": "Nova",
+        "carlos": "VILLANOVA",
+        "jack": "MSU",
+        "bob": "Duke",
+        "pablo": "Duke",
+        "max": "Nova",
+        "tony": "Villnova",
+        "jose": "ASU"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "stanley_cup",
+      "name": "2018 Stanley Cup",
+      "question": "2018 Stanley Cup Champs",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2018-06-07",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Washington Capitals",
+        "runner_up": "Vegas Golden Knights"
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {
+        "max": {
+          "withdrawn": true
+        }
+      },
+      "picks": {
+        "robert": "LV Knights",
+        "carlos": "Edmonton",
+        "jack": "Toronto",
+        "bob": "Tampa Bay Lightning",
+        "pablo": "Edmonton",
+        "max": "Washington Capitals",
+        "tony": "Lighting Tampa",
+        "jose": "Lightning"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "nba",
+      "name": "2018 NBA Finals",
+      "question": "2018 NBA Champs",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2018-06-08",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Golden State Warriors",
+        "runner_up": "Cleveland Cavaliers"
+      },
+      "points_awarded": {
+        "robert": 5,
+        "carlos": 3,
+        "jack": 5,
+        "bob": 5,
+        "pablo": 5,
+        "max": 0,
+        "tony": 5,
+        "jose": 5
+      },
+      "detail": {
+        "max": {
+          "withdrawn": true
+        }
+      },
+      "picks": {
+        "robert": "Golden State",
+        "carlos": "CLEVELAND CAVS",
+        "jack": "Golden State",
+        "bob": "Golden State",
+        "pablo": "Golden State",
+        "max": "Golden State",
+        "tony": "GS Warriors",
+        "jose": "Warriors"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "world_series",
+      "name": "2018 World Series",
+      "question": "2018 World Series Champion",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2018-10-28",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Boston Red Sox",
+        "runner_up": "Los Angeles Dodgers"
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 5,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {
+        "max": {
+          "withdrawn": true
+        }
+      },
+      "picks": {
+        "robert": "Dodgers",
+        "carlos": "WASH NATS",
+        "jack": "Red Sox",
+        "bob": "Red Sox",
+        "pablo": "Nationals",
+        "max": "Nats",
+        "tony": "YANKEES",
+        "jose": "Orioles"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "groundhog",
+      "name": "Punxsutawney Phil (2018)",
+      "question": "Punxsutawney Phil sees his shadow (Yes or No)",
+      "group": "Novelty",
+      "type": "exact",
+      "points": 3,
+      "date": "2018-02-02",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "answer": "Yes"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {
+        "max": {
+          "withdrawn": true
+        }
+      },
+      "picks": {
+        "robert": "No",
+        "carlos": "YES",
+        "jack": "Shadow",
+        "bob": "Yes",
+        "pablo": "Yes",
+        "max": "Yes",
+        "tony": "No",
+        "jose": "No"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "masters",
+      "name": "2018 Masters",
+      "question": "2018 Masters Winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2018-04-08",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Patrick Reed",
+        "runner_up": "Rickie Fowler"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {
+        "max": {
+          "withdrawn": true
+        }
+      },
+      "picks": {
+        "robert": "Woods",
+        "carlos": "J. SPIETH",
+        "jack": "MCILROY",
+        "bob": "Jordan Speith",
+        "pablo": "Jordan Speith",
+        "max": "Jordan Spieth",
+        "tony": "Dustin Johnson",
+        "jose": "Rory McIlroy"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "us_open_golf",
+      "name": "2018 US Open Golf",
+      "question": "2018 US Open Golf Winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2018-06-17",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Brooks Koepka",
+        "runner_up": "Tommy Fleetwood"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {
+        "max": {
+          "withdrawn": true
+        }
+      },
+      "picks": {
+        "robert": "Spieth",
+        "carlos": "DUSTIN JOHNSON",
+        "jack": "Jon Rahm",
+        "bob": "Dustin Johnson",
+        "pablo": "Jordan Speith",
+        "max": "Jordan Spieth",
+        "tony": "Matsuyama",
+        "jose": "Jordan Spieth"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "wimbledon",
+      "name": "2018 Men's Wimbledon",
+      "question": "2018 Men's Wimbledon Champ",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2018-07-15",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Novak Djokovic",
+        "runner_up": "Kevin Anderson"
+      },
+      "points_awarded": {
+        "robert": 5,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 5,
+        "jose": 0
+      },
+      "detail": {
+        "max": {
+          "withdrawn": true
+        }
+      },
+      "picks": {
+        "robert": "Djokovich",
+        "carlos": "R. NADAL",
+        "jack": "Andy Murray",
+        "bob": "Andy Murray",
+        "pablo": "Grigor Dimitrov",
+        "max": "Murray",
+        "tony": "Djokovic",
+        "jose": "Dominic Thiem"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "senate",
+      "name": "2018 Midterm Senate Majority",
+      "question": "Senate Majority after mid-terms",
+      "group": "Politics",
+      "type": "exact",
+      "points": 3,
+      "date": "2018-11-06",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "answer": "Republican"
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 0,
+        "tony": 3,
+        "jose": 0
+      },
+      "detail": {
+        "max": {
+          "withdrawn": true
+        }
+      },
+      "picks": {
+        "robert": "GOP",
+        "carlos": "DEMOCRATS",
+        "jack": "Stays Red",
+        "bob": "Republican",
+        "pablo": "Republican",
+        "max": "Republican",
+        "tony": "Rebubican",
+        "jose": "Democrat"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "snowfall",
+      "name": "Reagan National Snowfall (2018)",
+      "question": "Total Snowfall Reagan National Jan 1-Apr 30, 2018 (inches)",
+      "group": "Weather",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2018-04-30",
+      "unit": "inches",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 7.6
+      },
+      "points_awarded": {
+        "robert": 1,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 3
+      },
+      "detail": {
+        "max": {
+          "withdrawn": true
+        }
+      },
+      "picks": {
+        "robert": "13\"",
+        "carlos": "24 INCHES",
+        "jack": "14.4",
+        "bob": "9.2 inches",
+        "pablo": "15.2 inches",
+        "max": "20 in",
+        "tony": "1ft 9in",
+        "jose": "10\""
+      },
+      "result_meta": {
+        "date": "2018-04-30",
+        "source": "DCA 2017-2018 seasonal snowfall (7.6 in)"
+      },
+      "market": {}
+    },
+    {
+      "id": "aug_temp",
+      "name": "Reagan National Aug Mean Temp (2018)",
+      "question": "Mean Temperature Reagan National August 2018 (°F)",
+      "group": "Weather",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2018-08-31",
+      "unit": "deg_f",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 79.3
+      },
+      "points_awarded": {
+        "robert": 5,
+        "carlos": 3,
+        "jack": 0,
+        "bob": 3,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {
+        "max": {
+          "withdrawn": true
+        }
+      },
+      "picks": {
+        "robert": "79.9",
+        "carlos": "81",
+        "jack": "81.9",
+        "bob": "81°F",
+        "pablo": "81.7°",
+        "max": "74",
+        "tony": "82",
+        "jose": "78"
+      },
+      "result_meta": {
+        "date": "2018-08-31",
+        "source": "NOAA NCEI official DCA August 2018 mean temperature (79.3F); Pablo cited rounded 80F in 2018-09-07 email"
+      },
+      "market": {}
+    }
+  ],
+  "standings_current": [
+    {
+      "player": "bob",
+      "points": 36,
+      "rank": 1
+    },
+    {
+      "player": "robert",
+      "points": 31,
+      "rank": 2
+    },
+    {
+      "player": "jack",
+      "points": 27,
+      "rank": 3
+    },
+    {
+      "player": "tony",
+      "points": 22,
+      "rank": 4
+    },
+    {
+      "player": "carlos",
+      "points": 17,
+      "rank": 5
+    },
+    {
+      "player": "pablo",
+      "points": 16,
+      "rank": 6
+    },
+    {
+      "player": "jose",
+      "points": 14,
+      "rank": 7
+    }
+  ],
+  "standings_projected": [
+    {
+      "player": "bob",
+      "points": 36,
+      "rank": 1
+    },
+    {
+      "player": "robert",
+      "points": 31,
+      "rank": 2
+    },
+    {
+      "player": "jack",
+      "points": 27,
+      "rank": 3
+    },
+    {
+      "player": "tony",
+      "points": 22,
+      "rank": 4
+    },
+    {
+      "player": "carlos",
+      "points": 17,
+      "rank": 5
+    },
+    {
+      "player": "pablo",
+      "points": 16,
+      "rank": 6
+    },
+    {
+      "player": "jose",
+      "points": 14,
+      "rank": 7
+    }
+  ],
+  "champions": [
+    "bob"
+  ],
+  "tiebreak": null,
+  "tiebreak_projected": null,
+  "prices_as_of": null,
+  "prices_start_date": null,
+  "market_caps": {},
+  "today": {},
+  "historical_reconciliation": {
+    "status": "verified_matches_official_champion_with_2_non_outcome_changing_errors",
+    "scoring_rule_applied": "2018 historical standard competition ranking with Max Molina excluded as withdrawn/DNP per 2018-02-05 ruling",
+    "champion_verified": [
+      "bob"
+    ],
+    "winning_points_verified": 33,
+    "standings": [
+      {
+        "player": "bob",
+        "points": 33,
+        "rank": 1
+      },
+      {
+        "player": "robert",
+        "points": 31,
+        "rank": 2
+      },
+      {
+        "player": "jack",
+        "points": 27,
+        "rank": 3
+      },
+      {
+        "player": "tony",
+        "points": 23,
+        "rank": 4
+      },
+      {
+        "player": "jose",
+        "points": 17,
+        "rank": 5
+      },
+      {
+        "player": "pablo",
+        "points": 16,
+        "rank": 6
+      },
+      {
+        "player": "carlos",
+        "points": 15,
+        "rank": 7
+      }
+    ],
+    "discrepancies": [
+      {
+        "category_id": "gold",
+        "scope": "commissioner_scoring_error_non_champion_changing",
+        "detail": "On 2018-11-21 Gold (Pablo cited $1,226.50; COMEX settlement $1,225.80), Pablo awarded 3rd place (1 pt) to Bob ($1,305.01; diff $78.51/$79.21) instead of Anthony ($1,148.30; diff $78.20/$77.50). Correcting this moves Bob 36->35 and Tony 22->23; Bob still wins."
+      },
+      {
+        "category_id": "aug_temp",
+        "scope": "source_rounding_difference_non_champion_changing",
+        "detail": "Pablo cited 80F (likely rounded Wunderground integer) awarding Robert (79.9) 5 and Carlos/Bob (81) 3 each. Official NOAA NCEI DCA August 2018 mean temp was 79.3F, under which Jose (78, diff 1.3) takes solo 2nd (3 pts) and Bob/Carlos (81, diff 1.7) tie for 3rd (1 pt each): Bob 35->33, Carlos 17->15, Jose 14->17. Bob still wins over Robert (31)."
+      },
+      {
+        "category_id": "multiple",
+        "scope": "family_bets_legacy_import_bugs",
+        "detail": "Retroactive family-bets import missed aliases/picks across Super Bowl, March Madness, Masters, Wimbledon, and Best Picture (understating official scores to Bob 33, Jack 22, Robert 18, Tony 14, Pablo 12); Pablo's contemporaneous 2018-11-21 email confirms all those points were properly awarded in 2018."
+      }
+    ],
+    "commissioner_notes": [],
+    "official_standings_note": null
+  }
+}

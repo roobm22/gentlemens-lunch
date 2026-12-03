@@ -1,0 +1,1165 @@
+{
+  "generated_at": "2026-12-02T01:37+00:00",
+  "season": {
+    "id": "GL20",
+    "year": 2020,
+    "title": "Gentlemen's Lunch 2020",
+    "status": "final",
+    "edition": "5th Annual Contest",
+    "venue": "Fogo de Chao at Pike and Rose in Bethesda",
+    "picks_close": "2019-12-28",
+    "settlement_date": "2020-11-25",
+    "players": [
+      "robert",
+      "carlos",
+      "jack",
+      "bob",
+      "pablo",
+      "max",
+      "tony",
+      "jose"
+    ],
+    "archive_mode": "historical_archive",
+    "completeness": {
+      "participants": "complete (8/8)",
+      "categories": "complete (21/21 from primary PDF: 18 scored + 3 COVID-19 cancelled events)",
+      "original_picks": "complete with 1 authentic form omission (Robert's page 6 sheet omitted the Boeing row; 167/168 filled)",
+      "outcomes": "complete for 18 held events; 3 events cancelled due to COVID-19 (March Madness, Wimbledon, British Open)",
+      "recorded_scores": "partial (144/144 legacy DB scores for 18 held events; 3 cancelled events have null/unscored)",
+      "official_champion": "unconfirmed (legacy DB leader Pablo Molina 25 pts; independent glcore verification leader Pablo Molina 26 pts; requires commissioner confirmation)"
+    },
+    "provenance": "partial_archive",
+    "champion_notes": "Confirmed by 2020-11-27 $20 Venmo payout to Pablo Molina, Robert's 2021-01-10 GL21 launch email ('Pablo was able to secure another victory'), and Pablo's 2024-10-29 historical review email. Pablo wins GL20 cleanly under EVERY interpretation of the unresolved-on-Nov-25 2020 U.S. Senate race (26 vs Robert 24 with Senate=Republican leading 50-48 on Nov 25; 23 vs Robert 21 if Senate excluded or scored Democrat after the Jan 5, 2021 Georgia runoffs).",
+    "scoring_rules_historical": {
+      "closest_tie_rule": "dense_tier_ranking",
+      "settlement_date": "2020-11-25",
+      "note": "First season confirmed using dense-tier tie scoring (documented in Pablo's 2020-11-24 tally: DJIA Jose/Carlos 5, Robert 3, Bob 1; Apple Pablo/Anthony 5, Bob 3, Jack 1; Bitcoin Max 5, Jack 3, Carlos/Pablo 1). Three events cancelled due to COVID-19 (March Madness, Wimbledon, British Open -> 0 pts)."
+    },
+    "withdrawn_dnp_players": [],
+    "withdrawn_dnp_note": null,
+    "settlement_note": "Confirmed by 2020-11-27 $20 Venmo payout to Pablo Molina, Robert's 2021-01-10 GL21 launch email ('Pablo was able to secure another victory'), and Pablo's 2024-10-29 historical review email. Pablo wins GL20 cleanly under EVERY interpretation of the unresolved-on-Nov-25 2020 U.S. Senate race (26 vs Robert 24 with Senate=Republican leading 50-48 on Nov 25; 23 vs Robert 21 if Senate excluded or scored Democrat after the Jan 5, 2021 Georgia runoffs).",
+    "source_documents": [
+      "archive/historical-sources/GL20/Welcome to the 5th annual Molina Gentleman's Luncheon.docx",
+      "archive/historical-sources/GL20/2020 Gentleman's Lunch Picks 12-31-19.pdf",
+      "Contemporaneous dated 2019-2021 emails (2019-12-31 Robert Boeing $385 email addition, 2020-10-06 COVID cancellation confirmation, 2020-11-24 preliminary final standings tally, 2020-11-27 $20 Venmo payout to Pablo, 2021-01-10 Robert GL21 launch email confirming Pablo's repeat victory)"
+    ]
+  },
+  "players": [
+    {
+      "id": "robert",
+      "name": "Robert",
+      "role": "Commissioner",
+      "historical_name": "Robert"
+    },
+    {
+      "id": "carlos",
+      "name": "Carlos",
+      "historical_name": "Carlos Molina"
+    },
+    {
+      "id": "jack",
+      "name": "Jack",
+      "historical_name": "Jack Heaps"
+    },
+    {
+      "id": "bob",
+      "name": "Bob",
+      "historical_name": "Bob Heaps"
+    },
+    {
+      "id": "pablo",
+      "name": "Pablo",
+      "role": "Founder",
+      "historical_name": "Pablo"
+    },
+    {
+      "id": "max",
+      "name": "Max",
+      "historical_name": "Max Molina"
+    },
+    {
+      "id": "tony",
+      "name": "Tony",
+      "historical_name": "Anthony Molina"
+    },
+    {
+      "id": "jose",
+      "name": "Jose",
+      "historical_name": "Jose Molina"
+    }
+  ],
+  "categories": [
+    {
+      "id": "super_bowl",
+      "name": "2020 Super Bowl",
+      "question": "Winner of 2020 Super Bowl",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2020-02-02",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Kansas City Chiefs",
+        "runner_up": "San Francisco 49ers"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Ravens",
+        "carlos": "BALTIMORE RAVENS",
+        "jack": "Patriots",
+        "bob": "New Orleans",
+        "pablo": "Ravens",
+        "max": "Ravens",
+        "tony": "Baltimore Ravens",
+        "jose": "Ravens"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "march_madness",
+      "name": "2020 March Madness (Cancelled)",
+      "question": "2020 March Madness Winner (NCAA men's)",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2020-04-06",
+      "unit": null,
+      "cancelled": true,
+      "status": "cancelled",
+      "result": {
+        "note": "Cancelled due to COVID-19 pandemic."
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Gonzaga",
+        "carlos": "LOUISVILLE",
+        "jack": "Ohio state",
+        "bob": "Duke",
+        "pablo": "Michigan State",
+        "max": "Terps",
+        "tony": "Kansas Jayhawks",
+        "jose": "Louisville"
+      },
+      "result_meta": {
+        "note": "Cancelled due to COVID-19 pandemic."
+      },
+      "market": {}
+    },
+    {
+      "id": "masters",
+      "name": "2020 Masters",
+      "question": "2020 Masters Winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2020-11-15",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Dustin Johnson",
+        "runner_up": "Cameron Smith"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Brooks Koepka",
+        "carlos": "Brooks Koepka",
+        "jack": "Brooks Koepka",
+        "bob": "Rory McElroy",
+        "pablo": "Koepka",
+        "max": "Brooks Koepka",
+        "tony": "Brooks Koepka",
+        "jose": "Koepka"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "us_open_golf",
+      "name": "2020 US Open Golf",
+      "question": "2020 US Open Golf Winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2020-09-20",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Bryson DeChambeau",
+        "runner_up": "Matthew Wolff"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Brooks Koepka",
+        "carlos": "Brooks Koepka",
+        "jack": "Brooks Koepka",
+        "bob": "Brooks Koepka",
+        "pablo": "Koepka",
+        "max": "Brooks Koepka",
+        "tony": "Brooks Koepka",
+        "jose": "Koepka"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "stanley_cup",
+      "name": "2020 Stanley Cup",
+      "question": "2020 Stanley Cup Champs",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2020-09-28",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Tampa Bay Lightning",
+        "runner_up": "Dallas Stars"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Caps",
+        "carlos": "WASH Capitals",
+        "jack": "Boston Bruins",
+        "bob": "Boston Bruins",
+        "pablo": "Caps",
+        "max": "Caps",
+        "tony": "Boston Bruins",
+        "jose": "Capitals"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "nba",
+      "name": "2020 NBA Finals",
+      "question": "2020 NBA Champs",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2020-10-11",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Los Angeles Lakers",
+        "runner_up": "Miami Heat"
+      },
+      "points_awarded": {
+        "robert": 5,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 5,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Lakers",
+        "carlos": "MILWAUKEE Bucks",
+        "jack": "LA Clippers",
+        "bob": "Bucks",
+        "pablo": "Clippers",
+        "max": "Bucks",
+        "tony": "LA Lakers",
+        "jose": "Bucks"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "wimbledon",
+      "name": "2020 Men's Wimbledon (Cancelled)",
+      "question": "2020 Men's Wimbledon Champ",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2020-07-12",
+      "unit": null,
+      "cancelled": true,
+      "status": "cancelled",
+      "result": {
+        "note": "Cancelled due to COVID-19 pandemic."
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Djokovic",
+        "carlos": "Djokovic",
+        "jack": "Novak Djokovic",
+        "bob": "Djokovic",
+        "pablo": "Djokovic",
+        "max": "Federer",
+        "tony": "Novak Djokovic",
+        "jose": "Zverev"
+      },
+      "result_meta": {
+        "note": "Cancelled due to COVID-19 pandemic."
+      },
+      "market": {}
+    },
+    {
+      "id": "british_open",
+      "name": "2020 British Open (Cancelled)",
+      "question": "2020 British Open Champ",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2020-07-19",
+      "unit": null,
+      "cancelled": true,
+      "status": "cancelled",
+      "result": {
+        "note": "Cancelled due to COVID-19 pandemic."
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Brooks Koepka",
+        "carlos": "Rory McElroy",
+        "jack": "Rory Mcilroy",
+        "bob": "Francesco Molinari",
+        "pablo": "McIlroy",
+        "max": "DJ",
+        "tony": "Brooks Koepka",
+        "jose": "Koepka"
+      },
+      "result_meta": {
+        "note": "Cancelled due to COVID-19 pandemic."
+      },
+      "market": {}
+    },
+    {
+      "id": "ucl",
+      "name": "2020 UEFA Champions League",
+      "question": "2020 UEFA Champions League Winner",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2020-08-23",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Bayern Munich",
+        "runner_up": "Paris Saint-Germain"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 5
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Man City",
+        "carlos": "Manchester City",
+        "jack": "Liverpool",
+        "bob": "Man city",
+        "pablo": "Liverpool",
+        "max": "Liverpool",
+        "tony": "Manchester City",
+        "jose": "Bayern"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "world_series",
+      "name": "2020 World Series",
+      "question": "2020 World Series Champion",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points": [
+        5,
+        3
+      ],
+      "date": "2020-10-27",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "winner": "Los Angeles Dodgers",
+        "runner_up": "Tampa Bay Rays"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 5,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Yankees",
+        "carlos": "New York Yankees",
+        "jack": "Boston Red Sox",
+        "bob": "LA Dodgers",
+        "pablo": "Yankees",
+        "max": "Nats",
+        "tony": "New York Yankees",
+        "jose": "Yankees"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "dem_nominee",
+      "name": "2020 Democratic Nominee",
+      "question": "2020 Democratic Nominee for President",
+      "group": "Politics",
+      "type": "exact",
+      "points": 3,
+      "date": "2020-08-18",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "answer": "Joe Biden"
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 3,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Biden",
+        "carlos": "Joe Biden",
+        "jack": "Joe Biden",
+        "bob": "Joe Biden",
+        "pablo": "Biden",
+        "max": "Biden",
+        "tony": "Elizabeth Warren",
+        "jose": "Warren"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "president",
+      "name": "2020 Presidential Election",
+      "question": "2020 Winner of Presidential Election",
+      "group": "Politics",
+      "type": "exact",
+      "points": 3,
+      "date": "2020-11-03",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "answer": "Joe Biden"
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 3,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Trump",
+        "carlos": "DONALD TRUMP",
+        "jack": "Donald Trump",
+        "bob": "Donald J Trump",
+        "pablo": "Biden",
+        "max": "Donald Trump",
+        "tony": "Donald Trump",
+        "jose": "Trump"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "senate",
+      "name": "2020 Senate Majority",
+      "question": "2020 Senate Majority Democrat/Republican",
+      "group": "Politics",
+      "type": "exact",
+      "points": 3,
+      "date": "2020-11-25",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "answer": "Republican",
+        "note": "Republicans held a 50-48 lead on 2020-11-25 settlement day pending the 2021-01-05 Georgia runoffs (Democrats ultimately won 50-50 + VP tiebreak). Official 2020 settlement / family-bets scored Republican; sensitivity scenarios for excluded and Democrat are recorded separately (Pablo wins under all three)."
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 3,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 0,
+        "tony": 3,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "Republican",
+        "carlos": "REPUBLICAN",
+        "jack": "Republican",
+        "bob": "GOP",
+        "pablo": "Repuplican",
+        "max": "Democrat",
+        "tony": "Republican",
+        "jose": "Democrat"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive",
+        "note": "Republicans held a 50-48 lead on 2020-11-25 settlement day pending the 2021-01-05 Georgia runoffs (Democrats ultimately won 50-50 + VP tiebreak). Official 2020 settlement / family-bets scored Republican; sensitivity scenarios for excluded and Democrat are recorded separately (Pablo wins under all three)."
+      },
+      "market": {},
+      "notes": "Legacy DB recorded Republican as of 11/25/2020 (before Jan 2021 Georgia runoffs resulted in a 50-50 Senate with Democratic VP tiebreak)."
+    },
+    {
+      "id": "djia",
+      "name": "DJIA Close (11/25/20)",
+      "question": "Stock Market-DJIA Closing 11/25/2020",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2020-11-25",
+      "unit": "number",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 29872.47
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 5,
+        "jack": 0,
+        "bob": 1,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 5
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$29,463",
+        "carlos": "30,000",
+        "jack": "31,210",
+        "bob": "30,948",
+        "pablo": "32,000",
+        "max": "33,000",
+        "tony": "$31000",
+        "jose": "30000"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "gold",
+      "name": "Gold COMEX (11/25/20)",
+      "question": "Price of Gold-COMEX Futures on 11/25/2020",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2020-11-25",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 1805.5
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 5,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 3,
+        "max": 1,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$1350",
+        "carlos": "1750",
+        "jack": "1607",
+        "bob": "1467",
+        "pablo": "1711",
+        "max": "1,700",
+        "tony": "$1600",
+        "jose": "1500.00"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "oil",
+      "name": "Crude Oil (11/25/20)",
+      "question": "Price of Crude Oil 11/25/20 (marketwatch.com)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2020-11-25",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 45.71
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 0,
+        "bob": 1,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 5
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$52",
+        "carlos": "$65 BBL",
+        "jack": "64.78",
+        "bob": "56.20",
+        "pablo": "60.50",
+        "max": "55",
+        "tony": "$66",
+        "jose": "50.00"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin (11/25/20)",
+      "question": "Price of Bitcoin 11/25/20 (marketwatch.com)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2020-11-25",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 18908.0
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 1,
+        "jack": 3,
+        "bob": 0,
+        "pablo": 1,
+        "max": 5,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$8,500",
+        "carlos": "10,000",
+        "jack": "13,764",
+        "bob": "9999",
+        "pablo": "10,000",
+        "max": "14,000",
+        "tony": "$8750",
+        "jose": "5000.00"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "amzn",
+      "name": "Amazon (AMZN) 11/25/20",
+      "question": "Amazon Stock Price 11/25/20 (AMZN)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2020-11-25",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 3185.0
+      },
+      "points_awarded": {
+        "robert": 1,
+        "carlos": 3,
+        "jack": 0,
+        "bob": 0,
+        "pablo": 5,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$2,100",
+        "carlos": "2250",
+        "jack": "2045",
+        "bob": "1999",
+        "pablo": "2,300",
+        "max": "2075",
+        "tony": "$2000",
+        "jose": "2000.00"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "aapl",
+      "name": "Apple (AAPL) 11/25/20",
+      "question": "Apple Stock Price 11/25/20 (AAPL)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2020-11-25",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "note": "Pre-4:1-split-adjusted close (4 x $116.03).",
+        "value": 464.12
+      },
+      "points_awarded": {
+        "robert": 0,
+        "carlos": 0,
+        "jack": 1,
+        "bob": 3,
+        "pablo": 5,
+        "max": 0,
+        "tony": 5,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$300",
+        "carlos": "285",
+        "jack": "311.21",
+        "bob": "333",
+        "pablo": "350",
+        "max": "260",
+        "tony": "$350",
+        "jose": "300.00"
+      },
+      "result_meta": {
+        "note": "Pre-4:1-split-adjusted close (4 x $116.03).",
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "ba",
+      "name": "Boeing (BA) 11/25/20",
+      "question": "Boeing Stock Price 11/25/20 (BA)",
+      "group": "Markets",
+      "type": "closest",
+      "points": [
+        5,
+        3,
+        1
+      ],
+      "date": "2020-11-25",
+      "unit": "usd",
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "value": 217.61
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 1,
+        "jack": 5,
+        "bob": 0,
+        "pablo": 0,
+        "max": 0,
+        "tony": 0,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "$385 (emailed 2019-12-31; printed page 6 used Dec 24 draft omitting Boeing)",
+        "carlos": "395",
+        "jack": "367.96",
+        "bob": "428",
+        "pablo": "499",
+        "max": "425",
+        "tony": "$430",
+        "jose": "400.00"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    },
+    {
+      "id": "top_mcap",
+      "name": "Highest US Market Cap (11/25/20)",
+      "question": "Highest Market Cap among US companies 11/25/20",
+      "group": "Markets",
+      "type": "exact",
+      "points": 3,
+      "date": "2020-11-25",
+      "unit": null,
+      "cancelled": false,
+      "status": "final",
+      "result": {
+        "answer": "Apple"
+      },
+      "points_awarded": {
+        "robert": 3,
+        "carlos": 0,
+        "jack": 3,
+        "bob": 3,
+        "pablo": 3,
+        "max": 3,
+        "tony": 3,
+        "jose": 0
+      },
+      "detail": {},
+      "picks": {
+        "robert": "AAPL",
+        "carlos": "MSFT",
+        "jack": "AAPL",
+        "bob": "AAPL",
+        "pablo": "Apple",
+        "max": "Apple",
+        "tony": "Apple",
+        "jose": "Microsoft"
+      },
+      "result_meta": {
+        "source": "family-bets legacy archive"
+      },
+      "market": {}
+    }
+  ],
+  "standings_current": [
+    {
+      "player": "pablo",
+      "points": 26,
+      "rank": 1
+    },
+    {
+      "player": "robert",
+      "points": 24,
+      "rank": 2
+    },
+    {
+      "player": "carlos",
+      "points": 21,
+      "rank": 3
+    },
+    {
+      "player": "bob",
+      "points": 19,
+      "rank": 4
+    },
+    {
+      "player": "jack",
+      "points": 18,
+      "rank": 5
+    },
+    {
+      "player": "tony",
+      "points": 16,
+      "rank": 6
+    },
+    {
+      "player": "jose",
+      "points": 15,
+      "rank": 7
+    },
+    {
+      "player": "max",
+      "points": 12,
+      "rank": 8
+    }
+  ],
+  "standings_projected": [
+    {
+      "player": "pablo",
+      "points": 26,
+      "rank": 1
+    },
+    {
+      "player": "robert",
+      "points": 24,
+      "rank": 2
+    },
+    {
+      "player": "carlos",
+      "points": 21,
+      "rank": 3
+    },
+    {
+      "player": "bob",
+      "points": 19,
+      "rank": 4
+    },
+    {
+      "player": "jack",
+      "points": 18,
+      "rank": 5
+    },
+    {
+      "player": "tony",
+      "points": 16,
+      "rank": 6
+    },
+    {
+      "player": "jose",
+      "points": 15,
+      "rank": 7
+    },
+    {
+      "player": "max",
+      "points": 12,
+      "rank": 8
+    }
+  ],
+  "champions": [
+    "pablo"
+  ],
+  "tiebreak": null,
+  "tiebreak_projected": null,
+  "prices_as_of": null,
+  "prices_start_date": null,
+  "market_caps": {},
+  "today": {},
+  "historical_reconciliation": {
+    "status": "verified_matches_official_champion_with_1_non_outcome_changing_error",
+    "scoring_rule_applied": "2020 historical dense-tier tie ranking + accepted Robert Boeing $385 + 3 COVID cancellations",
+    "champion_verified": [
+      "pablo"
+    ],
+    "winning_points_verified": 26,
+    "standings": [
+      {
+        "player": "pablo",
+        "points": 26,
+        "rank": 1
+      },
+      {
+        "player": "robert",
+        "points": 24,
+        "rank": 2
+      },
+      {
+        "player": "carlos",
+        "points": 21,
+        "rank": 3
+      },
+      {
+        "player": "bob",
+        "points": 18,
+        "rank": 4
+      },
+      {
+        "player": "jack",
+        "points": 18,
+        "rank": 4
+      },
+      {
+        "player": "tony",
+        "points": 16,
+        "rank": 6
+      },
+      {
+        "player": "jose",
+        "points": 15,
+        "rank": 7
+      },
+      {
+        "player": "max",
+        "points": 13,
+        "rank": 8
+      }
+    ],
+    "discrepancies": [
+      {
+        "category_id": "oil",
+        "scope": "commissioner_preliminary_tally_error_non_champion_changing",
+        "detail": "In Pablo's 2020-11-24 tally on Crude Oil ($45.71), 3rd place (1 pt) was listed as Bob ($56.20, diff $10.49) instead of Max ($55.00, diff $9.29). Correcting moves Bob 19->18 and Max 12->13; Pablo's victory is unaffected."
+      },
+      {
+        "category_id": "ba",
+        "scope": "family_bets_legacy_import_bug",
+        "detail": "Family-bets entered Robert's Boeing pick as 0 instead of his accepted 2019-12-31 email addition ($385 -> 3 pts), and also had alias/tie misses on Bitcoin/Apple/MLB/NBA/Super Bowl."
+      },
+      {
+        "category_id": "senate",
+        "scope": "settlement_timing_note",
+        "detail": "2020 U.S. Senate control was undecided on 2020-11-25 (R led 50-48 ahead of Jan 5, 2021 GA runoffs won by D). Pablo wins cleanly under all three interpretations (R: 26 vs 24; excluded: 23 vs 21; D: 23 vs 21)."
+      }
+    ],
+    "commissioner_notes": [],
+    "official_standings_note": "Reconstructed from Pablo's 2020-11-24 preliminary tally + accepted Robert Boeing $385 + Senate=Republican (50-48 on Nov 25). Exact Nov 25/26 final wrap-up email was not in mailbox; Pablo's championship is independently confirmed by Nov 27 payout and Jan 10, 2021 launch email."
+  }
+}

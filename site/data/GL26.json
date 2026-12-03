@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T16:58+00:00",
+  "generated_at": "2026-12-02T23:41+00:00",
   "season": {
     "id": "GL26",
     "year": 2026,
@@ -1670,5 +1670,100 @@
     "aapl": "$355.58",
     "ba": "$164.53",
     "cost": "$1,087"
+  },
+  "historical_reconciliation": {
+    "year": 2026,
+    "official_source": "seasons/GL26/* + history.json#GL26",
+    "official_champions": [
+      "bob"
+    ],
+    "official_winning_points": 45,
+    "official_tiebreak_note": "Tied with Pablo at 45; Bob kept the title as defending champion (Commissioner's ruling 2026-11-28). Max 44.",
+    "external_sources_checked": [
+      "external:Molina-2026-Full-Scoring-Audit.pdf (finalized Nov 26, 2026 17:01:46 UTC; 26 items, 208 picks, 292 pts)",
+      "external:molina-launch-source/source-6d187e0f2997a6ba958e36d3.json (mid-season snapshot only: 14/26 settled)"
+    ],
+    "matching_categories_vs_audit_pdf": 23,
+    "total_categories": 26,
+    "champion_agrees": true,
+    "discrepancies_vs_audit_pdf": [
+      {
+        "category_id": "bitcoin",
+        "name": "Bitcoin (BTC/USD) 11/25/2026",
+        "repo_official": {
+          "result": 60890.77,
+          "points": {
+            "pablo": 5,
+            "tony": 3,
+            "max": 1
+          }
+        },
+        "external_audit_pdf": {
+          "result": 59995.9590409117,
+          "source": "Coin Metrics 4:00 p.m. EST fixing",
+          "points": {
+            "tony": 5,
+            "pablo": 3,
+            "max": 1
+          }
+        },
+        "impact": "Pablo -2, Tony +2 under Coin Metrics fixing."
+      },
+      {
+        "category_id": "mag7",
+        "name": "Magnificent 7 Market-Cap Ranking 11/25/2026",
+        "repo_official": {
+          "rule": "dense_tier",
+          "points": {
+            "bob": 5,
+            "jack": 3,
+            "jose": 3,
+            "pablo": 1,
+            "max": 1
+          }
+        },
+        "external_audit_pdf": {
+          "rule": "standard_competition_ranking (skip occupied rank 3)",
+          "points": {
+            "bob": 5,
+            "jack": 3,
+            "jose": 3,
+            "pablo": 0,
+            "max": 0
+          }
+        },
+        "impact": "Pablo -1, Max -1 under standard competition ranking."
+      },
+      {
+        "category_id": "cost",
+        "name": "Costco (COST) 11/25/2026",
+        "repo_official": {
+          "rule": "dense_tier",
+          "points": {
+            "robert": 5,
+            "jack": 3,
+            "pablo": 3,
+            "carlos": 1
+          }
+        },
+        "external_audit_pdf": {
+          "rule": "standard_competition_ranking (skip occupied rank 3)",
+          "points": {
+            "robert": 5,
+            "jack": 3,
+            "pablo": 3,
+            "carlos": 0
+          }
+        },
+        "impact": "Carlos -1 under standard competition ranking."
+      }
+    ],
+    "total_reconciliation_check": "Zero unexplained differences: gentlemens-lunch total 295 pts (Bob 45, Pablo 45, Max 44, Tony 38, Carlos 37, Jose 35, Jack 29, Robert 22) minus Pablo(-3), Max(-1), Carlos(-1), plus Tony(+2) = Molina 2026 Audit PDF total 292 pts (Bob 45, Max 43, Pablo 42, Tony 40, Carlos 36, Jose 35, Jack 29, Robert 22). Bob Heaps is Champion at 45 pts in both.",
+    "recovered_primary_sources": [
+      "archive/historical-sources/GL26/2026 Picks.docx",
+      "2026-11-26 Thanksgiving Bitcoin settlement debate emails"
+    ],
+    "workbook_vs_repo_status": "exact_100_percent_match",
+    "workbook_vs_repo_notes": "Compiled 2026 Picks.docx (Jan 2 and Nov 26 copies text-identical) and Nov 26 debate emails preserve the Option A (4:00 pm ET $60,180) vs Option B (11:59 pm ET $60,890) Bitcoin settlement history; seasons/GL26/* reflects the official 11:59 pm ruling ($60,890.77) and Bob's defending-champion tiebreak over Pablo (45-45)."
   }
 }

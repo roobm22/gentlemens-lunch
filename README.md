@@ -8,12 +8,16 @@ Gentlemen’s Lunch tracks a family prediction pool in sports, markets and curre
 | --- | --- |
 | [seasons/index.json](seasons/index.json) | Seasons to build and the default season to display. Each season has its own status. |
 | [seasons/](seasons/) | Each season’s `season.json` defines the roster, categories, dates and scoring. Optional `picks.json` holds released picks by player and category, `results.json` holds curated outcomes, and `prices.json` holds market snapshots. |
-| [players.json](players.json), [aliases.json](aliases.json), [history.json](history.json) | Display names, accepted answer spellings and the curated list of past champions. Detailed season standings are calculated separately. |
-| [scripts/glcore.py](scripts/glcore.py), [scripts/build.py](scripts/build.py) | Score every indexed season and write [site/data/](site/data/). The build also copies available printable HTML/PDF sheets into [site/sheets/](site/sheets/). |
-| [site/](site/) | GitHub Pages serves this directory. The browser loads the index and selected season’s JSON and renders the tabs with plain JavaScript. |
+| [players.json](players.json), [aliases.json](aliases.json), [history.json](history.json) | Display names, accepted answer spellings and the curated list of past champions (`GL16`–`GL26`). Detailed season standings are calculated separately. |
+| [scripts/glcore.py](scripts/glcore.py), [scripts/build.py](scripts/build.py), [scripts/d1_scoring_bridge.py](scripts/d1_scoring_bridge.py) | `glcore.py` is the authoritative scorer; `build.py` builds `GL16`–`GL27` site JSON (`GL16`–`GL22` from [archive/historical-data/](archive/historical-data/)) into [site/data/](site/data/), and `d1_scoring_bridge.py` bridges revealed D1 exports into `glcore.py` and Phase 4 archives (`#32`). |
+| [site/](site/) | GitHub Pages serves this directory. `config.js`, `submissions.js`, and `app.js` render standings/history (`GL16`–`GL26`) and optional native website submissions (`apiBaseUrl: null` until cutover). |
 | [archive/](archive/) | Privacy-cleared historical records (`GL16`–`GL26`), permanent finalized-season snapshots, automated monthly public backups, and weekly standings snapshots. Excluded from GitHub Pages. [Backup & snapshot guide](docs/backup-and-snapshots.md). |
 
 Current standings count only final categories. Projected standings also count interim awards. Winner/runner-up and exact matches use the question’s points. Closest guesses use absolute distance, and rankings use the sum of position errors. Tied distances or ranking errors share a tier and the next distinct error gets the next tier. Overall point totals use shared ranks with places skipped. The defending champion keeps the title in a qualifying first-place tie. [Scoring details and the GL26 ruling](docs/maintainer-notes.md#the-2026-record).
+
+## Try the proposed ballot
+
+Run `npm run review` from the repository root to start an independent review copy with synthetic GL27 data. The [review guide](REVIEW_GUIDE.md) covers setup, private email previews, and testing on your phone.
 
 ## Local build and checks
 
@@ -27,7 +31,15 @@ python scripts/build.py
 git diff --check
 ```
 
-To preview, run `python -m http.server 8000 --bind 127.0.0.1 --directory site` and open `http://127.0.0.1:8000/`. Inspect generated diffs before staging. The build stamps its output with the current time.
+To preview, run `python -m http.server 8000 --bind 127.0.0.1 --directory site` and open `http://127.0.0.1:8000/`. For full local website + Worker + iPhone testing over trusted Wi-Fi (with disposable local D1 and synthetic GL27 data), run `npm run dev:local-phone` with optional private invitation previews and a separately approved Resend test email. See the [local website & mobile testing guide](docs/local-mobile-testing.md). Inspect generated diffs before staging. The build stamps its output with the current time.
+
+Run the Worker, frontend, local-phone, and D1-to-Python checks for Phases 5 through 5.7 from the repository root.
+
+```sh
+(cd worker && npm run typecheck && npm run test && npm run test:ops && npm run test:frontend && npm run test:local-phone)
+python3 -m unittest discover -s scripts/tests -p "test_backups_*.py" -v
+python3 -m unittest discover -s scripts/tests -p "test_phase5_*.py" -v
+```
 
 The existing scoring script also needs a test-only package and, for its first test, the maintainer’s private GL25 workbook.
 
@@ -40,7 +52,7 @@ On a public checkout the full command stops at the missing workbook. Keep it pri
 
 ## Submissions and publishing
 
-GL27 uses a separate Google Forms process. The public preview links printable sheets. The generated Apps Script requests a roster dropdown, editable responses, a linked response spreadsheet and timed closure. Live settings and the selection of the accepted response require maintainer verification. Keep response exports and unreleased picks outside the public checkout. [Form source](forms/GL27/build_form.gs) · [Submission handoff](docs/maintainer-notes.md#taking-gl27-submissions).
+GL27 currently preserves its static preview and Google Forms setup while native website submission integration is staged behind `site/config.js` (`apiBaseUrl: null`) and [the production activation runbook](docs/production-activation-runbook.md). Keep response exports and unreleased picks outside the public checkout. [Form source](forms/GL27/build_form.gs) · [Submission handoff](docs/maintainer-notes.md#taking-gl27-submissions).
 
 A maintainer push or merged PR to `main` triggers a build and Pages deployment of `site/`. The daily 21:30 UTC workflow also requests interim Yahoo Finance prices, rebuilds, and can push changes to `main` before deploying. Its default fetch skips final seasons. With GL26 final and GL27 in planning, it refreshes GL27. Feature pushes and PRs do not start this workflow. [Workflow](.github/workflows/refresh-and-deploy.yml) · [Release and recovery](docs/maintainer-notes.md#publishing-and-recovery).
 

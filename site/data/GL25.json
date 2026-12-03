@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T16:58+00:00",
+  "generated_at": "2026-12-02T23:41+00:00",
   "season": {
     "id": "GL25",
     "year": 2025,
@@ -1393,5 +1393,63 @@
   "prices_as_of": null,
   "prices_start_date": "2024-12-27",
   "market_caps": {},
-  "today": {}
+  "today": {},
+  "historical_reconciliation": {
+    "year": 2025,
+    "official_source": "seasons/GL25/* + history.json#GL25",
+    "official_champions": [
+      "bob"
+    ],
+    "official_winning_points": 32,
+    "external_sources_checked": [
+      "external:molina-launch-source/source-6d187e0f2997a6ba958e36d3.json (21 items, 168 guesses, 168 scores)",
+      "external:family-bets/instance/2025_import.json"
+    ],
+    "matching_categories": 19,
+    "total_categories": 21,
+    "champion_agrees": true,
+    "discrepancies": [
+      {
+        "category_id": "approval",
+        "name": "Donald Trump Approval Rating 12/24/2025 (Rasmussen)",
+        "repo_official": {
+          "tony": 5,
+          "carlos": 3,
+          "jack": 1,
+          "bob": 1
+        },
+        "external_legacy_db": {
+          "carlos": 5,
+          "jack": 3,
+          "tony": 1,
+          "bob": 0
+        },
+        "impact": "Different Rasmussen observation value + dense tier tie for 3rd (Jack/Bob 1). Official repo champion Bob 32 confirmed by Robert 2026-11-09 vs legacy DB Bob 31."
+      },
+      {
+        "category_id": "gold",
+        "name": "Gold GC00 12/24/2025",
+        "repo_official": {
+          "max": 5,
+          "jose": 3,
+          "carlos": 3,
+          "jack": 1
+        },
+        "external_legacy_db": {
+          "max": 5,
+          "jose": 3,
+          "carlos": 1,
+          "jack": 0
+        },
+        "impact": "Pure tie-ranking rule difference: dense tier ranking (Jose/Carlos tie for 2nd -> 3 each, Jack 1) vs legacy DB arbitrary tie-break."
+      }
+    ],
+    "recovered_primary_sources": [
+      "archive/historical-sources/GL25/Gentlemen's Luncheon 2025.docx",
+      "archive/historical-sources/GL25/GL Standings 2025.xlsx",
+      "2025-12-24 official final standings email"
+    ],
+    "workbook_vs_repo_status": "exact_100_percent_match",
+    "workbook_vs_repo_notes": "Dec 16, 2025 snapshot workbook matches scripts/glcore.py on all 168/168 cells (21 categories x 8 players; current Bob 17, projected Jose 30 / Bob 28). Dec 24, 2025 final email (Bob 32, Jose 25, Carlos 24, Jack 23, Max 23, Pablo 20, Tony 20, Robert 7) matches seasons/GL25/* and site/data/GL25.json 100%."
+  }
 }

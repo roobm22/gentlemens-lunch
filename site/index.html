@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex, nofollow">
   <meta name="color-scheme" content="light">
   <title>Gentlemen's Lunch</title>
@@ -19,10 +20,10 @@
           <p class="sub" id="sub">&nbsp;</p>
         </div>
       </div>
-      <label class="season-pick">
-        <span>Season</span>
+      <div class="season-pick">
+        <label for="season">Season</label>
         <select id="season" aria-label="Choose a season"></select>
-      </label>
+      </div>
     </div>
   </header>
 
@@ -36,6 +37,8 @@
 
   <footer class="wrap foot" id="foot"></footer>
 
+  <script src="config.js"></script>
+  <script src="submissions.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
