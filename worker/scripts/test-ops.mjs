@@ -588,8 +588,8 @@ function main() {
       [
         csvHeaders.map(csvEscape).join(","),
         buildCsvRow("11/28/2026 14:00:00", "Mike", "7,400"),
-        buildCsvRow("11/29/2026 18:30:00", "Mike", "7,525"),
-        buildCsvRow("12/05/2026 00:00:00", "Bob", "7,100"),
+        buildCsvRow("12/08/2026 23:59:59", "Mike", "7,525"),
+        buildCsvRow("12/09/2026 00:00:00", "Bob", "7,100"),
       ].join("\n"),
       { mode: 0o600 },
     );
