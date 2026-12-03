@@ -171,7 +171,7 @@
     const nativePicks = isPreview() && state.tab === "picks" && window.GLSubmissions?.resolveApiBaseUrl(window.GL_CONFIG, location)
       && window.GLSubmissions.isNativeSubmissionSeason(s.id, window.GL_CONFIG);
     if (isPreview()) {
-      $("#sub").textContent = nativePicks ? `${s.year} season` : `${s.year} season · picks due ${fmtDate(s.picks_close)}`;
+      $("#sub").textContent = nativePicks ? `${s.year} season` : `${s.year} season · picks due ${fmtPicksCloseET(s.picks_close)}`;
     } else if (isFoundingPartial() || !s.settlement_date) {
       $("#sub").textContent = `${s.year} season · founding year (partial archive)`;
     } else {

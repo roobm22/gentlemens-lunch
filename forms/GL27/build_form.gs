@@ -3,10 +3,10 @@
 // Approve the permissions prompt (it's your own script). Then open View > Logs (or Execution log) for the links.
 
 var TITLE = "Gentlemen's Lunch 2027";
-var DESCRIPTION = "Welcome to the Gentlemen's Lunch 2027 pool! Pick the winners of this year's big events and guess where the markets finish on Thu, Dec 23, 2027. Picks are due Fri, Dec 4, 2026 at 11:59 pm ET. After you submit, you'll get a link to change your picks until the deadline. Starting prices for the market picks are locked when the form closes. Standings and everyone's picks: https://molinagentlemen.us/";
+var DESCRIPTION = "Welcome to the Gentlemen's Lunch 2027 pool! Pick the winners of this year's big events and guess where the markets finish on Thu, Dec 23, 2027. Picks are due Tue, Dec 8, 2026 at 11:59 pm ET. After you submit, you'll get a link to change your picks until the deadline. Starting prices for the market picks are locked when the form closes. Standings and everyone's picks: https://molinagentlemen.us/";
 var CONFIRMATION = "Your picks are in. Good luck! Follow the standings at https://molinagentlemen.us/";
 var PLAYERS = ["Robert", "Carlos", "Jack", "Bob", "Pablo", "Max", "Tony", "Jose"];
-var CLOSE_AT = "2026-12-05T04:59:00Z";  // picks deadline (UTC)
+var CLOSE_AT = "2026-12-09T05:00:00Z";  // picks deadline (UTC)
 var ITEMS = [
  {
   "kind": "section",
@@ -291,7 +291,7 @@ var ITEMS = [
  {
   "kind": "mc",
   "title": "Will a Supreme Court justice step down or die between the picks deadline and 12/23/2027?",
-  "help": "3 points if you're right.\nHow it settles: Yes if any Supreme Court justice dies, leaves the Court, or publicly announces a retirement or resignation after picks close (12/4/2026) and by 12/23/2027. An announcement counts even if it takes effect later.",
+  "help": "3 points if you're right.\nHow it settles: Yes if any Supreme Court justice dies, leaves the Court, or publicly announces a retirement or resignation after picks close (midnight Eastern at the end of Dec 8, 2026) and by 12/23/2027. An announcement counts even if it takes effect later.",
   "choices": [
    "Yes",
    "No"

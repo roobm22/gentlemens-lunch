@@ -165,7 +165,12 @@ class TestHistoricalWebsiteIntegration(unittest.TestCase):
             gl27_season["players"],
             ["robert", "carlos", "jack", "bob", "pablo", "max", "tony", "jose", "mike"],
         )
-        self.assertEqual(gl27_season["picks_close"], "2026-12-04T23:59:00-05:00")
+        self.assertEqual(gl27_season["picks_close"], "2026-12-09T00:00:00-05:00")
+        self.assertEqual(site_gl27["season"]["picks_close"], gl27_season["picks_close"])
+        form_source = (REPO_ROOT / "forms" / "GL27" / "build_form.gs").read_text(encoding="utf-8")
+        self.assertIn('var CLOSE_AT = "2026-12-09T05:00:00Z";', form_source)
+        for artifact in (form_source, (REPO_ROOT / "site" / "sheets" / "GL27.html").read_text(encoding="utf-8")):
+            self.assertIn("Tue, Dec 8, 2026 at 11:59 pm ET", artifact)
         self.assertEqual([p["id"] for p in site_gl27["players"]], gl27_season["players"])
 
         # 23 questions match Google Form mapping 1-for-1
@@ -270,6 +275,10 @@ class TestD1ScoringBridgeAndPhase4Integration(unittest.TestCase):
 
             conn = sqlite3.connect(db_path)
             conn.execute("PRAGMA foreign_keys = ON;")
+            self.assertEqual(
+                conn.execute("SELECT exclusive_cutoff_at, reveals_at FROM competitions WHERE id = 'SYNTH-GL27'").fetchone(),
+                ("2026-12-09T05:00:00.000Z", None),
+            )
             # Open competition window and insert synthetic initial + revised + withdrawn picks for mike
             conn.execute(
                 "UPDATE competitions SET lifecycle_state = 'open', opens_at = '2026-11-20T00:00:00.000Z', "

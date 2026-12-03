@@ -3,7 +3,7 @@
 This runbook documents the exact pre-cutover checks, maintainer authorizations, deployment steps, verification gates, rollback controls, and Google Forms transition plan (`#15`, `#21`, `#22`, `#33`, `#2`) before enabling live native website submissions for Gentlemen’s Lunch (`GL27`).
 
 > [!IMPORTANT]
-> **Pre-cutover status (Dec 2, 2026):** Both named remote Workers are undeployed. The PR keeps `apiBaseUrl: null`, Worker preview URLs disabled and public routes absent. Production D1 has only the migration bookkeeping table. Staging holds the earlier synthetic rehearsal data and lacks the invitation and delivery migrations. Google Forms remains the authoritative intake. Resend’s domain is verified, and Jack’s single local test was delivered. Do not run production writes or cutover steps without explicit maintainer authorization.
+> **Pre-cutover status (Dec 2, 2026):** PR #40 is merged. The staging Worker is deployed without a public route, migrations `0001`–`0005` are applied, and the synthetic lifecycle rehearsal passed. Production D1 has only the migration bookkeeping table, the site keeps `apiBaseUrl: null`, and production Worker routes and preview URLs remain disabled. Google Forms remains the authoritative intake. Resend’s domain is verified, and Jack’s single local test was delivered. Production cutover requires explicit maintainer authorization.
 
 ---
 
@@ -15,16 +15,15 @@ Confirm each item below with both maintainers (`Robert` and `Jack`) before modif
    - `gentlemens-lunch-production` D1 (`dc30a1d0-0fc1-4b2d-a914-f42ad972600d`) and `gentlemens-lunch-staging` (`17d7d2ac-6d90-4466-af3a-a522494f3b5f`) live under Jack’s Cloudflare account (`jackheaps98`).
    - `molinagentlemen.us` delegates DNS to Cloudflare nameservers (`bingo.ns.cloudflare.com`, `kyrie.ns.cloudflare.com`) and currently has no `api.molinagentlemen.us` record (`NXDOMAIN`), while GitHub Pages settings report `https_enforced: false` behind Cloudflare proxying.
    - Jack’s Cloudflare access to the zone was confirmed during the approved Resend setup. Agree on adding `api.molinagentlemen.us` as a Worker Custom Domain / HTTPS route. Resolve the existing `www.molinagentlemen.us` certificate name mismatch, verify the canonical redirect and confirm TLS mode (`Full (strict)`) and Pages HTTPS enforcement before cutover.
-2. **GL27 Submission Cutoff Decision (`#2`):**
-   - [`seasons/GL27/season.json`](../seasons/GL27/season.json) sets `"picks_close": "2026-12-04T23:59:00-05:00"` (`2026-12-05T04:59:00.000Z`).
-   - An exclusive midnight cutoff embracing the entire 11:59 p.m. minute on Friday, Dec 4 requires `"2026-12-05T05:00:00.000Z"` (`2026-12-05T00:00:00-05:00`), which differs by 1 minute.
-   - Confirm whether to preserve `2026-12-04T23:59:00-05:00` or authorize updating the exclusive cutoff (`--exclusive-cutoff 2026-12-05T05:00:00.000Z` on roster import + aligned `season.json`/Forms trigger). Also note MLB’s CBA expires `2026-12-01` before the Dec 4 deadline if any earlier `mlb_opening` cutoff is desired.
+2. **GL27 Submission Cutoff (`#2`):**
+   - Jack approved the end of Tuesday, December 8, 2026 Eastern. [`seasons/GL27/season.json`](../seasons/GL27/season.json) stores the exclusive instant `2026-12-09T00:00:00-05:00` (`2026-12-09T05:00:00.000Z`).
+   - [Align the existing live Google Form’s description and trigger](maintainer-notes.md#2027-launch-readiness-checklist) and verify its response destination. Check the exact D1 cutoff once the authorized roster import runs. Confirm any earlier question cutoffs and the separate reveal decision before publishing predictions.
 3. **Private Contestant Roster Verification (`#3`):**
    - Verify `~/.config/gentlemens-lunch/gl27-roster.private.json` (`chmod 600`, outside Git) contains all **9** approved contestants (8 returning `GL16`–`GL26` players plus `mike` with `"returningFromHistory": false`) and verified private email addresses.
 4. **Authoritative Intake Policy (`#33`):**
    - Confirm whether GL27 launches natively or transitions existing Google Form responses into D1. **Never operate Google Forms and the native website simultaneously as live authoritative intake systems.**
-5. **Independent approval and staging rehearsal:**
-   - Obtain Robert’s independent review. Apply the approved migrations to staging and rehearse Phase 5 through 5.7 on synthetic data after authorization. Verify private retrieval, deadlines, export and scoring parity, backup recovery and rollback. Time Travel bookmarks were available for both D1 databases. Capture fresh bookmarks before an approved migration and verify recovery in the authorized environment.
+5. **Maintainer approval and staging rehearsal:**
+   - Robert waived an additional independent review of PR #40. The staging recovery rehearsal verified an encrypted export restored to a disposable database, including migrations, prediction history and the audit checkpoint. Capture fresh Time Travel bookmarks before an approved production migration and verify recovery in the authorized environment.
 
 ---
 
@@ -85,7 +84,6 @@ npm run import:roster -- \
   --ensure-competition \
   --dry-run
 
-# Add `--exclusive-cutoff 2026-12-05T05:00:00.000Z` ONLY if maintainers approve shifting 23:59 -> 00:00 ET
 npm run import:roster -- \
   --file ~/.config/gentlemens-lunch/gl27-roster.private.json \
   --target production \
