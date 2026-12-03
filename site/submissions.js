@@ -210,10 +210,20 @@
       .replace(/\p{Diacritic}/gu, "").replace(/['’]/g, "").split(/[^a-z0-9]+/).filter(Boolean);
   }
 
-  function teamMatchesSearch(option, aliases, query) {
+  function teamNickname(questionId, school, collegeNicknames) {
+    if (questionId !== "cfp" && questionId !== "march_madness") return "";
+    return collegeNicknames && Object.hasOwn(collegeNicknames, school) ? collegeNicknames[school] : "";
+  }
+
+  function teamDisplayName(questionId, school, collegeNicknames) {
+    const nickname = teamNickname(questionId, school, collegeNicknames);
+    return nickname ? `${school} ${nickname}` : school;
+  }
+
+  function teamMatchesSearch(option, aliases, query, nickname = "") {
     const tokens = teamSearchWords(query);
     return [option, ...aliases].some((label) => {
-      const words = teamSearchWords(label);
+      const words = teamSearchWords(`${label} ${nickname}`);
       return tokens.every((token) => words.some((word) => word.startsWith(token)));
     });
   }
@@ -521,6 +531,8 @@
     formatCutoffDisplayET,
     resolveNumericDisplayUnit,
     formatNumericEntry,
+    teamNickname,
+    teamDisplayName,
     teamMatchesSearch,
     rankingStarter,
     isValidCalendarDate,

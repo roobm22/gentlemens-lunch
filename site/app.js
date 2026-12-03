@@ -683,13 +683,18 @@
       .map((name) => ({ rank: null, name }));
   }
 
+  function ballotTeamName(questionId, school) {
+    return window.GLSubmissions.teamDisplayName(questionId, school, sub.inputOptions.collegeTeamNicknames);
+  }
+
   function renderTeamControl(q, name, raw, invalid, added) {
     const id = esc(q.questionId);
     const current = typeof raw === "string" ? raw : "";
     const placeholder = added?.kind === "player" ? "Choose a player" : "Choose a team";
+    const label = ballotTeamName(q.questionId, current) || placeholder;
     return `<button type="button" class="q-input team-trigger${current ? "" : " is-placeholder"}" id="in-${id}"
       data-team-open="${id}" aria-haspopup="dialog" aria-describedby="q-err-${id}" aria-invalid="${invalid}"
-      aria-label="${esc(name)}: ${esc(current || placeholder)}">${esc(current || placeholder)}</button>`;
+      aria-label="${esc(name)}: ${esc(label)}">${esc(label)}</button>`;
   }
 
   function openTeamPicker(qid) {
@@ -715,7 +720,7 @@
       if (entry.rank !== null) {
         return `<li><button type="button" class="ranked-option" data-team-pick="${esc(qid)}" data-val="${esc(entry.name)}"${selected}><span class="rank-num">#${entry.rank}</span><span class="option-name">${esc(entry.name)}</span></button></li>`;
       }
-      return `<li><button type="button" data-team-pick="${esc(qid)}" data-val="${esc(entry.name)}"${selected}>${esc(entry.name)}</button></li>`;
+      return `<li><button type="button" data-team-pick="${esc(qid)}" data-val="${esc(entry.name)}"${selected}>${esc(ballotTeamName(qid, entry.name))}</button></li>`;
     }).join("");
     const otherOptionHtml = showOtherButton
       ? `<li class="team-other-item"><button type="button" class="other-option" data-team-other="${esc(qid)}" aria-expanded="${!writeFormHidden}"${currentIsCustom ? ' aria-current="true"' : ""}>${currentIsCustom ? `Other player: ${esc(current)}` : "Other player…"}</button></li>`
@@ -778,7 +783,7 @@
     const raw = sub.answers[q.questionId];
     if (q.acceptingSubmissions === false) {
       const saved = window.GLSubmissions.parseAndValidateAnswer(q, raw);
-      return `<p class="meta">${saved.status === "valid" ? `${esc(saved.display)} · ` : ""}Closed ${esc(fmtPicksCloseET(q.effectiveCutoffAt))}</p>`;
+      return `<p class="meta">${saved.status === "valid" ? `${esc(ballotTeamName(q.questionId, saved.display))} · ` : ""}Closed ${esc(fmtPicksCloseET(q.effectiveCutoffAt))}</p>`;
     }
     if (q.questionType === "ranking") {
       return renderRankingControl(q, cfg, raw);
@@ -913,7 +918,7 @@
   function renderReviewView(ballot) {
     const changes = ballot.changes;
     const rows = changes.map((entry) =>
-      `<li><span class="rev-q">${esc(mergeQuestionMeta(entry.question).name)}</span><span class="rev-a">${esc(entry.display)}</span></li>`
+      `<li><span class="rev-q">${esc(mergeQuestionMeta(entry.question).name)}</span><span class="rev-a">${esc(ballotTeamName(entry.question.questionId, entry.display))}</span></li>`
     ).join("");
     const errHtml = sub.submitError ? `<p id="gl-submit-err" class="alert-err" role="alert">${esc(sub.submitError)}</p>` : "";
     const label = sub.submitting ? "Saving…" : sub.submitError && sub.pendingRetry ? "Retry submission" : "Save picks";
@@ -1035,7 +1040,7 @@
         participantName: rosterName(sub.participantId),
         entries: changes.map((entry) => ({
           name: mergeQuestionMeta(entry.question).name,
-          display: entry.display,
+          display: ballotTeamName(entry.question.questionId, entry.display),
         })),
       };
       sub.pendingRetry = null;
@@ -1527,7 +1532,8 @@
         const btn = item.querySelector("[data-team-pick]");
         const name = btn ? btn.dataset.val : item.textContent.trim();
         const aliases = sub.inputOptions.teamAliases?.[name] || [];
-        item.hidden = !window.GLSubmissions.teamMatchesSearch(name, aliases, e.target.value);
+        const nickname = window.GLSubmissions.teamNickname(btn?.dataset.teamPick, name, sub.inputOptions.collegeTeamNicknames);
+        item.hidden = !window.GLSubmissions.teamMatchesSearch(name, aliases, e.target.value, nickname);
         if (!item.hidden) matches += 1;
       }
       menu.querySelector("[data-team-empty]").hidden = matches > 0;

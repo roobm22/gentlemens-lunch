@@ -219,6 +219,24 @@ function main() {
   assert(options.march_madness.options.includes("Mount St. Mary's"));
   assert(options.ucl.options.includes("Paris Saint-Germain"));
 
+  const nicknames = options.collegeTeamNicknames;
+  assert.deepEqual(new Set(Object.keys(nicknames)), new Set([...options.cfp.options, ...options.march_madness.options]));
+  assert(Object.values(nicknames).every((name) => typeof name === "string" && name.trim().length > 0));
+  for (const [id, school, nickname] of [
+    ["cfp", "Ohio State", "Buckeyes"], ["march_madness", "Duke", "Blue Devils"],
+    ["march_madness", "North Carolina", "Tar Heels"], ["march_madness", "Miami (OH)", "RedHawks"],
+    ["cfp", "Miami (FL)", "Hurricanes"],
+  ]) {
+    assert.equal(subApi.teamDisplayName(id, school, nicknames), `${school} ${nickname}`);
+    assert(subApi.teamMatchesSearch(school, options.teamAliases[school] || [], nickname, nicknames[school]));
+    const question = apiQuestions.find((q) => q.questionId === id);
+    assert.deepEqual(subApi.parseAndValidateAnswer(question, school).answer, { kind: "text", value: school });
+  }
+  assert(subApi.teamMatchesSearch("North Carolina", options.teamAliases["North Carolina"], "UNC tar heels", nicknames["North Carolina"]));
+  assert(!subApi.teamMatchesSearch("Miami (FL)", [], "redhawks", nicknames["Miami (FL)"]));
+  assert.equal(subApi.teamDisplayName("cfp", "Another school", nicknames), "Another school");
+  assert.equal(subApi.teamDisplayName("ucl", "Duke", nicknames), "Duke");
+
   // Verify Masters (OWGR) and Wimbledon (ATP) Top 40 ranked player selectors & metadata
   for (const id of ["masters", "wimbledon"]) {
     const cfg = options[id];
