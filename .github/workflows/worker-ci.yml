@@ -2,7 +2,7 @@ name: Worker & D1 CI
 
 on:
   pull_request:
-    branches: [main, feat/phase-5.5-local-mobile-testing]
+    branches: [main]
     types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
