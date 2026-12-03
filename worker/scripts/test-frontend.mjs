@@ -13,7 +13,52 @@ const SITE_DIR = path.join(REPO_ROOT, "site");
 const require = createRequire(import.meta.url);
 const subApi = require(path.join(SITE_DIR, "submissions.js"));
 
-function main() {
+async function checkHistoricalNavigation() {
+  const location = { hash: "#history/GL16" };
+  const season = { options: [], addEventListener() {} };
+  const view = {};
+  const elements = { "#season": season, "#tabs": { children: [] }, "#sub": {}, "#foot": {}, "#view": view };
+  const requests = [];
+  const listeners = {};
+  const errors = [];
+
+  vm.runInNewContext(fs.readFileSync(path.join(SITE_DIR, "app.js"), "utf8"), {
+    location,
+    history: { replaceState: (_state, _title, hash) => { location.hash = hash; } },
+    window: { addEventListener: (event, listener) => { listeners[event] = listener; } },
+    document: {
+      addEventListener() {},
+      querySelector: (selector) => elements[selector] ?? null,
+      body: { classList: { toggle() {} } },
+    },
+    fetch: async (url) => {
+      requests.push(url);
+      const data = JSON.parse(fs.readFileSync(path.join(SITE_DIR, url), "utf8"));
+      return { ok: true, json: async () => data };
+    },
+    console: { error: (error) => errors.push(error) },
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+
+  assert.deepEqual(errors, []);
+  assert.equal(location.hash, "#history");
+  assert.equal(season.value, "GL26");
+  assert.doesNotMatch(season.innerHTML, /GL16/);
+  assert.match(season.innerHTML, /GL17/);
+  assert.match(view.innerHTML, /Hall of Champions/);
+  assert.doesNotMatch(view.innerHTML, /GL16/);
+  assert.match(view.innerHTML, /<b>GL17<\/b>/);
+  assert.match(view.innerHTML, /#standings\/GL17/);
+
+  location.hash = "#standings/GL16";
+  await listeners.hashchange();
+  assert.equal(location.hash, "#standings");
+  assert.equal(season.value, "GL26");
+  assert.deepEqual(requests, ["data/index.json", "data/GL26.json"]);
+}
+
+async function main() {
+  await checkHistoricalNavigation();
   // 1. Verify production runtime config points to the authorized HTTPS API custom domain.
   const cfgSrc = fs.readFileSync(path.join(SITE_DIR, "config.js"), "utf8");
   const cfgSandbox = { window: {} };
@@ -402,6 +447,7 @@ function main() {
           "idempotency-routing",
           "error-mapping",
           "privacy-and-script-order",
+          "historical-navigation",
         ],
       },
       null,
@@ -410,4 +456,4 @@ function main() {
   );
 }
 
-main();
+await main();

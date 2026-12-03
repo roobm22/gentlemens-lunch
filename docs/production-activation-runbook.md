@@ -144,7 +144,7 @@ Gentlemen’s Lunch must **never** accept live GL27 picks on both Google Forms a
 ### Path B — Defer Native Cutover (Google Forms Fallback)
 If maintainers decide to keep Google Forms authoritative for GL27:
 - Leave [`site/config.js`](../site/config.js) at `apiBaseUrl: null` and keep `gentlemens-lunch-production` empty or unrouted.
-- All historical integration (`GL16`–`GL26`), Phase 4 backups/snapshots, and `GL27` preview remain active and unaffected on GitHub Pages.
+- GitHub Pages serves `GL17`–`GL26` history and the `GL27` preview. Phase 4 backups and snapshots retain the canonical history, including GL16.
 
 ---
 
