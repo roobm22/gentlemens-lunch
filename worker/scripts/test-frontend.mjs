@@ -384,9 +384,9 @@ function main() {
   assert(!/localStorage|sessionStorage/.test(appSrc), "app.js must not use Web Storage for picks");
   assert(!/localStorage|sessionStorage/.test(subSrc), "submissions.js must not use Web Storage");
   assert(!/\/predictions\b/.test(appSrc), "app.js must never call /predictions GET pre-reveal");
-  const idxCfg = htmlSrc.indexOf('<script src="config.js">');
-  const idxSub = htmlSrc.indexOf('<script src="submissions.js">');
-  const idxApp = htmlSrc.indexOf('<script src="app.js">');
+  const idxCfg = htmlSrc.search(/<script src="config\.js(?:\?[^"]*)?">/);
+  const idxSub = htmlSrc.search(/<script src="submissions\.js(?:\?[^"]*)?">/);
+  const idxApp = htmlSrc.search(/<script src="app\.js(?:\?[^"]*)?">/);
   assert(idxCfg !== -1 && idxSub > idxCfg && idxApp > idxSub, "index.html script order invalid");
 
   process.stdout.write(
