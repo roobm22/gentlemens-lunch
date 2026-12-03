@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-02T23:41+00:00",
+  "generated_at": "2026-12-03T02:23+00:00",
   "active": "GL26",
   "seasons": [
     {
@@ -325,7 +325,7 @@
       {
         "name": "Supreme Court vacancy",
         "group": "Props",
-        "settles": "Yes if any Supreme Court justice dies, leaves the Court, or publicly announces a retirement or resignation after picks close (12/4/2026) and by 12/23/2027. An announcement counts even if it takes effect later."
+        "settles": "Yes if any Supreme Court justice dies, leaves the Court, or publicly announces a retirement or resignation after picks close (midnight Eastern at the end of Dec 8, 2026) and by 12/23/2027. An announcement counts even if it takes effect later."
       }
     ]
   }

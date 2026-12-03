@@ -23,6 +23,7 @@ import subprocess
 import tempfile
 import time
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 from glcore import ROOT, SEASONS, load_json, save_json
 
@@ -98,6 +99,13 @@ def today_values(season, prices):
 def nice_date(iso):
     d = dt.date.fromisoformat(iso[:10])
     return d.strftime("%a, %b %d, %Y").replace(" 0", " ")
+
+
+def nice_cutoff(iso):
+    eastern = dt.datetime.fromisoformat(iso).astimezone(ZoneInfo("America/New_York"))
+    if eastern.time() == dt.time.min:
+        eastern -= dt.timedelta(minutes=1)
+    return f"{nice_date(eastern.isoformat())} at {eastern.strftime('%I:%M %p').lstrip('0').lower()} ET"
 
 
 # ---------------------------------------------------------------- printable sheet
@@ -177,7 +185,7 @@ def make_sheet(season, today, form_url, out, as_of=None):
   @media print {{ body {{ padding:0; max-width:none; }} .print {{ display:none; }} tr {{ break-inside:avoid; }} }}
 </style></head><body>
 <header><div><h1>{html.escape(season['title'])}: Picks</h1>
-<p class="sub"><b>Picks due {nice_date(season['picks_close'])}, 11:59 pm ET</b> &middot; Settles {nice_date(season['settlement_date'])} &middot; {SITE_URL}</p></div>
+<p class="sub"><b>Picks due {nice_cutoff(season['picks_close'])}</b> &middot; Settles {nice_date(season['settlement_date'])} &middot; {SITE_URL}</p></div>
 <div class="right"><div class="name">Name: <span>&nbsp;</span></div>{qr}</div></header>
 <p class="print"><button onclick="window.print()">Print this sheet</button></p>
 <table><thead><tr><th>#</th><th>Category &amp; how it settles</th><th>Points</th><th>{today_hdr}</th><th>Your pick</th></tr></thead>
@@ -260,7 +268,7 @@ def make_form_script(season, today, players, out):
         fmap[title] = c["id"]
 
     desc = (f"Welcome to the {season['title']} pool! Pick the winners of this year's big events and guess where the markets "
-            f"finish on {nice_date(season['settlement_date'])}. Picks are due {nice_date(season['picks_close'])} at 11:59 pm ET. "
+            f"finish on {nice_date(season['settlement_date'])}. Picks are due {nice_cutoff(season['picks_close'])}. "
             "After you submit, you'll get a link to change your picks until the deadline. "
             "Starting prices for the market picks are locked when the form closes. "
             f"Standings and everyone's picks: {SITE_URL}")
