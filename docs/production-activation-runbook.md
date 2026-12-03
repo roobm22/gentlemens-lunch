@@ -3,7 +3,7 @@
 This runbook documents the exact pre-cutover checks, maintainer authorizations, deployment steps, verification gates, rollback controls, and Google Forms transition plan (`#15`, `#21`, `#22`, `#33`, `#2`) before enabling live native website submissions for Gentlemen’s Lunch (`GL27`).
 
 > [!IMPORTANT]
-> **Pre-cutover status (Dec 2, 2026):** PR #40 is merged. The staging Worker is deployed without a public route, migrations `0001`–`0005` are applied, and the synthetic lifecycle rehearsal passed. Production D1 has only the migration bookkeeping table, the site keeps `apiBaseUrl: null`, and production Worker routes and preview URLs remain disabled. Google Forms remains the authoritative intake. Resend’s domain is verified, and Jack’s single local test was delivered. Production cutover requires explicit maintainer authorization.
+> **Live production status (Dec 2, 2026):** Maintainer authorized fresh production activation for `GL27`. Migrations `0001`–`0005`, the reconciled `GL16`–`GL26` historical archive, and the private 9-contestant `GL27` roster (`exclusive_cutoff_at: 2026-12-09T05:00:00.000Z`, `lifecycle_state: open`, `reveals_at: null`) are live in `gentlemens-lunch-production`. The production Worker is deployed to custom domain `api.molinagentlemen.us` (`workers_dev: false`, `preview_urls: false`), and `site/config.js` points to `https://api.molinagentlemen.us`. **No invitation emails have been sent yet** pending separate maintainer go-ahead. Close the legacy GL27 Google Form so only the native website accepts submissions.
 
 ---
 
