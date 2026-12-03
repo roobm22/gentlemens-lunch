@@ -35,6 +35,26 @@ Jack approved submissions through **Tuesday, December 8, 2026 at 11:59 p.m. East
 - [ ] Name the release approver and record the authorized scope and time. Rehearse a synthetic submission through approved release. Check outgoing Git content before committing and inspect site data, build logs and the complete Pages artifact for unreleased answers.
 - [ ] Have **both maintainers** review the final accepted submission counts by player and question, including exclusions, before publishing picks.
 
+#### Reschedule the existing GL27 closing trigger
+
+1. Sign in at [My Triggers](https://script.google.com/home/triggers) as the Google account that installed `closeForm`. Open the original GL27 Apps Script project from that trigger. Confirm its `FORM_ID` points to the existing live form.
+2. Update the deadline and Supreme Court vacancy help text in the existing form. In its Apps Script editor, add this one-time helper and run only `rescheduleGl27Close`.
+
+   ```js
+   function rescheduleGl27Close() {
+     const old = ScriptApp.getProjectTriggers().filter(trigger =>
+       trigger.getHandlerFunction() === 'closeForm' &&
+       trigger.getTriggerSource() === ScriptApp.TriggerSource.CLOCK
+     );
+     if (old.length !== 1) throw new Error('Expected one existing GL27 closing trigger.');
+     ScriptApp.newTrigger('closeForm').timeBased()
+       .at(new Date('2026-12-09T05:00:00Z')).create();
+     ScriptApp.deleteTrigger(old[0]);
+   }
+   ```
+
+3. Confirm exactly one `closeForm` clock trigger remains and the existing responder link still accepts responses. Remove the temporary helper from the script editor. Keep the existing Form and its responses. [Google Apps Script trigger guide](https://developers.google.com/apps-script/guides/triggers/installable)
+
 ## The 2026 record
 
 GL26 is **final**. Its position as the index’s default season still selects it on page load. All 26 outcomes have final status, a date and a source. Rebuilding the eight-player standings reproduces the checked-in awards and both current and projected totals. The published ranking is Bob 45, Pablo 45, Max 44, Tony 38, Carlos 37, Jose 35, Jack 29 and Robert 22. Total awarded points are 295. The Hall of Champions names Bob and cites the November 28 commissioner’s ruling. [Outcomes](../seasons/GL26/results.json) · [Award breakdown and rankings](../site/data/GL26.json) · [Champion record](../history.json)

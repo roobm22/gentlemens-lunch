@@ -164,6 +164,17 @@ describe("protected Resend operator", () => {
   });
 });
 
+it("rejects a provider redirect without forwarding credentials or retrying it", async () => {
+  const mock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, {
+    status: 307, headers: { Location: "https://example.invalid/" },
+  }));
+  await expect(sendResendInvitation({
+    apiKey: "re_fake", payload: "{}", idempotencyKey: "synthetic-redirect", fetchEmail: mock,
+  })).rejects.toMatchObject({ message: "Resend returned HTTP 307.", retryable: false });
+  expect(mock).toHaveBeenCalledTimes(1);
+  expect(mock.mock.calls[0]?.[1]?.redirect).toBe("manual");
+});
+
 it("retries a transient provider failure with an identical request and token-free diagnostics", async () => {
   const payload = buildResendPayload(createInvitationEmail({
     name: "Preview", cutoff: CUTOFF, year: 2027, link: "https://example.invalid/",

@@ -82,7 +82,7 @@ export async function sendResendInvitation({ apiKey, payload, idempotencyKey, fe
           "Idempotency-Key": idempotencyKey,
         },
         body: payload,
-        redirect: "error",
+        redirect: "manual",
         signal: AbortSignal.timeout(4000),
       });
       if (response.ok) {
