@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0.0",
+  "monthly_backup": {
+    "last_success_at": "2026-12-03T02:17:59Z",
+    "last_period": "2026-12",
+    "last_path": "archive/monthly-backups/2026/12",
+    "last_backup_sha256": "939e8264912f5a171b7fe16ed1b21c9829fdbc33391acdc7675fed062d68cd9b",
+    "last_manifest_sha256": "060bdcda02a827f12a4024dbc961979ebe94cb44823caf2608c7c30952f77c47",
+    "total_monthly_backups": 1,
+    "data_completeness_status": "complete_with_expected_unrevealed"
+  },
+  "weekly_snapshot": null,
+  "final_snapshots": {
+    "preserved_seasons": [
+      "GL23",
+      "GL24",
+      "GL25",
+      "GL26"
+    ],
+    "last_verified_at": "2026-12-03T02:17:59Z"
+  },
+  "historical_champions_count": 11,
+  "last_updated_at": "2026-12-03T02:17:59Z"
+}

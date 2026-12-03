@@ -1,0 +1,145 @@
+{
+  "schema_version": "1.0.0",
+  "backup_type": "monthly_public_backup_manifest",
+  "backup_period": "2026-12",
+  "exported_at": "2026-12-03T02:17:59Z",
+  "source": {
+    "mode": "repository_public_files",
+    "d1_status": "not_configured_production_empty",
+    "d1_records_merged": 0,
+    "fallback_used": false,
+    "note": "Using authoritative public repository files. Production D1 is empty/unactivated; pass --d1-public-export <path> after production activation to merge public D1 records.",
+    "git_head_sha": "b6723f789410f81bdea9fda66b4a184dc54ca4a8",
+    "seasons_index_active": "GL26"
+  },
+  "competition_ids": [
+    "GL16",
+    "GL17",
+    "GL18",
+    "GL19",
+    "GL20",
+    "GL21",
+    "GL22",
+    "GL23",
+    "GL24",
+    "GL25",
+    "GL26",
+    "GL27"
+  ],
+  "source_data_timestamps": {
+    "GL27": {
+      "status": "planning",
+      "prices_as_of": "2026-12-02T16:58+00:00",
+      "site_generated_at": "2026-12-02T23:41+00:00",
+      "settlement_date": "2027-12-23"
+    },
+    "GL26": {
+      "status": "final",
+      "prices_as_of": "2026-11-25T21:00+00:00",
+      "site_generated_at": "2026-12-02T23:41+00:00",
+      "settlement_date": "2026-11-25"
+    },
+    "GL25": {
+      "status": "final",
+      "prices_as_of": null,
+      "site_generated_at": "2026-12-02T23:41+00:00",
+      "settlement_date": "2025-12-24"
+    },
+    "GL24": {
+      "status": "final",
+      "prices_as_of": null,
+      "site_generated_at": "2026-12-02T23:41+00:00",
+      "settlement_date": "2024-11-27"
+    },
+    "GL23": {
+      "status": "final",
+      "prices_as_of": null,
+      "site_generated_at": "2026-12-02T23:41+00:00",
+      "settlement_date": "2023-12-22"
+    }
+  },
+  "record_counts": {
+    "competitions_total": 12,
+    "indexed_seasons": 5,
+    "historical_archive_seasons": 7,
+    "public_contestants": 9,
+    "annual_participant_memberships": 95,
+    "indexed_questions": 119,
+    "historical_archive_questions": 122,
+    "revealed_predictions_indexed": 768,
+    "indexed_results": 96,
+    "indexed_standings_rows": 32,
+    "official_champions": 11,
+    "aliases": 81,
+    "historical_source_references": 19,
+    "historical_sources_withheld_for_privacy": 3
+  },
+  "data_completeness": {
+    "status": "complete_with_expected_unrevealed",
+    "all_11_champions_verified": true,
+    "gl21_redaction_verified": true,
+    "historical_sources_verified": 19,
+    "unrevealed_seasons": [
+      "GL27"
+    ],
+    "warnings": [
+      "Season GL27 is 'planning' (unrevealed): predictions, standings, and expected standings are intentionally withheld."
+    ]
+  },
+  "content_sha256": "33677c6dba48b535efbfb0af170b3efab08378de0b64176e2cf80f2af742bdd8",
+  "files": [
+    {
+      "path": "backup.json",
+      "bytes": 643166,
+      "sha256": "939e8264912f5a171b7fe16ed1b21c9829fdbc33391acdc7675fed062d68cd9b"
+    }
+  ],
+  "historical_source_checksums": {
+    "archive/historical-sources/GL17/Welcome to the 2nd annual Molina Gentleman's Luncheon.docx": "35abef76824d6888e2f655ee387273877683d25e518b6b611405778a73027a47",
+    "archive/historical-sources/GL17/Gentleman's picks 2017.pdf": "b26bf938b764ec667074ccbde3d92bc2280219348da74af1041892c34988ea47",
+    "archive/historical-sources/GL18/Welcome to the 3rd annual Molina Gentleman's Luncheon.docx": "62c1556860c7d3d2b7effc461db223e52896c7790f3404a220a2013f944f7158",
+    "archive/historical-sources/GL18/2018 Gentleman's Picks 12-26-17.pdf": "1b2ede2a84ca4f7cd9751928a9c349c8de21806ebc975e63fcb613e473ce79cf",
+    "archive/historical-sources/GL19/Welcome to the 4th annual Molina Gentleman's Luncheon.docx": "a396038c4ec0a07899fb17b03887b640f4be5d0bcd10a211932d318fd804beca",
+    "archive/historical-sources/GL19/2019 Gentleman's Picks November 2018.pdf": "b3f3f94e41c25eb6ef215484c1d96bf39a53d3f13404ec05598e53a95dd54e7d",
+    "archive/historical-sources/GL20/Welcome to the 5th annual Molina Gentleman's Luncheon.docx": "d44b3d83efb79289e2a1c493437f99b47c8f1ef20cb4334ccbcf66b6122aa072",
+    "archive/historical-sources/GL20/2020 Gentleman's Lunch Picks 12-31-19.pdf": "8668d1d08c111f496b092b234dc6e32810bd9db9f083e8c099ecce1d5c73e94f",
+    "archive/historical-sources/GL22/Gentlemen's Luncheon 2022-2.docx": "0ce799b34d40fca21fd8168e455e44863c7724501f3a4e2f305416e3ec909abe",
+    "archive/historical-sources/GL22/Gentlemen's Luncheon 2022 Picks.docx": "fd60d2bcd712f6bdcc365472e65c2b35a19fcbdfff2368c1b89b43e8100c4771",
+    "archive/historical-sources/GL22/GP Standings 2022 (2022-11-22 preliminary).xlsx": "6da7b63661a66cf82a2cfbfecfef23e22ac8ddfe960e583a51a8ea8d388e333a",
+    "archive/historical-sources/GL22/GP Standings 2022.xlsx": "014464968f06958e66935a7bdfc55c7153d14b79d555ce4308b83cfa2fa14055",
+    "archive/historical-sources/GL23/Gentlemen's Luncheon 2023 Picks.docx": "a26a287c5129c3cfa37fc360aada186a24d52d325a7b49e6c7347675b0899593",
+    "archive/historical-sources/GL23/GL Final Standings 2023.xlsx": "7bf99660213a932f04ebd186dc7a607115fe64376d5559d381d982e499ae4a65",
+    "archive/historical-sources/GL24/Gentlemen's Luncheon 2024 Picks.docx": "2cb604d7be00f47c4c869f869bedec5fcef4fb7c0d4d51bea966f5b16f16fc2b",
+    "archive/historical-sources/GL24/GL Standings 2024.xlsx": "6aab0eec691625cc29396775e194b226c9086de0fa057e25dbfabfc7712bda13",
+    "archive/historical-sources/GL25/Gentlemen's Luncheon 2025.docx": "77928c36aca2e5d065ab256d9ce51532a4f128fa6a15ddcedfce544a9e3da25a",
+    "archive/historical-sources/GL25/GL Standings 2025.xlsx": "58484a0b0cecce8f90fd86ae79cb4291c06488ae977859deadc726b08c6ab727",
+    "archive/historical-sources/GL26/2026 Picks.docx": "e4de157688f2d8b6e34a6199d89a69258eb66806affde8bbefdf5dacd17aaa5f"
+  },
+  "final_snapshots_checked": [
+    {
+      "season_id": "GL26",
+      "status": "already_exists_preserved",
+      "path": "/home/runner/work/gentlemens-lunch/gentlemens-lunch/archive/final-snapshots/GL26.json",
+      "content_sha256": "69d0096bc7fcb47fb0ab75a35947c1ce1f615ee03db52abbf066b3c15979a90e"
+    },
+    {
+      "season_id": "GL25",
+      "status": "already_exists_preserved",
+      "path": "/home/runner/work/gentlemens-lunch/gentlemens-lunch/archive/final-snapshots/GL25.json",
+      "content_sha256": "277a8cb70053983d48b523b8ef2cb512a31f7ca426cf8284f1ad616da5b1b0a6"
+    },
+    {
+      "season_id": "GL24",
+      "status": "already_exists_preserved",
+      "path": "/home/runner/work/gentlemens-lunch/gentlemens-lunch/archive/final-snapshots/GL24.json",
+      "content_sha256": "63541f2f90de8d061972864c1c28fe6fa0451df024cb494f1252784f3a260b39"
+    },
+    {
+      "season_id": "GL23",
+      "status": "already_exists_preserved",
+      "path": "/home/runner/work/gentlemens-lunch/gentlemens-lunch/archive/final-snapshots/GL23.json",
+      "content_sha256": "aa746518a768cc5c58f49ffb177b49d1c41748d40bf196fea86aa93f396d2e68"
+    }
+  ],
+  "privacy_checks_passed": true
+}
