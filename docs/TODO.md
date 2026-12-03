@@ -59,7 +59,7 @@ Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source 
 
 ## P1 · Keep one authoritative question definition
 
-**Evidence.** The generator reads each season’s `season.json` and keys the response map by question wording, with extra row labels for rankings. Deadline wording also appears in the site. The generator mentions a response importer that the repository does not supply. [Generator](../scripts/make_forms.py) · [GL27 map](../forms/GL27/form_map.json) · [Site](../site/app.js)
+**Evidence.** The generator reads each season’s `season.json` and keys the response map by question wording, with extra row labels for rankings. The offline CSV importer uses that map. Deadline wording also appears in the site. [Generator](../scripts/make_forms.py) · [GL27 map](../forms/GL27/form_map.json) · [Site](../site/app.js)
 
 **Completion.** Keep season JSON authoritative. Derive or validate the Google Form, printable sheets, response-column map and public site against the same stable question IDs, wording, answer choices, scoring type and points, deadlines, settlement rules, market symbols and units. Check ranking-grid row order and column choices. Retain the map version used to collect responses. A wording change with the same ID must still map earlier responses correctly or stop import for review. Reject duplicate IDs and missing or ambiguous column mappings before scoring. Use the existing Python and JSON tooling.
 

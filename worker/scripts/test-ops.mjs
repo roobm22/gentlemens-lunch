@@ -594,6 +594,21 @@ function main() {
       { mode: 0o600 },
     );
 
+    const directCsvPath = path.join(tmpDir, "direct-forms-responses.csv");
+    fs.writeFileSync(directCsvPath, [
+      csvHeaders.map(csvEscape).join(","),
+      buildCsvRow("2026/12/03 12:00:00 am GMT+5:30", "Mike", "7,525"),
+      buildCsvRow("2026/12/02 11:59:59 pm GMT+5:30", "Mike", "7,400"),
+    ].join("\n"), { mode: 0o600 });
+    const directImport = JSON.parse(runNode("scripts/import-google-forms-csv.mjs", [
+      "--csv", directCsvPath,
+      "--competition", csvCompId,
+      "--form-map", path.join(REPO_ROOT, "forms/GL27/form_map.json"),
+      "--sqlite", dbPath,
+    ]));
+    assert.equal(directImport.duplicateRowsCollapsed, 1);
+    assert.equal(directImport.participants[0].acceptedTimestamp, "2026-12-02T18:30:00.000Z");
+
     const insideRepoCsvErr = runNodeExpectFailure("scripts/import-google-forms-csv.mjs", [
       "--csv",
       path.join(REPO_ROOT, "forms/GL27/form_map.json"),

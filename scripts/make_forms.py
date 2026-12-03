@@ -320,8 +320,6 @@ function buildForm() {{
     item.setTitle(it.title).setHelpText(it.help).setRequired(true);
   }});
 
-  var sheet = SpreadsheetApp.create(TITLE + ' (Responses)');
-  form.setDestination(FormApp.DestinationType.SPREADSHEET, sheet.getId());
   try {{ form.setPublished(true); }} catch (e) {{}}
 
   // Close the form automatically at the deadline.
@@ -330,7 +328,6 @@ function buildForm() {{
 
   Logger.log('SHARE THIS LINK with the family: ' + form.getPublishedUrl());
   Logger.log('Edit the form: ' + form.getEditUrl());
-  Logger.log('Responses sheet: ' + sheet.getUrl());
 }}
 
 function closeForm() {{

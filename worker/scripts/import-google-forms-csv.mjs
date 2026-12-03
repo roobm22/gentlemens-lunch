@@ -136,6 +136,21 @@ function parseFormsTimestamp(raw, defaultTz) {
     if (Number.isNaN(ms)) throw new Error(`Invalid ISO timestamp '${text}'.`);
     return new Date(ms).toISOString();
   }
+  const directExport = /^(\d{4})\/(\d{1,2})\/(\d{1,2})\s+(0?[1-9]|1[0-2]):([0-5]\d):([0-5]\d)\s+(am|pm)\s+GMT(?:([+-])(\d{1,2})(?::([0-5]\d))?)?$/i.exec(text);
+  if (directExport) {
+    const [, year, month, day, hour, minute, second, period,
+      sign, offsetHour = "0", offsetMinute = "0"] = directExport;
+    const hour24 = Number(hour) % 12 + (period.toLowerCase() === "pm" ? 12 : 0);
+    const wallClock = new Date(Date.UTC(
+      Number(year), Number(month) - 1, Number(day), hour24, Number(minute), Number(second),
+    ));
+    if (wallClock.getUTCFullYear() !== Number(year) || wallClock.getUTCMonth() + 1 !== Number(month)
+        || wallClock.getUTCDate() !== Number(day) || Number(offsetHour) > 23) {
+      throw new Error(`Invalid Google Forms timestamp '${text}'.`);
+    }
+    const offsetMinutes = (sign === "-" ? -1 : 1) * (Number(offsetHour) * 60 + Number(offsetMinute));
+    return new Date(wallClock.getTime() - offsetMinutes * 60_000).toISOString();
+  }
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(text);
   if (!m) {
     throw new Error(`Unsupported Google Forms timestamp format: '${text}'.`);

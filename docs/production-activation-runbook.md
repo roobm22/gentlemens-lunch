@@ -125,7 +125,7 @@ Gentlemen’s Lunch must **never** accept live GL27 picks on both Google Forms a
 
 ### Path A — Cutover from Google Forms to Native Website (with or without prior responses)
 1. **Pause Form intake:** Temporarily turn off “Accepting responses” on the GL27 Google Form so no contestant writes while exporting.
-2. **Export responses outside Git:** If any authentic GL27 responses were already submitted via Google Forms, export CSV to an offline protected file (`chmod 600 ~/.config/gentlemens-lunch/gl27-responses.private.csv`).
+2. **Export responses outside Git:** If there are GL27 responses, open the Form’s **Responses** tab and choose **More → Download responses (.csv)**. If the download is a ZIP file, extract the CSV. Save it outside the checkout (`chmod 600 ~/.config/gentlemens-lunch/gl27-responses.private.csv`). [Google Forms response export](https://support.google.com/docs/answer/139706)
 3. **Dry-run CSV import:**
    ```sh
    cd worker
@@ -133,11 +133,12 @@ Gentlemen’s Lunch must **never** accept live GL27 picks on both Google Forms a
      --csv ~/.config/gentlemens-lunch/gl27-responses.private.csv \
      --competition GL27 \
      --form-map ../forms/GL27/form_map.json \
-     --tz America/New_York
+     --tz America/New_York \
+     --target production
    ```
-   Review contestant counts, latest-response resolution (when a participant responded twice), any missing questions, and confirm no email strings appear.
+   Confirm that the imported timestamps match the Form. The direct export includes its time offset. `--tz` applies to older `M/D/YYYY` timestamps without an offset. Review contestant counts, latest-response resolution, and missing questions. Confirm no email addresses appear in the output.
 4. **Apply audited import to production D1:** Capture a fresh Time Travel bookmark and run with `--apply --confirm-production --time-travel-bookmark "$BOOKMARK"`. Each imported pick enters `prediction_versions` (`identity_assurance = 'historical_import'`) and `audit_events` cleanly, preserving pre-deadline revision capability through the native website.
-5. **Permanently close the Google Form:** Update the Form closed message to direct contestants to `https://molinagentlemen.us/#picks/GL27`, keep the exported sheet privately retained by maintainers, open D1 (`lifecycle_state = 'open'`), and merge the 1-line `site/config.js` activation.
+5. **Permanently close the Google Form:** Update the Form closed message to direct contestants to `https://molinagentlemen.us/#picks/GL27`, retain the original CSV privately, open D1 (`lifecycle_state = 'open'`), and merge the `site/config.js` activation.
 
 ### Path B — Defer Native Cutover (Google Forms Fallback)
 If maintainers decide to keep Google Forms authoritative for GL27:
