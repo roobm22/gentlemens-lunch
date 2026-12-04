@@ -21,6 +21,8 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import glcore
+import publication
+from publication import PrivacyViolationError  # noqa: F401  (re-exported for callers)
 
 SCHEMA_VERSION = "1.0.0"
 REFERENCE_TZ = ZoneInfo("America/New_York")
@@ -34,8 +36,8 @@ FINAL_SNAPSHOTS_DIR = ARCHIVE_DIR / "final-snapshots"
 BACKUP_HEALTH_PATH = ARCHIVE_DIR / "backup-health.json"
 
 # Explicit lifecycle allowlist for prediction reveal eligibility.
-REVEALED_SEASON_STATUSES = frozenset({"live", "active", "revealed", "settling", "final"})
-UNREVEALED_SEASON_STATUSES = frozenset({"planning", "picks_open", "draft", "open", "locked", "closed"})
+REVEALED_SEASON_STATUSES = publication.REVEALED_STATUSES
+UNREVEALED_SEASON_STATUSES = publication.UNREVEALED_STATUSES
 
 # Explicit field allowlists.
 ALLOWED_PLAYER_FIELDS = frozenset({"name", "role"})
@@ -48,6 +50,8 @@ ALLOWED_SEASON_FIELDS = frozenset({
     "picks_open",
     "picks_close",
     "reveals_at",
+    "picks_revealed",
+    "reveal_authorization",
     "finalized_at",
     "settlement_date",
     "settlement_holiday",
@@ -213,11 +217,8 @@ SENSITIVE_VALUE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("github_pat", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b")),
     ("bearer_token", re.compile(r"\bBearer\s+[A-Za-z0-9._-]{20,}\b")),
     ("stripe_or_secret_key", re.compile(r"\bsk_(?:live|test)_[A-Za-z0-9]{16,}\b")),
+    ("private_invitation_link", re.compile(r"#invite/[A-Za-z0-9_-]+/[A-Za-z0-9_-]{16,}")),
 )
-
-
-class PrivacyViolationError(ValueError):
-    """Raised when private, unrevealed, redacted, or forbidden data is detected."""
 
 
 class IntegrityError(ValueError):
@@ -359,20 +360,7 @@ def assert_public_payload_safe(payload: Any, context: str = "payload") -> None:
 
 
 def has_any_non_null_pick(picks: dict[str, Any] | None) -> bool:
-    if not picks:
-        return False
-    for player_picks in picks.values():
-        if not isinstance(player_picks, dict):
-            continue
-        for value in player_picks.values():
-            if value is None:
-                continue
-            if isinstance(value, str) and not value.strip():
-                continue
-            if isinstance(value, list) and len(value) == 0:
-                continue
-            return True
-    return False
+    return publication.has_predictions(picks)
 
 
 def evaluate_reveal_eligibility(
@@ -382,51 +370,13 @@ def evaluate_reveal_eligibility(
 ) -> dict[str, Any]:
     """Determine whether predictions for a season are eligible for public export.
 
-    Fails closed:
-    - Only statuses in REVEALED_SEASON_STATUSES may expose predictions.
-    - Explicit `picks_revealed: false` or a future `reveals_at` blocks reveal.
-    - If a season is NOT eligible for reveal AND any non-null pick exists in the
-      source data, raises PrivacyViolationError without printing any pick value.
+    Delegates to the single authoritative check in `publication.py` and fails
+    closed: if the season is not publishable and any non-null pick exists,
+    raises PrivacyViolationError without printing any pick value.
     """
-    now = now or utc_now()
-    season_id = str(season.get("id", "unknown"))
-    status = str(season.get("status") or "").strip().lower()
-    explicit_flag = season.get("picks_revealed")
-    reveals_at_raw = season.get("reveals_at")
-    reveals_at = parse_iso_timestamp(reveals_at_raw) if reveals_at_raw else None
-
-    eligible = False
-    reason = ""
-
-    if explicit_flag is False:
-        eligible = False
-        reason = "Explicit picks_revealed=false flag prevents public prediction export."
-    elif status in UNREVEALED_SEASON_STATUSES:
-        eligible = False
-        reason = f"Season status '{status}' is pre-reveal; predictions are withheld."
-    elif status in REVEALED_SEASON_STATUSES:
-        if reveals_at is not None and now < reveals_at:
-            eligible = False
-            reason = f"Season reveals_at ({reveals_at_raw}) has not been reached."
-        else:
-            eligible = True
-            reason = f"Season status '{status}' permits public export of revealed predictions."
-    else:
-        eligible = False
-        reason = f"Unrecognized season status '{status}'; failing closed on prediction visibility."
-
-    if not eligible and has_any_non_null_pick(picks):
-        raise PrivacyViolationError(
-            f"PRIVACY_VIOLATION: unrevealed predictions detected for season '{season_id}' "
-            f"(status='{status}'); refusing public export or derived standings calculation."
-        )
-
-    return {
-        "eligible": eligible,
-        "status": status or "unknown",
-        "reason": reason,
-        "reveals_at": reveals_at_raw,
-    }
+    return publication.assert_predictions_publishable(
+        season, picks, now=now, context="public archive export"
+    )
 
 
 def sanitize_players(raw_players: dict[str, Any]) -> dict[str, dict[str, Any]]:

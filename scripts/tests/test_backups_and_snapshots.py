@@ -232,6 +232,14 @@ class TestWeeklyStandingsSnapshots(unittest.TestCase):
             gl27_dir = repo / "seasons" / "GL27"
             season = json.loads((gl27_dir / "season.json").read_text(encoding="utf-8"))
             season["status"] = "live"
+            # Synthetic, already-elapsed reveal record (publication.py requires one).
+            season["picks_close"] = "2026-11-01T04:00:00Z"
+            season["reveals_at"] = "2026-11-01T16:00:00Z"
+            season["reveal_authorization"] = {
+                "approved_by": "Synthetic Commissioner",
+                "approved_at": "2026-11-01T15:00:00Z",
+                "scope": "season",
+            }
             (gl27_dir / "season.json").write_text(json.dumps(season, indent=2), encoding="utf-8")
 
             synthetic_picks = {
