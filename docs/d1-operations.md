@@ -1,5 +1,8 @@
 # Cloudflare D1 Operations, Recovery, and Go-Live Safeguards
 
+> [!NOTE]
+> **Historical build notes.** The current procedures for lifecycle, release, rollback and recovery are in the [operations runbook](operations-runbook.md).
+
 This runbook documents the provisioned Cloudflare D1 databases, Cloudflare D1 Time Travel recovery (`#29`), private roster/history import procedures, optional manual recovery tools, and remaining prerequisites before production activation (`#21`, `#22`, `#33`). For automated monthly public backups and weekly standings snapshots, see [`docs/backup-and-snapshots.md`](backup-and-snapshots.md).
 
 > [!IMPORTANT]

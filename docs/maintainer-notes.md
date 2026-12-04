@@ -17,6 +17,8 @@ For a maintainer with the Molina checkout, the implementation can be traced thro
 
 ## Taking GL27 submissions
 
+> **Historical (Google Form plan, superseded).** GL27 picks are taken on the website. Current procedures for intake, deadline, lock, reveal, invitations, release and recovery are in the [operations runbook](operations-runbook.md). The Form steps below are kept only as a record.
+
 1. The season sets eight roster entries, 23 questions, an opening date and one closing timestamp. The preview offers blank worksheets. The Python generator builds the Form script and a title-to-category map, including ranking grid rows. There is no website submission endpoint. [Season](../seasons/GL27/season.json) · [Generator](../scripts/make_forms.py) · [Form map](../forms/GL27/form_map.json)
 2. Running the Apps Script creates a new Form that stores its own responses. All questions, including the name dropdown, are required. The script enables edit links, hides the “respond again” link and attempts to disable login, email collection and one-response limits. Those calls can fail silently. Verify responder link distribution and access to responses privately. [Form builder](../forms/GL27/build_form.gs)
 3. The close handler stops accepting responses for the Form ID saved by the builder. Rebuilding the Form replaces that ID. The site has no timestamp acceptance check, per-question closure or scheduled reveal. The season and generated trigger currently target the wrong minute for GL27.

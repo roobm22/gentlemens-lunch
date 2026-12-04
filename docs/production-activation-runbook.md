@@ -1,5 +1,8 @@
 # Production Activation Runbook & Google Forms Transition Plan
 
+> [!NOTE]
+> **Historical record (December 2026 activation).** For current procedures, see the [operations runbook](operations-runbook.md). This page records how GL27 was activated.
+
 This runbook documents the exact pre-cutover checks, maintainer authorizations, deployment steps, verification gates, rollback controls, and Google Forms transition plan (`#15`, `#21`, `#22`, `#33`, `#2`) before enabling live native website submissions for Gentlemen’s Lunch (`GL27`).
 
 > [!IMPORTANT]
