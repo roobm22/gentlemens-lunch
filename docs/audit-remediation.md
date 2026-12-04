@@ -1,6 +1,8 @@
 # Audit remediation tracker (GL-01 – GL-20)
 
-Independent audit of `main` at `dec0a91`, December 3–4, 2026. Remediation is four stacked pull requests: [#51](https://github.com/roobm22/gentlemens-lunch/pull/51) → [#52](https://github.com/roobm22/gentlemens-lunch/pull/52) → [#53](https://github.com/roobm22/gentlemens-lunch/pull/53) → [#54](https://github.com/roobm22/gentlemens-lunch/pull/54). Merge them in that order. “Done” means the engineering work is implemented and tested. A finding is **not** fully resolved while a listed production step or approval is outstanding.
+Independent audit of `main` at `dec0a91`, December 3–4, 2026. Remediation was four stacked pull requests: [#51](https://github.com/roobm22/gentlemens-lunch/pull/51), [#52](https://github.com/roobm22/gentlemens-lunch/pull/52), [#53](https://github.com/roobm22/gentlemens-lunch/pull/53) and [#54](https://github.com/roobm22/gentlemens-lunch/pull/54). Only #51 reached `main` directly. #52–#54 were merged into stacked base branches, and [#56](https://github.com/roobm22/gentlemens-lunch/pull/56) landed that work on `main` on 2026-12-04 (`d09857a`). Lesson: retarget or merge stacked PRs from the bottom up, and confirm the commits are reachable from `main` before treating them as merged.
+
+“Done” means the engineering work is implemented and tested and is now in `main`. **Pages** deployed from `d09857a` (build and deploy jobs succeeded). The **Worker is not yet released** and migration `0006` is not applied, so Worker-side findings (GL-08 pause, GL-12 reissue, GL-15 email safeguards, GL-16 HTTPS guard) are not live. A finding is **not** fully resolved while a listed production step or approval is outstanding. Live state is also recorded in the [operations log](operations-log.md).
 
 | ID | PR | Correction | Engineering | Production step or decision still needed |
 | --- | --- | --- | --- | --- |
@@ -11,9 +13,9 @@ Independent audit of `main` at `dec0a91`, December 3–4, 2026. Remediation is f
 | GL-05 Rate units | #52 | Unit-aware canonicalization; `4.00%` = `4.0` for rates; result validation | Done | None |
 | GL-06 Cancelled/postponed | #52 | Handled once in the shared scorer used by site, archives and bridge | Done | Robert rules on exceptional cancellations ([open interpretations](open-rule-interpretations.md)) |
 | GL-07 Aliases and Unicode | #52 | Accent/width-safe matching, per-question aliases, conflict detection, “Robert to rule” flags | Done | Robert rules on flagged free-text picks at settlement |
-| GL-08 Rollback and caching | #53 | `SUBMISSIONS_PAUSED` server-side stop, accurate outage text, content-hashed assets, rollback order | Done | Approved Worker release |
-| GL-09 Mobile tabs | #54 | Six tabs in a 3×2 grid below 720px; no page overflow at 320–1280px | Done | None |
-| GL-10 Deployment gate | #51 | Read-only build with pinned deps and release checks; separate commit and deploy jobs; main-only write-back with checksummed manifest | Done | Watch the first scheduled run after merge |
+| GL-08 Rollback and caching | #53 | `SUBMISSIONS_PAUSED` server-side stop, accurate outage text, content-hashed assets, rollback order | Done (assets deployed with Pages) | Approved Worker release for the pause switch |
+| GL-09 Mobile tabs | #54 | Six tabs in a 3×2 grid below 720px; no page overflow at 320–1280px | Done (deployed with Pages) | None |
+| GL-10 Deployment gate | #51 | Read-only build with pinned deps and release checks; separate commit and deploy jobs; main-only write-back with checksummed manifest | Done (deployed) | Pages workflow ran build and deploy successfully on the `main` pushes for #51 and #56; confirm the next scheduled run |
 | GL-11 Market freshness | #53 | Last valid observations kept, per-symbol dates, refresh status, conservative `as_of` | Done | None (frequency unchanged) |
 | GL-12 Invitation reissue | #53 | Authorized, capped, idempotent reissue; old link revoked; additive migration `0006` | Done | Apply `0006` to production and release the Worker (approval); each reissue needs approval |
 | GL-13 Lifecycle operations | #53 | [Operations runbook](operations-runbook.md), validated `lifecycle.mjs`, [operations log](operations-log.md) | Done | Use the runbook for the GL27 lock and reveal |
