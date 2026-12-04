@@ -49,8 +49,14 @@ def _fail(errors: list[str], message: str) -> None:
 
 def check_site_files(site: Path, errors: list[str]) -> list[Path]:
     files = []
-    for path in sorted(p for p in site.rglob("*") if p.is_file()):
+    for path in sorted(site.rglob("*")):
         rel = path.relative_to(site).as_posix()
+        if path.is_symlink():
+            # upload-pages-artifact dereferences links, so a link could publish anything.
+            _fail(errors, f"symbolic link in Pages artifact: site/{rel}")
+            continue
+        if not path.is_file():
+            continue
         if path.name in IGNORED_LOCAL_FILES:
             continue
         if not any(rx.match(rel) for rx in ALLOWED_SITE_FILES):
@@ -83,7 +89,35 @@ def _season_exposes_predictions(payload: dict[str, Any]) -> list[str]:
     for key in ("standings_current", "standings_projected"):
         if any(row.get("points") for row in payload.get(key) or []):
             leaks.append(key)
+    for key in ("tiebreak", "tiebreak_projected"):
+        if payload.get(key):
+            leaks.append(key)
     return leaks
+
+
+def _all_keys(node: Any) -> set[str]:
+    keys: set[str] = set()
+    if isinstance(node, dict):
+        for k, v in node.items():
+            keys.add(str(k).lower())
+            keys |= _all_keys(v)
+    elif isinstance(node, list):
+        for v in node:
+            keys |= _all_keys(v)
+    return keys
+
+
+def check_auxiliary_files(site: Path, root: Path, errors: list[str]) -> None:
+    """Input directories carry options, never per-contestant data; sheets are the reviewed blanks."""
+    players = {str(p).lower() for p in (glcore.load_json(root / "players.json") or {}) if not str(p).startswith("_")}
+    for path in sorted((site / "data").glob("GL*-inputs.json")):
+        keyed = _all_keys(json.loads(path.read_text(encoding="utf-8"))) & players
+        if keyed:
+            _fail(errors, f"site/data/{path.name} has per-contestant keys ({len(keyed)}); inputs hold options only")
+    for path in sorted((site / "sheets").glob("GL*.*")):
+        source = root / "forms" / path.stem / f"picks_sheet{path.suffix}"
+        if not source.is_file() or source.read_bytes() != path.read_bytes():
+            _fail(errors, f"site/sheets/{path.name} does not match its reviewed source forms/{path.stem}/")
 
 
 def check_season_payloads(site: Path, root: Path, errors: list[str]) -> dict[str, dict[str, Any]]:
@@ -157,6 +191,7 @@ def run(site: Path, root: Path, check_repo: bool = True) -> dict[str, Any]:
     files = check_site_files(site, errors)
     check_text_content(site, files, errors)
     decisions = check_season_payloads(site, root, errors)
+    check_auxiliary_files(site, root, errors)
     if check_repo:
         check_tracked_repository(root, errors)
     return {

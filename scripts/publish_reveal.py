@@ -17,8 +17,10 @@ The command
   3. validates the export through the D1 scoring bridge (publication check,
      rule drift, roster, withdrawn picks, answer normalization, determinism);
   4. writes the revealed effective picks to seasons/<ID>/picks.json;
-  5. re-scores the canonical files through both the website scorer (glcore) and
-     the archive scorer and fails unless they match the bridge exactly.
+  5. first writes both files into a scratch copy and re-scores them through the
+     website scorer (glcore) and the archive scorer, failing unless they match
+     the bridge exactly; only then (and never with --dry-run) writes the real
+     files, restoring the originals if a write fails.
 
 The site build, daily refresh, weekly snapshot and monthly backup all read
 these two files, so later builds keep the published picks and standings.
@@ -31,7 +33,9 @@ import argparse
 import copy
 import datetime as dt
 import json
+import shutil
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -160,10 +164,40 @@ def verify_canonical_parity(root: Path, season_id: str, bridged: dict[str, Any],
             "standings_projected": ref["standings_projected"]}
 
 
+STAGE_PATHS = ("players.json", "aliases.json", "history.json", "seasons",
+               "archive/historical-data", "archive/historical-sources")
+
+
 def write_reveal(root: Path, season_id: str, prepared: dict[str, Any]) -> None:
+    """Write both canonical files, restoring the originals if either write fails."""
     sdir = root / "seasons" / season_id
-    glcore.save_json(sdir / "season.json", prepared["season"])
-    glcore.save_json(sdir / "picks.json", prepared["picks"])
+    targets = {sdir / "season.json": prepared["season"], sdir / "picks.json": prepared["picks"]}
+    originals = {path: (path.read_bytes() if path.exists() else None) for path in targets}
+    try:
+        for path, data in targets.items():
+            glcore.save_json(path, data)
+    except BaseException:
+        for path, raw in originals.items():
+            if raw is None:
+                path.unlink(missing_ok=True)
+            else:
+                path.write_bytes(raw)
+        raise
+
+
+def verify_staged(root: Path, season_id: str, prepared: dict[str, Any], now: dt.datetime) -> dict[str, Any]:
+    """Write the reveal into a scratch copy and check three-way parity there first."""
+    with tempfile.TemporaryDirectory(prefix="gl-reveal-stage-") as td:
+        staged = Path(td)
+        for rel in STAGE_PATHS:
+            src = root / rel
+            if src.is_dir():
+                shutil.copytree(src, staged / rel)
+            elif src.exists():
+                (staged / rel).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(src, staged / rel)
+        write_reveal(staged, season_id, prepared)
+        return verify_canonical_parity(staged, season_id, prepared["bridged"], now)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -192,9 +226,9 @@ def main(argv: list[str] | None = None) -> int:
     summary: dict[str, Any] = {"season": args.season, "dry_run": args.dry_run,
                                "decision": prepared["decision"]["reason"],
                                "players_with_picks": len(prepared["picks"])}
+    summary["parity"] = verify_staged(root, args.season, prepared, now)
     if not args.dry_run:
         write_reveal(root, args.season, prepared)
-        summary["parity"] = verify_canonical_parity(root, args.season, prepared["bridged"], now)
         summary["next"] = ("Run scripts/build.py and scripts/check_publication.py, review the diff, "
                            "then commit seasons/<ID>/season.json and picks.json on a branch for PR review.")
     print(json.dumps(summary, indent=2))
