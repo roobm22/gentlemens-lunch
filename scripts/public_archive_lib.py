@@ -52,6 +52,7 @@ ALLOWED_SEASON_FIELDS = frozenset({
     "reveals_at",
     "picks_revealed",
     "reveal_authorization",
+    "historical",
     "finalized_at",
     "settlement_date",
     "settlement_holiday",

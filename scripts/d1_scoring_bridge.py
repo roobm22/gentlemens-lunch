@@ -175,8 +175,9 @@ def _merge_season_config(
             )
 
         for k, v in filter_allowlist(season_config, ALLOWED_SEASON_FIELDS).items():
-            if k == "status":
-                # Keep D1 lifecycle/reveal status authoritative so pre-reveal D1 stays protected
+            if k in ("status", "reveals_at", "picks_close", "historical"):
+                # D1 lifecycle, reveal time and cutoff stay authoritative; local config
+                # may add a reveal authorization or withhold, never open a reveal.
                 continue
             if k not in merged_season or merged_season[k] is None:
                 merged_season[k] = v
