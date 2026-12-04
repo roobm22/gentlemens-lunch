@@ -18,6 +18,9 @@ for name, check in tests.items():
         print("ok", name)
 PY
 
+echo "== Scoring integrity (units, cancellations, aliases, review flags)"
+python3 -m unittest discover -s scripts/tests -p "test_scoring_integrity.py"
+
 echo "== Publication gate, rule drift and synthetic reveal rehearsal"
 python3 -m unittest discover -s scripts/tests -p "test_publication_gate.py"
 
