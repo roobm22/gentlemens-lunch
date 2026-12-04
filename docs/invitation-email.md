@@ -57,7 +57,9 @@ The invitation `To` uses the current competition roster’s `displayName` and th
 
 ## Group announcements
 
-For a shared announcement, prepare the approved list from active, opted-in contestants in the protected roster. Pair each current `displayName` with the verified `email`. Use the reviewed announcement text and public website link. Private invitation links belong only in the individual messages.
+For a shared announcement, prepare the approved list from active, opted-in contestants in the protected roster. Pair each current `displayName` with the verified `email`. Use the reviewed announcement text and public website link. Keep the two message types separate: a private invitation link goes only in its one-person invitation, and a shared announcement contains only the approved shared `To` list and no invitation link.
+
+Every recipient sees the whole `To` list, so each named contestant’s address is disclosed to the other recipients. Approve the list on that basis. The sender is unmonitored: **Reply** goes only to that address and reaches nobody, while **Reply All** goes to every other contestant on the list. State this when the wording and recipients are approved.
 
 ```js
 // Import path relative to the repository root.
@@ -66,4 +68,10 @@ import { buildAnnouncementPayload } from "./worker/src/invitation-email.mjs";
 const payload = buildAnnouncementPayload(announcement, approvedRecipients);
 ```
 
-Submit the payload once through the authorized Resend client after the wording and recipient list are approved. The single message lists all approved named recipients together in To and supports Reply All. Keep the payload private. Reuse its idempotency key for retries and reconcile uncertain acceptance in Resend. [Resend send API](https://resend.com/docs/api-reference/emails/send-email)
+Before dispatch, record the following privately, outside Git and generated files:
+
+- A stable, unique announcement key, such as `announcement/GL27/<name>`. Use it as the Resend `Idempotency-Key` and never reuse it for a different announcement.
+- The exact approved payload bytes, the approved recipient list and the payload’s SHA-256 fingerprint.
+- The attempt time, written before the request leaves.
+
+Send once through the authorized Resend client, such as the existing `sendResendInvitation({ apiKey, payload, idempotencyKey })`. Record the returned provider ID as the receipt. Once a receipt is recorded, the announcement is sent; do not retry it. If the outcome is ambiguous, such as a timeout, network failure or server error without a receipt, reconcile privately in the Resend dashboard before any other action. Retry only if Resend shows no accepted email, within Resend’s 24-hour deduplication window, using the recorded payload bytes and the same key. Use the 22-hour margin from the recorded attempt time, as for invitations. After that margin, the key may no longer prevent a duplicate. Do not retry blindly; confirm in Resend that no request was accepted or remains in flight, and resolve the case with the maintainer before any new approval. [Resend send API](https://resend.com/docs/api-reference/emails/send-email) · [Idempotency keys](https://resend.com/docs/dashboard/emails/idempotency-keys)
