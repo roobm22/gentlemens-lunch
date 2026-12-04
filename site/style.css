@@ -51,13 +51,18 @@ button, select { font: inherit; color: inherit; }
 
 /* ---------- tabs ---------- */
 .tabs { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
-.tabs-inner { display: flex; gap: 6px; overflow-x: auto; padding-top: 8px; padding-bottom: 8px; scrollbar-width: none; }
-.tabs-inner::-webkit-scrollbar { display: none; }
+/* Every section tab stays on screen: the row wraps instead of hiding tabs behind a scroll. */
+.tabs-inner { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; padding-bottom: 8px; }
 .tab {
   flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px;
   padding: 9px 16px; min-height: 44px; cursor: pointer; font-weight: 600; color: var(--muted);
 }
 .tab[aria-selected="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+/* Below the width that fits one row, show the six tabs as an even three-by-two grid. */
+@media (max-width: 719px) {
+  .tabs-inner { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 6px; padding-bottom: 6px; }
+  .tab { min-width: 0; padding: 4px 6px; border-radius: 12px; font-size: .9rem; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+}
 
 main { padding-top: 8px; padding-bottom: 32px; outline: none; }
 .loading { color: var(--muted); padding: 40px 0; text-align: center; }

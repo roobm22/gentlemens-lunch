@@ -65,7 +65,7 @@ The link grants access to the named contestant’s picks to anyone who holds it.
 
 ## 4. Manual Testing Checklist (Mac + iPhone)
 
-1. **Startup & Mobile Layout:** Open the printed iPhone URL on Safari over the same Wi-Fi. Confirm zero horizontal scrolling, readable question rows, and tapping inputs does not auto-zoom the page.
+1. **Startup & Mobile Layout:** Open the printed iPhone URL on Safari over the same Wi-Fi. Confirm zero horizontal scrolling, all six section tabs visible in two rows of three, readable question rows, and tapping inputs does not auto-zoom the page.
 2. **Full 23-Question Submission:** Select a contestant (e.g. Mike), fill out all 23 GL27 predictions (searchable teams, fixed choices, names, decimals, date, and the Mag 7 ranking tiles), tap **Review picks**, then **Save picks**. Check that the MLB field opens the native date picker and the market and Fed fields open a decimal keypad. Confirm the confirmation ID and timestamp appear.
 3. **Inspect & Audit:** Run `npm run local-phone:inspect -- --player mike` and `npm run local-phone:audit`. Confirm all 23 picks are stored and the SHA-256 chain passes.
 4. **Unsaved Draft Guard:** Start entering picks, visit Rules, and return to Picks to find the draft still in place. Confirm switching contestants or reloading prompts before discarding it.
