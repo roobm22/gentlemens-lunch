@@ -38,11 +38,11 @@
     "local-phone:revoke": "node scripts/local-phone-invite.mjs revoke"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.10.1",
+    "@cloudflare/vitest-plugin": "^1.10.3",
     "@cloudflare/workers-types": "^5.20261129.1",
     "@types/node": "^22.20.7",
     "typescript": "^5.9.3",
     "vitest": "^4.1.12",
-    "wrangler": "^4.169.1"
+    "wrangler": "^4.171.0"
   }
 }
