@@ -117,6 +117,9 @@ jobs:
                   print("ok", name)
           PY
 
+      - name: Run scoring integrity tests (units, cancellations, aliases, review flags)
+        run: python3 -m unittest discover -s scripts/tests -p "test_scoring_integrity.py" -v
+
       - name: Run Phase 4 backup, snapshot, privacy & recovery test suite
         run: python3 -m unittest discover -s scripts/tests -p "test_backups_*.py" -v
 
