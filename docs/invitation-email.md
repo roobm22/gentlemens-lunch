@@ -57,13 +57,13 @@ The invitation `To` uses the current competition roster’s `displayName` and th
 
 ## Group announcements
 
-Use the same payload builder for a separately approved group announcement. In a private operator script, prepare `approvedRecipients` from the current competition roster. Include active, opted-in recipients approved for the announcement, pairing each roster `displayName` with that person’s verified `email`. Prepare the reviewed `subject`, `text` and `html` as `announcement`. Keep the roster and resulting payloads in the private operator environment.
+For a shared announcement, prepare the approved list from active, opted-in contestants in the protected roster. Pair each current `displayName` with the verified `email`. Use the reviewed announcement text and public website link. Private invitation links belong only in the individual messages.
 
 ```js
-// Import path shown relative to the repository root.
-import { buildResendPayload } from "./worker/src/invitation-email.mjs";
+// Import path relative to the repository root.
+import { buildAnnouncementPayload } from "./worker/src/invitation-email.mjs";
 
-const payloads = approvedRecipients.map((recipient) => buildResendPayload(announcement, recipient));
+const payload = buildAnnouncementPayload(announcement, approvedRecipients);
 ```
 
-This prepares one Resend request body per recipient, each with a single named `To` mailbox. Review the recipient list and payloads privately. With the authorized Resend API client, submit each approved payload as a separate `POST /emails` request with its own idempotency key. Keep the same request and key for a retry, and reconcile uncertain acceptance in Resend first. Use a common announcement without personal invitation links. [Resend send API](https://resend.com/docs/api-reference/emails/send-email)
+Submit the payload once through the authorized Resend client after the wording and recipient list are approved. The single message lists all approved named recipients together in To and supports Reply All. Keep the payload private. Reuse its idempotency key for retries and reconcile uncertain acceptance in Resend. [Resend send API](https://resend.com/docs/api-reference/emails/send-email)

@@ -77,8 +77,13 @@ export function createInvitationEmail({ name, link, cutoff, year, localTest = fa
 }
 
 export function buildResendPayload(email, recipient) {
-  const { subject, text, html } = email;
-  return JSON.stringify({ from: INVITATION_SENDER, to: [formatRecipientMailbox(recipient)], subject, text, html });
+  return buildAnnouncementPayload(email, [recipient]);
+}
+
+export function buildAnnouncementPayload({ subject, text, html }, recipients) {
+  if (!recipients.length) throw new Error("An announcement requires at least one recipient.");
+  const to = recipients.map(formatRecipientMailbox);
+  return JSON.stringify({ from: INVITATION_SENDER, to, subject, text, html });
 }
 
 export class InvitationDeliveryError extends Error {

@@ -2,7 +2,7 @@ import { applyD1Migrations, env, reset } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sha256Hex } from "../src/canonical-hash.js";
 import { AuditedPredictionService, handleWorkerRequest } from "../src/index.js";
-import { buildResendPayload, createInvitationEmail, formatRecipientMailbox, sendResendInvitation } from "../src/invitation-email.mjs";
+import { buildAnnouncementPayload, buildResendPayload, createInvitationEmail, formatRecipientMailbox, sendResendInvitation } from "../src/invitation-email.mjs";
 import { digestInvitationToken } from "../src/invitations.js";
 import { seedSyntheticCompetition } from "./helpers.js";
 
@@ -241,17 +241,17 @@ it("retries a transient provider failure with an identical request and token-fre
   }
 });
 
-it("builds one private announcement payload per roster recipient", () => {
+it("builds one shared announcement with all approved named recipients", () => {
   const recipients = [
     { displayName: 'Zoë, "Captain" \\ West', email: "zoe+pool@example.com", fullName: "Unused Name" },
     { displayName: "Sam (Jr.)", email: "Sam@example.com", fullName: "Also Unused" },
   ];
   const announcement = { subject: "Pool update", text: "The schedule is available.", html: "<p>The schedule is available.</p>" };
-  const payloads = recipients.map((recipient) => JSON.parse(buildResendPayload(announcement, recipient)));
-  expect(payloads).toEqual([
-    { from: "Gentlemen’s Lunch <commissioner@molinagentlemen.us>", to: ['"Zoë, \\"Captain\\" \\\\ West" <zoe+pool@example.com>'], ...announcement },
-    { from: "Gentlemen’s Lunch <commissioner@molinagentlemen.us>", to: ['"Sam (Jr.)" <Sam@example.com>'], ...announcement },
-  ]);
+  expect(JSON.parse(buildAnnouncementPayload(announcement, recipients))).toEqual({
+    from: "Gentlemen’s Lunch <commissioner@molinagentlemen.us>",
+    to: ['"Zoë, \\"Captain\\" \\\\ West" <zoe+pool@example.com>', '"Sam (Jr.)" <Sam@example.com>'],
+    ...announcement,
+  });
 });
 
 it.each([

@@ -23,6 +23,8 @@ export function formatRecipientMailbox(recipient: EmailRecipient): string;
 
 export function buildResendPayload(email: InvitationEmail, recipient: EmailRecipient): string;
 
+export function buildAnnouncementPayload(email: InvitationEmail, recipients: readonly EmailRecipient[]): string;
+
 export class InvitationDeliveryError extends Error {
   readonly retryable: boolean;
 }
