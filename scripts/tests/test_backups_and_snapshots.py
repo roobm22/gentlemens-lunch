@@ -28,6 +28,7 @@ import glcore
 import monthly_backup
 import public_archive_lib as pal
 import weekly_snapshot
+from _fixtures import reset_season_to_prereveal
 
 
 def _copy_minimal_repo(tmp_dir: Path) -> Path:
@@ -40,7 +41,24 @@ def _copy_minimal_repo(tmp_dir: Path) -> Path:
     shutil.copytree(REPO_ROOT / "site" / "data", root / "site" / "data")
     shutil.copytree(REPO_ROOT / "archive" / "historical-data", root / "archive" / "historical-data")
     shutil.copytree(REPO_ROOT / "archive" / "historical-sources", root / "archive" / "historical-sources")
+    reset_season_to_prereveal(root)
     return root
+
+
+_FIXTURE_DIR: tempfile.TemporaryDirectory | None = None
+FIXTURE_ROOT: Path = REPO_ROOT
+
+
+def setUpModule() -> None:  # noqa: N802
+    """Pre-reveal assertions run against an isolated copy, not the live checkout."""
+    global _FIXTURE_DIR, FIXTURE_ROOT
+    _FIXTURE_DIR = tempfile.TemporaryDirectory()
+    FIXTURE_ROOT = _copy_minimal_repo(Path(_FIXTURE_DIR.name))
+
+
+def tearDownModule() -> None:  # noqa: N802
+    if _FIXTURE_DIR is not None:
+        _FIXTURE_DIR.cleanup()
 
 
 class TestMonthlyPublicBackup(unittest.TestCase):
@@ -53,7 +71,7 @@ class TestMonthlyPublicBackup(unittest.TestCase):
 
             res1 = monthly_backup.run_monthly_backup(
                 period_arg="2026-12",
-                root=REPO_ROOT,
+                root=FIXTURE_ROOT,
                 out_root=out_root,
                 final_out_dir=final_dir,
                 health_path=health_path,
@@ -104,7 +122,7 @@ class TestMonthlyPublicBackup(unittest.TestCase):
                 self.assertIn("scoring_rules_historical", backup["historical_archive"]["seasons"][sid])
 
             # Verify recovery & SHA-256 verification pass
-            verified = monthly_backup.verify_monthly_backup(backup_dir, root=REPO_ROOT)
+            verified = monthly_backup.verify_monthly_backup(backup_dir, root=FIXTURE_ROOT)
             self.assertTrue(verified["verified"])
             self.assertEqual(verified["recovered_seasons"]["GL26"]["champions"], ["bob"])
             self.assertEqual(verified["recovered_seasons"]["GL26"]["top_points"], 45)
@@ -118,7 +136,7 @@ class TestMonthlyPublicBackup(unittest.TestCase):
             original_mtime = manifest_path.read_text(encoding="utf-8")
             res2 = monthly_backup.run_monthly_backup(
                 period_arg="2026-12",
-                root=REPO_ROOT,
+                root=FIXTURE_ROOT,
                 out_root=out_root,
                 final_out_dir=final_dir,
                 health_path=health_path,
@@ -133,7 +151,7 @@ class TestMonthlyPublicBackup(unittest.TestCase):
             tampered["official_champions"][0]["points"] = 999
             backup_path.write_text(json.dumps(tampered, indent=2), encoding="utf-8")
             with self.assertRaises(pal.IntegrityError):
-                monthly_backup.verify_monthly_backup(backup_dir, root=REPO_ROOT)
+                monthly_backup.verify_monthly_backup(backup_dir, root=FIXTURE_ROOT)
 
             self.assertTrue(manifest["privacy_checks_passed"])
 
@@ -147,7 +165,7 @@ class TestMonthlyPublicBackup(unittest.TestCase):
             )
             res = monthly_backup.run_monthly_backup(
                 period_arg="2026-12",
-                root=REPO_ROOT,
+                root=FIXTURE_ROOT,
                 out_root=tdp / "monthly",
                 final_out_dir=tdp / "final",
                 health_path=tdp / "health.json",
@@ -188,7 +206,7 @@ class TestWeeklyStandingsSnapshots(unittest.TestCase):
             res = weekly_snapshot.run_weekly_snapshot(
                 season_arg="GL27",
                 period_date_arg="2026-12-06",
-                root=REPO_ROOT,
+                root=FIXTURE_ROOT,
                 out_root=tdp / "weekly",
                 health_path=tdp / "health.json",
                 now=dt.datetime(2026, 12, 2, 1, 0, tzinfo=dt.timezone.utc),
@@ -428,7 +446,7 @@ class TestFinalSnapshots(unittest.TestCase):
         self.assertEqual(gl23["historical_reconciliation"]["workbook_vs_repo_status"], "1_category_workbook_transcription_swap_proven")
 
     def test_refuses_to_finalize_non_final_season(self) -> None:
-        bundle = pal.load_public_data_bundle(root=REPO_ROOT)
+        bundle = pal.load_public_data_bundle(root=FIXTURE_ROOT)
         with self.assertRaises(pal.IntegrityError):
             final_snapshot.build_final_snapshot_payload("GL27", bundle)
 
@@ -496,7 +514,7 @@ class TestPrivacyAndRedactionGuards(unittest.TestCase):
     def test_gl21_redaction_cannot_be_bypassed(self) -> None:
         gl21_raw = json.loads((REPO_ROOT / "archive" / "historical-data" / "GL21.json").read_text(encoding="utf-8"))
         # Valid GL21 passes
-        pal.verify_gl21_redaction(gl21_raw, root=REPO_ROOT)
+        pal.verify_gl21_redaction(gl21_raw, root=FIXTURE_ROOT)
 
         # Adding a raw date guess to Category 15 fails closed
         tampered1 = copy.deepcopy(gl21_raw)
@@ -548,7 +566,7 @@ class TestWorkflowConfiguration(unittest.TestCase):
                 season_arg="GL27",
                 period_date_arg="2026-12-01",
                 provenance="manual",
-                root=REPO_ROOT,
+                root=FIXTURE_ROOT,
                 out_root=tdp / "weekly",
                 health_path=tdp / "health.json",
                 now=dt.datetime(2026, 12, 2, 1, 0, tzinfo=dt.timezone.utc),

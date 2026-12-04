@@ -91,6 +91,19 @@ class TestPublicationEligibility(unittest.TestCase):
         self.assertBlocked(_season(reveal_authorization={"approved_by": "X", "approved_at": "2026-10-01T00:00:00Z"}),
                            "approved_at precedes picks_close")
 
+    def test_final_native_season_still_needs_a_reveal_record(self):
+        self.assertBlocked({"id": "GL27", "status": "final", "picks_close": "2026-12-09T05:00:00Z"},
+                           "picks_close is in the future")
+        self.assertBlocked({"id": "GLX", "status": "final", "picks_close": PAST_CLOSE}, "no reveals_at")
+        self.assertBlocked({"id": "GLX", "status": "final"}, "no valid picks_close")
+        self.assertTrue(publication_eligibility(_season(status="final"), NOW)["eligible"])
+        self.assertTrue(publication_eligibility({"id": "GLH", "status": "final", "historical": True}, NOW)["eligible"])
+
+    def test_malformed_flags_and_future_approval_fail_closed(self):
+        self.assertBlocked(_season(picks_revealed="yes"), "must be true or false")
+        self.assertBlocked(_season(reveal_authorization={"approved_by": "X", "approved_at": "2026-12-31T00:00:00Z"}),
+                           "approved_at is in the future")
+
     def test_authorized_and_final_seasons_publish(self):
         self.assertTrue(publication_eligibility(_season(), NOW)["eligible"])
         self.assertTrue(publication_eligibility({"id": "GL26", "status": "final"}, NOW)["eligible"])
@@ -169,11 +182,36 @@ class TestArtifactCheck(unittest.TestCase):
             self.assertTrue(any("exposes prediction data" in e for e in res["errors"]), res)
             self.assertNotIn("Synthetic State", json.dumps(res))
 
+            tied = copy.deepcopy(payload)
+            tied["tiebreak"] = {"rule": "defending_champion", "holder": "jack"}
+            payload_path.write_text(json.dumps(tied), encoding="utf-8")
+            res = check_publication.run(site, root, check_repo=False)
+            self.assertTrue(any("tiebreak" in e for e in res["errors"]), res)
+
             mismatched = copy.deepcopy(payload)
             mismatched["season"]["status"] = "revealed"
             payload_path.write_text(json.dumps(mismatched), encoding="utf-8")
             res = check_publication.run(site, root, check_repo=False)
             self.assertTrue(any("season.status disagrees" in e for e in res["errors"]), res)
+
+    def test_links_inputs_and_sheets_are_checked(self):
+        with tempfile.TemporaryDirectory() as td:
+            root, site = self._site(Path(td))
+            (site / "data" / "extra.json").symlink_to(root / "players.json")
+            res = check_publication.run(site, root, check_repo=False)
+            self.assertTrue(any("symbolic link" in e for e in res["errors"]), res)
+            (site / "data" / "extra.json").unlink()
+
+            inputs = site / "data" / "GL27-inputs.json"
+            inputs.write_text(json.dumps({"cfp": {"jack": "Synthetic State"}}), encoding="utf-8")
+            res = check_publication.run(site, root, check_repo=False)
+            self.assertTrue(any("per-contestant keys" in e for e in res["errors"]), res)
+            inputs.unlink()
+
+            (site / "sheets").mkdir(exist_ok=True)
+            (site / "sheets" / "GL27.pdf").write_bytes(b"%PDF-1.4 filled in")
+            res = check_publication.run(site, root, check_repo=False)
+            self.assertTrue(any("does not match its reviewed source" in e for e in res["errors"]), res)
 
     def test_repository_scan_flags_unpublishable_picks_file(self):
         with tempfile.TemporaryDirectory() as td:
@@ -227,14 +265,40 @@ class TestRuleDrift(unittest.TestCase):
         fields = {(d["question_id"], d["field"]) for d in res["drift"]}
         self.assertEqual(fields, {("scotus", "id"), ("*", "players"), ("*", "picks_close")})
 
-    def test_recorded_amendment_is_reported_not_rejected(self):
+    def test_recorded_amendment_covers_only_the_approved_values(self):
         season = copy.deepcopy(self.season)
-        next(c for c in season["categories"] if c["id"] == "oil")["settles"] = "Amended rule"
+        oil = next(c for c in season["categories"] if c["id"] == "oil")
+        d1_value = " ".join(oil["settles"].split())
+        oil["settles"] = "Amended rule"
         season["rule_amendments"] = [{"question_id": "oil", "field": "settles", "approved_by": "Synthetic",
-                                      "approved_at": "2027-01-01T00:00:00Z", "reason": "test"}]
+                                      "approved_at": "2027-01-01T00:00:00Z", "reason": "test",
+                                      "season_value": "Amended rule", "d1_value": d1_value}]
         res = rule_config.compare(season, self.d1)
         self.assertEqual(res["drift"], [])
         self.assertEqual(res["amended"][0]["question_id"], "oil")
+        oil["settles"] = "Edited again after approval"
+        self.assertEqual(len(rule_config.compare(season, self.d1)["drift"]), 1)
+        del season["rule_amendments"][0]["season_value"]
+        oil["settles"] = "Amended rule"
+        self.assertEqual(len(rule_config.compare(season, self.d1)["drift"]), 1)
+
+    def test_subtle_rule_changes_are_not_normalized_away(self):
+        for field, edit in (
+            ("points", lambda c: c.update(points=3.5)),
+            ("choices", lambda c: c.update(choices=["Yes ", "No"])),
+        ):
+            season = copy.deepcopy(self.season)
+            edit(next(c for c in season["categories"] if c["id"] == "scotus"))
+            self.assertEqual([(d["question_id"], d["field"]) for d in rule_config.compare(season, self.d1)["drift"]],
+                             [("scotus", field)])
+        no_live = copy.deepcopy(self.d1)
+        next(q for q in no_live if q["questionId"] == "oil")["config"].pop("live")
+        self.assertEqual([(d["question_id"], d["field"]) for d in rule_config.compare(self.season, no_live)["drift"]],
+                         [("oil", "live")])
+        date_only = copy.deepcopy(self.season)
+        date_only["picks_close"] = "2026-12-08"
+        self.assertIn(("*", "picks_close"),
+                      {(d["question_id"], d["field"]) for d in rule_config.compare(date_only, self.d1)["drift"]})
 
 
 # ---------------------------------------------------------------- end-to-end rehearsal
@@ -337,6 +401,11 @@ class TestSyntheticRevealRehearsal(unittest.TestCase):
                 publish_reveal.prepare_reveal(root, "GL27", provisional, "Synthetic Commissioner",
                                               dt.datetime(2026, 11, 2, tzinfo=dt.timezone.utc), NOW)
 
+            # A revealed lifecycle without a reveal time is not publicly exportable.
+            _set_lifecycle(db, "revealed", None)
+            fail = _export(db, private / "x.json", expect_ok=False)
+            self.assertIn("PREDICTIONS_HIDDEN", fail.stderr)
+
             # 2. Revealed in D1 but reveal time in the future: still refused.
             _set_lifecycle(db, "revealed", "2026-11-02T00:00:00.000Z")
             _export(db, private / "reveal.json")
@@ -358,6 +427,16 @@ class TestSyntheticRevealRehearsal(unittest.TestCase):
             with self.assertRaises(pal.IntegrityError):
                 publish_reveal.prepare_reveal(root, "GL27", drifted, "Synthetic Commissioner",
                                               dt.datetime(2026, 11, 2, tzinfo=dt.timezone.utc), NOW)
+
+            # A dry run checks parity in a scratch copy and writes nothing.
+            season_before = (sdir / "season.json").read_bytes()
+            with patch.object(publish_reveal.dt, "datetime", wraps=dt.datetime) as fake_dt:
+                fake_dt.now.return_value = NOW
+                publish_reveal.main(["--season", "GL27", "--d1-export", str(private / "reveal.json"),
+                                     "--approved-by", "Synthetic Commissioner",
+                                     "--approved-at", "2026-11-02T00:00:00Z", "--root", str(root), "--dry-run"])
+            self.assertEqual((sdir / "season.json").read_bytes(), season_before)
+            self.assertFalse((sdir / "picks.json").exists())
 
             # 3. Authorized reveal writes canonical inputs and passes three-way parity.
             prepared = publish_reveal.prepare_reveal(root, "GL27", export, "Synthetic Commissioner",

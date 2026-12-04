@@ -11,23 +11,24 @@ Predictions stay private until the commissioner authorizes the reveal. Locking a
 | `planning`, `picks_open`, `draft`, `open` | No. Submissions may be open. |
 | `locked`, `closed` | No. Locked but not revealed. |
 | Missing or unrecognized status | No. |
-| `picks_revealed: false` | No, whatever the status. |
+| `picks_revealed: false`, or any non-boolean value | No, whatever the status. |
 | `reveals_at` in the future | No, whatever the status. |
-| `revealed`, `settling`, `live`, `active` | Only with a valid `picks_close` and `reveals_at` (`picks_close` ≤ `reveals_at` ≤ now) and a `reveal_authorization` with `approved_by` and `approved_at` (after `picks_close`). |
-| `final` | Yes, unless withheld or the reveal time is in the future. |
+| `revealed`, `settling`, `live`, `active`, or `final` | Only with a valid `picks_close` and `reveals_at` (`picks_close` ≤ `reveals_at` ≤ now) and a `reveal_authorization` with `approved_by` and `approved_at` (`picks_close` ≤ `approved_at` ≤ now). |
+| `final` historical season | Yes, when D1 marks it historical or `history.json` records its champion (GL16–GL26). |
 
 If predictions exist while publication is blocked, the build stops without printing a pick. Unpublished season payloads also omit per-contestant scoring detail.
 
-[`scripts/check_publication.py`](../scripts/check_publication.py) then inspects the complete `site/` artifact: only expected files, no email addresses, credentials, Form edit links or private invitation links, no prediction data for a blocked season, the same `status`/reveal record as `seasons/<ID>/season.json`, and no tracked private export or unpublishable `picks.json` in Git. [`scripts/release-checks.sh`](../scripts/release-checks.sh) runs it with the scoring, gate and archive suites. The Pages workflow runs these checks before it commits or deploys anything; a failure stops the release.
+[`scripts/check_publication.py`](../scripts/check_publication.py) then inspects the complete `site/` artifact: only expected files, no email addresses, credentials, Form edit links or private invitation links, no prediction data for a blocked season, the same `status`/reveal record as `seasons/<ID>/season.json`, and no tracked private export or unpublishable `picks.json` in Git. [`scripts/release-checks.sh`](../scripts/release-checks.sh) runs it with the scoring, gate and archive suites. The Pages workflow runs these checks before it commits or deploys anything; a failure stops the release. Only `main` writes back or deploys: the build job pins every refreshed file by SHA-256, the commit job copies exactly those files and skips the write-back if `main` moved after the build.
 
 ## Rule configuration drift
 
-[`scripts/rule_config.py`](../scripts/rule_config.py) compares D1 (or the public API) with `season.json` for every rule-bearing field: question IDs, types, prompts, points, choices, units, ranking items, settlement text, market sources, question cutoffs, roster and competition cutoff. The D1 bridge refuses drift, and the Pages workflow checks the live API on every run (an unreachable API only warns). An approved change must be recorded in `season.json`:
+[`scripts/rule_config.py`](../scripts/rule_config.py) compares D1 (or the public API) with `season.json` for every rule-bearing field: question IDs, types, prompts, points, choices, units, ranking items, settlement text, market sources, question cutoffs, roster and competition cutoff. The D1 bridge refuses drift, and the Pages workflow checks the live API on every run (an unreachable API only warns). Native seasons must have an exact, timezone-qualified cutoff and their market sources stored in D1. An approved change must be recorded in `season.json` with the exact normalized values the comparison prints, so it covers that change and no later edit:
 
 ```json
 "rule_amendments": [
   {"question_id": "fed_rate", "field": "settles", "approved_by": "Robert",
-   "approved_at": "2027-03-01T15:00:00Z", "reason": "Why the change was approved"}
+   "approved_at": "2027-03-01T15:00:00Z", "reason": "Why the change was approved",
+   "season_value": "<printed season value>", "d1_value": "<printed D1 value>"}
 ]
 ```
 
@@ -37,7 +38,7 @@ Run it by hand at activation and before settlement: `python3 scripts/rule_config
 
 1. **Authorize.** The commissioner approves the reveal time and scope (whole season). Record who and when.
 2. **Reveal in D1.** With production authorization, set the competition's `reveals_at` and `lifecycle_state = 'revealed'` (see the [activation runbook](production-activation-runbook.md)).
-3. **Export outside the checkout.** `cd worker && npm run export:scoring -- --competition GL27 --mode public-reveal --target production --out ~/gl-private/GL27-public-reveal.json`. The export refuses before the reveal time.
+3. **Export outside the checkout.** `cd worker && npm run export:scoring -- --competition GL27 --mode public-reveal --target production --out ~/gl-private/GL27-public-reveal.json`. The export refuses unless D1 is revealed with a non-null `reveals_at` that has passed and is not before the cutoff.
 4. **Write canonical inputs.** From the repository root, on a new branch:
 
    ```sh
@@ -46,11 +47,11 @@ Run it by hand at activation and before settlement: `python3 scripts/rule_config
      --approved-by "Robert" --approved-at 2026-12-09T15:00:00Z --dry-run
    ```
 
-   Drop `--dry-run` once it passes. The command refuses an export inside the repository, a private export, drift, a future reveal and an approval before the cutoff. It writes `status: "revealed"`, `reveals_at` and `reveal_authorization` to `seasons/GL27/season.json` and the revealed picks to `seasons/GL27/picks.json`, then requires the website scorer, archive scorer and D1 bridge to agree on every award and standing.
+   Drop `--dry-run` once it passes. Both modes first check three-way parity in a scratch copy; only the real run then writes the two files (restoring them if a write fails). The command refuses an export inside the repository, a private export, drift, a future reveal and an approval before the cutoff. It writes `status: "revealed"`, `reveals_at` and `reveal_authorization` to `seasons/GL27/season.json` and the revealed picks to `seasons/GL27/picks.json`, then requires the website scorer, archive scorer and D1 bridge to agree on every award and standing.
 5. **Check and merge.** Run `python3 scripts/build.py && bash scripts/release-checks.sh`, inspect the diff, and open a PR with only the two season files and generated site data. Merging deploys. Because the daily build, weekly snapshot and monthly backup read the same two files, later runs keep the picks and standings.
 6. **Verify.** Confirm the deployed `data/GL27.json` shows the picks and that the next daily run leaves them unchanged.
 
-`scripts/tests/test_publication_gate.py` rehearses this on synthetic data: locked and future reveals are refused, drift is refused, the authorized reveal survives two builds and the weekly snapshot matches the website.
+Test suites assert pre-reveal behavior against an isolated copy whose GL27 is reset to its pre-reveal state (`scripts/tests/_fixtures.py`), so committing the real reveal does not break CI. `scripts/tests/test_publication_gate.py` rehearses the reveal on synthetic data: locked and future reveals are refused, drift is refused, the authorized reveal survives two builds and the weekly snapshot matches the website.
 
 ## HTTPS enforcement (GL-16)
 
