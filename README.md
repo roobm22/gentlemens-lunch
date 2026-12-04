@@ -58,7 +58,7 @@ On a public checkout the full command stops at the missing workbook. Keep it pri
 
 ## Submissions and publishing
 
-GL27 native website submissions are live at `https://molinagentlemen.us/#picks/GL27` backed by `https://api.molinagentlemen.us` ([production activation & rollback runbook](docs/production-activation-runbook.md)). Keep private rosters, response exports, and unreleased picks outside the public checkout. [Form source](forms/GL27/build_form.gs) · [Submission handoff](docs/maintainer-notes.md#taking-gl27-submissions).
+GL27 native website submissions are live at `https://molinagentlemen.us/#picks/GL27` backed by `https://api.molinagentlemen.us`. To pause or roll back intake, follow the [operations runbook](docs/operations-runbook.md#pause-or-roll-back-submissions): the server-side pause comes first, and the frontend change alone is not enough. Keep private rosters, response exports, and unreleased picks outside the public checkout. [Activation record](docs/production-activation-runbook.md).
 
 A maintainer push or merged PR to `main` triggers a build and Pages deployment of `site/`. The daily 21:30 UTC workflow also requests interim Yahoo Finance prices with pinned dependencies, rebuilds, and runs the release checks and a rule-drift comparison with the live API. Only after they pass does a separate job commit refreshed data to `main` and another deploy Pages. Its default fetch skips final seasons. Feature pushes and PRs do not start this workflow. Predictions are published only through the [reveal procedure](docs/publication-and-reveal.md). [Workflow](.github/workflows/refresh-and-deploy.yml) · [Release and recovery](docs/maintainer-notes.md#publishing-and-recovery).
 
