@@ -103,6 +103,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    outputs:
+      deploy: ${{ steps.writeback.outputs.deploy }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -112,6 +114,7 @@ jobs:
           name: refreshed-inputs
           path: refreshed
       - name: Commit refreshed prices and site data
+        id: writeback
         # Copies exactly the manifest's checked files; no third-party code runs with write access.
         # If main moved since the build, skip the write-back instead of pairing these generated
         # files with newer inputs; the next run regenerates from current main.
@@ -121,11 +124,14 @@ jobs:
           listed="$(cut -c67- refreshed/refresh-manifest.txt | sort)"
           present="$(cd refreshed && find . -type f ! -name refresh-manifest.txt | sed 's|^\./||' | sort)"
           if [ "$listed" != "$present" ]; then echo "Artifact does not match its manifest." >&2; exit 1; fi
-          git fetch origin main
-          if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
-            echo "::warning::main moved since this build; skipping the price write-back."
+          stale() {
+            # main moved: this artifact was built from older inputs, so neither commit nor deploy it.
+            echo "::warning::main moved since this build; skipping the write-back and this deploy. The next run regenerates."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
             exit 0
-          fi
+          }
+          git fetch origin main
+          if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then stale; fi
           while read -r p; do cp "refreshed/$p" "$p"; done <<< "$listed"
           rm -rf refreshed
           git config user.name "gl-bot"
@@ -133,18 +139,28 @@ jobs:
           git add -- $listed
           if git diff --cached --quiet; then
             echo "No changes to commit."
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git commit -m "Daily price refresh"
-          if ! git push origin HEAD:main; then
-            echo "::warning::main moved during the write-back; skipped. The next run regenerates."
+          if git push origin HEAD:main; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          # Distinguish a race from a real failure (permissions, network, protection).
+          git fetch origin main
+          if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then stale; fi
+          echo "Pushing the refresh failed although main did not move." >&2
+          exit 1
 
   deploy:
     needs: [build, commit]
+    # Deploy after a successful build when there was nothing to write back, or when the
+    # write-back succeeded; never when the build turned out to be stale or the push failed.
     if: >-
       always() && github.ref == 'refs/heads/main' && needs.build.result == 'success' &&
-      (needs.commit.result == 'success' || needs.commit.result == 'skipped')
+      (needs.commit.result == 'skipped' ||
+       (needs.commit.result == 'success' && needs.commit.outputs.deploy == 'true'))
     runs-on: ubuntu-latest
     permissions:
       pages: write
