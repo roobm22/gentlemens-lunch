@@ -1,5 +1,23 @@
 export const INVITATION_SENDER = "Gentlemen’s Lunch <commissioner@molinagentlemen.us>";
 const RESEND_ENDPOINT = "https://api.resend.com/emails";
+const DOT_ATOM = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/i;
+const MAIL_DOMAIN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])$/i;
+
+export function formatRecipientMailbox({ displayName, email }) {
+  if (typeof displayName !== "string" || !displayName.trim() || displayName.length > 120
+    || /[\p{Cc}\p{Cs}\p{Zl}\p{Zp}]/u.test(displayName)) {
+    throw new Error("Invalid recipient display name.");
+  }
+  if (typeof email !== "string" || email.length > 254 || /\s/.test(email)) {
+    throw new Error("Invalid recipient email address.");
+  }
+  const [local, domain, extra] = email.split("@");
+  if (extra !== undefined || !domain || local.length > 64 || !DOT_ATOM.test(local) || !MAIL_DOMAIN.test(domain)) {
+    throw new Error("Invalid recipient email address.");
+  }
+  // Quote the display name and escape quoted-pairs. Resend handles header encoding.
+  return `"${displayName.replace(/["\\]/g, "\\$&")}" <${email}>`;
+}
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => (
   { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]
 ));
@@ -59,7 +77,13 @@ export function createInvitationEmail({ name, link, cutoff, year, localTest = fa
 }
 
 export function buildResendPayload(email, recipient) {
-  return JSON.stringify({ from: INVITATION_SENDER, to: [recipient], ...email });
+  return buildAnnouncementPayload(email, [recipient]);
+}
+
+export function buildAnnouncementPayload({ subject, text, html }, recipients) {
+  if (!recipients.length) throw new Error("An announcement requires at least one recipient.");
+  const to = recipients.map(formatRecipientMailbox);
+  return JSON.stringify({ from: INVITATION_SENDER, to, subject, text, html });
 }
 
 export class InvitationDeliveryError extends Error {

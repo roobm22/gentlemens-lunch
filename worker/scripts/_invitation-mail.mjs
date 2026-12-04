@@ -34,7 +34,8 @@ export function getJackTestRecipient() {
   if (matches?.length !== 1 || !MAILBOX.test(matches[0].email || "")) {
     throw new Error("The protected roster needs a single valid Jack email record.");
   }
-  return matches[0].email;
+  const { displayName, email } = matches[0];
+  return { displayName, email };
 }
 
 export function getReviewerTestRecipient() {

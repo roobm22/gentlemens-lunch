@@ -102,7 +102,10 @@ async function main() {
     const email = makeEmail(token);
     if (email.html !== preview) throw new Error("The preview changed. Create and review a new preview.");
     const apiKey = readLocalResendKey({ review });
-    const recipient = review ? getReviewerTestRecipient() : getJackTestRecipient();
+    const recipient = review
+      ? { displayName: roster[0].display_name, email: getReviewerTestRecipient() }
+      : getJackTestRecipient();
+    const payload = buildResendPayload(email, recipient);
     const marker = review ? path.join(paths.stateDir, "review-resend-attempt")
       : path.join(invitesDir, `${id}.resend-attempt`);
     try {
@@ -112,7 +115,7 @@ async function main() {
       throw error;
     }
     const providerId = await sendResendInvitation({
-      apiKey, payload: buildResendPayload(email, recipient), idempotencyKey: `local-test/${id}`,
+      apiKey, payload, idempotencyKey: `local-test/${id}`,
     });
     fs.appendFileSync(marker, providerId + "\n");
     console.log(`Resend accepted the single local test invitation. Email ID: ${providerId}`);

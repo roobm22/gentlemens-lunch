@@ -76,8 +76,14 @@ export async function runInvitationOperator(
   const recipientName = recipient.displayName;
   const preview = createInvitationEmail({ name: recipientName, cutoff, year,
     link: `https://example.invalid/#invite/${competitionId}/preview-only` });
+  let previewPayload: string;
+  try {
+    previewPayload = buildResendPayload(preview, recipient);
+  } catch {
+    return error(409, "The roster recipient has invalid mailbox details.");
+  }
   const previewSignature = await sign(env.INVITATION_OPERATOR_TOKEN!,
-    `gentlemens-lunch.approved-preview.v1:${JSON.stringify([competitionId, participantId, recipient.email, preview])}`);
+    `gentlemens-lunch.approved-preview.v2:${JSON.stringify([competitionId, participantId, previewPayload])}`);
   const approvedPreview = Array.from(previewSignature, (byte) => byte.toString(16).padStart(2, "0")).join("");
   if (command.action === "preview") {
     return { status: 200, body: { cutoff, approvedPreview, email: preview } };
@@ -110,7 +116,7 @@ export async function runInvitationOperator(
   const token = btoa(String.fromCharCode(...signature)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
   const email = createInvitationEmail({ name: recipientName, cutoff, year,
     link: `${SITE_ORIGIN}/#invite/${competitionId}/${token}` });
-  const payload = buildResendPayload(email, recipient.email);
+  const payload = buildResendPayload(email, recipient);
   const payloadDigest = await sha256Hex(payload);
 
   if (!previous) {
