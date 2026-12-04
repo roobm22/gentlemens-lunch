@@ -52,7 +52,9 @@ function sqliteJson(dbPath, sql) {
 }
 
 // Writes one prediction the way the website does (participant actor, self_selected, no reason).
-function nativeWrite(dbPath, comp, pid, qid, value, ts) {
+// With { orphan: true } it records only the audit event and head, as a partially applied write
+// would leave them (no prediction version, no effective pointer).
+function nativeWrite(dbPath, comp, pid, qid, value, ts, { orphan = false } = {}) {
   const q = (v) => (v === null || v === undefined ? "NULL" : `'${String(v).replace(/'/g, "''")}'`);
   const [head] = sqliteJson(
     dbPath,
@@ -102,6 +104,19 @@ function nativeWrite(dbPath, comp, pid, qid, value, ts) {
       previousEventHash: head.hash,
     }),
   );
+  const effectiveSql = eff
+    ? `UPDATE effective_predictions SET current_version_number = ${newN}, current_version_id = ${q(pv)}, last_audit_event_id = ${q(evt)}, updated_at = ${q(ts)}
+       WHERE competition_id = ${q(comp)} AND participant_id = ${q(pid)} AND question_id = ${q(qid)};`
+    : `INSERT INTO effective_predictions (competition_id, participant_id, question_id, current_version_number, current_version_id,
+         original_version_id, last_audit_event_id, updated_at)
+       VALUES (${q(comp)}, ${q(pid)}, ${q(qid)}, 1, ${q(pv)}, ${q(pv)}, ${q(evt)}, ${q(ts)});`;
+  const versionSql = orphan
+    ? ""
+    : `INSERT INTO prediction_versions (id, competition_id, participant_id, question_id, version_number, action_kind, value_json,
+  previous_version_id, audit_event_id, created_at, created_by_actor_id, created_by_role, identity_assurance, request_id)
+VALUES (${q(pv)}, ${q(comp)}, ${q(pid)}, ${q(qid)}, ${newN}, ${q(kind)}, ${q(valueJson)}, ${q(eff ? eff.vid : null)}, ${q(evt)},
+  ${q(ts)}, ${q(pid)}, 'participant', 'self_selected', ${q(req)});
+${effectiveSql}`;
   execFileSync("sqlite3", ["-bail", dbPath], {
     encoding: "utf8",
     input: `PRAGMA foreign_keys=ON;
@@ -114,18 +129,7 @@ VALUES (${q(evt)}, 1, ${q(comp)}, ${seq}, ${q(actionType)}, ${q(pid)}, 'particip
   ${q(ts)}, ${q(eff ? eff.vid : null)}, ${q(pv)}, ${prevN}, ${newN}, ${q(eff ? eff.v : null)}, ${q(valueJson)}, NULL, NULL,
   ${q(req)}, NULL, ${q(head.eid)}, ${q(head.hash)}, ${q(hash)});
 UPDATE competitions SET audit_head_seq = ${seq}, audit_head_event_id = ${q(evt)}, audit_head_hash = ${q(hash)} WHERE id = ${q(comp)};
-INSERT INTO prediction_versions (id, competition_id, participant_id, question_id, version_number, action_kind, value_json,
-  previous_version_id, audit_event_id, created_at, created_by_actor_id, created_by_role, identity_assurance, request_id)
-VALUES (${q(pv)}, ${q(comp)}, ${q(pid)}, ${q(qid)}, ${newN}, ${q(kind)}, ${q(valueJson)}, ${q(eff ? eff.vid : null)}, ${q(evt)},
-  ${q(ts)}, ${q(pid)}, 'participant', 'self_selected', ${q(req)});
-${
-  eff
-    ? `UPDATE effective_predictions SET current_version_number = ${newN}, current_version_id = ${q(pv)}, last_audit_event_id = ${q(evt)}, updated_at = ${q(ts)}
-       WHERE competition_id = ${q(comp)} AND participant_id = ${q(pid)} AND question_id = ${q(qid)};`
-    : `INSERT INTO effective_predictions (competition_id, participant_id, question_id, current_version_number, current_version_id,
-         original_version_id, last_audit_event_id, updated_at)
-       VALUES (${q(comp)}, ${q(pid)}, ${q(qid)}, 1, ${q(pv)}, ${q(pv)}, ${q(evt)}, ${q(ts)});`
-}
+${versionSql}
 COMMIT;
 `,
   });
@@ -986,9 +990,14 @@ function main() {
         importArgs(writeCsv("newer.csv", [buildCsvRow("12/03/2026 08:00:00", "Tony", "7,400", { oil: "81.25" })]), safeComp, applyArgs),
       ),
     );
-    assert.equal(newerImport.mutationsPlanned, 1);
+    // oil is revised; the 21 other imported answers are reconfirmed at the newer Forms time;
+    // sp500 matches the website answer and is left alone.
+    assert.equal(newerImport.mutationsPlanned, 22);
     assert.equal(newerImport.participants[0].revisedCount, 1);
+    assert.equal(newerImport.participants[0].reconfirmedCount, 21);
+    assert.equal(newerImport.reconfirmedCount, 21);
     assert.equal(versionCount(safeComp, "participant_id = 'tony' AND question_id = 'oil'"), 2);
+    assert.equal(versionCount(safeComp, "participant_id = 'tony' AND question_id = 'sp500'"), 1);
 
     // 7f. Unclear identity or chronology fails before anything is written
     const ambigComp = "SYNTH-CSV-AMBIG";
@@ -1037,6 +1046,114 @@ function main() {
     );
     assert.equal(identicalDupes.duplicateRowsCollapsed, 1);
 
+    // 7h. A stale export never becomes effective: A (Nov 29), then A again (Dec 3), then B (Dec 1)
+    const staleComp = "SYNTH-CSV-STALE";
+    ensureComp(staleComp);
+    const effValue = (comp, pid, qid) =>
+      sqliteJson(
+        dbPath,
+        `SELECT pv.value_json AS v FROM effective_predictions ep JOIN prediction_versions pv ON pv.id = ep.current_version_id
+         WHERE ep.competition_id = '${comp}' AND ep.participant_id = '${pid}' AND ep.question_id = '${qid}';`,
+      )[0]?.v;
+    const exportNov29 = writeCsv("stale-nov29.csv", [buildCsvRow("11/29/2026 10:00:00", "Jack", "7,400")]);
+    const exportDec03 = writeCsv("stale-dec03.csv", [buildCsvRow("12/03/2026 10:00:00", "Jack", "7,400")]);
+    const exportDec01 = writeCsv("stale-dec01.csv", [buildCsvRow("12/01/2026 10:00:00", "Jack", "7,999")]);
+    const firstA = JSON.parse(runNode("scripts/import-google-forms-csv.mjs", importArgs(exportNov29, staleComp, applyArgs)));
+    assert.equal(firstA.mutationsPlanned, 23);
+    const secondA = JSON.parse(runNode("scripts/import-google-forms-csv.mjs", importArgs(exportDec03, staleComp, applyArgs)));
+    assert.equal(secondA.mutationsPlanned, 23, "a newer response with the same answers is recorded");
+    assert.equal(secondA.reconfirmedCount, 23);
+    assert.equal(effValue(staleComp, "jack", "sp500"), canonicalJson({ kind: "number", value: 7400 }));
+    const reconfirmEvents = sqliteJson(
+      dbPath,
+      `SELECT action_type, before_value_json AS b, after_value_json AS a, reason, identity_assurance AS ia
+       FROM audit_events WHERE competition_id = '${staleComp}' AND server_timestamp = '2026-12-03T15:00:00.000Z';`,
+    );
+    assert.equal(reconfirmEvents.length, 23);
+    for (const e of reconfirmEvents) {
+      assert.equal(e.action_type, "prediction.revised");
+      assert.equal(e.b, e.a, "a reconfirmation keeps the answer");
+      assert.equal(e.reason, "google_forms_import");
+      assert.equal(e.ia, "historical_import");
+    }
+    const staleVersions = versionCount(staleComp);
+    for (const csv of [exportDec03, exportNov29]) {
+      const replay = JSON.parse(runNode("scripts/import-google-forms-csv.mjs", importArgs(csv, staleComp, applyArgs)));
+      assert.equal(replay.mutationsPlanned, 0, "replaying an imported export writes nothing");
+      assert.equal(replay.alreadyImportedSkipped, 23);
+    }
+    for (const extra of [[], applyArgs]) {
+      const staleOut = runNodeExpectFailure("scripts/import-google-forms-csv.mjs", importArgs(exportDec01, staleComp, extra));
+      assert(staleOut.includes("FORMS_IMPORT_CONFLICT"), staleOut);
+      assert(staleOut.includes('"reason": "older_than_imported_forms_response"'), staleOut);
+      assert(staleOut.includes('"latestImportedAt": "2026-12-03T15:00:00.000Z"'), staleOut);
+      assert(!staleOut.includes("7999") && !staleOut.includes("7,999"), "conflict report must not leak picks");
+    }
+    assert.equal(versionCount(staleComp), staleVersions);
+    assert.equal(effValue(staleComp, "jack", "sp500"), canonicalJson({ kind: "number", value: 7400 }));
+
+    // 7i. ISO timestamps: real calendar fields, explicit offsets, and --tz (not the host zone) otherwise
+    const isoImport = (name, ts, tz, extra = []) =>
+      importArgs(writeCsv(name, [buildCsvRow(ts, "Jack", "7,400")]), ambigComp, extra);
+    for (const hostTz of ["UTC", "America/New_York"]) {
+      const env = { TZ: hostTz };
+      const run = (name, ts) => JSON.parse(runNode("scripts/import-google-forms-csv.mjs", isoImport(name, ts), env));
+      const fail = (name, ts) => runNodeExpectFailure("scripts/import-google-forms-csv.mjs", isoImport(name, ts), env);
+      const nov31 = fail("iso-nov31.csv", "2026-11-31T10:00:00-05:00");
+      assert(nov31.includes("CSV row 2, Timestamp: TIMESTAMP_INVALID"), nov31);
+      const nov31Utc = fail("iso-nov31z.csv", "2026-11-31T10:00:00Z");
+      assert(nov31Utc.includes("TIMESTAMP_INVALID"), nov31Utc);
+      const badClock = fail("iso-2460.csv", "2026-11-30T24:00:00Z");
+      assert(badClock.includes("TIMESTAMP_INVALID"), badClock);
+      const fallBack = fail("iso-fallback.csv", "2026-11-01T01:30:00");
+      assert(fallBack.includes("TIMESTAMP_AMBIGUOUS_DST") && fallBack.includes("is ambiguous"), fallBack);
+      const springForward = fail("iso-spring.csv", "2026-03-08T02:30:00");
+      assert(springForward.includes("TIMESTAMP_SKIPPED_BY_DST"), springForward);
+      // 00:15 Eastern on Dec 9 is after the midnight-Eastern cutoff, whatever the host zone.
+      const afterCutoff = run("iso-after-cutoff.csv", "2026-12-09T00:15:00");
+      assert.equal(afterCutoff.acceptedParticipantsCount, 0, hostTz);
+      assert.equal(afterCutoff.skippedPostCutoffCount, 1, hostTz);
+      const beforeCutoff = run("iso-before-cutoff.csv", "2026-12-08T23:15:00");
+      assert.equal(beforeCutoff.participants[0].acceptedTimestamp, "2026-12-09T04:15:00.000Z", hostTz);
+      const withOffset = run("iso-offset.csv", "2026-11-30T10:00:00.25+05:30");
+      assert.equal(withOffset.participants[0].acceptedTimestamp, "2026-11-30T04:30:00.250Z", hostTz);
+      const zulu = run("iso-zulu.csv", "2026-11-30T10:00:00Z");
+      assert.equal(zulu.participants[0].acceptedTimestamp, "2026-11-30T10:00:00.000Z", hostTz);
+    }
+    assert.equal(versionCount(ambigComp), 0);
+
+    // 7j. No error or report repeats an answer or another raw CSV cell, in a dry run or an apply
+    const secretCases = [
+      { code: "ANSWER_NOT_A_CHOICE", secret: "Zq Secret Squad 4417", row: () => buildCsvRow("11/30/2026 10:00:00", "Jack", "7,400", { super_bowl: "Zq Secret Squad 4417" }) },
+      { code: "ANSWER_NOT_A_CHOICE", secret: "Maybe-Zq-4418", row: () => buildCsvRow("11/30/2026 10:00:00", "Jack", "7,400", { scotus: "Maybe-Zq-4418" }) },
+      { code: "ANSWER_INVALID_DATE", secret: "Zq-Opening-4419", row: () => buildCsvRow("11/30/2026 10:00:00", "Jack", "7,400", { mlb_opening: "Zq-Opening-4419" }) },
+      { code: "ANSWER_INVALID_DATE", secret: "2/30/2027", row: () => buildCsvRow("11/30/2026 10:00:00", "Jack", "7,400", { mlb_opening: "2/30/2027" }) },
+      { code: "ANSWER_NOT_A_NUMBER", secret: "Zq-Num-4420", row: () => buildCsvRow("11/30/2026 10:00:00", "Jack", "Zq-Num-4420") },
+      { code: "CONTESTANT_UNKNOWN", secret: "Zq Person 4421", row: () => buildCsvRow("11/30/2026 10:00:00", "Zq Person 4421", "7,400") },
+      { code: "TIMESTAMP_UNSUPPORTED", secret: "Zq-Time-4422", row: () => buildCsvRow("Zq-Time-4422", "Jack", "7,400") },
+    ];
+    for (const { code, secret, row } of secretCases) {
+      const csv = writeCsv("secret.csv", [row()]);
+      for (const extra of [[], applyArgs]) {
+        const out = runNodeExpectFailure("scripts/import-google-forms-csv.mjs", importArgs(csv, ambigComp, extra));
+        assert(out.includes(code), out);
+        assert(out.includes("CSV row 2"), out);
+        assert(!out.includes(secret), `importer output repeated a synthetic secret: ${secret}`);
+      }
+    }
+    // A batch the database refuses is reported by its guard code, not by the failing SQL.
+    const lockedComp = "SYNTH-CSV-LOCKED";
+    ensureComp(lockedComp);
+    execFileSync("sqlite3", [dbPath, `UPDATE competitions SET lifecycle_state = 'locked' WHERE id = '${lockedComp}';`]);
+    const lockedOut = runNodeExpectFailure(
+      "scripts/import-google-forms-csv.mjs",
+      importArgs(writeCsv("locked.csv", [buildCsvRow("11/30/2026 10:00:00", "Jack", "7,400", { cfp: "Zq Secret College 4423" })]), lockedComp, applyArgs),
+    );
+    assert(lockedOut.includes("APPLY_FAILED") && lockedOut.includes("COMPETITION_NOT_OPEN"), lockedOut);
+    assert(!lockedOut.includes("Zq Secret College 4423"), "a refused batch must not echo its SQL");
+    assert.equal(versionCount(lockedComp), 0);
+    assert.equal(versionCount(ambigComp), 0);
+
     // 7g. Imported and website events form one valid audit chain (hashes, provenance pairs, heads)
     const afterFormsBackup = JSON.parse(
       runNode(
@@ -1046,6 +1163,21 @@ function main() {
       ),
     );
     assert.equal(afterFormsBackup.restoreVerification.verified, true);
+
+    // 7k. A competition whose chain holds an orphan event (a partial earlier apply) is refused
+    const orphanComp = "SYNTH-CSV-ORPHAN";
+    ensureComp(orphanComp);
+    nativeWrite(dbPath, orphanComp, "jack", "sp500", { kind: "number", value: 7400 }, "2026-11-29T15:00:00.000Z", { orphan: true });
+    const orphanHead = auditHead(orphanComp);
+    const orphanCsv = writeCsv("orphan.csv", [buildCsvRow("11/30/2026 10:00:00", "Jack", "7,400")]);
+    for (const extra of [[], applyArgs]) {
+      const out = runNodeExpectFailure("scripts/import-google-forms-csv.mjs", importArgs(orphanCsv, orphanComp, extra));
+      assert(out.includes("AUDIT_CHAIN_INCONSISTENT"), out);
+      assert(out.includes("Missing prediction_versions row"), out);
+      assert(!out.includes("7400"), "chain report must not leak picks");
+    }
+    assert.deepEqual(auditHead(orphanComp), orphanHead);
+    assert.equal(versionCount(orphanComp), 0);
 
     process.stdout.write(
       JSON.stringify({
@@ -1064,6 +1196,7 @@ function main() {
           "production_time_travel_and_manifest_gate",
           "google_forms_csv_cutover_import_and_scoring_export",
           "google_forms_import_native_conflicts_provenance_and_idempotency",
+          "google_forms_import_stale_export_iso_timestamps_privacy_and_chain_guard",
         ],
       }) + "\n",
     );

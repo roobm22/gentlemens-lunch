@@ -45,9 +45,11 @@ def save_json(path: Path, data) -> None:
 
 # ---------------------------------------------------------------- matching
 #
-# Free-text answers are compared through match_key(): Unicode NFKC, accents removed
-# (Åberg == Aberg), typographic quotes/dashes folded to ASCII, runs of whitespace collapsed,
-# and case folded. Nothing else is guessed: different words never match unless an alias says so.
+# Free-text answers are compared through match_key(): full-width ASCII and ideographic spaces
+# folded to plain ASCII (ＯＫＣ == OKC), accents removed (Åberg == Aberg), typographic
+# quotes/dashes folded to ASCII, runs of whitespace collapsed, and case folded. No other Unicode
+# compatibility folding is applied, so superscripts, subscripts, fractions and Roman numerals stay distinct
+# ('10²' != '102'). Nothing else is guessed: different words never match unless an alias says so.
 # Aliases come from aliases.json (global) and from an optional per-category "aliases" map in
 # season.json ({"Canonical": ["variant", ...]}), which is consulted first so a context-dependent
 # name ("Real", "Inter", "D") can be scoped to one question.
@@ -62,12 +64,22 @@ _PUNCT_EQUIV = str.maketrans({
     "\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": "-", "\u2212": "-",
 })
 _WHITESPACE = re.compile(r"\s+")
+# Full-width ASCII forms (U+FF01-U+FF5E) and the ideographic space are the only compatibility
+# characters folded; NFKC would also fold superscripts and fractions into plain digits.
+_WIDTH_EQUIV = {cp: cp - 0xFEE0 for cp in range(0xFF01, 0xFF5F)}
+_WIDTH_EQUIV[0x3000] = ord(" ")
+_WIDTH_EQUIV[0xFE6A] = ord("%")  # small percent sign
+
+
+def fold_width(value) -> str:
+    """Plain ASCII for full-width ASCII characters (as typed with an East Asian keyboard)."""
+    return str(value).translate(_WIDTH_EQUIV)
 
 
 def match_key(value) -> str:
     """Comparison key for a free-text answer (see the matching notes above)."""
-    s = unicodedata.normalize("NFKC", str(value)).translate(_PUNCT_EQUIV)
-    s = "".join(ch for ch in unicodedata.normalize("NFKD", s) if not unicodedata.combining(ch))
+    s = unicodedata.normalize("NFC", fold_width(value)).translate(_PUNCT_EQUIV)
+    s = "".join(ch for ch in unicodedata.normalize("NFD", s) if not unicodedata.combining(ch))
     return _WHITESPACE.sub(" ", s).strip().casefold()
 
 
@@ -177,7 +189,9 @@ def answer_review_reason(cat: dict, value, result: dict | None) -> str | None:
 #
 # Closest-question values are canonicalized by the category's unit:
 #   date   days (ordinal); "3/24/2027", "2027-03-24" and "March 24, 2027" are the same day
-#   rate   percentage points: "4.00%", "4.00", 4 and "4%" all mean 4.0 (GL27 fed_rate)
+#   rate   percentage points: "4.00%", "4.00", 4 and "4%" all mean 4.0 (GL27 fed_rate); full-width
+#          digits and "％" are read as ASCII. A bare result below 0.1 is refused as a likely
+#          fraction, but a result written with "%" ("0.05%") is unambiguous percentage points
 #   pct    a fraction, as GL23/GL25 approval store it: 0.46; a trailing "%" divides by 100
 #   other  plain numbers ("$" and "," ignored); unchanged from earlier seasons
 # Curated results are validated before scoring (validate_closest_result); a result that does not
@@ -201,7 +215,7 @@ def to_number(value) -> float | None:
         return None
     if isinstance(value, (int, float)):
         return _finite(float(value))
-    s = str(value).replace("$", "").replace(",", "").strip()
+    s = fold_width(value).replace("$", "").replace(",", "").strip()
     pct = s.endswith("%")
     s = s.rstrip("%").strip()
     try:
@@ -217,13 +231,18 @@ def rate_number(value) -> float | None:
         return None
     if isinstance(value, (int, float)):
         return _finite(float(value))
-    s = str(value).strip()
+    s = fold_width(value).strip()
     if s.endswith("%"):
         s = s[:-1].strip()
     try:
         return _finite(float(s))
     except ValueError:
         return None
+
+
+def has_explicit_percent(value) -> bool:
+    """True for a text value written with a percent sign ("0.05%", "4.00％")."""
+    return isinstance(value, str) and fold_width(value).strip().endswith("%")
 
 
 DATE_FORMATS = ("%Y-%m-%d", "%m/%d/%Y", "%m/%d/%y", "%B %d, %Y", "%b %d, %Y", "%B %d %Y", "%b %d %Y")
@@ -270,7 +289,8 @@ def validate_closest_result(cat: dict, raw):
         lo, hi = RATE_RESULT_RANGE
         if not lo <= n <= hi:
             raise ResultValidationError(f"{where}: {raw!r} is outside {lo}-{hi} percentage points")
-        if 0 < n < RATE_FRACTION_LIMIT:
+        # A bare 0.04 may be a fraction meant as 4%; "0.05%" says percentage points explicitly.
+        if 0 < n < RATE_FRACTION_LIMIT and not has_explicit_percent(raw):
             raise ResultValidationError(
                 f"{where}: {raw!r} looks like a fraction; enter percentage points (4.25 for 4.25%)")
     elif unit == "pct":

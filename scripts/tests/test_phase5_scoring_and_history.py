@@ -473,6 +473,9 @@ class TestD1ScoringBridgeAndPhase4Integration(unittest.TestCase):
             for qid, ans_obj in sample_answers.items():
                 if qid == "scotus":
                     res_obj = {"status": "final", "answer": "No"}
+                elif qid == "ucl":
+                    # Matches mike's "Arsenal" only through the question-scoped alias below.
+                    res_obj = {"status": "final", "winner": "Synthetic Gunners", "runner_up": "Other"}
                 elif qid == "sp500":
                     res_obj = {"status": "final", "value": 6500}
                 elif ans_obj["kind"] == "text":
@@ -492,6 +495,13 @@ class TestD1ScoringBridgeAndPhase4Integration(unittest.TestCase):
                     "INSERT INTO historical_results (competition_id, question_id, status, result_json, source_ref, imported_at) VALUES ('SYNTH-GL27',?,'final',?,'synthetic-test','2027-12-23T22:00:00.000Z')",
                     (qid, json.dumps(res_obj)),
                 )
+            # A question-scoped alias stored in the D1 question config (as import-roster stores it).
+            ucl_aliases = {"Arsenal": ["Synthetic Gunners"]}
+            conn.execute(
+                "UPDATE questions SET config_json = json_set(config_json, '$.aliases', json(?)) "
+                "WHERE competition_id = 'SYNTH-GL27' AND question_id = 'ucl'",
+                (json.dumps(ucl_aliases),),
+            )
             conn.commit()
             conn.close()
 
@@ -523,6 +533,8 @@ class TestD1ScoringBridgeAndPhase4Integration(unittest.TestCase):
             self.assertEqual(pub_export["picks"]["mike"]["sp500"], 6500)
             self.assertIsNone(pub_export["picks"]["mike"]["scotus"])
             self.assertEqual(pub_export["coverage"]["withdrawn_count"], 1)
+            ucl_export = next(q for q in pub_export["questions"] if q["id"] == "ucl")
+            self.assertEqual(ucl_export["aliases"], ucl_aliases)
 
             # A native (non-historical) season needs a recorded reveal authorization.
             synth_cfg = copy.deepcopy(gl27_season)
@@ -532,12 +544,29 @@ class TestD1ScoringBridgeAndPhase4Integration(unittest.TestCase):
                 "approved_by": "Synthetic Commissioner",
                 "approved_at": "2026-12-05T06:00:00.000Z",
             }
+            # Aliases are rule-bearing: a reviewed season config without them is drift.
+            with self.assertRaisesRegex(pal.IntegrityError, r"ucl\.aliases"):
+                bridge.run_bridge(
+                    pub_export,
+                    season_config=synth_cfg,
+                    as_of=dt.datetime(2027, 12, 24, 0, 0, tzinfo=dt.timezone.utc),
+                    root=REPO_ROOT,
+                )
+            next(c for c in synth_cfg["categories"] if c["id"] == "ucl")["aliases"] = ucl_aliases
             bridged = bridge.run_bridge(
                 pub_export,
                 season_config=synth_cfg,
                 as_of=dt.datetime(2027, 12, 24, 0, 0, tzinfo=dt.timezone.utc),
                 root=REPO_ROOT,
             )
+            # export -> bridge scores the scoped alias exactly as the site scorer does
+            ucl_cat = next(c for c in bridged["site_payload"]["categories"] if c["id"] == "ucl")
+            self.assertEqual(ucl_cat["points_awarded"]["mike"], 5)
+            site_ucl = glcore.score_category(
+                next(c for c in synth_cfg["categories"] if c["id"] == "ucl"),
+                list(synth_cfg["players"]), pub_export["picks"], synth_results["ucl"], None,
+            )
+            self.assertEqual(ucl_cat["points_awarded"], site_ucl["points"])
             scotus_cat = next(c for c in bridged["site_payload"]["categories"] if c["id"] == "scotus")
             sp500_cat = next(c for c in bridged["site_payload"]["categories"] if c["id"] == "sp500")
             # Even though outcome is "No" (which Mike originally picked), withdrawn scotus MUST score 0
