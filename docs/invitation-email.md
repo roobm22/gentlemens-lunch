@@ -51,9 +51,29 @@ npm run invitations:operator -- send --competition GL27 --player CONTESTANT_ID -
 npm run invitations:operator -- revoke --competition GL27 --player CONTESTANT_ID --confirm
 ```
 
-Preview first. The preview contains an inert example link and the current D1 cutoff. Review the HTML before confirming an individual send. The operator accepts only authenticated HTTPS CLI writes and excludes the recipient address and live token from its responses. The same payload and provider idempotency key are retained on retries. The durable ledger allows one invitation delivery per contestant and season, independent of the [provider’s 24-hour deduplication window](https://resend.com/docs/dashboard/emails/idempotency-keys). After 22 hours without a receipt, or if the payload changes before receipt, reconcile in Resend before any manual follow-up. For a hard rejection such as HTTP 403, correct the provider setup and retry the same approval within the safe window. If the recipient or message must change, confirm in Resend that no request was accepted or remains in flight. With explicit authorization and a recovery point, revoke the old invitation, record the evidence, and have the Cloudflare operator remove only that unaccepted delivery claim. Keep the revoked invitation; a new preview and approval will create a new invitation ID and a different token. If acceptance remains uncertain, keep the claim in place and resolve the case with the maintainer. Preserve delivery records across restore; check Resend for later sends before re-enabling mail after recovery.
+Preview first. The preview contains an inert example link and the current D1 cutoff. Review the HTML before confirming an individual send. The operator accepts only authenticated HTTPS CLI writes and excludes the recipient address and live token from its responses. The same payload and provider idempotency key are retained on retries. The durable ledger allows one first invitation delivery per contestant and season, independent of the [provider’s 24-hour deduplication window](https://resend.com/docs/dashboard/emails/idempotency-keys). After 22 hours without a receipt, or if the payload changes before receipt, reconcile in Resend before any manual follow-up. For a hard rejection such as HTTP 403, correct the provider setup and retry the same approval within the safe window. If the recipient or message must change, confirm in Resend that no request was accepted or remains in flight. With explicit authorization and a recovery point, revoke the old invitation, record the evidence, and have the Cloudflare operator remove only that unaccepted delivery claim. Keep the revoked invitation; a new preview and approval will create a new invitation ID and a different token. If acceptance remains uncertain, keep the claim in place and resolve the case with the maintainer. Preserve delivery records across restore; check Resend for later sends before re-enabling mail after recovery.
 
 The invitation `To` uses the current competition roster’s `displayName` and the existing verified address. The approval covers the formatted mailbox, and the delivery digest covers the exact provider request. Generate a fresh preview for approvals created before recipient names were added. If a previous attempt used a bare address and has no recorded provider receipt, use the reconciliation procedure above. The operator blocks a retry with changed request bytes.
+
+## Reissue a lost or disclosed invitation
+
+Use a reissue when a contestant lost an accepted invitation or its link was disclosed to someone else, and only with explicit maintainer authorization for that contestant. A reissue sends a new invitation with a new invitation ID and token and revokes the one it replaces. It needs migration `0006_invitation_reissue.sql`. Applying `0006` to production needs separate maintainer approval and a recovery point, following the [production activation runbook](production-activation-runbook.md). Until it is applied, preview, send and revoke keep working and reissue returns HTTP 503.
+
+```sh
+# If the link was disclosed, revoke it at once; the reissue can follow later.
+npm run invitations:operator -- revoke --competition GL27 --player CONTESTANT_ID --confirm
+# Fresh preview: prints the current invitation and the ID a reissue may replace.
+npm run invitations:operator -- preview --competition GL27 --player CONTESTANT_ID
+npm run invitations:operator -- reissue --competition GL27 --player CONTESTANT_ID \
+  --replaces CURRENT_INVITATION_ID --reason "Contestant reported a forwarded link" --confirm
+```
+
+- `--replaces` must name the current invitation shown by that preview, and the reissue must use the approval from it. A stale ID, an older approval or a send approval is refused, so two operators cannot both replace the same invitation.
+- The reason is stored privately in D1 with the reissue record. Keep it to one line of 4–280 characters, with no addresses or private evidence.
+- The current invitation must have a Resend receipt. Without one, reconcile it first as described above. At most three reissues are allowed per contestant and competition. Reissue stops at the submission cutoff.
+- Retrying the same command returns the same receipt; a retry without a receipt resends the same request with key `invitation/NEW_INVITATION_ID` inside the 22-hour safe window. A later `send` returns the current receipt and never resends a replaced invitation. `revoke` revokes the current (newest) invitation.
+
+Verify that the command printed the email ID and new invitation ID, that Resend shows the email as delivered, and that the contestant confirms the new link opens their ballot. If they still have the old link, it now reports an invalid invitation. The old invitation and its delivery record stay in D1; only their revocation time is set. Reissue records cannot be edited or deleted. A reissue that stays without a receipt past the safe window blocks further reissues for that contestant; resolve it with the maintainer after checking Resend.
 
 ## Group announcements
 
