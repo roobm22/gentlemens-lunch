@@ -86,13 +86,38 @@ export function buildResendPayload(email, recipient) {
 }
 
 // A shared message must never carry a private invitation link, the invitation request header
-// or anything shaped like a live invitation token (43-character base64url with mixed case).
+// or anything shaped like a live invitation token (any 43-character base64url run). Content is
+// checked as written and after repeatedly decoding HTML entities and percent-encoding, so an
+// encoded link cannot slip through.
 const PRIVATE_INVITATION_MARKERS = [
-  /(?:#|%23|&#0*35;|&#x0*23;|&num;)\s*invite(?:\/|%2F|&#0*47;|&#x0*2F;|&sol;)/i,
+  /#\s*invite\s*\//i,
   /x-gl-invitation/i,
   /gentlemens-lunch\.invitation\./i,
 ];
-const TOKEN_SHAPED = /(?<![A-Za-z0-9_-])(?=[A-Za-z0-9_-]*[A-Z])(?=[A-Za-z0-9_-]*[a-z])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/;
+const TOKEN_SHAPED = /(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/;
+const NAMED_ENTITIES = { amp: "&", num: "#", sol: "/", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
+function decodeOnce(value) {
+  let out = value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);?/gi, (whole, ref) => {
+    if (ref[0] === "#") {
+      const code = ref[1] === "x" || ref[1] === "X" ? parseInt(ref.slice(2), 16) : parseInt(ref.slice(1), 10);
+      return Number.isFinite(code) && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+    }
+    return NAMED_ENTITIES[ref.toLowerCase()] ?? whole;
+  });
+  out = out.replace(/%([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+  return out;
+}
+
+function decodedForms(value) {
+  const forms = [value];
+  for (let i = 0; i < 4; i += 1) {
+    const next = decodeOnce(forms[forms.length - 1]);
+    if (next === forms[forms.length - 1]) break;
+    forms.push(next);
+  }
+  return forms;
+}
 
 function assertSharedAnnouncementContent({ subject, text, html }) {
   if (typeof subject !== "string" || !subject.trim()) {
@@ -103,8 +128,8 @@ function assertSharedAnnouncementContent({ subject, text, html }) {
   }
   if (!text && !html) throw new Error("An announcement requires a text or HTML body.");
   for (const part of [subject, text, html]) {
-    if (typeof part === "string"
-      && (PRIVATE_INVITATION_MARKERS.some((marker) => marker.test(part)) || TOKEN_SHAPED.test(part))) {
+    if (typeof part === "string" && decodedForms(part).some((form) =>
+      PRIVATE_INVITATION_MARKERS.some((marker) => marker.test(form)) || TOKEN_SHAPED.test(form))) {
       throw new Error("A shared announcement cannot contain a private invitation link or token.");
     }
   }
@@ -118,14 +143,19 @@ export function listApprovedAnnouncementRecipients(roster, competitionId) {
     || roster?.competitionId !== competitionId || !Array.isArray(roster.contestants)) {
     throw new Error("The protected roster does not match the announcement competition.");
   }
-  const approved = [];
+  // Reject an ambiguous roster before filtering: the same address on two rows (for example one
+  // opted in and one opted out) must never resolve to "approved".
   const seen = new Set();
   for (const contestant of roster.contestants) {
-    if (contestant?.emailOptIn !== true || contestant.isActive === false
-      || typeof contestant.email !== "string" || typeof contestant.displayName !== "string") continue;
+    if (typeof contestant?.email !== "string" || !contestant.email.trim()) continue;
     const address = normalizeAddress(contestant.email);
     if (seen.has(address)) throw new Error("The protected roster lists an address more than once.");
     seen.add(address);
+  }
+  const approved = [];
+  for (const contestant of roster.contestants) {
+    if (contestant?.emailOptIn !== true || contestant.isActive === false
+      || typeof contestant.email !== "string" || typeof contestant.displayName !== "string") continue;
     approved.push({ displayName: contestant.displayName.trim(), email: contestant.email.trim() });
   }
   return approved;
@@ -143,6 +173,7 @@ export function buildAnnouncementPayload(announcement, recipients, { roster, com
   const approved = new Map(listApprovedAnnouncementRecipients(roster, competitionId)
     .map((entry) => [normalizeAddress(entry.email), entry]));
   const used = new Set();
+  const mailboxes = [];
   recipients.forEach((recipient, index) => {
     const position = index + 1;
     const address = typeof recipient?.email === "string" ? normalizeAddress(recipient.email) : "";
@@ -153,9 +184,10 @@ export function buildAnnouncementPayload(announcement, recipients, { roster, com
       throw new Error(`Announcement recipient ${position} does not use the roster display name.`);
     }
     used.add(address);
+    mailboxes.push(match); // send to the roster's own spelling, not the caller's
   });
   assertSharedAnnouncementContent(announcement);
-  return buildPayload(announcement, recipients);
+  return buildPayload(announcement, mailboxes);
 }
 
 export class InvitationDeliveryError extends Error {

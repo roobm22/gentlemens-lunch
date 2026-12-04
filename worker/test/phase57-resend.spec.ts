@@ -268,7 +268,7 @@ it("builds one shared announcement with all approved named recipients", () => {
   expect(listApprovedAnnouncementRecipients(ANNOUNCEMENT_ROSTER, "SYNTH-GL27")).toEqual([ZOE, { ...SAM, email: "sam@example.test" }]);
   expect(JSON.parse(buildAnnouncementPayload(ANNOUNCEMENT, [ZOE, SAM], APPROVAL))).toEqual({
     from: "Gentlemen’s Lunch <commissioner@molinagentlemen.us>",
-    to: ['"Zoë, \\"Captain\\" \\\\ West" <zoe+pool@example.test>', '"Sam (Jr.)" <Sam@example.test>'],
+    to: ['"Zoë, \\"Captain\\" \\\\ West" <zoe+pool@example.test>', '"Sam (Jr.)" <sam@example.test>'],
     ...ANNOUNCEMENT,
   });
 });
@@ -317,6 +317,26 @@ it.each([
   expect(SYNTHETIC_TOKEN).toMatch(/^[A-Za-z0-9_-]{43}$/);
   expect(() => buildAnnouncementPayload({ ...ANNOUNCEMENT, ...change }, [ZOE, SAM], APPROVAL))
     .toThrow(/^A shared announcement cannot contain a private invitation link or token\.$/);
+});
+
+it.each([
+  ["a single-case token", { text: `Code: ${"a".repeat(20)}${"b".repeat(23)}` }],
+  ["a digits-and-dashes token", { text: `Code: ${"0123456789-_".repeat(3)}0123456` }],
+  ["a double-percent-encoded link", { text: "https://molinagentlemen.us/%2523invite%252FGL27%252Fx" }],
+  ["an entity-encoded link", { html: "<a href='https://molinagentlemen.us/&#x23;invite&#47;GL27/x'>x</a>" }],
+  ["a mixed entity and percent link", { html: "<p>molinagentlemen.us/&amp;#35;invite%2FGL27</p>" }],
+])("refuses an announcement containing %s", (_label, change) => {
+  expect(() => buildAnnouncementPayload({ ...ANNOUNCEMENT, ...change }, [ZOE, SAM], APPROVAL))
+    .toThrow(/^A shared announcement cannot contain a private invitation link or token\.$/);
+});
+
+it("refuses a roster that lists one address on two rows, even if one row is opted out", () => {
+  const roster = { ...ANNOUNCEMENT_ROSTER, contestants: [
+    ...ANNOUNCEMENT_ROSTER.contestants,
+    { userId: "zoe2", displayName: "Zoe Two", email: "ZOE+pool@example.test", isActive: true, emailOptIn: false },
+  ] };
+  expect(() => buildAnnouncementPayload(ANNOUNCEMENT, [ZOE], { roster, competitionId: "SYNTH-GL27" }))
+    .toThrow(/^The protected roster lists an address more than once\.$/);
 });
 
 it("allows long public lowercase URL slugs in a shared announcement", () => {
