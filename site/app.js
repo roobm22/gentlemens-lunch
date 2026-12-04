@@ -394,12 +394,11 @@
     const nativeEnabled = Boolean(subApi && apiBaseUrl && subApi.isNativeSubmissionSeason(s.id, window.GL_CONFIG));
 
     if (!nativeEnabled) {
-      const banner = `<div class="card leader preview-banner">${JACKET}<div><div class="eyebrow">Coming soon</div>
+      // Online intake disabled in config.js (frontend rollback). Saved picks stay on the server.
+      const banner = `<div class="card leader preview-banner">${JACKET}<div><div class="eyebrow">Online picks unavailable</div>
         <div class="who">${esc(s.title)} picks</div>
-        <p><b>New this year:</b> we're moving picks to a Google Form. The form goes live <b>no later than this year's lunch</b>,
-        and the survey closes <b>${esc(fmtPicksCloseET(s.picks_close))}</b>.</p>
-        <p>The preliminary categories are listed below.${sheet}</p>
-        <p><b>These categories aren't final yet.</b> If you have suggestions, reach out to Robert.</p></div></div>`;
+        <p>Online picks are temporarily unavailable. Picks you already saved are safe.</p>
+        <p class="meta">Picks are due <b>${esc(fmtPicksCloseET(s.picks_close))}</b>. Robert will share an update.${sheet}</p></div></div>`;
       return banner + staticPreviewBody(d);
     }
 
@@ -424,6 +423,14 @@
     const detail = sub.apiDetail;
     const comp = detail.competition;
     const cutoffText = fmtPicksCloseET(comp.exclusiveCutoffAt || s.picks_close);
+
+    if (comp.submissionsPaused) {
+      const banner = `<div class="card leader preview-banner">${JACKET}<div><div class="eyebrow">Online picks paused</div>
+        <div class="who">${esc(comp.title)} picks</div>
+        <p>Online picks are paused for maintenance. Picks you already saved are safe.</p>
+        <p class="meta">Picks are due <b>${esc(cutoffText)}</b>. Please check back later.${sheet}</p></div></div>`;
+      return banner + staticPreviewBody(d);
+    }
 
     if (!comp.acceptingSubmissions) {
       const closedMsg = comp.lifecycleState === "open" && comp.opensAt && new Date().toISOString() < comp.opensAt

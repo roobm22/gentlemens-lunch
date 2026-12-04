@@ -510,6 +510,8 @@
       case "INVITATION_INVALID":
       case "INVITATION_MISMATCH":
         return fallbackMessage || "This private invitation cannot be used. Reopen your invitation email or contact the commissioner.";
+      case "SUBMISSIONS_PAUSED":
+        return "Online picks are paused for maintenance. Your saved picks are safe and nothing was changed. Please try again later.";
       case "PREDICTIONS_HIDDEN":
         return "Predictions remain hidden until the official reveal.";
       case "OFFLINE":
