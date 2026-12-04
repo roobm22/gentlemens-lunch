@@ -15,7 +15,7 @@ Gentlemen’s Lunch tracks a family prediction pool in sports, markets and curre
 
 GL16’s confirmed champion is recorded in the canonical history. The website omits GL16 from its season selector and Hall of Champions while the founding archive lacks complete picks, results and final standings. Old GL16 links open the requested tab on the active season. [Historical coverage](docs/maintainer-notes.md#historical-coverage).
 
-Current standings count only final categories. Projected standings also count interim awards. Winner/runner-up and exact matches use the question’s points. Closest guesses use absolute distance, and rankings use the sum of position errors. Tied distances or ranking errors share a tier and the next distinct error gets the next tier. Overall point totals use shared ranks with places skipped. The defending champion keeps the title in a qualifying first-place tie. [Scoring details and the GL26 ruling](docs/maintainer-notes.md#the-2026-record).
+Current standings count only final categories. Projected standings also count interim awards. Winner/runner-up and exact matches use the question’s points. Closest guesses use absolute distance, and rankings use the sum of position errors. Tied distances or ranking errors share a tier and the next distinct error gets the next tier. Overall point totals use shared ranks with places skipped. The defending champion keeps the title in a qualifying first-place tie. [Scoring details and the GL26 ruling](docs/maintainer-notes.md#the-2026-record). Cancelled or postponed questions score nothing, rates are compared in percentage points, and answers match ignoring case, accents and spacing or through listed aliases. [Scoring inputs](docs/maintainer-notes.md#scoring-inputs) · [Open rule interpretations](docs/open-rule-interpretations.md)
 
 ## Try the proposed ballot
 
@@ -42,6 +42,7 @@ Run the Worker, frontend, local-phone, and D1-to-Python checks for Phases 5 thro
 
 ```sh
 (cd worker && npm run typecheck && npm run test && npm run test:ops && npm run test:frontend && npm run test:local-phone)
+python3 -m unittest discover -s scripts/tests -p "test_scoring_integrity.py" -v
 python3 -m unittest discover -s scripts/tests -p "test_backups_*.py" -v
 python3 -m unittest discover -s scripts/tests -p "test_phase5_*.py" -v
 ```

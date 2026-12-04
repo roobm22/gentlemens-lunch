@@ -10,7 +10,7 @@ from __future__ import annotations
 import datetime as dt
 import shutil
 
-from glcore import ROOT, SEASONS, closest_number, load_json, save_json, score_season
+from glcore import ROOT, SEASONS, answer_review_reason, closest_number, load_json, save_json, score_season
 from make_forms import today_values
 from public_archive_lib import (
     PrivacyViolationError,
@@ -48,6 +48,8 @@ def flags_for(scored: dict, players: dict) -> list[str]:
                 out.append(f"{scored['season']['id']} {c['id']}: {name}'s pick '{pick}' is not a {kind}")
             elif c["type"] == "ranking" and "error" in c["detail"].get(pid, {}):
                 out.append(f"{scored['season']['id']} {c['id']}: {name}'s ranking '{pick}' is incomplete")
+            elif c["status"] in ("final", "live") and (why := answer_review_reason(c, pick, c["result"])):
+                out.append(f"{scored['season']['id']} {c['id']}: {name}'s pick '{pick}' {why}; Robert to rule")
     return out
 
 
