@@ -4,6 +4,8 @@ Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source 
 
 ## P0 · Protect GL27 picks through release
 
+**Status (audit remediation PR 1).** A single fail-closed publication check, a complete-artifact inspection, pinned refresh dependencies, a gated three-job Pages workflow, rule-drift detection and a synthetic reveal rehearsal are implemented. [Publication gate and reveal procedure](publication-and-reveal.md). Remaining: name the release approver and rehearse the reveal with the maintainers before GL27 is revealed.
+
 **Confirmed gap.** The public GL27 payload has 184 null answer slots today. Adding accepted picks to the usual season input would place them in Git and then in generated category data, even while the page shows a preview. Printable sheets and stray files under `site/` also enter the Pages artifact. [Scorer](../scripts/glcore.py) · [Builder](../scripts/build.py) · [Ignore rules](../.gitignore)
 
 **Work and completion.** Keep raw responses, revisions and edit links outside the checkout throughout the season. Before the first public commit, review only the explicitly released subset. Check staged paths and content locally before committing to any public branch. Run the same privacy check in CI before any bot commit, artifact upload or deployment. In a clean scratch build, allow only expected files and public fields. Cover direct picks, derived awards or distances, named scorers on the preview Schedule tab, exports, worksheets and stale files. A synthetic hidden answer must fail without printing it or uploading anything. A blank preview must pass. A documented release must admit only its approved scope. A remote PR check alone would run after a public disclosure.
@@ -38,6 +40,8 @@ Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source 
 **Decision.** Record which revision the maintainers authorize as the baseline. Keep expected values independent of the scorer under test. A normal test run must never regenerate its own baseline. An approved correction needs its own decision and versioned record.
 
 ## P0 · Gate publication with GitHub Actions
+
+**Status (audit remediation PR 1).** Implemented: `scripts/release-checks.sh` gates commit and deployment; PR validation runs the same suites and artifact inspection as separate read-only CI steps. Partial-quote retention is tracked separately.
 
 **Confirmed gap.** The current workflow builds and deploys without running scoring tests, historical-integrity checks or privacy checks. It tolerates fetch failures, and individual quote failures can produce partial snapshots. [Workflow](../.github/workflows/refresh-and-deploy.yml) · [Fetcher](../scripts/fetch_prices.py)
 

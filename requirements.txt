@@ -1,1 +1,26 @@
-yfinance
+# Pinned for the scheduled price refresh (GL-10). Verified 2026-12-03: scripts/fetch_prices.py ran
+# with this exact set (resolved locally on Python 3.14), and every pin has a CPython 3.12 manylinux
+# wheel for the Actions runner. To update: install yfinance in a fresh venv, run the fetch in a
+# scratch copy, replace these pins with `pip freeze`, and let the workflow's release checks pass.
+beautifulsoup4==4.15.0
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+curl_cffi==0.17.0
+idna==3.21
+lxml==6.2.1
+numpy==2.5.5
+pandas==3.1.2
+peewee==4.5.3
+platformdirs==4.14.9
+protobuf==7.36.2
+pycparser==3.12
+python-dateutil==4.0.0
+pytz==2026.6
+requests==2.34.2
+soupsieve==4.1.4
+typing_extensions==4.16.0
+tzdata==2026.6
+urllib3==2.8.0
+websockets==17.4
+yfinance==1.8.0

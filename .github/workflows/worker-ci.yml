@@ -2,7 +2,7 @@ name: Worker & D1 CI
 
 on:
   pull_request:
-    branches: [main]
+    # Any base branch, so stacked PRs are validated before they reach main.
     types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
@@ -122,6 +122,14 @@ jobs:
 
       - name: Run Phase 5 historical website, GL27 & D1 scoring bridge test suite
         run: python3 -m unittest discover -s scripts/tests -p "test_phase5_*.py" -v
+
+      - name: Run publication gate, rule drift & synthetic reveal rehearsal
+        run: python3 -m unittest discover -s scripts/tests -p "test_publication_gate.py" -v
+
+      - name: Build the site and inspect the complete Pages artifact
+        run: |
+          python3 scripts/build.py
+          python3 scripts/check_publication.py
 
       - name: Verify stored archives and dry-run monthly & weekly workflows
         run: |

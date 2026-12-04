@@ -309,6 +309,22 @@ function findMiniflareSqlite(persistDir) {
   return f ? path.join(dir, f) : null;
 }
 
+// The bridge needs a recorded reveal authorization for native competitions
+// (scripts/publication.py). The rehearsal is synthetic, so derive a matching
+// season config from the export itself with a synthetic authorization.
+function writeSyntheticSeasonConfig(exportPath, approvedAt) {
+  const exported = JSON.parse(fs.readFileSync(exportPath, "utf8"));
+  const comp = exported.competition ?? {};
+  const config = {
+    ...comp,
+    categories: exported.questions ?? [],
+    reveal_authorization: { approved_by: "Staging synthetic rehearsal", approved_at: approvedAt, scope: "season" },
+  };
+  const outPath = `${exportPath}.synthetic-season.json`;
+  fs.writeFileSync(outPath, `${JSON.stringify(config, null, 2)}\n`, "utf8");
+  return outPath;
+}
+
 async function main() {
   const { flags } = parseCliArgs(process.argv.slice(2));
   const requestedComp = flags.get("competition") ?? "SYNTH-STAGE-GL27-20261201";
@@ -831,6 +847,8 @@ async function main() {
         path.join(REPO_ROOT, "scripts/d1_scoring_bridge.py"),
         "--d1-export",
         w1Export,
+        "--season-config",
+        writeSyntheticSeasonConfig(w1Export, JSON.parse(fs.readFileSync(w1Export, "utf8")).competition.reveals_at),
         "--results",
         w1ResultsPath,
         "--prices",
@@ -910,6 +928,8 @@ async function main() {
         path.join(REPO_ROOT, "scripts/d1_scoring_bridge.py"),
         "--d1-export",
         w1Export,
+        "--season-config",
+        writeSyntheticSeasonConfig(w1Export, JSON.parse(fs.readFileSync(w1Export, "utf8")).competition.reveals_at),
         "--results",
         w2ResultsPath,
         "--prices",
@@ -1048,6 +1068,8 @@ async function main() {
         path.join(REPO_ROOT, "scripts/d1_scoring_bridge.py"),
         "--d1-export",
         finalExport,
+        "--season-config",
+        writeSyntheticSeasonConfig(finalExport, JSON.parse(fs.readFileSync(finalExport, "utf8")).competition.reveals_at),
         "--results",
         finalResultsPath,
         "--as-of",

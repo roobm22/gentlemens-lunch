@@ -745,6 +745,23 @@ export function syncLocalOverlayAndBackups(paths, sqlitePath, options = {}) {
     d1ExportPath,
   ]);
 
+  // The local D1 runs a simulated deadline and reveal, so give the bridge a synthetic copy
+  // of season.json that matches it (cutoff, reveal time and a synthetic reveal record);
+  // the rule-drift and publication checks still apply to every other field.
+  const exportedCompetition = JSON.parse(fs.readFileSync(d1ExportPath, "utf8")).competition ?? {};
+  const syntheticSeason = JSON.parse(
+    fs.readFileSync(path.join(REPO_ROOT, "seasons", "GL27", "season.json"), "utf8"),
+  );
+  syntheticSeason.picks_close = exportedCompetition.picks_close;
+  syntheticSeason.reveals_at = exportedCompetition.reveals_at ?? exportedCompetition.picks_close;
+  syntheticSeason.reveal_authorization = {
+    approved_by: "Local synthetic rehearsal",
+    approved_at: syntheticSeason.reveals_at,
+    scope: "season",
+  };
+  const syntheticSeasonPath = path.join(paths.tmpDir, "gl27-synthetic-season.json");
+  fs.writeFileSync(syntheticSeasonPath, `${JSON.stringify(syntheticSeason, null, 2)}\n`, "utf8");
+
   const bridgeStdout = execFileSync(
     "python3",
     [
@@ -752,7 +769,7 @@ export function syncLocalOverlayAndBackups(paths, sqlitePath, options = {}) {
       "--d1-export",
       d1ExportPath,
       "--season-config",
-      path.join(REPO_ROOT, "seasons", "GL27", "season.json"),
+      syntheticSeasonPath,
       "--results",
       resultsPath,
       "--prices",

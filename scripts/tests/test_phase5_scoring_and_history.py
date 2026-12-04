@@ -37,6 +37,8 @@ import glcore
 import monthly_backup
 import public_archive_lib as pal
 import weekly_snapshot
+from _fixtures import reset_season_to_prereveal
+from publication import publication_eligibility
 
 
 def _copy_minimal_repo(tmp_dir: Path) -> Path:
@@ -48,6 +50,7 @@ def _copy_minimal_repo(tmp_dir: Path) -> Path:
     shutil.copytree(REPO_ROOT / "site" / "data", root / "site" / "data")
     shutil.copytree(REPO_ROOT / "archive" / "historical-data", root / "archive" / "historical-data")
     shutil.copytree(REPO_ROOT / "archive" / "historical-sources", root / "archive" / "historical-sources")
+    reset_season_to_prereveal(root)
     return root
 
 
@@ -205,12 +208,13 @@ class TestHistoricalWebsiteIntegration(unittest.TestCase):
         self.assertEqual(len(season_qids), 23)
         self.assertEqual(season_qids, form_qids)
 
-        # Zero unrevealed picks in site/data/GL27.json (207 null slots) and no seasons/GL27/picks.json
+        # Until an authorized reveal, the checkout holds zero GL27 picks (207 null slots).
         self.assertEqual(sum(len(c["picks"]) for c in site_gl27["categories"]), 207)
-        self.assertTrue(all(v is None for c in site_gl27["categories"] for v in c["picks"].values()))
-        gl27_picks_path = REPO_ROOT / "seasons" / "GL27" / "picks.json"
-        if gl27_picks_path.exists():
-            self.assertFalse(pal.has_any_non_null_pick(json.loads(gl27_picks_path.read_text(encoding="utf-8"))))
+        if not publication_eligibility(gl27_season)["eligible"]:
+            self.assertTrue(all(v is None for c in site_gl27["categories"] for v in c["picks"].values()))
+            gl27_picks_path = REPO_ROOT / "seasons" / "GL27" / "picks.json"
+            if gl27_picks_path.exists():
+                self.assertFalse(pal.has_any_non_null_pick(json.loads(gl27_picks_path.read_text(encoding="utf-8"))))
 
         # build.py must fail closed if any non-null pick appears in a preview season
         with tempfile.TemporaryDirectory() as td:
@@ -520,8 +524,17 @@ class TestD1ScoringBridgeAndPhase4Integration(unittest.TestCase):
             self.assertIsNone(pub_export["picks"]["mike"]["scotus"])
             self.assertEqual(pub_export["coverage"]["withdrawn_count"], 1)
 
+            # A native (non-historical) season needs a recorded reveal authorization.
+            synth_cfg = copy.deepcopy(gl27_season)
+            synth_cfg["id"] = "SYNTH-GL27"
+            synth_cfg["picks_close"] = pub_export["competition"]["picks_close"]
+            synth_cfg["reveal_authorization"] = {
+                "approved_by": "Synthetic Commissioner",
+                "approved_at": "2026-12-05T06:00:00.000Z",
+            }
             bridged = bridge.run_bridge(
                 pub_export,
+                season_config=synth_cfg,
                 as_of=dt.datetime(2027, 12, 24, 0, 0, tzinfo=dt.timezone.utc),
                 root=REPO_ROOT,
             )
