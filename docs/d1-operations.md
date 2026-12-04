@@ -52,7 +52,8 @@ Real participant email addresses must **never** be committed to Git, SQL migrati
      ]
    }
    ```
-2. Validate first in `--dry-run --verify-history` mode (checks email syntax, uniqueness, no silent identity merge, and historical presence for returning players vs. absence for new contestants like `mike`, without printing any email addresses):
+   Every contestant must set `emailOptIn` explicitly to `true` or `false`. The importer rejects a missing or non-boolean value with `EMAIL_CONSENT_REQUIRED` and never treats an absent field as consent.
+2. Validate first in `--dry-run --verify-history` mode (checks email syntax, uniqueness, explicit email consent, no silent identity merge, and historical presence for returning players vs. absence for new contestants like `mike`, without printing any email addresses):
    ```sh
    cd worker
    npm run import:roster -- \

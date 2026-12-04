@@ -1,6 +1,6 @@
 # Review Gentlemen’s Lunch on your computer
 
-Robert, start from [PR #40](https://github.com/roobm22/gentlemens-lunch/pull/40). Give the PR link to your Claude Opus 5.5 coding agent and ask it to follow this guide. Work through one acceptance stage at a time, with a chance to give feedback before moving on. The review copy has public GL16–GL26 history and a synthetic GL27 ballot. Its picks and deadlines are disposable and local to your computer.
+Robert, start from `main` (the current release) or, to review an open pull request, from that PR’s branch. Give the PR link or `main` to your coding agent and ask it to follow this guide. Work through one acceptance stage at a time, with a chance to give feedback before moving on. The review copy has public GL16–GL26 history and a synthetic GL27 ballot. Its picks and deadlines are disposable and local to your computer.
 
 ## A. Independent PR review
 
@@ -10,7 +10,7 @@ Use earlier reports as context. Verify the behavior yourself and report each con
 
 ## B. Local startup
 
-Install Git, Node.js 22 or 24 LTS (includes npm), Python 3.10 or newer with system time-zone data, and the SQLite 3.38+ command-line tool (`sqlite3`). Check them with:
+Install Git, Node.js 22 (22.12 or newer) or 24 LTS (includes npm), Python 3.10 or newer with system time-zone data, and the SQLite 3.38+ command-line tool (`sqlite3`). Check them with:
 
 ```sh
 git --version
@@ -22,10 +22,10 @@ sqlite3 --version
 On macOS with Homebrew, an older SQLite can be replaced on your PATH with `brew install sqlite` and `export PATH="$(brew --prefix sqlite)/bin:$PATH"`. On Ubuntu, use `sudo apt install git python3 sqlite3 tzdata` and obtain Node LTS from its official downloads. Fresh-checkout startup has been verified on macOS and the Ubuntu GitHub Actions runner. Windows WSL2 is unverified. On a machine without a supported desktop opener, paste the printed Local URL into your browser. [Node.js downloads](https://nodejs.org/en/download)
 
 ```sh
-git clone --branch feat/phase-5.5-local-mobile-testing https://github.com/roobm22/gentlemens-lunch.git
+git clone https://github.com/roobm22/gentlemens-lunch.git
 cd gentlemens-lunch
-git fetch origin main
-git diff origin/main...HEAD
+# Optional: review an open PR instead of main (replace 53 with the PR number)
+git fetch origin pull/53/head:review-pr && git checkout review-pr && git diff origin/main...HEAD
 npm run review
 ```
 
@@ -37,7 +37,7 @@ For tablet or phone review, stop the runner with **Ctrl+C**, then run `npm run r
 
 Have your agent pause after each stage to record what you observed and any feedback.
 
-1. **Navigate.** Try GL27 and the GL16–GL26 season picker. Open **History** and check GL16’s partial founding record and a complete season such as GL26. Visit **Standings**, **Schedule & Results**, **Markets**, and **Rules**. Expect the selected season’s public scores, dates, market information and rules. Unavailable historical detail should stay explicitly unavailable.
+1. **Navigate.** Try GL27 and the GL17–GL26 season picker. GL16 is intentionally absent from the picker and the Hall of Champions while its founding archive is partial; open an old GL16 link such as `#history/GL16` and confirm it falls back to the same tab on the active season. Open **History** and check a complete season such as GL26. Visit **Standings**, **Schedule & Results**, **Markets**, and **Rules**. Expect the selected season’s public scores, dates, market information and rules. Unavailable historical detail should stay explicitly unavailable.
 2. **Enter picks.** On GL27 **Picks**, choose a synthetic contestant. Try a searchable sports-team selector, a binary choice, and an expanded **Details** panel. Search the Wimbledon and Masters ranked lists and try **Other player…**. Enter a dollar forecast and Fed percentage, reorder the Magnificent Seven by drag handle and move buttons, and choose an MLB opening date. Check that selections and displayed units carry through to review.
 3. **Submit.** Save a partial ballot, then fill a complete 23-question ballot in a separate synthetic scenario. Check the review screen, confirmation and an in-session revision. Ordinary name selection should open a blank ballot on a fresh visit. Use section E for private retrieval.
 4. **Check physical devices.** Try a desktop window, a tablet and a phone where available. In Safari, check the decimal keyboard, a single S&P 500 dollar sign, native MLB date picker and touchscreen ranking controls. Check readability, scrolling and the selected ranking in portrait and landscape. Record which devices and browsers you actually tested.

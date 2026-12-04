@@ -79,13 +79,15 @@ Verify that the command printed the email ID and new invitation ID, that Resend 
 
 For a shared announcement, prepare the approved list from active, opted-in contestants in the protected roster. Pair each current `displayName` with the verified `email`. Use the reviewed announcement text and public website link. Keep the two message types separate: a private invitation link goes only in its one-person invitation, and a shared announcement contains only the approved shared `To` list and no invitation link.
 
+`buildAnnouncementPayload` enforces both rules against the parsed protected roster. Every recipient must be an active contestant with `emailOptIn: true` in the roster for the named competition, use that roster `displayName`, and appear once. It refuses unknown, opted-out, inactive, duplicate or renamed recipients, and a roster for a different competition. It also refuses a subject, text or HTML body that contains an `#invite/` link (including URL- or HTML-encoded forms), the `X-GL-Invitation` header name, or a mixed-case 43-character value shaped like an invitation token. Errors identify recipients by position, not address. `listApprovedAnnouncementRecipients(roster, competitionId)` returns every eligible recipient. One-person invitations keep using `buildResendPayload` and are unchanged.
+
 Every recipient sees the whole `To` list, so each named contestant’s address is disclosed to the other recipients. Approve the list on that basis. The sender is unmonitored: **Reply** goes only to that address and reaches nobody, while **Reply All** goes to every other contestant on the list. State this when the wording and recipients are approved.
 
 ```js
-// Import path relative to the repository root.
+// Import path relative to the repository root. `roster` is the parsed protected roster JSON.
 import { buildAnnouncementPayload } from "./worker/src/invitation-email.mjs";
 
-const payload = buildAnnouncementPayload(announcement, approvedRecipients);
+const payload = buildAnnouncementPayload(announcement, approvedRecipients, { roster, competitionId: "GL27" });
 ```
 
 Before dispatch, record the following privately, outside Git and generated files:

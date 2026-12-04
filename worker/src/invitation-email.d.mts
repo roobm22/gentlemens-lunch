@@ -23,7 +23,28 @@ export function formatRecipientMailbox(recipient: EmailRecipient): string;
 
 export function buildResendPayload(email: InvitationEmail, recipient: EmailRecipient): string;
 
-export function buildAnnouncementPayload(email: InvitationEmail, recipients: readonly EmailRecipient[]): string;
+export interface ProtectedRosterContestant {
+  readonly displayName?: unknown;
+  readonly email?: unknown;
+  readonly isActive?: unknown;
+  readonly emailOptIn?: unknown;
+}
+
+export interface ProtectedRoster {
+  readonly competitionId?: unknown;
+  readonly contestants?: readonly ProtectedRosterContestant[];
+}
+
+export function listApprovedAnnouncementRecipients(
+  roster: ProtectedRoster,
+  competitionId: string,
+): EmailRecipient[];
+
+export function buildAnnouncementPayload(
+  email: InvitationEmail,
+  recipients: readonly EmailRecipient[],
+  approval: { roster: ProtectedRoster; competitionId: string },
+): string;
 
 export class InvitationDeliveryError extends Error {
   readonly retryable: boolean;

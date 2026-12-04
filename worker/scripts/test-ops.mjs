@@ -447,7 +447,7 @@ function main() {
     // Staging target rejects non-synthetic domain
     const nonSynthFixture = path.join(tmpDir, "roster-non-synth.json");
     baseFixture.contestants = [
-      { userId: "bob", displayName: "Bob", email: "bob@real-domain.org" },
+      { userId: "bob", displayName: "Bob", email: "bob@real-domain.org", emailOptIn: true },
     ];
     fs.writeFileSync(nonSynthFixture, JSON.stringify(baseFixture), { mode: 0o600 });
     const stagingErr = runNodeExpectFailure("scripts/import-roster.mjs", [
@@ -459,6 +459,40 @@ function main() {
     ]);
     assert(stagingErr.includes("STAGING_PRIVACY_VIOLATION"));
     assert(!stagingErr.includes("bob@real-domain.org"));
+
+    // Email consent must be explicit: a missing or non-boolean emailOptIn is rejected before any write
+    for (const [label, consent] of [["missing", undefined], ["string", "yes"], ["null", null]]) {
+      const consentFixture = path.join(tmpDir, `roster-consent-${label}.json`);
+      const contestants = JSON.parse(fs.readFileSync(synthFixturePath, "utf8")).contestants.map((c) =>
+        c.userId === "carlos" ? { ...c, emailOptIn: consent } : c,
+      );
+      fs.writeFileSync(consentFixture, JSON.stringify({ competitionId: "SYNTH-GL27", contestants }), {
+        mode: 0o600,
+      });
+      const consentErr = runNodeExpectFailure("scripts/import-roster.mjs", [
+        "--file",
+        consentFixture,
+        "--sqlite",
+        dbPath,
+        "--apply",
+      ]);
+      assert(consentErr.includes("EMAIL_CONSENT_REQUIRED"), `${label} consent must be rejected`);
+      assert(consentErr.includes("'carlos'"));
+      assert(!consentErr.includes("@gl-synth.example"));
+    }
+    const explicitOptOutFixture = path.join(tmpDir, "roster-consent-false.json");
+    const optOutContestants = JSON.parse(fs.readFileSync(synthFixturePath, "utf8")).contestants.map(
+      (c) => (c.userId === "carlos" ? { ...c, emailOptIn: false } : c),
+    );
+    fs.writeFileSync(
+      explicitOptOutFixture,
+      JSON.stringify({ competitionId: "SYNTH-GL27", contestants: optOutContestants }),
+      { mode: 0o600 },
+    );
+    const optOutDryRun = JSON.parse(
+      runNode("scripts/import-roster.mjs", ["--file", explicitOptOutFixture, "--sqlite", dbPath, "--dry-run"]),
+    );
+    assert.equal(optOutDryRun.contestants.find((c) => c.userId === "carlos").userAction, "update");
 
     // 3. Seed one synthetic audited prediction chain event into SYNTH-GL27 and verify encrypted backup + restore + checkpoints
     const ts = "2026-11-30T18:00:00.000Z";
@@ -1190,6 +1224,7 @@ function main() {
           "historical_immutability_triggers",
           "roster_import_idempotency_and_email_updates",
           "email_conflict_and_staging_privacy_guard",
+          "explicit_email_consent_required",
           "encrypted_backup_hmac_checkpoint_and_restore_verify",
           "tamper_and_wrong_key_detection",
           "health_check_and_retention_pruning",
