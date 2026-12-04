@@ -12,7 +12,12 @@ import {
   MutationError,
   verifyCompetitionAuditChain,
 } from "../src/index.js";
-import { createSyntheticLocalActor, seedSyntheticCompetition } from "./helpers.js";
+import {
+  createSyntheticLocalActor,
+  ensureSyntheticInvitation,
+  seedSyntheticCompetition,
+  withSyntheticInvitation,
+} from "./helpers.js";
 
 class ManualClock implements Clock {
   public constructor(private currentIso: string) {}
@@ -124,7 +129,7 @@ async function seedPhase3Fixture(db: D1Database): Promise<void> {
   });
 }
 
-function callWorker(
+async function callWorker(
   method: string,
   path: string,
   service: AuditedPredictionService,
@@ -135,7 +140,7 @@ function callWorker(
     method,
     headers: {
       ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-      ...headers,
+      ...(await withSyntheticInvitation(env.DB, method, path, body, headers)),
     },
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
   };
@@ -245,8 +250,9 @@ describe("Phase 3 Simplified Competition Backend", () => {
         idempotencyKey: "mike-inactive-submit",
       },
     );
-    expect(inactiveSubmit.status).toBe(403);
-    expect(await inactiveSubmit.json()).toMatchObject({ error: "UNAUTHORIZED" });
+    // The deactivated contestant's invitation no longer resolves, so the write never reaches the service.
+    expect(inactiveSubmit.status).toBe(401);
+    expect(await inactiveSubmit.json()).toMatchObject({ error: "INVITATION_INVALID" });
 
     // Submitting against historical competition is rejected
     const histRes = await callWorker(
@@ -638,19 +644,30 @@ describe("Phase 3 Simplified Competition Backend", () => {
     const adminHttpGet = await SELF.fetch("https://example.local/api/admin/activity");
     expect(adminHttpGet.status).toBe(403);
 
+    const bobToken = (await ensureSyntheticInvitation(env.DB, COMP_ID, "bob"))!;
     const badContentType = await callWorker(
+      "POST",
+      `/api/competitions/${COMP_ID}/predictions`,
+      service,
+      "plain",
+      { "Content-Type": "text/plain", "X-GL-Invitation": bobToken },
+    );
+    expect(badContentType.status).toBe(415);
+
+    // Without a token the request is refused before its body is read.
+    const tokenlessBadContentType = await callWorker(
       "POST",
       `/api/competitions/${COMP_ID}/predictions`,
       service,
       "plain",
       { "Content-Type": "text/plain" },
     );
-    expect(badContentType.status).toBe(415);
+    expect(tokenlessBadContentType.status).toBe(401);
 
     const oversized = await handleWorkerRequest(
       new Request(`https://example.local/api/competitions/${COMP_ID}/predictions`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-GL-Invitation": bobToken },
         body: JSON.stringify({ pad: "x".repeat(70 * 1024) }),
       }),
       env as unknown as { DB: D1Database; ENVIRONMENT: string },

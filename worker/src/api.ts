@@ -3,6 +3,7 @@ import { MutationError } from "./errors.js";
 import { allowsInvitationOperator, runInvitationOperator } from "./invitation-operator.js";
 import {
   INVITATION_HEADER,
+  type ResolvedInvitation,
   assertInvitationScope,
   listOwnCurrentPredictions,
   resolveInvitationToken,
@@ -203,12 +204,50 @@ function decodePathSegment(segment: string, fieldName: string): string {
   }
 }
 
+/**
+ * Every participant write must carry the contestant's own private invitation
+ * token (decision of 2026-12-04, superseding the earlier name-selection fallback).
+ * The token is resolved first, before the body is read, so an unauthenticated
+ * request learns nothing and costs nothing. A missing, malformed, unknown,
+ * revoked or replaced token is `401`, an expired one is `401`, and a token for
+ * another competition is `403 INVITATION_MISMATCH`. There is no environment
+ * that skips this check: local and staging runtimes mint synthetic invitations.
+ */
+async function requireInvitationForWrite(
+  request: Request,
+  env: Env,
+  service: AuditedPredictionService,
+  competitionId: string,
+): Promise<ResolvedInvitation> {
+  const rawToken = request.headers.get(INVITATION_HEADER);
+  if (rawToken === null || rawToken.trim().length === 0) {
+    throw new MutationError(
+      "INVITATION_REQUIRED",
+      "Picks can only be saved from your private invitation link. Open the link from your invitation email, or contact the commissioner.",
+    );
+  }
+  const invitation = await resolveInvitationToken(env.DB, rawToken.trim(), service.nowIsoUtc());
+  if (invitation.competitionId !== competitionId) {
+    throw new MutationError(
+      "INVITATION_MISMATCH",
+      "This invitation link belongs to a different contestant or competition.",
+    );
+  }
+  return invitation;
+}
+
+/**
+ * Parses and validates a participant write body. The acting participant is the
+ * invitation's participant (never a name the caller chose); the body's
+ * `participantId` must agree with it.
+ */
 async function parseParticipantPostBody(
   request: Request,
-  competitionId: string,
+  invitation: ResolvedInvitation,
 ) {
   const body = await parseJsonObjectBody(request);
   const participantId = validateScopedId(body.participantId, "participantId");
+  assertInvitationScope(invitation, invitation.competitionId, participantId);
   const headerKey = request.headers.get("Idempotency-Key");
   const bodyKey = body.idempotencyKey;
   if (
@@ -223,28 +262,11 @@ async function parseParticipantPostBody(
     );
   }
   const idempotencyKey = (bodyKey !== undefined ? bodyKey : headerKey) as string;
-  const actor = createSelfSelectedParticipantActor({ participantId, competitionId });
-  return { body, participantId, idempotencyKey, actor };
-}
-
-/**
- * When a request carries a private invitation token, it must be valid and scoped
- * to exactly this competition and participant. Requests without the header keep
- * the approved name-selection fallback.
- */
-async function enforceInvitationIfPresent(
-  request: Request,
-  env: Env,
-  service: AuditedPredictionService,
-  competitionId: string,
-  participantId: string,
-): Promise<void> {
-  const rawToken = request.headers.get(INVITATION_HEADER);
-  if (rawToken === null) {
-    return;
-  }
-  const invitation = await resolveInvitationToken(env.DB, rawToken.trim(), service.nowIsoUtc());
-  assertInvitationScope(invitation, competitionId, participantId);
+  const actor = createSelfSelectedParticipantActor({
+    participantId: invitation.participantId,
+    competitionId: invitation.competitionId,
+  });
+  return { body, participantId: invitation.participantId, idempotencyKey, actor };
 }
 
 const SUBMISSIONS_PAUSED_MESSAGE =
@@ -450,11 +472,11 @@ export async function handleWorkerRequest(
       }
 
       if (method === "POST" && segments.length === 4 && segments[3] === "predictions") {
+        const invitation = await requireInvitationForWrite(request, env, service, competitionId);
         const { body, participantId, idempotencyKey, actor } = await parseParticipantPostBody(
           request,
-          competitionId,
+          invitation,
         );
-        await enforceInvitationIfPresent(request, env, service, competitionId, participantId);
         const result = await service.submitSelfSelectedPrediction(actor, {
           competitionId,
           participantId,
@@ -469,11 +491,11 @@ export async function handleWorkerRequest(
       }
 
       if (method === "POST" && segments.length === 4 && segments[3] === "submissions") {
+        const invitation = await requireInvitationForWrite(request, env, service, competitionId);
         const { body, participantId, idempotencyKey, actor } = await parseParticipantPostBody(
           request,
-          competitionId,
+          invitation,
         );
-        await enforceInvitationIfPresent(request, env, service, competitionId, participantId);
         const result = await service.submitSelfSelectedBatch(actor, {
           competitionId,
           participantId,
@@ -489,11 +511,11 @@ export async function handleWorkerRequest(
         segments[3] === "predictions" &&
         segments[4] === "withdraw"
       ) {
+        const invitation = await requireInvitationForWrite(request, env, service, competitionId);
         const { body, participantId, idempotencyKey, actor } = await parseParticipantPostBody(
           request,
-          competitionId,
+          invitation,
         );
-        await enforceInvitationIfPresent(request, env, service, competitionId, participantId);
         const result = await service.withdrawSelfSelectedPrediction(actor, {
           competitionId,
           participantId,

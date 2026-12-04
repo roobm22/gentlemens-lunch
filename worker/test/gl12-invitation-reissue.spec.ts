@@ -72,6 +72,14 @@ async function reissueArgs() {
 // A transient failure that the sender does not retry internally (Retry-After beyond its limit).
 const busy = () => vi.fn<typeof fetch>(async () => new Response(null, { status: 429, headers: { "Retry-After": "5" } }));
 
+const write = (token: string | null, key: string, answer: string) =>
+  handleWorkerRequest(new Request(`https://api.molinagentlemen.us/api/competitions/${ID}/predictions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...(token ? { "X-GL-Invitation": token } : {}) },
+    body: JSON.stringify({ participantId: "contestant", questionId: "q1", answer: { kind: "text", value: answer },
+      idempotencyKey: key }),
+  }), production(), service);
+
 const count = (table: string) => env.DB.prepare(`SELECT count(*) AS total FROM ${table}`).first<number>("total");
 
 beforeEach(async () => {
@@ -89,7 +97,9 @@ beforeEach(async () => {
   await seedSyntheticCompetition(env.DB, {
     competitionId: ID, year: 2027, title: "Synthetic reissue test", lifecycleState: "open",
     opensAt: "2026-11-27T15:00:00.000Z", createdAt: "2026-11-27T15:00:00.000Z",
-    exclusiveCutoffAt: CUTOFF, questions: [],
+    exclusiveCutoffAt: CUTOFF,
+    questions: [{ questionId: "q1", prompt: "Synthetic question", questionType: "exact",
+      config: { choices: ["Yes", "No"] }, sortOrder: 1 }],
     participants: [
       { participantId: "contestant", displayName: "Test Guest", email: RECIPIENT },
       { participantId: "neighbour", displayName: "Other Guest", email: OTHER },
@@ -160,6 +170,25 @@ describe("authorized invitation reissue", () => {
     expect((await resolve(tokens[1]!)).status).toBe(401);
     expect((await call("reissue", args)).status).toBe(409);
     expect(accept).toHaveBeenCalledTimes(2);
+  });
+
+  it("is the lost-link recovery path: the replaced link cannot write, the new link can, and saved picks survive", async () => {
+    await sendFirst();
+    expect((await write(tokens[0]!, "before-reissue", "Yes")).status).toBe(201);
+    expect((await write(null, "tokenless", "No")).status).toBe(401);
+
+    expect((await call("reissue", await reissueArgs())).status).toBe(200);
+
+    time = "2026-12-01T15:00:10.000Z";
+    const old = await write(tokens[0]!, "old-link", "No");
+    expect(old.status).toBe(401);
+    expect(((await old.json()) as { error: string }).error).toBe("INVITATION_INVALID");
+
+    const fresh = await resolve(tokens[1]!);
+    expect((await fresh.json<{ predictions: Array<{ answer: { value: string } }> }>()).predictions)
+      .toEqual([expect.objectContaining({ answer: { kind: "text", value: "Yes" } })]);
+    expect((await write(tokens[1]!, "new-link-revise", "No")).status).toBe(201);
+    expect(await count("prediction_versions")).toBe(2);
   });
 
   it("refuses stale, mismatched, or unapproved reissues", async () => {

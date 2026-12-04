@@ -98,3 +98,91 @@ export function createFaultInjectingDb(
     },
   };
 }
+
+/**
+ * Synthetic private invitations for HTTP write tests. Every public participant
+ * write now requires the contestant's own invitation token, so tests mint a
+ * deterministic synthetic one per contestant instead of relying on name selection.
+ */
+export const INVITATION_HEADER_NAME = "X-GL-Invitation";
+
+export async function syntheticInvitationToken(
+  competitionId: string,
+  participantId: string,
+  generation = 1,
+): Promise<string> {
+  const digest = new Uint8Array(
+    await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(`synthetic-test-invitation:${competitionId}:${participantId}:${generation}`),
+    ),
+  );
+  return btoa(String.fromCharCode(...digest))
+    .replaceAll("+", "-")
+    .replaceAll("/", "_")
+    .replace(/=+$/, "");
+}
+
+/** Inserts (idempotently) a synthetic invitation and returns its raw token, or null when the contestant is not on the roster. */
+export async function ensureSyntheticInvitation(
+  db: D1Database,
+  competitionId: string,
+  participantId: string,
+  options: { readonly generation?: number; readonly expiresAt?: string } = {},
+): Promise<string | null> {
+  const generation = options.generation ?? 1;
+  const token = await syntheticInvitationToken(competitionId, participantId, generation);
+  const digestBytes = new Uint8Array(
+    await crypto.subtle.digest(
+      "SHA-256",
+      new TextEncoder().encode(`gentlemens-lunch.invitation.v1:${token}`),
+    ),
+  );
+  const tokenDigest = Array.from(digestBytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  try {
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO participant_invitations
+           (id, competition_id, participant_id, token_digest, created_at, expires_at)
+         VALUES (?, ?, ?, ?, '2026-11-26T00:00:00.000Z', ?)`,
+      )
+      .bind(
+        `synthetic-inv-${competitionId}-${participantId}-${generation}`.slice(0, 96),
+        competitionId,
+        participantId,
+        tokenDigest,
+        options.expiresAt ?? "2099-01-01T00:00:00.000Z",
+      )
+      .run();
+  } catch {
+    return null;
+  }
+  return token;
+}
+
+const PARTICIPANT_WRITE_PATH = /^\/api\/competitions\/([^/]+)\/(?:predictions|submissions|predictions\/withdraw)$/;
+
+/**
+ * Adds the synthetic invitation header to a participant write unless the caller
+ * supplied an `X-GL-Invitation` header (even an empty one, to test the tokenless case).
+ */
+export async function withSyntheticInvitation(
+  db: D1Database,
+  method: string,
+  path: string,
+  body: unknown,
+  headers: Record<string, string> | undefined,
+): Promise<Record<string, string>> {
+  const out = { ...(headers ?? {}) };
+  if (Object.keys(out).some((k) => k.toLowerCase() === INVITATION_HEADER_NAME.toLowerCase())) {
+    return out;
+  }
+  const match = PARTICIPANT_WRITE_PATH.exec(path.split("?")[0] ?? "");
+  const participantId =
+    body !== null && typeof body === "object" ? (body as { participantId?: unknown }).participantId : undefined;
+  if (method === "POST" && match && typeof participantId === "string") {
+    const token = await ensureSyntheticInvitation(db, decodeURIComponent(match[1]!), participantId);
+    if (token !== null) out[INVITATION_HEADER_NAME] = token;
+  }
+  return out;
+}
