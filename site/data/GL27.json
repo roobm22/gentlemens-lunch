@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T21:06+00:00",
+  "generated_at": "2026-12-04T10:45+00:00",
   "season": {
     "id": "GL27",
     "year": 2027,
@@ -764,7 +764,7 @@
       "sheet_settles": "MarketWatch GC00 daily close = COMEX futures settlement, about 1:30 pm ET.",
       "status": "live",
       "result": {
-        "value": 3768.1001
+        "value": 3668.6001
       },
       "points_awarded": {
         "robert": 0,
@@ -793,7 +793,7 @@
       "market": {
         "symbol": "GC=F",
         "start": null,
-        "latest": 3768.1001
+        "latest": 3668.6001
       }
     },
     {
@@ -817,7 +817,7 @@
       "sheet_settles": "MarketWatch CL00 daily close = NYMEX WTI futures settlement, about 2:30 pm ET.",
       "status": "live",
       "result": {
-        "value": 84.2
+        "value": 82.49
       },
       "points_awarded": {
         "robert": 0,
@@ -846,7 +846,7 @@
       "market": {
         "symbol": "CL=F",
         "start": null,
-        "latest": 84.2
+        "latest": 82.49
       }
     },
     {
@@ -870,7 +870,7 @@
       "sheet_settles": "MarketWatch BTCUSD at 4:00 pm ET (its daily close). Not midnight.",
       "status": "live",
       "result": {
-        "value": 52174.6797
+        "value": 51491.7109
       },
       "points_awarded": {
         "robert": 0,
@@ -899,7 +899,7 @@
       "market": {
         "symbol": "BTC-USD",
         "start": null,
-        "latest": 52174.6797
+        "latest": 51491.7109
       }
     },
     {
@@ -1452,7 +1452,7 @@
   ],
   "tiebreak": null,
   "tiebreak_projected": null,
-  "prices_as_of": "2026-12-03T21:06+00:00",
+  "prices_as_of": "2026-12-04T10:45+00:00",
   "prices_start_date": null,
   "market_caps": {
     "AAPL": 5040487415397,
@@ -1466,9 +1466,9 @@
   "today": {
     "ryder_cup": "Europe won in 2025",
     "sp500": "7,406",
-    "gold": "$3,768",
-    "oil": "$84.20",
-    "bitcoin": "$52,175",
+    "gold": "$3,669",
+    "oil": "$82.49",
+    "bitcoin": "$51,492",
     "aapl": "$346.85",
     "spcx": "$138.74",
     "ant": "$121.04",
