@@ -6,7 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { assertProductionWriteAuthorized } from "./_db-cli.mjs";
+import { assertProductionWriteAuthorized, executeSqlScript } from "./_db-cli.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const WORKER_DIR = path.resolve(__dirname, "..");
@@ -69,6 +69,25 @@ function main() {
       "utf8",
     );
     execFileSync("sqlite3", [dbPath], { input: `${m1}\n${m2}\n${m3}\n`, encoding: "utf8" });
+
+    // 0. Standalone SQLite batches are all-or-nothing: a failure in the middle leaves the original state
+    const atomicDbPath = path.join(tmpDir, "atomic-batch.sqlite");
+    execFileSync("sqlite3", [atomicDbPath, "CREATE TABLE t (v INTEGER NOT NULL CHECK (v > 0)) STRICT; INSERT INTO t VALUES (10);"]);
+    const atomicTarget = { target: "sqlite", sqlitePath: atomicDbPath, persistTo: null };
+    assert.throws(() =>
+      executeSqlScript(atomicTarget, [
+        "INSERT INTO t VALUES (1);",
+        "INSERT INTO t VALUES (-2);",
+        "INSERT INTO t VALUES (3);",
+      ]),
+    );
+    const atomicRows = execFileSync("sqlite3", [atomicDbPath, "SELECT group_concat(v) FROM t;"], { encoding: "utf8" }).trim();
+    assert.equal(atomicRows, "10", "failed SQLite batch must not commit statements before or after the failure");
+    executeSqlScript(atomicTarget, ["INSERT INTO t VALUES (1);", "INSERT INTO t VALUES (3);"]);
+    assert.equal(
+      execFileSync("sqlite3", [atomicDbPath, "SELECT group_concat(v) FROM t ORDER BY v;"], { encoding: "utf8" }).trim(),
+      "10,1,3",
+    );
 
     // 1. Historical migration (GL16-GL26): preview, apply, idempotency, reconcile, and immutability triggers
     const previewOut = JSON.parse(
@@ -702,6 +721,7 @@ function main() {
       JSON.stringify({
         ok: true,
         checks: [
+          "sqlite_batch_atomic_on_mid_failure",
           "historical_migration_and_reconciliation",
           "historical_immutability_triggers",
           "roster_import_idempotency_and_email_updates",
