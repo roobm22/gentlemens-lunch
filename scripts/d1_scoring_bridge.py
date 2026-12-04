@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 import glcore
+import rule_config
 from make_forms import today_values
 from public_archive_lib import (
     ALLOWED_CATEGORY_FIELDS,
@@ -153,12 +154,16 @@ def _merge_season_config(
                 f"Question coverage mismatch vs season.json: "
                 f"missing_in_d1={missing_in_d1}, extra_in_d1={extra_in_d1}"
             )
-        for c in cfg_cats:
-            if c["type"] != d1_q_by_id[c["id"]]["type"]:
-                raise IntegrityError(
-                    f"Question type mismatch for '{c['id']}': "
-                    f"d1='{d1_q_by_id[c['id']]['type']}' vs season.json='{c['type']}'"
-                )
+        # GL-04: every rule-bearing field must match (or carry a recorded amendment);
+        # season.json may no longer silently override what contestants were shown.
+        try:
+            rule_config.assert_no_drift(
+                season_config,
+                d1_questions,
+                d1_cutoff=d1_comp.get("picks_close"),
+            )
+        except rule_config.RuleDriftError as exc:
+            raise IntegrityError(str(exc)) from exc
 
         # Preserve season_config players and metadata where D1 omitted them, while ensuring roster equality.
         cfg_players = list(season_config.get("players") or [])
