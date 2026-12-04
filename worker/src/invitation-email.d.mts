@@ -6,6 +6,11 @@ export interface InvitationEmail {
   html: string;
 }
 
+export interface EmailRecipient {
+  readonly displayName: string;
+  readonly email: string;
+}
+
 export function createInvitationEmail(params: {
   name: string;
   link: string;
@@ -14,7 +19,9 @@ export function createInvitationEmail(params: {
   localTest?: boolean;
 }): InvitationEmail;
 
-export function buildResendPayload(email: InvitationEmail, recipient: string): string;
+export function formatRecipientMailbox(recipient: EmailRecipient): string;
+
+export function buildResendPayload(email: InvitationEmail, recipient: EmailRecipient): string;
 
 export class InvitationDeliveryError extends Error {
   readonly retryable: boolean;

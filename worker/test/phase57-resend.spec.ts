@@ -1,7 +1,8 @@
 import { applyD1Migrations, env, reset } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { sha256Hex } from "../src/canonical-hash.js";
 import { AuditedPredictionService, handleWorkerRequest } from "../src/index.js";
-import { buildResendPayload, createInvitationEmail, sendResendInvitation } from "../src/invitation-email.mjs";
+import { buildResendPayload, createInvitationEmail, formatRecipientMailbox, sendResendInvitation } from "../src/invitation-email.mjs";
 import { digestInvitationToken } from "../src/invitations.js";
 import { seedSyntheticCompetition } from "./helpers.js";
 
@@ -58,6 +59,7 @@ describe("protected Resend operator", () => {
   });
 
   it("previews without a message or token, sends once, replays safely, and revokes", async () => {
+    await env.DB.prepare("UPDATE users SET display_name = 'Account Name', full_name = 'Private Full Name' WHERE id = 'contestant'").run();
     const response = await call("preview");
     expect(response.status).toBe(200);
     const { cutoff, approvedPreview, email } = await response.json<{
@@ -81,8 +83,11 @@ describe("protected Resend operator", () => {
       expect(headers.get("Idempotency-Key")).toMatch(/^invitation\/mail-[a-f0-9-]{36}$/);
       const payload = JSON.parse(String(init.body));
       expect(payload.from).toBe("Gentlemen’s Lunch <commissioner@molinagentlemen.us>");
-      expect(payload.to).toEqual([RECIPIENT]);
+      expect(payload.to).toEqual(['"Test & <Guest>" <contestant@example.com>']);
+      expect(payload.cc).toBeUndefined();
+      expect(payload.bcc).toBeUndefined();
       expect(payload.reply_to).toBeUndefined();
+      expect(JSON.stringify(payload)).not.toMatch(/Account Name|Private Full Name/);
       expect(payload.html).not.toMatch(/<img|<script/i);
       token = payload.text.match(/https:\/\/molinagentlemen\.us\/#invite\/[^/]+\/([\w-]{43})/)[1];
       return Response.json({ id: PROVIDER_ID });
@@ -119,6 +124,10 @@ describe("protected Resend operator", () => {
       .mockResolvedValueOnce(Response.json({ id: PROVIDER_ID }));
     vi.stubGlobal("fetch", mock);
     expect((await call("send", args)).status).toBe(503);
+    await env.DB.prepare("UPDATE participants SET display_name = 'Updated Name' WHERE participant_id = 'contestant'").run();
+    expect(await (await call("send", args)).json()).toEqual({ error: "The preview changed. Review it again before sending." });
+    expect(await (await call("send", await getApproval())).json()).toEqual({ error: "Delivery needs manual reconciliation in Resend." });
+    await env.DB.prepare("UPDATE participants SET display_name = 'Test & <Guest>' WHERE participant_id = 'contestant'").run();
     await env.DB.prepare("UPDATE users SET email = 'alternate@example.com' WHERE id = 'contestant'").run();
     expect((await call("send", await getApproval())).status).toBe(409);
     expect(mock).toHaveBeenCalledTimes(1);
@@ -128,6 +137,42 @@ describe("protected Resend operator", () => {
     expect(mock.mock.calls[0]?.[1]?.body).toBe(mock.mock.calls[1]?.[1]?.body);
     expect(new Headers(mock.mock.calls[0]?.[1]?.headers).get("Idempotency-Key"))
       .toBe(new Headers(mock.mock.calls[1]?.[1]?.headers).get("Idempotency-Key"));
+  });
+
+  it("rejects invalid roster mailbox details before preview or delivery", async () => {
+    await env.DB.prepare("UPDATE participants SET display_name = ? WHERE participant_id = 'contestant'")
+      .bind("Test\r\nBcc: another@example.com").run();
+    for (const action of ["preview", "send"]) {
+      const response = await call(action);
+      expect(response.status).toBe(409);
+      expect(await response.json()).toEqual({ error: "The roster recipient has invalid mailbox details." });
+    }
+    expect(fetch).not.toHaveBeenCalled();
+    expect(await env.DB.prepare("SELECT count(*) AS total FROM invitation_deliveries").first("total")).toBe(0);
+  });
+
+  it("requires reconciliation for a prior bare-address delivery without a receipt", async () => {
+    const { cutoff, approvedPreview } = await (await call("preview")).json<{
+      cutoff: string; approvedPreview: string;
+    }>();
+    const args = { expectedCutoff: cutoff, approvedPreview };
+    const mock = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 403 }));
+    vi.stubGlobal("fetch", mock);
+    expect((await call("send", args)).status).toBe(502);
+
+    // Model a persisted claim from the old builder for this same invitation.
+    const legacy = JSON.parse(String(mock.mock.calls[0]?.[1]?.body));
+    legacy.to = [RECIPIENT];
+    const legacyDigest = await sha256Hex(JSON.stringify(legacy));
+    const id = await env.DB.prepare("SELECT invitation_id FROM invitation_deliveries").first<string>("invitation_id");
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM invitation_deliveries WHERE invitation_id = ?").bind(id),
+      env.DB.prepare(`INSERT INTO invitation_deliveries
+        (competition_id, participant_id, invitation_id, payload_digest, first_attempt_at)
+        VALUES (?, 'contestant', ?, ?, ?)`).bind(ID, id, legacyDigest, time),
+    ]);
+    expect(await (await call("send", args)).json()).toEqual({ error: "Delivery needs manual reconciliation in Resend." });
+    expect(mock).toHaveBeenCalledTimes(1);
   });
 
   it("shares one persisted delivery and provider idempotency key across concurrent operators", async () => {
@@ -178,7 +223,9 @@ it("rejects a provider redirect without forwarding credentials or retrying it", 
 it("retries a transient provider failure with an identical request and token-free diagnostics", async () => {
   const payload = buildResendPayload(createInvitationEmail({
     name: "Preview", cutoff: CUTOFF, year: 2027, link: "https://example.invalid/",
-  }), RECIPIENT);
+    localTest: true,
+  }), { displayName: "Preview", email: RECIPIENT });
+  expect(JSON.parse(payload).to).toEqual(['"Preview" <contestant@example.com>']);
   const mock = vi.fn<typeof fetch>()
     .mockRejectedValueOnce(new Error("private request context"))
     .mockResolvedValueOnce(new Response(null, { status: 429, headers: { "Retry-After": "0" } }))
@@ -192,4 +239,29 @@ it("retries a transient provider failure with an identical request and token-fre
     expect(options?.body).toBe(payload);
     expect(new Headers(options?.headers).get("Idempotency-Key")).toBe("synthetic-repeat");
   }
+});
+
+it("builds one private announcement payload per roster recipient", () => {
+  const recipients = [
+    { displayName: 'Zoë, "Captain" \\ West', email: "zoe+pool@example.com", fullName: "Unused Name" },
+    { displayName: "Sam (Jr.)", email: "Sam@example.com", fullName: "Also Unused" },
+  ];
+  const announcement = { subject: "Pool update", text: "The schedule is available.", html: "<p>The schedule is available.</p>" };
+  const payloads = recipients.map((recipient) => JSON.parse(buildResendPayload(announcement, recipient)));
+  expect(payloads).toEqual([
+    { from: "Gentlemen’s Lunch <commissioner@molinagentlemen.us>", to: ['"Zoë, \\"Captain\\" \\\\ West" <zoe+pool@example.com>'], ...announcement },
+    { from: "Gentlemen’s Lunch <commissioner@molinagentlemen.us>", to: ['"Sam (Jr.)" <Sam@example.com>'], ...announcement },
+  ]);
+});
+
+it.each([
+  { displayName: "Test\r\nBcc: second@example.com", email: RECIPIENT },
+  { displayName: "Test\u2028Guest", email: RECIPIENT },
+  { displayName: "\t", email: RECIPIENT },
+  { displayName: "Test", email: "contestant@example.com\r\n" },
+  { displayName: "Test", email: "contestant@example.com,second@example.com" },
+  { displayName: "Test", email: "Other <contestant@example.com>" },
+  { displayName: "Test", email: "contestant..extra@example.com" },
+])("rejects malformed recipient mailboxes with private diagnostics", (recipient) => {
+  expect(() => formatRecipientMailbox(recipient)).toThrow(/^Invalid recipient (display name|email address)\.$/);
 });

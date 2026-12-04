@@ -29,6 +29,8 @@ npm run local-phone:invite -- --player jack --send-test --id INVITATION_ID --con
 
 The command checks the approved preview against the running local service, cutoff and stored invitation digest. It records the attempt before contacting Resend and returns only a provider ID. Check that ID in the Resend dashboard for acceptance and delivery, then confirm inbox receipt and open the link on the same Wi-Fi. An uncertain result requires checking Resend before taking any further action.
 
+The maintainer’s test addresses the message using Jack’s protected roster `displayName` and verified address. The independent review copy uses the synthetic contestant’s display name and the reviewer’s separately confirmed address.
+
 ## Isolated online iPhone test
 
 The approved test uses `https://acceptance.molinagentlemen.us`, a dedicated Cloudflare Worker, and a separate D1 database. Open **Make Your Picks** from the invitation in Safari. If Cloudflare Access asks for a login code, sign in with the recipient address and reopen the original button if Safari lands on the home page. Submit test picks, reopen the original invitation, and revise a pick. The test records stay in the isolated database. The test route works over cellular data.
@@ -50,3 +52,18 @@ npm run invitations:operator -- revoke --competition GL27 --player CONTESTANT_ID
 ```
 
 Preview first. The preview contains an inert example link and the current D1 cutoff. Review the HTML before confirming an individual send. The operator accepts only authenticated HTTPS CLI writes and excludes the recipient address and live token from its responses. The same payload and provider idempotency key are retained on retries. The durable ledger allows one invitation delivery per contestant and season, independent of the [provider’s 24-hour deduplication window](https://resend.com/docs/dashboard/emails/idempotency-keys). After 22 hours without a receipt, or if the payload changes before receipt, reconcile in Resend before any manual follow-up. For a hard rejection such as HTTP 403, correct the provider setup and retry the same approval within the safe window. If the recipient or message must change, confirm in Resend that no request was accepted or remains in flight. With explicit authorization and a recovery point, revoke the old invitation, record the evidence, and have the Cloudflare operator remove only that unaccepted delivery claim. Keep the revoked invitation; a new preview and approval will create a new invitation ID and a different token. If acceptance remains uncertain, keep the claim in place and resolve the case with the maintainer. Preserve delivery records across restore; check Resend for later sends before re-enabling mail after recovery.
+
+The invitation `To` uses the current competition roster’s `displayName` and the existing verified address. The approval covers the formatted mailbox, and the delivery digest covers the exact provider request. Generate a fresh preview for approvals created before recipient names were added. If a previous attempt used a bare address and has no recorded provider receipt, use the reconciliation procedure above. The operator blocks a retry with changed request bytes.
+
+## Group announcements
+
+Use the same payload builder for a separately approved group announcement. In a private operator script, prepare `approvedRecipients` from the current competition roster. Include active, opted-in recipients approved for the announcement, pairing each roster `displayName` with that person’s verified `email`. Prepare the reviewed `subject`, `text` and `html` as `announcement`. Keep the roster and resulting payloads in the private operator environment.
+
+```js
+// Import path shown relative to the repository root.
+import { buildResendPayload } from "./worker/src/invitation-email.mjs";
+
+const payloads = approvedRecipients.map((recipient) => buildResendPayload(announcement, recipient));
+```
+
+This prepares one Resend request body per recipient, each with a single named `To` mailbox. Review the recipient list and payloads privately. With the authorized Resend API client, submit each approved payload as a separate `POST /emails` request with its own idempotency key. Keep the same request and key for a retry, and reconcile uncertain acceptance in Resend first. Use a common announcement without personal invitation links. [Resend send API](https://resend.com/docs/api-reference/emails/send-email)
