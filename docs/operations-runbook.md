@@ -17,7 +17,7 @@ Commands run from `worker/` unless shown otherwise. Production commands need the
 | Step | Automatic or explicit | How |
 | --- | --- | --- |
 | Activation | Explicit | [Activate a season](#activate-a-season) |
-| Accepting picks | Automatic between `opens_at` and the exclusive cutoff | The Worker refuses writes at and after `exclusive_cutoff_at`, even while the competition is still `open`. |
+| Accepting picks | Automatic between `opens_at` and the exclusive cutoff, **only from a contestant’s private invitation link** | The Worker refuses every write without a valid link for that contestant and refuses writes at and after `exclusive_cutoff_at`, even while the competition is still `open`. |
 | Lock | Explicit, after the cutoff | `lifecycle.mjs --to locked` records that intake is over. The deadline is already enforced without it. |
 | Reveal | **Explicit commissioner decision** | Never automatic. Locking or passing the deadline publishes nothing. [Reveal and publish](publication-and-reveal.md#reveal-procedure) |
 | Settlement and scoring | Explicit per question | [Settle results](#settle-and-score) |
@@ -30,7 +30,7 @@ Commands run from `worker/` unless shown otherwise. Production commands need the
 3. Record a recovery point: `npx wrangler d1 time-travel info gentlemens-lunch-production --env production`.
 4. Import (approval required): `node scripts/import-roster.mjs --file ~/.config/gentlemens-lunch/<ID>-roster.private.json --target production --ensure-competition --apply --confirm-production --time-travel-bookmark <bookmark>`.
 5. Verify the configuration matches: `python3 ../scripts/rule_config.py --season <ID> --api https://api.molinagentlemen.us` must report zero drift.
-6. Send invitations one contestant at a time after approval ([invitation email](invitation-email.md)).
+6. Send invitations one contestant at a time after approval ([invitation email](invitation-email.md)). Since 2026-12-04 a contestant cannot save picks without their own link, so every contestant needs a sent invitation before the cutoff.
 
 ## Monitor submissions
 
@@ -43,7 +43,7 @@ npx wrangler d1 execute gentlemens-lunch-production --env production --remote --
    WHERE e.competition_id = 'GL27' AND v.action_kind != 'withdraw' GROUP BY participant_id;"
 ```
 
-Check delivery status in the Resend dashboard (accepted/delivered/bounced) without opening message bodies. A lost or exposed link is handled by [reissue](invitation-email.md#reissue-a-lost-or-disclosed-invitation).
+Check delivery status in the Resend dashboard (accepted/delivered/bounced) without opening message bodies. A contestant without a working link cannot submit, so a lost or exposed link is a priority: handle it by [reissue](invitation-email.md#reissue-a-lost-or-disclosed-invitation), which needs migration `0006` in production.
 
 ## Lock after the deadline
 
@@ -58,11 +58,72 @@ Paste the printed record into the [operations log](operations-log.md). The tool 
 
 Use this for an incident while intake is open (a bad release, suspected abuse or a data problem).
 
-1. **Server-side stop (preferred).** Once the Worker includes the pause switch (audit PR 3), run `npx wrangler secret put SUBMISSIONS_PAUSED --env production` and enter `true`. Every write, including from stale cached pages, gets `503 SUBMISSIONS_PAUSED`. The ballot shows “Online picks are paused”. Reads keep working. Resume by setting `false`.
+1. **Server-side stop (preferred).** Once the Worker includes the pause switch (audit PR 3), run `npx wrangler secret put SUBMISSIONS_PAUSED --env production` and enter `true`. Every write, including from stale cached pages, gets `503 SUBMISSIONS_PAUSED` (this check comes before the invitation check, so a paused Worker answers the same with or without a link). The ballot shows “Online picks are paused”. Reads keep working. Resume by setting `false`.
 2. **Immediate stop with the currently deployed Worker:** `lifecycle.mjs --to locked` (before the cutoff, reopen later with `--to open`). The ballot then shows “Submissions closed”.
 3. **Frontend rollback (secondary):** set `apiBaseUrl: null` in `site/config.js` through a PR. Newly loaded pages show “Online picks are temporarily unavailable”; pages already open keep calling the API, so always pair this with step 1 or 2.
 4. **Bad Pages release:** revert the PR; the workflow rebuilds and redeploys. Asset URLs carry content hashes, so browsers fetch the reverted code on the next load.
 5. **Bad Worker release:** `npx wrangler rollback <previous-version-id> --env production --message "<reason>"`, using the rollback ID recorded in the operations log. If the target version predates the pause switch (anything before the audit-remediation release), lock first with `lifecycle.mjs --to locked`. Rolling back to such a version would otherwise drop the pause.
+
+## Enforce mandatory invitation links
+
+Decision of 2026-12-04: every prediction write needs the contestant’s own private invitation link. Until the Worker with that rule is released, the live Worker still accepts tokenless writes (name selection), so the exposure continues until step 6. This is a documented procedure for the maintainer to run **with approval**. Nothing here has been run, and none of it is run by a pull request.
+
+**Requirements.**
+
+- **Migration `0006_invitation_reissue.sql` must be applied to production before the Worker that enforces links is released.** With links mandatory, reissue is the only recovery for a lost or exposed link. Without `0006` the operator’s `reissue` action returns HTTP 503, and a contestant who lost their link could not be helped. `0006` is additive (one new table and its triggers) and the older Worker ignores it, so applying it first is safe for the live Worker.
+- Every contestant needs a sent invitation. The first-send path (`preview`, `send`) works without `0006`. Links issued before enforcement keep working afterwards, so send the invitations first and contestants never face a gap.
+- The Worker, the migration and the Pages site ship in this order. Merging to `main` deploys Pages, and the new site shows no ballot without a link. Release the Worker right after the merge so stale cached pages stop writing as soon as possible.
+
+Commands run from `worker/` on the operator’s computer. Time Travel rewinds the whole database, so the bookmark is for disaster recovery only (see [Backup and recovery](#backup-and-recovery)); the migration itself is additive.
+
+1. **Recovery point.** Record the bookmark before touching the schema and write it into the [operations log](operations-log.md).
+
+   ```sh
+   npx wrangler d1 time-travel info gentlemens-lunch-production --env production
+   ```
+
+2. **Review the pending migrations.** Only `0006_invitation_reissue.sql` should be listed. Stop if anything else is pending.
+
+   ```sh
+   npx wrangler d1 migrations list gentlemens-lunch-production --remote --env production
+   ```
+
+3. **Apply `0006`** (approval required; `CI=1` skips the interactive prompt after the list above was reviewed).
+
+   ```sh
+   CI=1 npx wrangler d1 migrations apply gentlemens-lunch-production --remote --env production
+   npx wrangler d1 migrations list gentlemens-lunch-production --remote --env production
+   ```
+
+   The list must now report no pending migrations. Confirm the schema without reading any private rows:
+
+   ```sh
+   npx wrangler d1 execute gentlemens-lunch-production --env production --remote --command \
+     "SELECT name FROM sqlite_master WHERE name LIKE 'invitation_reissue%' OR name LIKE 'trg_invitation_reissue%' ORDER BY name;"
+   ```
+
+   Expect the table `invitation_reissues`, its index and three `trg_invitation_reissue_*` triggers. If the apply fails, do not retry blindly: Wrangler applies each migration file atomically, so check the list again to see what was recorded, and restore to the step 1 bookmark only if the database is damaged.
+
+4. **Send invitations** to every contestant ([invitation email](invitation-email.md)), one at a time, after approval. Confirm each receipt in Resend. Run `reissue` there for any contestant whose invitation was sent earlier and lost.
+
+5. **Merge the PR** that enforces links, and record the merge commit (`git rev-parse --short HEAD`). Pages deploys automatically.
+
+6. **Release the Worker** following [Release the Worker](#release-the-worker) from that commit (approval required), recording the rollback target first.
+
+7. **Verify enforcement.** This request is refused before its body is read, so it writes nothing:
+
+   ```sh
+   curl -s -w '\n%{http_code}\n' -X POST https://api.molinagentlemen.us/api/competitions/GL27/predictions \
+     -H 'Origin: https://molinagentlemen.us' -H 'Content-Type: application/json' -d '{}'
+   ```
+
+   Expect HTTP `401` with `"error":"INVITATION_REQUIRED"`. Then check `curl -s https://api.molinagentlemen.us/health`, open `https://molinagentlemen.us/#picks/GL27` and confirm the ballot says a private link is needed, and have one contestant confirm that their link still opens their ballot. Compare the pick counts with the [monitoring query](#monitor-submissions) from before the release: existing picks must be unchanged.
+
+8. **Log it.** Record the migration bookmark, the Worker version ID, tag and rollback ID, and the decision date in the [operations log](operations-log.md).
+
+**Rollback.** The Worker rolls back with `npx wrangler rollback <previous-version-id> --env production --message "<reason>"`. That also restores name selection, so it needs the maintainer’s explicit approval and should only be used for an outage; follow step 5 of [Pause or roll back submissions](#pause-or-roll-back-submissions) if the target predates the pause switch. `0006` stays applied (it is additive and unused by older code). Roll back the site with a revert PR. Existing predictions, the audit chain, deadlines, scoring and reveal logic are untouched by either release.
+
+**Questions that need the maintainer.** Whether to send or reissue invitations before the merge (recommended, so no contestant ever loses access), and which contestants have already received a link. An invitation expires at the cutoff `2026-12-09T05:00:00.000Z`, so a contestant who writes after the cutoff gets `401 INVITATION_EXPIRED` rather than `409 DEADLINE_PASSED`.
 
 ## Settle and score
 

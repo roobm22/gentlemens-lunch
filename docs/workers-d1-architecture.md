@@ -5,7 +5,7 @@ This document records the technical design, transaction invariants, privacy boun
 The implementation in [`worker/`](../worker/) delivers the Phase 3 simplified, trust-based competition backend on top of the PR #34/#35 audited D1 foundation. **No Worker is publicly deployed or routed** (`workers_dev: false`, `preview_urls: false`, no `routes`), `gentlemens-lunch-production` remains intentionally empty pending maintainer go-live authorization, and the live GitHub Pages site (`site/`), Python scoring (`scripts/glcore.py`), and GL27 intake remain untouched.
 
 > [!NOTE]
-> **Phase 3 Product Decision (Supersedes `#4` and `#30`):** Maintainers explicitly rejected complex participant registration, access codes, passwords, email logins, and web admin portals. Gentlemen’s Lunch is a trust-based annual competition among known participants. Name selection establishes `identity_assurance = 'self_selected'` (never an authenticated claim of identity) and grants **zero** read access to hidden pre-reveal answers or historical audit internals.
+> **Phase 3 Product Decision (Supersedes `#4` and `#30`), itself superseded on 2026-12-04:** Phase 3 rejected participant registration, access codes, passwords, email logins and web admin portals, and let a contestant select their name from the public roster to write picks (`identity_assurance = 'self_selected'`). On **2026-12-04 the maintainer reversed the name-selection decision for writes** after finding that anyone could open the site, choose another contestant’s name and submit, revise or withdraw that contestant’s picks. **Every prediction write now requires the contestant’s own private invitation link** (see [Participant access](#participant-access-since-2026-12-04)). There are still no accounts, passwords or email logins: possession of the link is the credential. Participant access still grants **zero** read access to hidden pre-reveal answers or historical audit internals.
 
 ---
 
@@ -19,7 +19,7 @@ The implementation in [`worker/`](../worker/) delivers the Phase 3 simplified, t
 | Competition database | Cloudflare D1 (SQLite) with migrations `0001`–`0003` | `gentlemens-lunch-staging` migrated (`0001`–`0003`) & rehearsed; `gentlemens-lunch-production` empty |
 | CI validation | Read-only GitHub Actions workflow (`.github/workflows/worker-ci.yml`) | Runs `npm ci`, `tsc`, `workerd` D1 tests (`25`), `test:ops` (`9`), `test:frontend`, Python Phase 4/5 tests, local migrations & offline dry-runs |
 | Permanent users & roster | `users` table linked to annual `participants.user_id` | Implemented in `0002`; repeatable private importer `worker/scripts/import-roster.mjs` |
-| Participant access | Trust-based name selection (`self_selected`) for pre-deadline writes only | Implemented in `auth.ts`, `prediction-service.ts`, and `api.ts` |
+| Participant access | Private invitation link (`X-GL-Invitation` token) required for every pre-deadline write; name selection removed | Enforced in `api.ts` (`requireInvitationForWrite`) before the body is read; token store in `invitations.ts` (`0004`–`0006`) |
 | Privileged operations | Restricted to authorized repository and Cloudflare CLI operators | `/api/admin/*` disabled (`403 ADMIN_API_DISABLED`) on public HTTP Worker |
 | Historical archive | Immutable `historical_*` tables + `answer_aliases` | Repeatable migration & reconciliation in `worker/scripts/migrate-history.mjs` (tested locally) |
 | Audit & backups | Internal SHA-256 hash-linked `audit_events` + Cloudflare D1 Time Travel (7-day Free) + GitHub Actions public backups & weekly snapshots | Verified in Phase 4 (`docs/backup-and-snapshots.md`); optional manual encrypted export retained in `backup-d1.mjs` |
@@ -32,14 +32,14 @@ Every row in `audit_events` and `prediction_versions` records an explicit `ident
 
 | Level | Meaning | Allowed `actor_role` |
 | --- | --- | --- |
-| `self_selected` | Participant chose their name from the public roster without authentication; does not prove who submitted the pick. | `participant` |
+| `self_selected` | Legacy label for participant writes. Before 2026-12-04 it meant the participant chose their name from the public roster. Since then every write that reaches the database holds a valid invitation token for that contestant, but the stored value is unchanged because a new value needs a schema migration (follow-up: add an `invitation_link` level to the `0002` CHECK constraints and triggers). Rows written before 2026-12-04 cannot be told apart by this column. Neither proves who held the link. | `participant` |
 | `verified_operator` | Authenticated Cloudflare/repository operator acting via privileged tooling. | `admin`, `system` |
 | `synthetic_local_test` | Isolated Vitest Miniflare test harness actor (`ENVIRONMENT === "local_test"` + `TEST_MIGRATIONS`). Blocked outside `local_test`. | `participant`, `admin` |
 | `historical_import` | Authoritative archive migration provenance. | `participant`, `system` |
 | `legacy_unclassified` | Pre-`0002` staging smoke rows only (`BEFORE INSERT` triggers forbid this value on all new inserts). | Backfill only |
 
 Key separation guarantees:
-- **Self-selected actors cannot read private state:** `SelfSelectedParticipantActor` is rejected (`401 UNAUTHENTICATED`) by `getEffectivePrediction`, `listPredictionVersions`, `listRedactedActivityEvents`, and `adminRepairPrediction`.
+- **Participant actors cannot read private state:** the `SelfSelectedParticipantActor` that the HTTP layer builds after resolving an invitation is rejected (`401 UNAUTHENTICATED`) by `getEffectivePrediction`, `listPredictionVersions`, `listRedactedActivityEvents`, and `adminRepairPrediction`.
 - **Emails stay strictly private:** Private emails reside in `users.email` (nullable, case-normalized unique) and are never returned by any public HTTP route, never recorded in `audit_events` or `prediction_versions` (blocked by `assertNoEmailMaterial`), and never emitted in importer logs.
 
 ---
@@ -53,12 +53,25 @@ Key separation guarantees:
 | `GET /api/competitions/:id` | Competition metadata, active roster & questions | Roster exposes `{ participantId, displayName }` only; zero emails |
 | `GET /api/competitions/:id/predictions` | Revealed predictions (optional `?participantId=`) | Returns `403 PREDICTIONS_HIDDEN` before `reveals_at`/reveal state; after reveal returns effective non-withdrawn picks only |
 | `GET /api/competitions/:id/results` | Published historical results, standings & champions | Returns `403 PREDICTIONS_HIDDEN` before reveal |
-| `POST /api/competitions/:id/predictions` | Single question submit or revision | Enforces active user, open window, cutoffs, idempotency, 3s rapid-duplicate cooldown; returns opaque `PublicSubmissionConfirmation` (`req_*`) without version numbers or audit hashes |
-| `POST /api/competitions/:id/submissions` | Atomic full-sheet replacement submission | Validates all items upfront; commits all questions in one `db.batch(...)` or rolls back completely |
-| `POST /api/competitions/:id/predictions/withdraw` | Pre-deadline prediction withdrawal | Appends `'withdraw'` version; rejects if no active pick (`409 NO_SUBMISSION_TO_WITHDRAW`) |
+| `POST /api/competitions/:id/predictions` | Single question submit or revision | Requires the contestant’s invitation token (`401 INVITATION_REQUIRED` without one). Enforces active user, open window, cutoffs, idempotency, 3s rapid-duplicate cooldown; returns opaque `PublicSubmissionConfirmation` (`req_*`) without version numbers or audit hashes |
+| `POST /api/competitions/:id/submissions` | Atomic full-sheet replacement submission | Requires the invitation token. Validates all items upfront; commits all questions in one `db.batch(...)` or rolls back completely |
+| `POST /api/competitions/:id/predictions/withdraw` | Pre-deadline prediction withdrawal | Requires the invitation token. Appends `'withdraw'` version; rejects if no active pick (`409 NO_SUBMISSION_TO_WITHDRAW`) |
+| `POST /api/invitations/resolve` | Resolve a private link to its contestant and own saved picks | Token in `X-GL-Invitation`; frozen while `SUBMISSIONS_PAUSED` |
 | `ALL /api/admin/*` | Disabled public admin surface | Always returns `403 ADMIN_API_DISABLED` |
 
 All HTTP responses include strict origin-allowlisted CORS (`ALLOWED_ORIGINS` per environment, `Vary: Origin`, `403 FORBIDDEN_ORIGIN` on disallowed preflights and cross-origin writes), `Cache-Control: no-store, no-cache, must-revalidate, private`, `Pragma: no-cache`, and `X-Content-Type-Options: nosniff`. JSON bodies are capped at `64 KiB` (`413`) with strict `Content-Type: application/json` (`415`).
+
+### Participant access since 2026-12-04
+
+Maintainer decision of 2026-12-04: name selection no longer authorizes any write. The rules the Worker enforces for `POST …/predictions`, `…/submissions` and `…/predictions/withdraw` (and any future participant mutation) are:
+
+1. **Order of checks.** CORS and origin, HTTPS (deployed environments) and the `SUBMISSIONS_PAUSED` stop (`503`) come first. Then the invitation token is resolved, **before the body is read**, so a request without a valid link learns nothing from content-type, size, validation, idempotency or deadline errors. Only after that does the body parse, the participant match, idempotency, the deadline and the audited write run.
+2. **Token states.** A missing or blank `X-GL-Invitation` header is `401 INVITATION_REQUIRED`. A malformed, unknown, revoked or reissue-replaced token is `401 INVITATION_INVALID`. An expired token (invitations expire at the cutoff) is `401 INVITATION_EXPIRED`. A token for another competition, or a body `participantId` that differs from the token’s contestant, is `403 INVITATION_MISMATCH`. An invitation for a deactivated contestant does not resolve. Error bodies never contain a token or an address.
+3. **The token decides who acts.** The audited actor is the invitation’s contestant, never a name the caller typed. The body’s `participantId` must equal it.
+4. **No fallback.** No runtime (production, staging, `local_dev`, `local_test`) accepts a tokenless write. Local, review and rehearsal tooling mint synthetic invitations in their disposable databases. The `local_test` gate (`isVerifiedLocalTestRuntime`) still only governs synthetic actors used by direct service tests, which do not go through HTTP.
+5. **Recovery.** A lost or exposed link is replaced with an operator [reissue](invitation-email.md#reissue-a-lost-or-disclosed-invitation), which needs migration `0006`. Apply `0006` to production before releasing the Worker that enforces links ([operations runbook](operations-runbook.md#enforce-mandatory-invitation-links)).
+
+Possession of a link establishes possession of the link, not an independently verified identity. Existing stored predictions, the audit chain, deadlines, scoring and reveal logic are unchanged.
 
 ---
 

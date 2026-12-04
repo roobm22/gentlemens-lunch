@@ -14,7 +14,7 @@ Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source 
 
 ## P0 · Verify the submission process
 
-**Status (December 2026).** GL27 intake is native on the website; the deadline is enforced by the Worker. The legacy Google Forms import is on hold and now refuses any conflict with website picks. Remaining: the Form owner confirms the legacy Form is closed and its response count ([runbook](production-activation-runbook.md)). The Google Form steps below are historical.
+**Status (December 2026).** GL27 intake is native on the website; the deadline is enforced by the Worker. The legacy Google Forms import is on hold and now refuses any conflict with website picks. Remaining: the Form owner confirms the legacy Form is closed and its response count ([runbook](production-activation-runbook.md)). Since 2026-12-04 website picks need the contestant’s private invitation link (no name selection); production needs migration `0006` and a Worker release first ([procedure](operations-runbook.md#enforce-mandatory-invitation-links)). Follow-up needing a schema migration: a distinct `identity_assurance` value (for example `invitation_link`) for link-authenticated writes, which are still stored as `self_selected`. The Google Form steps below are historical.
 
 **Confirmed blocker.** The GL27 season and generated trigger target one minute before the intended exclusive midnight Eastern cutoff. The Form builder requests a self-reported name and allows edits. The repository supplies a column map but no response importer or duplicate policy. [2027 launch-readiness checklist](maintainer-notes.md#2027-launch-readiness-checklist)
 

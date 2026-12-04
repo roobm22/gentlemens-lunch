@@ -193,7 +193,7 @@ If maintainers ever make Google Forms authoritative again instead of the website
 ## 5. Post-Activation Verification Checklist
 
 - [ ] Load `https://molinagentlemen.us/#picks/GL27` on both desktop and mobile (`~390px`); confirm zero console errors and zero horizontal overflow.
-- [ ] Select a contestant name and verify **zero** network requests to `GET /api/competitions/GL27/predictions` and **zero** previously submitted picks appear.
+- [ ] Open the Picks tab without a link and verify it shows only the private-link message (no contestant picker). Open a contestant’s private link and verify **zero** network requests to `GET /api/competitions/GL27/predictions` and **zero** previously submitted picks appear.
 - [ ] Verify all 9 roster names and all 23 GL27 questions (`Winner/Runner-Up`, `Exact`, `Closest`, `Mag 7 Ranking`, `Fed rate`, `MLB date`) display cleanly.
 - [ ] Confirm `GET https://api.molinagentlemen.us/api/competitions/GL27/predictions` returns `403 PREDICTIONS_HIDDEN`.
 - [ ] After deadline closes (`serverTimestamp >= exclusiveCutoffAt`), transition `lifecycle_state = 'locked'`, verify writes return `409`, then only on authorized reveal set `lifecycle_state = 'revealed'` and verify `export-scoring-input.mjs` + `scripts/d1_scoring_bridge.py` generate identical `glcore.py` standings for `site/data/GL27.json` and Phase 4 backups.
