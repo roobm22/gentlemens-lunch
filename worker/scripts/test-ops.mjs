@@ -174,6 +174,41 @@ function main() {
       "10,1,3",
     );
 
+    // 0b. Lifecycle transitions (GL-08, GL-13): validated, conditional, recorded; production guarded
+    const lifeDbPath = path.join(tmpDir, "lifecycle.sqlite");
+    execFileSync("sqlite3", [lifeDbPath], { input: `${m1}\n${m2}\n${m3}\n`, encoding: "utf8" });
+    runNode("scripts/import-roster.mjs", [
+      "--sqlite", lifeDbPath, "--competition", "SYNTH-LIFE", "--season-source", "GL27",
+      "--file", path.join(WORKER_DIR, "test/fixtures/synthetic-gl27-roster.json"),
+      "--title", "Synthetic lifecycle", "--ensure-competition", "--apply",
+    ]);
+    const lifeSql = (sql) => execFileSync("sqlite3", [lifeDbPath, sql], { encoding: "utf8" }).trim();
+    const life = (args) => JSON.parse(runNode("scripts/lifecycle.mjs", ["--sqlite", lifeDbPath, "--competition", "SYNTH-LIFE", ...args]));
+    const lifeFail = (args) => runNodeExpectFailure("scripts/lifecycle.mjs", ["--sqlite", lifeDbPath, "--competition", "SYNTH-LIFE", ...args]);
+    const who = ["--approved-by", "Synthetic Commissioner", "--reason", "synthetic test"];
+    lifeSql("UPDATE competitions SET exclusive_cutoff_at = '2099-01-01T05:00:00.000Z' WHERE id = 'SYNTH-LIFE';");
+    const dry = life(["--to", "locked", ...who]);
+    assert.equal(dry.mode, "dry-run");
+    assert.equal(lifeSql("SELECT lifecycle_state FROM competitions WHERE id = 'SYNTH-LIFE';"), "open");
+    assert.match(lifeFail(["--to", "locked", "--reason", "x", "--apply"]), /approved-by is required/);
+    assert.equal(life(["--to", "locked", ...who, "--apply"]).verified.lifecycleState, "locked");
+    assert.match(lifeFail(["--to", "revealed", "--reveals-at", "2099-01-02T00:00:00.000Z", ...who, "--apply"]), /before the cutoff/);
+    assert.equal(life(["--to", "open", ...who, "--apply"]).verified.lifecycleState, "open");
+    assert.match(lifeFail(["--to", "revealed", ...who, "--apply"]), /not allowed/);
+    life(["--to", "locked", ...who, "--apply"]);
+    lifeSql("UPDATE competitions SET opens_at = '1999-12-01T00:00:00.000Z', exclusive_cutoff_at = '2000-01-01T05:00:00.000Z' WHERE id = 'SYNTH-LIFE';");
+    assert.match(lifeFail(["--to", "open", ...who, "--apply"]), /Cannot reopen after the cutoff/);
+    assert.match(lifeFail(["--to", "revealed", ...who, "--apply"]), /reveals-at must be/);
+    assert.match(lifeFail(["--to", "revealed", "--reveals-at", "1999-01-01T00:00:00.000Z", ...who, "--apply"]), /precedes the cutoff/);
+    const revealed = life(["--to", "revealed", "--reveals-at", "2000-01-02T00:00:00.000Z", ...who, "--apply"]);
+    assert.equal(revealed.verified.lifecycleState, "revealed");
+    assert.equal(revealed.verified.revealsAt, "2000-01-02T00:00:00.000Z");
+    assert.equal(revealed.record.transition, "locked -> revealed");
+    assert.match(
+      runNodeExpectFailure("scripts/lifecycle.mjs", ["--target", "production", "--competition", "GL27", "--to", "locked", ...who, "--apply"]),
+      /confirm-production/,
+    );
+
     // 1. Historical migration (GL16-GL26): preview, apply, idempotency, reconcile, and immutability triggers
     const previewOut = JSON.parse(
       runNode("scripts/migrate-history.mjs", ["--sqlite", dbPath, "--preview"]),
@@ -982,6 +1017,7 @@ function main() {
         ok: true,
         checks: [
           "sqlite_batch_atomic_on_mid_failure",
+          "lifecycle_transitions_validated_and_guarded",
           "historical_migration_and_reconciliation",
           "historical_immutability_triggers",
           "roster_import_idempotency_and_email_updates",
