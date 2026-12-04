@@ -295,7 +295,13 @@ function main() {
     }
 
     const isActive = rawEntry.isActive !== false;
-    const emailOptIn = rawEntry.emailOptIn !== false;
+    // Email consent must be explicit; a missing or non-boolean value is never treated as consent.
+    if (typeof rawEntry.emailOptIn !== "boolean") {
+      throw new Error(
+        `EMAIL_CONSENT_REQUIRED: user '${userId}' must set 'emailOptIn' to true or false.`,
+      );
+    }
+    const emailOptIn = rawEntry.emailOptIn;
     const returningFromHistory = rawEntry.returningFromHistory !== false;
 
     let normalizedEmail = null;
