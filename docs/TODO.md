@@ -43,7 +43,7 @@ Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source 
 
 ## P0 · Gate publication with GitHub Actions
 
-**Status (audit remediation).** Implemented: `scripts/release-checks.sh` gates commit and deployment, PR validation runs the gate read-only, and partial quote refreshes keep the last valid observations with per-symbol dates.
+**Status (audit remediation).** Implemented: `scripts/release-checks.sh` gates commit and deployment; PR validation runs the same suites and artifact inspection as separate read-only CI steps; partial quote refreshes keep the last valid observations with per-symbol retrieval times.
 
 **Confirmed gap.** The current workflow builds and deploys without running scoring tests, historical-integrity checks or privacy checks. It tolerates fetch failures, and individual quote failures can produce partial snapshots. [Workflow](../.github/workflows/refresh-and-deploy.yml) · [Fetcher](../scripts/fetch_prices.py)
 
