@@ -30,8 +30,11 @@ python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python scripts/build.py
+bash scripts/release-checks.sh
 git diff --check
 ```
+
+`release-checks.sh` runs the portable scoring tests, the publication gate and synthetic reveal rehearsal, the archive suite and a full inspection of `site/`. The Pages workflow runs the same command before it commits or deploys. [Publication gate and reveal procedure](docs/publication-and-reveal.md)
 
 To preview, run `python -m http.server 8000 --bind 127.0.0.1 --directory site` and open `http://127.0.0.1:8000/`. For full local website + Worker + iPhone testing over trusted Wi-Fi (with disposable local D1 and synthetic GL27 data), run `npm run dev:local-phone` with optional private invitation previews and a separately approved Resend test email. See the [local website & mobile testing guide](docs/local-mobile-testing.md). Inspect generated diffs before staging. The build stamps its output with the current time.
 
@@ -57,6 +60,6 @@ On a public checkout the full command stops at the missing workbook. Keep it pri
 
 GL27 native website submissions are live at `https://molinagentlemen.us/#picks/GL27` backed by `https://api.molinagentlemen.us` ([production activation & rollback runbook](docs/production-activation-runbook.md)). Keep private rosters, response exports, and unreleased picks outside the public checkout. [Form source](forms/GL27/build_form.gs) · [Submission handoff](docs/maintainer-notes.md#taking-gl27-submissions).
 
-A maintainer push or merged PR to `main` triggers a build and Pages deployment of `site/`. The daily 21:30 UTC workflow also requests interim Yahoo Finance prices, rebuilds, and can push changes to `main` before deploying. Its default fetch skips final seasons. With GL26 final and GL27 in planning, it refreshes GL27. Feature pushes and PRs do not start this workflow. [Workflow](.github/workflows/refresh-and-deploy.yml) · [Release and recovery](docs/maintainer-notes.md#publishing-and-recovery).
+A maintainer push or merged PR to `main` triggers a build and Pages deployment of `site/`. The daily 21:30 UTC workflow also requests interim Yahoo Finance prices with pinned dependencies, rebuilds, and runs the release checks and a rule-drift comparison with the live API. Only after they pass does a separate job commit refreshed data to `main` and another deploy Pages. Its default fetch skips final seasons. Feature pushes and PRs do not start this workflow. Predictions are published only through the [reveal procedure](docs/publication-and-reveal.md). [Workflow](.github/workflows/refresh-and-deploy.yml) · [Release and recovery](docs/maintainer-notes.md#publishing-and-recovery).
 
 See the [maintainer notes](docs/maintainer-notes.md), [prioritized backlog](docs/TODO.md) and [contributor instructions](AGENTS.md).

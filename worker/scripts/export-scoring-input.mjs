@@ -142,10 +142,15 @@ function main() {
   }
   const comp = compRows[0];
   const isHistorical = comp.is_historical === 1;
+  // Native seasons need the same consistent reveal record as scripts/publication.py:
+  // a revealed lifecycle, a non-null reveals_at that has passed, and a past cutoff.
   const isRevealed =
     isHistorical ||
     (REVEALED_LIFECYCLE_STATES.has(comp.lifecycle_state) &&
-      (comp.reveals_at === null || asOf >= comp.reveals_at));
+      comp.reveals_at !== null &&
+      comp.reveals_at >= comp.exclusive_cutoff_at &&
+      asOf >= comp.reveals_at &&
+      asOf >= comp.exclusive_cutoff_at);
 
   if (mode === "public-reveal" && !isRevealed) {
     throw new Error(
@@ -347,6 +352,7 @@ function main() {
     picks_close: comp.exclusive_cutoff_at,
     reveals_at: comp.reveals_at,
     settlement_date: comp.settlement_date,
+    ...(isHistorical ? { historical: true } : {}),
     players: playersList,
     ...(rulesMeta.tiebreak ? { tiebreak: rulesMeta.tiebreak } : {}),
     ...(rulesMeta.defending_champion ? { defending_champion: rulesMeta.defending_champion } : {}),

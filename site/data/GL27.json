@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T21:06+00:00",
+  "generated_at": "2026-12-04T06:18+00:00",
   "season": {
     "id": "GL27",
     "year": 2027,
@@ -1163,35 +1163,7 @@
         "jose": 0,
         "mike": 0
       },
-      "detail": {
-        "robert": {
-          "error": "pick is not a full ordering of the list"
-        },
-        "carlos": {
-          "error": "pick is not a full ordering of the list"
-        },
-        "jack": {
-          "error": "pick is not a full ordering of the list"
-        },
-        "bob": {
-          "error": "pick is not a full ordering of the list"
-        },
-        "pablo": {
-          "error": "pick is not a full ordering of the list"
-        },
-        "max": {
-          "error": "pick is not a full ordering of the list"
-        },
-        "tony": {
-          "error": "pick is not a full ordering of the list"
-        },
-        "jose": {
-          "error": "pick is not a full ordering of the list"
-        },
-        "mike": {
-          "error": "pick is not a full ordering of the list"
-        }
-      },
+      "detail": {},
       "picks": {
         "robert": null,
         "carlos": null,

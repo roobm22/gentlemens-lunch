@@ -272,6 +272,25 @@ export async function handleWorkerRequest(
   const url = new URL(request.url);
   const pathname = url.pathname;
   const method = request.method.toUpperCase();
+
+  // GL-16: deployed environments are HTTPS-only. Safe reads are redirected with the
+  // same method; anything else is refused rather than silently upgraded.
+  const deployed = env.ENVIRONMENT === "production" || env.ENVIRONMENT === "staging";
+  if (deployed && url.protocol === "http:") {
+    if (method === "GET" || method === "HEAD") {
+      const secure = new URL(url.toString());
+      secure.protocol = "https:";
+      return new Response(null, {
+        status: 308,
+        headers: { Location: secure.toString(), "Cache-Control": "no-store" },
+      });
+    }
+    return jsonResponse(
+      403,
+      { error: "HTTPS_REQUIRED", message: "This service only accepts HTTPS requests." },
+      corsHeaders,
+    );
+  }
   const invitationOperator = pathname === "/api/operator/invitations";
   if (invitationOperator && !allowsInvitationOperator(request, env)) {
     return jsonResponse(404, { error: "NOT_FOUND", message: "Route not found." });

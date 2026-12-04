@@ -25,3 +25,8 @@ worker/coverage/
 seasons/*/DRAFT*.md
 # Email drafts (may mention full names / private context)
 drafts/
+# Private prediction exports never enter Git, on any branch (store them outside the checkout)
+*private-provisional*.json
+*-public-reveal.json
+*.private.json
+private-exports/

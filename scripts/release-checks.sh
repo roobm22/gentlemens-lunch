@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Release checks shared by local maintainers and the Pages workflow (GL-10).
+# Run after `python scripts/build.py`; exits non-zero before anything is committed or deployed.
+# Prints no prediction values.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+echo "== Portable scoring regression tests"
+python3 - <<'PY'
+import pathlib, sys, types
+from runpy import run_path
+sys.path.insert(0, str(pathlib.Path("scripts").resolve()))
+sys.modules.setdefault("openpyxl", types.ModuleType("openpyxl"))
+tests = run_path("scripts/tests/test_scoring.py")
+for name, check in tests.items():
+    if name.startswith("test_") and name != "test_gl25_workbook":
+        check()
+        print("ok", name)
+PY
+
+echo "== Publication gate, rule drift and synthetic reveal rehearsal"
+python3 -m unittest discover -s scripts/tests -p "test_publication_gate.py"
+
+echo "== Backups, snapshots and privacy guards"
+python3 -m unittest discover -s scripts/tests -p "test_backups_*.py"
+
+echo "== Complete Pages artifact"
+python3 scripts/check_publication.py
