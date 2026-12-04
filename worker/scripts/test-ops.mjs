@@ -209,6 +209,34 @@ function main() {
       /confirm-production/,
     );
 
+    // 0c. Recovery rehearsal (GL-17): a "restore" to an earlier copy is diffed against the
+    // pre-restore copy, listing later submissions and invitation records as metadata only.
+    const beforeRestore = path.join(tmpDir, "pre-restore.sqlite");
+    const restored = path.join(tmpDir, "restored.sqlite");
+    fs.copyFileSync(lifeDbPath, restored); // recovery point: before the later activity below
+    lifeSql("UPDATE competitions SET lifecycle_state = 'open', reveals_at = NULL, opens_at = '2026-01-01T00:00:00.000Z', exclusive_cutoff_at = '2099-01-01T05:00:00.000Z' WHERE id = 'SYNTH-LIFE';");
+    const later = execFileSync("sqlite3", [lifeDbPath, "SELECT audit_head_seq, audit_head_event_id, audit_head_hash FROM competitions WHERE id = 'SYNTH-LIFE';"], { encoding: "utf8" }).trim().split("|");
+    const laterHash = "b".repeat(64);
+    execFileSync("sqlite3", [lifeDbPath], { encoding: "utf8", input: `
+      PRAGMA foreign_keys = ON;
+      INSERT INTO audit_events (id, schema_version, competition_id, sequence_number, action_type, actor_id, actor_role, identity_assurance, participant_id, question_id, server_timestamp, previous_version_id, new_version_id, previous_version_number, new_version_number, before_value_json, after_value_json, request_id, idempotency_key, previous_event_id, previous_event_hash, event_hash)
+        VALUES ('ev_later', 1, 'SYNTH-LIFE', ${Number(later[0]) + 1}, 'prediction.submitted', 'jack', 'participant', 'self_selected', 'jack', 'cfp', '2026-12-02T12:00:00.000Z', NULL, 'pv_later', 0, 1, NULL, '{"kind":"text","value":"Synthetic secret pick"}', 'req_later', 'idem_later', ${later[1] ? `'${later[1]}'` : "NULL"}, '${later[2]}', '${laterHash}');
+      UPDATE competitions SET audit_head_seq = ${Number(later[0]) + 1}, audit_head_event_id = 'ev_later', audit_head_hash = '${laterHash}' WHERE id = 'SYNTH-LIFE';
+      INSERT INTO prediction_versions (id, competition_id, participant_id, question_id, version_number, action_kind, value_json, previous_version_id, audit_event_id, created_at, created_by_actor_id, created_by_role, identity_assurance, request_id)
+        VALUES ('pv_later', 'SYNTH-LIFE', 'jack', 'cfp', 1, 'submit', '{"kind":"text","value":"Synthetic secret pick"}', NULL, 'ev_later', '2026-12-02T12:00:00.000Z', 'jack', 'participant', 'self_selected', 'req_later');
+    ` });
+    fs.copyFileSync(lifeDbPath, beforeRestore);
+    const diffOut = runNode("scripts/recovery-diff.mjs", ["--before", beforeRestore, "--after", restored, "--competition", "SYNTH-LIFE"]);
+    const diff = JSON.parse(diffOut);
+    assert.equal(diff.summary.prediction_versions, 1);
+    assert.equal(diff.summary.audit_events, 1);
+    assert.equal(diff.missingAfterRestore.prediction_versions[0].participant_id, "jack");
+    assert(!diffOut.includes("Synthetic secret pick"), "recovery diff must not print prediction values");
+    assert.match(
+      runNodeExpectFailure("scripts/recovery-diff.mjs", ["--before", path.join(WORKER_DIR, "package.json"), "--after", restored]),
+      /outside the repository/,
+    );
+
     // 1. Historical migration (GL16-GL26): preview, apply, idempotency, reconcile, and immutability triggers
     const previewOut = JSON.parse(
       runNode("scripts/migrate-history.mjs", ["--sqlite", dbPath, "--preview"]),
@@ -1018,6 +1046,7 @@ function main() {
         checks: [
           "sqlite_batch_atomic_on_mid_failure",
           "lifecycle_transitions_validated_and_guarded",
+          "recovery_diff_lists_later_records_without_values",
           "historical_migration_and_reconciliation",
           "historical_immutability_triggers",
           "roster_import_idempotency_and_email_updates",
