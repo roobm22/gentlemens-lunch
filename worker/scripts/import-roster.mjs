@@ -171,6 +171,7 @@ function buildEnsureCompetitionStatements(
       if (cat.reference_text) cfg.referenceText = cat.reference_text;
       if (cat.date) cfg.date = cat.date;
       if (cat.live && typeof cat.live === "object") cfg.live = cat.live;
+      if (cat.aliases && typeof cat.aliases === "object" && !Array.isArray(cat.aliases)) cfg.aliases = cat.aliases;
       statements.push(
         `INSERT OR IGNORE INTO questions (
           competition_id, question_id, prompt, question_type, config_json,
@@ -295,7 +296,13 @@ function main() {
     }
 
     const isActive = rawEntry.isActive !== false;
-    const emailOptIn = rawEntry.emailOptIn !== false;
+    // Email consent must be explicit; a missing or non-boolean value is never treated as consent.
+    if (typeof rawEntry.emailOptIn !== "boolean") {
+      throw new Error(
+        `EMAIL_CONSENT_REQUIRED: user '${userId}' must set 'emailOptIn' to true or false.`,
+      );
+    }
+    const emailOptIn = rawEntry.emailOptIn;
     const returningFromHistory = rawEntry.returningFromHistory !== false;
 
     let normalizedEmail = null;

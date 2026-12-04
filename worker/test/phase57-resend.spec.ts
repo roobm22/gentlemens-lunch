@@ -2,7 +2,10 @@ import { applyD1Migrations, env, reset } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { sha256Hex } from "../src/canonical-hash.js";
 import { AuditedPredictionService, handleWorkerRequest } from "../src/index.js";
-import { buildAnnouncementPayload, buildResendPayload, createInvitationEmail, formatRecipientMailbox, sendResendInvitation } from "../src/invitation-email.mjs";
+import {
+  buildAnnouncementPayload, buildResendPayload, createInvitationEmail, formatRecipientMailbox,
+  listApprovedAnnouncementRecipients, sendResendInvitation,
+} from "../src/invitation-email.mjs";
 import { digestInvitationToken } from "../src/invitations.js";
 import { seedSyntheticCompetition } from "./helpers.js";
 
@@ -241,17 +244,120 @@ it("retries a transient provider failure with an identical request and token-fre
   }
 });
 
+const ANNOUNCEMENT_ROSTER = {
+  competitionId: "SYNTH-GL27",
+  contestants: [
+    { userId: "zoe", displayName: 'Zoë, "Captain" \\ West', fullName: "Unused Name", email: "zoe+pool@example.test", isActive: true, emailOptIn: true },
+    { userId: "sam", displayName: "Sam (Jr.)", fullName: "Also Unused", email: "sam@example.test", isActive: true, emailOptIn: true },
+    { userId: "quiet", displayName: "Quiet", email: "quiet@example.test", isActive: true, emailOptIn: false },
+    { userId: "former", displayName: "Former", email: "former@example.test", isActive: false, emailOptIn: true },
+    { userId: "unset", displayName: "Unset", email: "unset@example.test", isActive: true },
+    { userId: "nomail", displayName: "No Mail", email: null, isActive: true, emailOptIn: true },
+  ],
+};
+const APPROVAL = { roster: ANNOUNCEMENT_ROSTER, competitionId: "SYNTH-GL27" };
+const ZOE = { displayName: 'Zoë, "Captain" \\ West', email: "zoe+pool@example.test" };
+const SAM = { displayName: "Sam (Jr.)", email: "Sam@example.test" };
+const ANNOUNCEMENT = {
+  subject: "Pool update",
+  text: "The schedule is available at https://molinagentlemen.us/#standings/GL27.",
+  html: '<p>The schedule is <a href="https://molinagentlemen.us/#standings/GL27">available</a>.</p>',
+};
+
 it("builds one shared announcement with all approved named recipients", () => {
-  const recipients = [
-    { displayName: 'Zoë, "Captain" \\ West', email: "zoe+pool@example.com", fullName: "Unused Name" },
-    { displayName: "Sam (Jr.)", email: "Sam@example.com", fullName: "Also Unused" },
-  ];
-  const announcement = { subject: "Pool update", text: "The schedule is available.", html: "<p>The schedule is available.</p>" };
-  expect(JSON.parse(buildAnnouncementPayload(announcement, recipients))).toEqual({
+  expect(listApprovedAnnouncementRecipients(ANNOUNCEMENT_ROSTER, "SYNTH-GL27")).toEqual([ZOE, { ...SAM, email: "sam@example.test" }]);
+  expect(JSON.parse(buildAnnouncementPayload(ANNOUNCEMENT, [ZOE, SAM], APPROVAL))).toEqual({
     from: "Gentlemen’s Lunch <commissioner@molinagentlemen.us>",
-    to: ['"Zoë, \\"Captain\\" \\\\ West" <zoe+pool@example.com>', '"Sam (Jr.)" <Sam@example.com>'],
-    ...announcement,
+    to: ['"Zoë, \\"Captain\\" \\\\ West" <zoe+pool@example.test>', '"Sam (Jr.)" <sam@example.test>'],
+    ...ANNOUNCEMENT,
   });
+});
+
+it.each([
+  ["an unknown address", [ZOE, { displayName: "Guest", email: "guest@example.test" }], /^Announcement recipient 2 is not an approved roster recipient\.$/],
+  ["an opted-out contestant", [{ displayName: "Quiet", email: "quiet@example.test" }], /^Announcement recipient 1 is not an approved/],
+  ["an inactive contestant", [{ displayName: "Former", email: "former@example.test" }], /^Announcement recipient 1 is not an approved/],
+  ["a contestant without explicit consent", [{ displayName: "Unset", email: "unset@example.test" }], /^Announcement recipient 1 is not an approved/],
+  ["a duplicate address", [ZOE, SAM, { ...SAM, email: "SAM@example.test" }], /^Announcement recipient 3 is listed more than once\.$/],
+  ["a changed display name", [{ ...ZOE, displayName: "Zoe" }], /^Announcement recipient 1 does not use the roster display name\.$/],
+  ["an empty list", [], /^An announcement requires at least one recipient\.$/],
+])("refuses an announcement to %s without echoing addresses", (_label, recipients, message) => {
+  let failure: unknown;
+  try {
+    buildAnnouncementPayload(ANNOUNCEMENT, recipients, APPROVAL);
+  } catch (error) {
+    failure = error;
+  }
+  expect(failure).toBeInstanceOf(Error);
+  expect((failure as Error).message).toMatch(message);
+  expect((failure as Error).message).not.toMatch(/@|example\.test/);
+});
+
+it.each([
+  ["a missing roster", undefined],
+  ["a roster for another competition", { roster: { ...ANNOUNCEMENT_ROSTER, competitionId: "SYNTH-GL28" }, competitionId: "SYNTH-GL27" }],
+  ["a roster with a repeated address", {
+    roster: { ...ANNOUNCEMENT_ROSTER, contestants: [...ANNOUNCEMENT_ROSTER.contestants, { displayName: "Copy", email: "ZOE+pool@example.test", emailOptIn: true }] },
+    competitionId: "SYNTH-GL27",
+  }],
+])("refuses an announcement checked against %s", (_label, approval) => {
+  expect(() => buildAnnouncementPayload(ANNOUNCEMENT, [ZOE], approval as never)).toThrow(/protected roster/);
+});
+
+const SYNTHETIC_TOKEN = "Ab3dEf6hIj9lMn2pQr5tUv8xYz1bCd4fGh7jKl0nOp_";
+it.each([
+  ["a private link in the text", { text: "Pick here: https://molinagentlemen.us/#invite/GL27/preview-only" }],
+  ["a private link in the HTML", { html: '<a href="https://molinagentlemen.us/#invite/GL27/x">Picks</a>' }],
+  ["an encoded private link", { html: '<a href="https://molinagentlemen.us/%23invite%2FGL27">Picks</a>' }],
+  ["an entity-encoded private link", { html: "<p>https://molinagentlemen.us/&#35;invite&#x2F;GL27</p>" }],
+  ["a token-shaped value", { text: `Your code is ${SYNTHETIC_TOKEN}.` }],
+  ["a token in the subject", { subject: `Update ${SYNTHETIC_TOKEN}` }],
+  ["the invitation header", { text: "Send X-GL-Invitation with each request." }],
+])("refuses a shared announcement containing %s", (_label, change) => {
+  expect(SYNTHETIC_TOKEN).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  expect(() => buildAnnouncementPayload({ ...ANNOUNCEMENT, ...change }, [ZOE, SAM], APPROVAL))
+    .toThrow(/^A shared announcement cannot contain a private invitation link or token\.$/);
+});
+
+it.each([
+  ["a single-case token", { text: `Code: ${"a".repeat(20)}${"b".repeat(23)}` }],
+  ["a digits-and-dashes token", { text: `Code: ${"0123456789-_".repeat(3)}0123456` }],
+  ["a double-percent-encoded link", { text: "https://molinagentlemen.us/%2523invite%252FGL27%252Fx" }],
+  ["an entity-encoded link", { html: "<a href='https://molinagentlemen.us/&#x23;invite&#47;GL27/x'>x</a>" }],
+  ["a mixed entity and percent link", { html: "<p>molinagentlemen.us/&amp;#35;invite%2FGL27</p>" }],
+])("refuses an announcement containing %s", (_label, change) => {
+  expect(() => buildAnnouncementPayload({ ...ANNOUNCEMENT, ...change }, [ZOE, SAM], APPROVAL))
+    .toThrow(/^A shared announcement cannot contain a private invitation link or token\.$/);
+});
+
+it("refuses a roster that lists one address on two rows, even if one row is opted out", () => {
+  const roster = { ...ANNOUNCEMENT_ROSTER, contestants: [
+    ...ANNOUNCEMENT_ROSTER.contestants,
+    { userId: "zoe2", displayName: "Zoe Two", email: "ZOE+pool@example.test", isActive: true, emailOptIn: false },
+  ] };
+  expect(() => buildAnnouncementPayload(ANNOUNCEMENT, [ZOE], { roster, competitionId: "SYNTH-GL27" }))
+    .toThrow(/^The protected roster lists an address more than once\.$/);
+});
+
+it("allows long public lowercase URL slugs in a shared announcement", () => {
+  const text = "Field: https://www.uefa.com/news/meet-the-2026-27-champions-league-phase-teams-now";
+  expect(JSON.parse(buildAnnouncementPayload({ ...ANNOUNCEMENT, text }, [SAM], APPROVAL)).text).toBe(text);
+});
+
+it("keeps the one-person invitation payload unchanged and outside announcement checks", () => {
+  const email = createInvitationEmail({
+    name: "Preview", cutoff: CUTOFF, year: 2027,
+    link: `https://molinagentlemen.us/#invite/GL27/${SYNTHETIC_TOKEN}`,
+  });
+  const recipient = { displayName: "Preview", email: "preview@example.test" };
+  expect(buildResendPayload(email, recipient)).toBe(JSON.stringify({
+    from: "Gentlemen’s Lunch <commissioner@molinagentlemen.us>",
+    to: ['"Preview" <preview@example.test>'],
+    subject: email.subject,
+    text: email.text,
+    html: email.html,
+  }));
+  expect(() => buildAnnouncementPayload(email, [ZOE], APPROVAL)).toThrow(/private invitation link or token/);
 });
 
 it.each([

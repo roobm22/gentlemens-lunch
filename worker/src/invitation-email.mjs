@@ -76,14 +76,118 @@ export function createInvitationEmail({ name, link, cutoff, year, localTest = fa
   };
 }
 
-export function buildResendPayload(email, recipient) {
-  return buildAnnouncementPayload(email, [recipient]);
-}
-
-export function buildAnnouncementPayload({ subject, text, html }, recipients) {
-  if (!recipients.length) throw new Error("An announcement requires at least one recipient.");
+function buildPayload({ subject, text, html }, recipients) {
   const to = recipients.map(formatRecipientMailbox);
   return JSON.stringify({ from: INVITATION_SENDER, to, subject, text, html });
+}
+
+export function buildResendPayload(email, recipient) {
+  return buildPayload(email, [recipient]);
+}
+
+// A shared message must never carry a private invitation link, the invitation request header
+// or anything shaped like a live invitation token (any 43-character base64url run). Content is
+// checked as written and after repeatedly decoding HTML entities and percent-encoding, so an
+// encoded link cannot slip through.
+const PRIVATE_INVITATION_MARKERS = [
+  /#\s*invite\s*\//i,
+  /x-gl-invitation/i,
+  /gentlemens-lunch\.invitation\./i,
+];
+const TOKEN_SHAPED = /(?<![A-Za-z0-9_-])[A-Za-z0-9_-]{43}(?![A-Za-z0-9_-])/;
+const NAMED_ENTITIES = { amp: "&", num: "#", sol: "/", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
+function decodeOnce(value) {
+  let out = value.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);?/gi, (whole, ref) => {
+    if (ref[0] === "#") {
+      const code = ref[1] === "x" || ref[1] === "X" ? parseInt(ref.slice(2), 16) : parseInt(ref.slice(1), 10);
+      return Number.isFinite(code) && code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+    }
+    return NAMED_ENTITIES[ref.toLowerCase()] ?? whole;
+  });
+  out = out.replace(/%([0-9a-f]{2})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+  return out;
+}
+
+function decodedForms(value) {
+  const forms = [value];
+  for (let i = 0; i < 4; i += 1) {
+    const next = decodeOnce(forms[forms.length - 1]);
+    if (next === forms[forms.length - 1]) break;
+    forms.push(next);
+  }
+  return forms;
+}
+
+function assertSharedAnnouncementContent({ subject, text, html }) {
+  if (typeof subject !== "string" || !subject.trim()) {
+    throw new Error("An announcement requires a subject.");
+  }
+  for (const part of [text, html]) {
+    if (part !== undefined && typeof part !== "string") throw new Error("Invalid announcement body.");
+  }
+  if (!text && !html) throw new Error("An announcement requires a text or HTML body.");
+  for (const part of [subject, text, html]) {
+    if (typeof part === "string" && decodedForms(part).some((form) =>
+      PRIVATE_INVITATION_MARKERS.some((marker) => marker.test(form)) || TOKEN_SHAPED.test(form))) {
+      throw new Error("A shared announcement cannot contain a private invitation link or token.");
+    }
+  }
+}
+
+const normalizeAddress = (email) => email.trim().toLowerCase();
+
+/** Active, explicitly opted-in contestants with an address in the protected roster for one competition. */
+export function listApprovedAnnouncementRecipients(roster, competitionId) {
+  if (typeof competitionId !== "string" || !competitionId
+    || roster?.competitionId !== competitionId || !Array.isArray(roster.contestants)) {
+    throw new Error("The protected roster does not match the announcement competition.");
+  }
+  // Reject an ambiguous roster before filtering: the same address on two rows (for example one
+  // opted in and one opted out) must never resolve to "approved".
+  const seen = new Set();
+  for (const contestant of roster.contestants) {
+    if (typeof contestant?.email !== "string" || !contestant.email.trim()) continue;
+    const address = normalizeAddress(contestant.email);
+    if (seen.has(address)) throw new Error("The protected roster lists an address more than once.");
+    seen.add(address);
+  }
+  const approved = [];
+  for (const contestant of roster.contestants) {
+    if (contestant?.emailOptIn !== true || contestant.isActive === false
+      || typeof contestant.email !== "string" || typeof contestant.displayName !== "string") continue;
+    approved.push({ displayName: contestant.displayName.trim(), email: contestant.email.trim() });
+  }
+  return approved;
+}
+
+/**
+ * Builds one shared message with every approved recipient visible together on To. Each recipient
+ * must be an active, opted-in contestant in the protected roster for the competition, named as in
+ * that roster and listed once. Diagnostics identify recipients by position, never by address.
+ */
+export function buildAnnouncementPayload(announcement, recipients, { roster, competitionId } = {}) {
+  if (!Array.isArray(recipients) || !recipients.length) {
+    throw new Error("An announcement requires at least one recipient.");
+  }
+  const approved = new Map(listApprovedAnnouncementRecipients(roster, competitionId)
+    .map((entry) => [normalizeAddress(entry.email), entry]));
+  const used = new Set();
+  const mailboxes = [];
+  recipients.forEach((recipient, index) => {
+    const position = index + 1;
+    const address = typeof recipient?.email === "string" ? normalizeAddress(recipient.email) : "";
+    const match = approved.get(address);
+    if (!match) throw new Error(`Announcement recipient ${position} is not an approved roster recipient.`);
+    if (used.has(address)) throw new Error(`Announcement recipient ${position} is listed more than once.`);
+    if (recipient.displayName !== match.displayName) {
+      throw new Error(`Announcement recipient ${position} does not use the roster display name.`);
+    }
+    used.add(address);
+    mailboxes.push(match); // send to the roster's own spelling, not the caller's
+  });
+  assertSharedAnnouncementContent(announcement);
+  return buildPayload(announcement, mailboxes);
 }
 
 export class InvitationDeliveryError extends Error {

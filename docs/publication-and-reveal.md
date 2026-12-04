@@ -22,7 +22,7 @@ If predictions exist while publication is blocked, the build stops without print
 
 ## Rule configuration drift
 
-[`scripts/rule_config.py`](../scripts/rule_config.py) compares D1 (or the public API) with `season.json` for every rule-bearing field: question IDs, types, prompts, points, choices, units, ranking items, settlement text, market sources, question cutoffs, roster and competition cutoff. The D1 bridge refuses drift, and the Pages workflow checks the live API on every run (an unreachable API only warns). Native seasons must have an exact, timezone-qualified cutoff and their market sources stored in D1. An approved change must be recorded in `season.json` with the exact normalized values the comparison prints, so it covers that change and no later edit:
+[`scripts/rule_config.py`](../scripts/rule_config.py) compares D1 (or the public API) with `season.json` for every rule-bearing field: question IDs, types, prompts, points, choices, units, ranking items, question-scoped answer aliases, settlement text, market sources, question cutoffs, roster and competition cutoff. The D1 bridge refuses drift, and the Pages workflow checks the live API on every run (an unreachable API only warns). Native seasons must have an exact, timezone-qualified cutoff and their market sources stored in D1. An approved change must be recorded in `season.json` with the exact normalized values the comparison prints, so it covers that change and no later edit:
 
 ```json
 "rule_amendments": [

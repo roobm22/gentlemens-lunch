@@ -82,6 +82,7 @@ ALLOWED_CATEGORY_FIELDS = frozenset({
     "sheet_settles",
     "source",
     "cancelled",
+    "aliases",
 })
 ALLOWED_RESULT_FIELDS = frozenset({
     "status",
@@ -103,6 +104,8 @@ ALLOWED_PRICE_FIELDS = frozenset({
     "latest",
     "market_caps",
     "start",
+    "retrieved_at",
+    "refresh",
 })
 ALLOWED_HISTORY_FIELDS = frozenset({"season", "champions", "points", "note"})
 ALLOWED_HISTORICAL_ARCHIVE_FIELDS = frozenset({
@@ -825,90 +828,12 @@ def score_season_from_inputs(
     results: dict[str, Any] | None,
     prices: dict[str, Any] | None,
 ) -> dict[str, Any]:
-    """Score a season using glcore's exact scoring and tie-breaking logic,
-    taking explicit in-memory inputs (supports synthetic tests, recovery checks,
-    and future D1 data without mutating disk).
-
-    Also ensures explicitly cancelled or postponed categories never accrue
-    interim live market points.
+    """Score a season from explicit in-memory inputs (synthetic tests, recovery checks and D1
+    data) without touching disk. Delegates to glcore.score_season_data, the same scorer the site
+    build uses, so cancelled/postponed questions, interim market values, tiers and the
+    defending-champion tiebreak are handled identically everywhere.
     """
-    players = list(raw_season["players"])
-    picks = picks or {}
-    results = results or {}
-
-    cats_out = []
-    current = {p: 0 for p in players}
-    projected = {p: 0 for p in players}
-
-    for cat in raw_season["categories"]:
-        res = results.get(cat["id"])
-        res_status = str((res or {}).get("status") or "").strip().lower()
-        is_cancelled = bool(cat.get("cancelled")) or res_status == "cancelled"
-        is_postponed = res_status == "postponed"
-
-        if is_cancelled:
-            sc = {
-                "status": "cancelled",
-                "points": {p: 0 for p in players},
-                "detail": {},
-                "result": {k: v for k, v in (res or {}).items() if k in ("winner", "runner_up", "answer", "value", "order")},
-            }
-        elif is_postponed:
-            sc = {
-                "status": "postponed",
-                "points": {p: 0 for p in players},
-                "detail": {},
-                "result": {k: v for k, v in (res or {}).items() if k in ("winner", "runner_up", "answer", "value", "order")},
-            }
-        else:
-            sc = glcore.score_category(cat, players, picks, res, prices)
-
-        for p in players:
-            projected[p] += sc["points"][p]
-            if sc["status"] == "final":
-                current[p] += sc["points"][p]
-
-        cats_out.append({
-            **cat,
-            "status": sc["status"],
-            "result": sc["result"],
-            "points_awarded": sc["points"],
-            "detail": sc["detail"],
-            "picks": {p: (picks.get(p) or {}).get(cat["id"]) for p in players},
-            "result_meta": {
-                k: v for k, v in (res or {}).items()
-                if k in ("date", "source", "note", "score")
-            },
-        })
-
-    def ranked(totals: dict[str, int | float]) -> list[dict[str, Any]]:
-        order = sorted(players, key=lambda p: -totals[p])
-        rows: list[dict[str, Any]] = []
-        last = None
-        rank = 0
-        for i, p in enumerate(order):
-            if totals[p] != last:
-                rank, last = i + 1, totals[p]
-            rows.append({"player": p, "points": totals[p], "rank": rank})
-        return rows
-
-    standings_current, champions, tiebreak = glcore.apply_tiebreak(raw_season, ranked(current))
-    standings_projected, projected_leaders, tiebreak_projected = glcore.apply_tiebreak(
-        raw_season, ranked(projected)
-    )
-    return {
-        "season": raw_season,
-        "categories": cats_out,
-        "current": current,
-        "projected": projected,
-        "standings_current": standings_current,
-        "standings_projected": standings_projected,
-        "champions": champions,
-        "projected_leaders": projected_leaders,
-        "tiebreak": tiebreak,
-        "tiebreak_projected": tiebreak_projected,
-        "prices": prices,
-    }
+    return glcore.score_season_data(raw_season, picks, results, prices)
 
 
 def load_backup_health(health_path: Path = BACKUP_HEALTH_PATH) -> dict[str, Any]:

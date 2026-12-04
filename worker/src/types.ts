@@ -34,6 +34,8 @@ export interface QuestionConfig {
   readonly referenceText?: string;
   readonly date?: string;
   readonly live?: Readonly<Record<string, unknown>>;
+  /** Question-scoped answer aliases for scoring: canonical answer -> accepted variants. */
+  readonly aliases?: Readonly<Record<string, readonly string[]>>;
 }
 
 export type PredictionAnswer =
@@ -237,6 +239,8 @@ export interface PublicCompetitionSummary {
   readonly isHistorical: boolean;
   readonly acceptingSubmissions: boolean;
   readonly predictionsRevealed: boolean;
+  /** Present and true only while the SUBMISSIONS_PAUSED incident stop is active. */
+  readonly submissionsPaused?: boolean;
 }
 
 export interface PublicQuestionSummary {
@@ -326,4 +330,6 @@ export interface Env {
   readonly INVITATION_OPERATOR_TOKEN?: string;
   readonly INVITATION_TOKEN_SECRET?: string;
   readonly RESEND_API_KEY?: string;
+  /** "true" pauses every public prediction write (incident stop; see docs/operations-runbook.md). */
+  readonly SUBMISSIONS_PAUSED?: string;
 }

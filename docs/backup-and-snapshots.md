@@ -42,6 +42,8 @@ npx wrangler d1 time-travel info gentlemens-lunch-production --env production \
   --timestamp="2026-12-04T23:55:00Z"
 ```
 
+The step-by-step recovery procedure (pausing intake, current and target bookmarks, listing later submissions and delivery records with `recovery-diff.mjs`, reconciliation and verification before reopening) is in the [operations runbook](operations-runbook.md#backup-and-recovery).
+
 ### Restoring the Complete Database
 
 > [!CAUTION]
@@ -93,7 +95,7 @@ python3 scripts/monthly_backup.py --verify
 - **Storage path:** `archive/weekly-snapshots/<SEASON>/YYYY-MM-DD.json` (e.g., `archive/weekly-snapshots/GL27/2026-12-06.json`).
 - **Scoring parity:** Reuses `scripts/glcore.py` directly (dense-tier closest/ranking scoring, defending-champion tiebreak, exact current and expected standings methodology).
 - **Captured context:**
-  - Competition metadata, completed/live/unresolved/postponed/cancelled question counts, last update timestamps, data freshness warnings, and explicit completeness limitations.
+  - Competition metadata, completed/live/unresolved/postponed/cancelled question counts, last update timestamps, data freshness warnings, and explicit completeness limitations. Market freshness uses the oldest per-symbol observation in `prices.json`; a partial or failed refresh marks the snapshot `partial` and names the symbols that kept earlier values.
   - Current standings (rank, points, actual points per completed question, rank/points deltas vs. previous valid comparable snapshot).
   - Expected standings (expected rank, expected points, projected points per question, expected rank/points deltas).
   - Question-level context cleanly separating `actual_outcome`/`actual_participant_points` (final only) from `projected_outcome`/`projected_participant_points` (live interim), plus market prices/caps, observation timestamps, and source references.
@@ -123,6 +125,6 @@ python3 scripts/weekly_snapshot.py --verify
 - **Reveal eligibility:** The shared [publication gate](publication-and-reveal.md#the-publication-gate) applies. Seasons with pre-reveal, locked, unknown or withheld status, a future `reveals_at`, or a revealed status without a complete reveal record fail closed (`PrivacyViolationError`, without printing any pick value) if any non-null pick appears in `seasons/<ID>/picks.json` or `site/data/<ID>.json`.
 - **GL21 privacy redaction:** Enforces Category 15 redaction (`family_milestone_date_redacted`, `value_redacted_for_privacy: true`, null guesses, and absence of `archive/historical-sources/GL21/`).
 - **No unnecessary website deployments:** [`.github/workflows/refresh-and-deploy.yml`](../.github/workflows/refresh-and-deploy.yml) ignores pushes touching only `archive/**`, `docs/**`, `worker/**`, or the backup/CI workflow files. Standard `GITHUB_TOKEN` bot pushes also do not re-trigger `push` workflows.
-- **Concurrency & retry safety:** Both backup workflows share concurrency group `archive-write-${{ github.ref }}` (`cancel-in-progress: false`) and use a 3-attempt `git pull --rebase` push loop.
+- **Concurrency & retry safety:** Both backup workflows share concurrency group `archive-write-${{ github.ref }}` (`cancel-in-progress: false`), so they never run at once. Each checks out the **current** branch tip with full history when it starts (not the commit that queued it), then pushes with up to three rebase retries; a conflicting rebase is aborted cleanly and the run fails for a re-run.
 - **GitHub 60-day inactivity limit (public repositories):** GitHub automatically disables `on: schedule` workflows if a public repository has no repository activity for 60 days. No artificial keepalive commits are added (and keepalive commits are not guaranteed to override GitHub policy). Check the Actions tab periodically during quiet months and re-enable scheduled workflows if GitHub pauses them.
 - **Backup health record:** Successful runs update `archive/backup-health.json` with latest timestamps, periods, paths, and SHA-256 checksums.

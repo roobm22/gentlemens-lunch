@@ -262,10 +262,16 @@ export function executeSqlScript(targetConfig, statements) {
     fs.writeFileSync(sqlFile, body, { encoding: "utf8", mode: 0o600 });
 
     if (targetConfig.target === "sqlite") {
-      execFileSync("sqlite3", [targetConfig.sqlitePath], {
+      // -bail stops at the first failing statement, so COMMIT is never reached and the open
+      // BEGIN IMMEDIATE transaction rolls back when sqlite3 exits. Without it sqlite3 keeps
+      // going and commits the statements around the failure.
+      // stderr is captured (and carried on the thrown error) rather than inherited, because a
+      // sqlite3 error can quote the failing statement and its values.
+      execFileSync("sqlite3", ["-bail", targetConfig.sqlitePath], {
         input: fs.readFileSync(sqlFile, "utf8"),
         encoding: "utf8",
         maxBuffer: 32 * 1024 * 1024,
+        stdio: ["pipe", "pipe", "pipe"],
       });
       return;
     }

@@ -51,13 +51,18 @@ button, select { font: inherit; color: inherit; }
 
 /* ---------- tabs ---------- */
 .tabs { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
-.tabs-inner { display: flex; gap: 6px; overflow-x: auto; padding-top: 8px; padding-bottom: 8px; scrollbar-width: none; }
-.tabs-inner::-webkit-scrollbar { display: none; }
+/* Every section tab stays on screen: the row wraps instead of hiding tabs behind a scroll. */
+.tabs-inner { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; padding-bottom: 8px; }
 .tab {
   flex: none; border: 1px solid var(--line); background: var(--card); border-radius: 999px;
   padding: 9px 16px; min-height: 44px; cursor: pointer; font-weight: 600; color: var(--muted);
 }
 .tab[aria-selected="true"] { background: var(--green); border-color: var(--green); color: #fff; }
+/* Below the width that fits one row, show the six tabs as an even three-by-two grid. */
+@media (max-width: 719px) {
+  .tabs-inner { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 6px; padding-bottom: 6px; }
+  .tab { min-width: 0; padding: 4px 6px; border-radius: 12px; font-size: .9rem; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+}
 
 main { padding-top: 8px; padding-bottom: 32px; outline: none; }
 .loading { color: var(--muted); padding: 40px 0; text-align: center; }
@@ -114,7 +119,8 @@ table { width: 100%; border-collapse: collapse; }
 
 /* category cards */
 .cat-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
-.cat-head h3 { margin-bottom: 2px; }
+.cat-head h3 { margin-bottom: 2px; min-width: 0; overflow-wrap: anywhere; }
+.cat-head .chip { flex: none; }
 .meta { color: var(--muted); font-size: .88rem; }
 .result { margin: 10px 0 6px; padding: 8px 10px; background: #f3f0e6; border-radius: 10px; font-size: .95rem; }
 .result b { color: var(--green); }
@@ -145,7 +151,7 @@ table { width: 100%; border-collapse: collapse; }
 
 /* schedule */
 .sched { list-style: none; padding: 0; margin: 0; }
-.sched li { display: grid; grid-template-columns: 4.6em 1fr; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
+.sched li { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); }
 .sched li:first-child { border-top: 0; }
 .date { text-align: center; background: #f3f0e6; border-radius: 10px; padding: 6px 4px; line-height: 1.15; align-self: start; }
 .date .m { display: block; font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 700; }
@@ -197,7 +203,9 @@ table { width: 100%; border-collapse: collapse; }
 .rules table.settle tr.grp td { background: var(--gold-soft); padding-top: 10px; }
 .rules table.settle tr:not(.grp) td:first-child { white-space: nowrap; font-weight: 600; }
 @media (max-width: 600px) {
-  .rules table.settle tr:not(.grp) td:first-child { white-space: normal; }
+  .rules table.settle { table-layout: fixed; width: 100%; }
+  .rules table.settle td { overflow-wrap: anywhere; }
+  .rules table.settle tr:not(.grp) td:first-child { white-space: normal; width: 34%; }
 }
 .tpl .settles { line-height: 1.35; }
 

@@ -1,5 +1,8 @@
 # Cloudflare D1 Operations, Recovery, and Go-Live Safeguards
 
+> [!NOTE]
+> **Historical build notes.** The current procedures for lifecycle, release, rollback and recovery are in the [operations runbook](operations-runbook.md).
+
 This runbook documents the provisioned Cloudflare D1 databases, Cloudflare D1 Time Travel recovery (`#29`), private roster/history import procedures, optional manual recovery tools, and remaining prerequisites before production activation (`#21`, `#22`, `#33`). For automated monthly public backups and weekly standings snapshots, see [`docs/backup-and-snapshots.md`](backup-and-snapshots.md).
 
 > [!IMPORTANT]
@@ -49,7 +52,8 @@ Real participant email addresses must **never** be committed to Git, SQL migrati
      ]
    }
    ```
-2. Validate first in `--dry-run --verify-history` mode (checks email syntax, uniqueness, no silent identity merge, and historical presence for returning players vs. absence for new contestants like `mike`, without printing any email addresses):
+   Every contestant must set `emailOptIn` explicitly to `true` or `false`. The importer rejects a missing or non-boolean value with `EMAIL_CONSENT_REQUIRED` and never treats an absent field as consent.
+2. Validate first in `--dry-run --verify-history` mode (checks email syntax, uniqueness, explicit email consent, no silent identity merge, and historical presence for returning players vs. absence for new contestants like `mike`, without printing any email addresses):
    ```sh
    cd worker
    npm run import:roster -- \
@@ -79,7 +83,8 @@ npm run migrate:history -- --sqlite /path/to/local.sqlite --reconcile
 
 - **Allowlisted D1 scoring export (`#32`):** `cd worker && npm run export:scoring -- --competition <ID> --mode public-reveal --target <local|staging|production> --out <path>` fails closed before reveal (`PREDICTIONS_HIDDEN`), excludes withdrawn predictions, and strips emails/audit hashes.
 - **Python scoring bridge (`#32`):** `python3 scripts/d1_scoring_bridge.py --d1-export <path> --out-site-json <path> --out-phase4-export <path>` validates normalization and coverage, scores deterministically through `scripts/glcore.py`, verifies award parity (`--verify-parity`), and feeds `monthly_backup.py`, `weekly_snapshot.py`, and `final_snapshot.py` via `--d1-public-export`.
-- **Google Forms CSV cutover (`#33`):** `cd worker && npm run import:forms-csv -- --csv <outside-repo-csv> --competition GL27 --form-map ../forms/GL27/form_map.json` imports offline Forms exports idempotently into `prediction_versions` + `audit_events` (`--apply`).
+- **Google Forms CSV cutover (`#33`, on hold):** `cd worker && npm run import:forms-csv -- --csv <outside-repo-csv> --competition GL27 --form-map ../forms/GL27/form_map.json` dry-runs an offline Forms export; `--apply --operator <id>` writes it. It refuses the whole file on ambiguous contestants or timestamps and on any slot that already has a website prediction or a newer imported answer, records Forms provenance (`historical_import`, `google_forms_import`, CSV hash, Forms and import times) and skips exact re-imports. [Runbook](production-activation-runbook.md#4-safe-google-forms-transition-plan-33)
+- **Standalone SQLite writes are all-or-nothing:** with `--sqlite <path>`, the scripts run each write batch through `sqlite3 -bail` inside one transaction, so a failing statement rolls back the whole batch. Local Wrangler D1 (`--target local`) already rolled back a failing `--file` batch and is unchanged.
 - **Staging rehearsal (`#15`):** `cd worker && node scripts/rehearse-staging.mjs` runs the synthetic 12-step lifecycle rehearsal against `gentlemens-lunch-staging` + local `workerd` while asserting `gentlemens-lunch-production` remains untouched (`0` migrations).
 - **Production roster cutoff override:** `import-roster.mjs` uses `seasons/GL27/season.json` (`2026-12-09T05:00:00.000Z`) when creating the competition. Verify any existing competition record separately. Pass `--exclusive-cutoff <ISO>` only after explicit maintainer approval. See [`docs/production-activation-runbook.md`](production-activation-runbook.md).
 - **Local Mac & iPhone testing (`local_dev` only):** Run `npm run dev:local-phone` from the repo root to launch the static site, local Worker, and disposable `.local-phone-state/` D1 store with synthetic GL27 data and CLI controls (`local-phone:invite`, `revoke`, `inspect`, `history`, `withdrawn`, `audit`, `open`, `expire`, `reveal`, `settle`, `reset -- --confirm`). See [`docs/local-mobile-testing.md`](local-mobile-testing.md).
