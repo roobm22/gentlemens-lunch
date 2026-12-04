@@ -290,6 +290,10 @@ def _build_question_market_context(cat: dict[str, Any], prices: dict[str, Any] |
         ctx["symbol"] = sym
         ctx["latest_value"] = latest.get(sym)
         ctx["start_value"] = start_vals.get(sym)
+        # Per-symbol retrieval time when recorded (GL-11), so a retained quote keeps its age.
+        retrieved = (((prices or {}).get("retrieved_at") or {}).get("latest") or {})
+        if (prices or {}).get("retrieved_at") is not None:
+            ctx["observed_at"] = retrieved.get(sym)
     elif kind == "rank_by_market_cap":
         items = list(cat.get("items") or [])
         ctx["items"] = items
