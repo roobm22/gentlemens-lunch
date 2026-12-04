@@ -12,7 +12,11 @@ amendment:
 
   "rule_amendments": [
     {"question_id": "fed_rate", "field": "settles", "approved_by": "Robert",
-     "approved_at": "2027-03-01T15:00:00Z", "reason": "..."}
+     "approved_at": "2027-03-01T15:00:00Z", "reason": "...",
+     "season_value": "<normalized season.json value>", "d1_value": "<normalized D1 value>"}
+
+The two values are the normalized values this script prints for the drift, so
+the amendment covers exactly that change and not any later edit.
   ]
 
 Usage (read-only):
@@ -31,6 +35,7 @@ from pathlib import Path
 from typing import Any
 
 import glcore
+import publication
 
 RULE_FIELDS = ("type", "prompt", "points", "choices", "unit", "items", "settles", "live", "question_cutoff_at")
 DEFAULT_POINTS = {"exact": [3], "winner_runnerup": [5, 3], "closest": [5, 3, 1], "ranking": [5, 3, 1]}
@@ -61,20 +66,25 @@ def _instant(value: Any) -> str | None:
     return parsed.astimezone(dt.timezone.utc).isoformat()
 
 
-def _points(value: Any, qtype: str | None) -> list[int] | None:
+def _number(value: Any) -> Any:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return f"invalid:{value!r}"
+    return int(value) if float(value).is_integer() else float(value)
+
+
+def _points(value: Any, qtype: str | None) -> list[Any] | None:
     if value is None:
         return DEFAULT_POINTS.get(qtype or "")
-    if isinstance(value, (int, float)):
-        return [int(value)]
     if isinstance(value, list):
-        return [int(v) for v in value]
-    return [f"invalid:{value}"]  # type: ignore[list-item]
+        return [_number(v) for v in value]
+    return [_number(value)]
 
 
 def _sorted_strings(value: Any) -> list[str] | None:
+    # Exact strings: the Worker validates choices verbatim, so whitespace differences matter.
     if value is None:
         return None
-    return sorted(_text(v) or "" for v in value)
+    return sorted(str(v) for v in value)
 
 
 def normalize_question(q: dict[str, Any]) -> dict[str, Any]:
@@ -99,13 +109,18 @@ def normalize_question(q: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _amendment_allows(amendments: list[dict[str, Any]], qid: str, field: str) -> bool:
+def _amendment_allows(amendments: list[dict[str, Any]], qid: str, field: str,
+                      season_value: Any, d1_value: Any) -> bool:
+    """An amendment covers exactly the approved pair of values, not later edits."""
     for a in amendments:
+        approved_at = _instant(a.get("approved_at"))
         if (
             a.get("question_id") == qid
             and a.get("field") == field
             and str(a.get("approved_by") or "").strip()
-            and _instant(a.get("approved_at")) and not str(_instant(a.get("approved_at"))).startswith(("invalid", "naive"))
+            and approved_at and not approved_at.startswith(("invalid", "naive"))
+            and a.get("season_value") == season_value
+            and a.get("d1_value") == d1_value
         ):
             return True
     return False
@@ -122,9 +137,12 @@ def compare(
     drift: list[dict[str, Any]] = []
     amended: list[dict[str, Any]] = []
 
+    historical = publication.is_recorded_historical_season(season)
+
     def record(qid: str, field: str, season_value: Any, d1_value: Any) -> None:
         entry = {"question_id": qid, "field": field, "season": season_value, "d1": d1_value}
-        (amended if _amendment_allows(amendments, qid, field) else drift).append(entry)
+        allowed = _amendment_allows(amendments, qid, field, season_value, d1_value)
+        (amended if allowed else drift).append(entry)
 
     cfg = {c["id"]: normalize_question(c) for c in season.get("categories") or []}
     live = {}
@@ -141,16 +159,18 @@ def compare(
             record(qid, "id", "missing", "present")
             continue
         for field in RULE_FIELDS:
-            if field == "live" and live[qid][field] is None:
-                continue  # projection-only market source; historical D1 records omit it
+            if field == "live" and historical and live[qid][field] is None:
+                continue  # historical D1 records omit projection-only market sources
             if cfg[qid][field] != live[qid][field]:
                 record(qid, field, cfg[qid][field], live[qid][field])
     if d1_players is not None and sorted(season.get("players") or []) != sorted(d1_players):
         record("*", "players", sorted(season.get("players") or []), sorted(d1_players))
     season_close = season.get("picks_close")
-    # Historical seasons record a date-only (or no) close; D1 stores a derived archival window.
     exact_close = isinstance(season_close, str) and "T" in season_close
-    if d1_cutoff is not None and exact_close and _instant(season_close) != _instant(d1_cutoff):
+    if not historical and not exact_close:
+        record("*", "picks_close", season_close, "an exact timezone-qualified instant is required")
+    # Historical seasons record a date-only (or no) close; D1 stores a derived archival window.
+    elif d1_cutoff is not None and exact_close and _instant(season_close) != _instant(d1_cutoff):
         record("*", "picks_close", season.get("picks_close"), d1_cutoff)
     return {"drift": drift, "amended": amended}
 
@@ -182,7 +202,7 @@ def load_from_export(path: Path) -> tuple[list[dict], list[str], Any]:
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Detect rule drift between D1 and season.json (read-only).")
-    ap.add_argument("--season", help="Season ID (default: every non-final indexed season)")
+    ap.add_argument("--season", help="Season ID (default: every indexed season without a recorded champion)")
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--api", help="Public Worker base URL (GET only)")
     src.add_argument("--d1-export", type=Path, help="export-scoring-input JSON kept outside the repository")
@@ -196,7 +216,8 @@ def main(argv: list[str] | None = None) -> int:
         index = glcore.load_json(glcore.SEASONS / "index.json") or {}
         season_ids = [
             sid for sid in index.get("seasons") or []
-            if (glcore.load_json(glcore.SEASONS / sid / "season.json") or {}).get("status") != "final"
+            if not publication.is_recorded_historical_season(
+                glcore.load_json(glcore.SEASONS / sid / "season.json") or {})
         ]
     exit_code = 0
     for season_id in season_ids:
