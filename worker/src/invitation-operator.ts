@@ -104,8 +104,16 @@ export async function runInvitationOperator(
   if (action === "revoke") {
     const prior = await readHead();
     if (!prior) return error(404, "Invitation not issued.");
-    await db.prepare("UPDATE participant_invitations SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL")
+    const update = await db.prepare("UPDATE participant_invitations SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL")
       .bind(now, prior.invitation_id).run();
+    if ((update.meta?.changes ?? 0) !== 1) {
+      // Either it was already revoked, or a concurrent reissue moved the chain on.
+      const head = await readHead();
+      if (head?.invitation_id === prior.invitation_id && prior.revoked_at) {
+        return { status: 200, body: { status: "already_revoked", invitationId: prior.invitation_id } };
+      }
+      return error(409, "The current invitation changed while revoking. Preview again, then revoke.");
+    }
     return { status: 200, body: { status: "revoked", invitationId: prior.invitation_id } };
   }
   if (action === "reissue" && !chainReady) {
