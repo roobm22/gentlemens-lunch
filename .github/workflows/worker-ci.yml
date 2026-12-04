@@ -129,6 +129,11 @@ jobs:
       - name: Run publication gate, rule drift & synthetic reveal rehearsal
         run: python3 -m unittest discover -s scripts/tests -p "test_publication_gate.py" -v
 
+      - name: Run market refresh and asset versioning tests
+        run: |
+          python3 -m unittest discover -s scripts/tests -p "test_market_refresh.py" -v
+          python3 -m unittest discover -s scripts/tests -p "test_asset_stamping.py" -v
+
       - name: Build the site and inspect the complete Pages artifact
         run: |
           python3 scripts/build.py

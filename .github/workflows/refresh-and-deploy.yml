@@ -85,6 +85,11 @@ jobs:
           name: refreshed-inputs
           path: refreshed/
           retention-days: 3
+      - name: Version assets by content and re-check the artifact
+        # Runs after the write-back manifest, so the stamped index.html is never committed.
+        run: |
+          python scripts/stamp_assets.py
+          python scripts/check_publication.py --no-repo-scan
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
