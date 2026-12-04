@@ -14,10 +14,9 @@ on:
   schedule:
     - cron: "30 21 * * *"   # daily, after the US market close
 
-permissions:
-  contents: write
-  pages: write
-  id-token: write
+# Each job requests only what it needs (GL-10): the build runs third-party code
+# with read-only access; only the commit job can push; only deploy touches Pages.
+permissions: {}
 
 concurrency:
   group: pages
@@ -26,31 +25,96 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
-      - name: Refresh live prices (scheduled runs only)
+      - name: Install pinned dependencies
+        run: pip install -r requirements.txt
+      - name: Refresh live prices (scheduled and manual runs only)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        continue-on-error: true   # if Yahoo is unavailable, still deploy with yesterday's prices
+        continue-on-error: true   # if Yahoo is unavailable, still deploy with the last prices
         run: python scripts/fetch_prices.py
-      - run: python scripts/build.py
-      - name: Commit refreshed data
-        if: github.event_name != 'push'
+      - name: Build site data
+        run: python scripts/build.py
+      - name: Release checks (scoring, publication gate, archives, complete artifact)
+        run: bash scripts/release-checks.sh
+      - name: Rule drift between the live API and season files
+        # Unreachable API only warns; a confirmed difference blocks deployment.
+        run: python scripts/rule_config.py --api https://api.molinagentlemen.us --allow-unreachable
+      - name: Detect refreshed inputs
+        id: diff
         run: |
-          git config user.name "gl-bot"
-          git config user.email "gl-bot@users.noreply.github.com"
-          git add seasons site/data
-          git diff --cached --quiet || git commit -m "Daily price refresh"
-          git push
+          if git status --porcelain -- seasons site/data | grep -q .; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Save refreshed inputs for the commit job
+        if: github.event_name != 'push' && steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: refreshed-inputs
+          path: |
+            seasons/*/prices.json
+            site/data/*.json
+          retention-days: 3
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
-  deploy:
+
+  commit:
     needs: build
+    if: github.event_name != 'push' && needs.build.outputs.changed == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: refreshed-inputs
+          path: refreshed
+      - name: Commit refreshed prices and site data
+        # Only checked files are copied; no third-party code runs with write access.
+        run: |
+          cp -R refreshed/seasons/. seasons/ 2>/dev/null || true
+          cp -R refreshed/site/data/. site/data/
+          rm -rf refreshed
+          git config user.name "gl-bot"
+          git config user.email "gl-bot@users.noreply.github.com"
+          git add seasons site/data
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "Daily price refresh"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:main; then exit 0; fi
+            echo "Push attempt ${attempt} failed; rebasing onto origin/main and retrying..."
+            git pull --rebase origin main
+          done
+          echo "Failed to push the refresh after 3 attempts." >&2
+          exit 1
+
+  deploy:
+    needs: [build, commit]
+    if: >-
+      always() && needs.build.result == 'success' &&
+      (needs.commit.result == 'success' || needs.commit.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
