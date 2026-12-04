@@ -14,6 +14,8 @@ Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source 
 
 ## P0 · Verify the submission process
 
+**Status (December 2026).** GL27 intake is native on the website; the deadline is enforced by the Worker. The legacy Google Forms import is on hold and now refuses any conflict with website picks. Remaining: the Form owner confirms the legacy Form is closed and its response count ([runbook](production-activation-runbook.md)). The Google Form steps below are historical.
+
 **Confirmed blocker.** The GL27 season and generated trigger target one minute before the intended exclusive midnight Eastern cutoff. The Form builder requests a self-reported name and allows edits. The repository supplies a column map but no response importer or duplicate policy. [2027 launch-readiness checklist](maintainer-notes.md#2027-launch-readiness-checklist)
 
 **Decision and completion.** Use the checklist to correct the cutoff, verify live settings privately and agree which submission or edit counts. Include ambiguous, late and withdrawn entries in a synthetic rehearsal. Record the verification date and decisions without management links or response data. Both maintainers must review final accepted counts before release.
@@ -41,7 +43,7 @@ Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source 
 
 ## P0 · Gate publication with GitHub Actions
 
-**Status (audit remediation PR 1).** Implemented: `scripts/release-checks.sh` gates commit and deployment, and PR validation runs the gate read-only. Partial-quote retention is tracked separately.
+**Status (audit remediation).** Implemented: `scripts/release-checks.sh` gates commit and deployment, PR validation runs the gate read-only, and partial quote refreshes keep the last valid observations with per-symbol dates.
 
 **Confirmed gap.** The current workflow builds and deploys without running scoring tests, historical-integrity checks or privacy checks. It tolerates fetch failures, and individual quote failures can produce partial snapshots. [Workflow](../.github/workflows/refresh-and-deploy.yml) · [Fetcher](../scripts/fetch_prices.py)
 

@@ -1,6 +1,6 @@
 # Review Gentlemen’s Lunch on your computer
 
-Robert, start from [PR #40](https://github.com/roobm22/gentlemens-lunch/pull/40). Give the PR link to your Claude Opus 5.5 coding agent and ask it to follow this guide. Work through one acceptance stage at a time, with a chance to give feedback before moving on. The review copy has public GL16–GL26 history and a synthetic GL27 ballot. Its picks and deadlines are disposable and local to your computer.
+Robert, start from `main` (the current release) or, to review an open pull request, from that PR’s branch. Give the PR link or `main` to your coding agent and ask it to follow this guide. Work through one acceptance stage at a time, with a chance to give feedback before moving on. The review copy has public GL16–GL26 history and a synthetic GL27 ballot. Its picks and deadlines are disposable and local to your computer.
 
 ## A. Independent PR review
 
@@ -22,10 +22,10 @@ sqlite3 --version
 On macOS with Homebrew, an older SQLite can be replaced on your PATH with `brew install sqlite` and `export PATH="$(brew --prefix sqlite)/bin:$PATH"`. On Ubuntu, use `sudo apt install git python3 sqlite3 tzdata` and obtain Node LTS from its official downloads. Fresh-checkout startup has been verified on macOS and the Ubuntu GitHub Actions runner. Windows WSL2 is unverified. On a machine without a supported desktop opener, paste the printed Local URL into your browser. [Node.js downloads](https://nodejs.org/en/download)
 
 ```sh
-git clone --branch feat/phase-5.5-local-mobile-testing https://github.com/roobm22/gentlemens-lunch.git
+git clone https://github.com/roobm22/gentlemens-lunch.git
 cd gentlemens-lunch
-git fetch origin main
-git diff origin/main...HEAD
+# Optional: review an open PR instead of main (replace 53 with the PR number)
+git fetch origin pull/53/head:review-pr && git checkout review-pr && git diff origin/main...HEAD
 npm run review
 ```
 
