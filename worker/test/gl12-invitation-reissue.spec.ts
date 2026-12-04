@@ -190,6 +190,19 @@ describe("authorized invitation reissue", () => {
     expect(accept).toHaveBeenCalledTimes(3);
   });
 
+  it("reissues after an earlier revocation and keeps its original revocation time", async () => {
+    const firstId = await sendFirst();
+    expect((await call("revoke")).body).toEqual({ status: "revoked", invitationId: firstId });
+    const revokedAt = time;
+    time = "2026-12-01T16:00:00.000Z";
+    const reissued = await call("reissue", await reissueArgs());
+    expect(reissued.status).toBe(200);
+    expect(await env.DB.prepare("SELECT revoked_at FROM participant_invitations WHERE id = ?")
+      .bind(firstId).first("revoked_at")).toBe(revokedAt);
+    expect((await resolve(tokens[0]!)).status).toBe(401);
+    expect((await resolve(tokens[1]!)).status).toBe(200);
+  });
+
   it("creates one replacement when operators reissue concurrently", async () => {
     await sendFirst();
     const args = await reissueArgs();
