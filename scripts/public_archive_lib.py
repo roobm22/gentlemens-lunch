@@ -103,6 +103,8 @@ ALLOWED_PRICE_FIELDS = frozenset({
     "latest",
     "market_caps",
     "start",
+    "observed_at",
+    "refresh",
 })
 ALLOWED_HISTORY_FIELDS = frozenset({"season", "champions", "points", "note"})
 ALLOWED_HISTORICAL_ARCHIVE_FIELDS = frozenset({

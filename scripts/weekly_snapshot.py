@@ -174,6 +174,14 @@ def assess_data_freshness(
         else:
             freshness_status = "fresh"
 
+        refresh = (prices or {}).get("refresh") or {}
+        if refresh.get("status") in ("partial", "failed"):
+            if freshness_status == "fresh":
+                freshness_status = "partial"
+            warnings.append(
+                f"Last market refresh ({refresh.get('attempted_at')}) was {refresh.get('status')}; "
+                f"{len(refresh.get('retained') or [])} symbol(s) kept earlier observations."
+            )
         if missing_symbols:
             if freshness_status == "fresh":
                 freshness_status = "partial"

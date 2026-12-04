@@ -244,6 +244,7 @@ def main():
             "tiebreak": scored["tiebreak"],
             "tiebreak_projected": scored["tiebreak_projected"],
             "prices_as_of": (scored["prices"] or {}).get("as_of"),
+            "prices_refresh": (scored["prices"] or {}).get("refresh"),
             "prices_start_date": ((scored["prices"] or {}).get("start") or {}).get("date"),
             "market_caps": (scored["prices"] or {}).get("market_caps") or {},
             "today": today_values(season, scored["prices"]),
