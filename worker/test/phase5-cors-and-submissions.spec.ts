@@ -390,3 +390,52 @@ describe("Phase 5 CORS, Origin Protection & Full 23-Question GL27 Submissions", 
     expect(stagingStripped.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
 });
+
+describe("GL-16 HTTPS-only deployed API", () => {
+  const deployedEnv = (name: string) => ({
+    ...(env as unknown as { DB: D1Database }),
+    ENVIRONMENT: name,
+    ALLOWED_ORIGINS: "https://molinagentlemen.us",
+  });
+
+  it("redirects plain-HTTP reads and refuses plain-HTTP writes in production and staging", async () => {
+    for (const name of ["production", "staging"]) {
+      const health = await handleWorkerRequest(
+        new Request("http://api.molinagentlemen.us/health?x=1"),
+        deployedEnv(name) as never,
+      );
+      expect(health.status).toBe(308);
+      expect(health.headers.get("Location")).toBe("https://api.molinagentlemen.us/health?x=1");
+
+      const head = await handleWorkerRequest(
+        new Request("http://api.molinagentlemen.us/api/competitions", { method: "HEAD" }),
+        deployedEnv(name) as never,
+      );
+      expect(head.status).toBe(308);
+
+      const write = await handleWorkerRequest(
+        new Request("http://api.molinagentlemen.us/api/competitions/GL27/submissions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Origin: "https://molinagentlemen.us" },
+          body: JSON.stringify({ participantId: "jack", submissions: [] }),
+        }),
+        deployedEnv(name) as never,
+      );
+      expect(write.status).toBe(403);
+      expect(((await write.json()) as { error: string }).error).toBe("HTTPS_REQUIRED");
+    }
+  });
+
+  it("serves HTTPS normally in production and leaves local HTTP development unchanged", async () => {
+    const secure = await handleWorkerRequest(
+      new Request("https://api.molinagentlemen.us/health"),
+      deployedEnv("production") as never,
+    );
+    expect(secure.status).toBe(200);
+    const local = await handleWorkerRequest(
+      new Request("http://127.0.0.1:8787/health"),
+      deployedEnv("local_dev") as never,
+    );
+    expect(local.status).toBe(200);
+  });
+});
