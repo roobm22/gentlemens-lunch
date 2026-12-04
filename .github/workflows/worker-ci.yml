@@ -2,7 +2,7 @@ name: Worker & D1 CI
 
 on:
   pull_request:
-    branches: [main]
+    # Any base branch, so stacked PRs are validated before they reach main.
     types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
