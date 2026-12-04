@@ -62,7 +62,7 @@ Use this for an incident while intake is open (a bad release, suspected abuse or
 2. **Immediate stop with the currently deployed Worker:** `lifecycle.mjs --to locked` (before the cutoff, reopen later with `--to open`). The ballot then shows “Submissions closed”.
 3. **Frontend rollback (secondary):** set `apiBaseUrl: null` in `site/config.js` through a PR. Newly loaded pages show “Online picks are temporarily unavailable”; pages already open keep calling the API, so always pair this with step 1 or 2.
 4. **Bad Pages release:** revert the PR; the workflow rebuilds and redeploys. Asset URLs carry content hashes, so browsers fetch the reverted code on the next load.
-5. **Bad Worker release:** `npx wrangler rollback <previous-version-id> --env production --message "<reason>"`, using the rollback ID recorded in the operations log.
+5. **Bad Worker release:** `npx wrangler rollback <previous-version-id> --env production --message "<reason>"`, using the rollback ID recorded in the operations log. If the target version predates the pause switch (anything before the audit-remediation release), lock first with `lifecycle.mjs --to locked`. Rolling back to such a version would otherwise drop the pause.
 
 ## Settle and score
 
@@ -92,16 +92,24 @@ The [operations log](operations-log.md#releases) records the verified current st
 
 **Restore procedure (approval required for every production step):**
 
-1. Pause intake ([above](#pause-or-roll-back-submissions)) and note the time.
-2. Record the **current** bookmark (the undo point): `npx wrangler d1 time-travel info gentlemens-lunch-production --env production`.
-3. Make an encrypted pre-restore export and decrypt a private copy outside the repo: `node scripts/backup-d1.mjs --env production --reason pre-restore`, then `node scripts/restore-verify.mjs --manifest <manifest> --keep-restored-db ~/gl-private/pre-restore.sqlite`.
-4. Choose the **target** bookmark just before the damage: `npx wrangler d1 time-travel info gentlemens-lunch-production --env production --timestamp=<UTC time>`. Log both bookmarks.
-5. Restore: `npx wrangler d1 time-travel restore gentlemens-lunch-production --env production --bookmark=<target>`.
-6. Export the restored database the same way to `~/gl-private/restored.sqlite`, then list what the restore dropped: `node scripts/recovery-diff.mjs --before ~/gl-private/pre-restore.sqlite --after ~/gl-private/restored.sqlite --competition GL27`.
-7. Reconcile:
+Prerequisites: a 32-byte backup key in a private file (`export GL_BACKUP_KEY_FILE=~/.config/gentlemens-lunch/backup.key`, mode `600`) and an owner-only folder for decrypted copies (`mkdir -m 700 ~/gl-private`).
+
+1. **Freeze.** Turn on `SUBMISSIONS_PAUSED` ([above](#pause-or-roll-back-submissions)). This stops prediction writes and private-link resolution. Do not run the invitation operator (send, revoke or reissue) until step 9. Note the time.
+2. **Pre-restore copy.** Run `node scripts/backup-d1.mjs --env production --reason pre-maintenance`, then `node scripts/restore-verify.mjs --manifest <manifest> --keep-restored-db ~/gl-private/pre-restore.sqlite`. Continue only if verification succeeds.
+3. **Choose the target.** Find the bookmark just before the damage: `npx wrangler d1 time-travel info gentlemens-lunch-production --env production --timestamp=<UTC time>`.
+4. **Restore.** Run `npx wrangler d1 time-travel restore gentlemens-lunch-production --env production --bookmark=<target>`. Record the **previous bookmark the restore prints**. That is the undo point, because it includes everything up to the restore. Log the target and previous bookmarks.
+5. **List what was dropped.** Export and decrypt the restored database the same way to `~/gl-private/restored.sqlite`, then run `node scripts/recovery-diff.mjs --before ~/gl-private/pre-restore.sqlite --after ~/gl-private/restored.sqlite`. Omit `--competition` so every competition is covered.
+6. **Re-revoke first.** For every invitation in `revocationsLostAfterRestore`, set `revoked_at` again: `UPDATE participant_invitations SET revoked_at = '<original revoked_at>' WHERE id = '<id>' AND revoked_at IS NULL;`. Run it through `wrangler d1 execute --remote` after approval. Then confirm the query `SELECT id FROM participant_invitations WHERE id IN (<ids>) AND revoked_at IS NULL` returns nothing. Restore any reissue chain that the restore dropped (`invitation_reissues`) the same way, or reissue again after resuming.
+7. **Reconcile.**
    - **Later valid submissions.** Before the cutoff, ask those contestants to resubmit. After the cutoff, use an evidenced repair only with maintainer approval.
-   - **Invitation deliveries.** Restore receipts from Resend metadata and reissue links if needed.
-   - If the restore was wrong, undo it with the step 2 bookmark.
-8. Verify before reopening: audit chain (`node scripts/restore-verify.mjs` on a fresh export), contestant and question counts, the rule-drift check and the public API health. Then resume intake and log the recovery.
+   - **Delivery receipts.** Compare with Resend metadata and record missing receipts.
+   - **Undo.** If the restore was wrong, restore to the previous bookmark from step 4.
+8. **Verify before resuming.**
+   - Audit chain: run `restore-verify.mjs` on a fresh export.
+   - Contestant and question counts.
+   - The rule-drift check.
+   - The step 6 revocation query.
+   - The public API health.
+9. **Resume.** Set `SUBMISSIONS_PAUSED` to `false`. Check that a revoked synthetic or known-revoked link is refused, then log the recovery.
 
 Rehearse with synthetic data only: `npm run test:ops` covers the restore diff, lifecycle tool and encrypted export/verify drills.

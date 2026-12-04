@@ -176,7 +176,9 @@ function main() {
 
     // 0b. Lifecycle transitions (GL-08, GL-13): validated, conditional, recorded; production guarded
     const lifeDbPath = path.join(tmpDir, "lifecycle.sqlite");
-    execFileSync("sqlite3", [lifeDbPath], { input: `${m1}\n${m2}\n${m3}\n`, encoding: "utf8" });
+    const inviteMigrations = ["0004_participant_invitations.sql", "0005_invitation_delivery.sql", "0006_invitation_reissue.sql"]
+      .map((name) => fs.readFileSync(path.join(WORKER_DIR, "migrations", name), "utf8")).join("\n");
+    execFileSync("sqlite3", [lifeDbPath], { input: `${m1}\n${m2}\n${m3}\n${inviteMigrations}\n`, encoding: "utf8" });
     runNode("scripts/import-roster.mjs", [
       "--sqlite", lifeDbPath, "--competition", "SYNTH-LIFE", "--season-source", "GL27",
       "--file", path.join(WORKER_DIR, "test/fixtures/synthetic-gl27-roster.json"),
@@ -199,6 +201,7 @@ function main() {
     lifeSql("UPDATE competitions SET opens_at = '1999-12-01T00:00:00.000Z', exclusive_cutoff_at = '2000-01-01T05:00:00.000Z' WHERE id = 'SYNTH-LIFE';");
     assert.match(lifeFail(["--to", "open", ...who, "--apply"]), /Cannot reopen after the cutoff/);
     assert.match(lifeFail(["--to", "revealed", ...who, "--apply"]), /reveals-at must be/);
+    assert.match(lifeFail(["--to", "revealed", "--reveals-at", "2000-02-31T00:00:00.000Z", ...who, "--apply"]), /reveals-at must be/);
     assert.match(lifeFail(["--to", "revealed", "--reveals-at", "1999-01-01T00:00:00.000Z", ...who, "--apply"]), /precedes the cutoff/);
     const revealed = life(["--to", "revealed", "--reveals-at", "2000-01-02T00:00:00.000Z", ...who, "--apply"]);
     assert.equal(revealed.verified.lifecycleState, "revealed");
@@ -213,7 +216,9 @@ function main() {
     // pre-restore copy, listing later submissions and invitation records as metadata only.
     const beforeRestore = path.join(tmpDir, "pre-restore.sqlite");
     const restored = path.join(tmpDir, "restored.sqlite");
+    lifeSql("INSERT INTO participant_invitations (id, competition_id, participant_id, token_digest, created_at, expires_at) VALUES ('inv_old', 'SYNTH-LIFE', 'jack', '" + "c".repeat(64) + "', '2026-11-30T00:00:00.000Z', '2099-01-01T05:00:00.000Z');");
     fs.copyFileSync(lifeDbPath, restored); // recovery point: before the later activity below
+    lifeSql("UPDATE participant_invitations SET revoked_at = '2026-12-02T13:00:00.000Z' WHERE id = 'inv_old';");
     lifeSql("UPDATE competitions SET lifecycle_state = 'open', reveals_at = NULL, opens_at = '2026-01-01T00:00:00.000Z', exclusive_cutoff_at = '2099-01-01T05:00:00.000Z' WHERE id = 'SYNTH-LIFE';");
     const later = execFileSync("sqlite3", [lifeDbPath, "SELECT audit_head_seq, audit_head_event_id, audit_head_hash FROM competitions WHERE id = 'SYNTH-LIFE';"], { encoding: "utf8" }).trim().split("|");
     const laterHash = "b".repeat(64);
@@ -231,6 +236,8 @@ function main() {
     assert.equal(diff.summary.prediction_versions, 1);
     assert.equal(diff.summary.audit_events, 1);
     assert.equal(diff.missingAfterRestore.prediction_versions[0].participant_id, "jack");
+    assert.deepEqual(diff.revocationsLostAfterRestore.map((r) => r.id), ["inv_old"]);
+    assert.equal(diff.summary.revocationsLostAfterRestore, 1);
     assert(!diffOut.includes("Synthetic secret pick"), "recovery diff must not print prediction values");
     assert.match(
       runNodeExpectFailure("scripts/recovery-diff.mjs", ["--before", path.join(WORKER_DIR, "package.json"), "--after", restored]),
