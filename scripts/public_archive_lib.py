@@ -21,6 +21,8 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import glcore
+import publication
+from publication import PrivacyViolationError  # noqa: F401  (re-exported for callers)
 
 SCHEMA_VERSION = "1.0.0"
 REFERENCE_TZ = ZoneInfo("America/New_York")
@@ -34,8 +36,8 @@ FINAL_SNAPSHOTS_DIR = ARCHIVE_DIR / "final-snapshots"
 BACKUP_HEALTH_PATH = ARCHIVE_DIR / "backup-health.json"
 
 # Explicit lifecycle allowlist for prediction reveal eligibility.
-REVEALED_SEASON_STATUSES = frozenset({"live", "active", "revealed", "settling", "final"})
-UNREVEALED_SEASON_STATUSES = frozenset({"planning", "picks_open", "draft", "open", "locked", "closed"})
+REVEALED_SEASON_STATUSES = publication.REVEALED_STATUSES
+UNREVEALED_SEASON_STATUSES = publication.UNREVEALED_STATUSES
 
 # Explicit field allowlists.
 ALLOWED_PLAYER_FIELDS = frozenset({"name", "role"})
@@ -48,6 +50,9 @@ ALLOWED_SEASON_FIELDS = frozenset({
     "picks_open",
     "picks_close",
     "reveals_at",
+    "picks_revealed",
+    "reveal_authorization",
+    "historical",
     "finalized_at",
     "settlement_date",
     "settlement_holiday",
@@ -77,6 +82,7 @@ ALLOWED_CATEGORY_FIELDS = frozenset({
     "sheet_settles",
     "source",
     "cancelled",
+    "aliases",
 })
 ALLOWED_RESULT_FIELDS = frozenset({
     "status",
@@ -98,6 +104,8 @@ ALLOWED_PRICE_FIELDS = frozenset({
     "latest",
     "market_caps",
     "start",
+    "observed_at",
+    "refresh",
 })
 ALLOWED_HISTORY_FIELDS = frozenset({"season", "champions", "points", "note"})
 ALLOWED_HISTORICAL_ARCHIVE_FIELDS = frozenset({
@@ -213,11 +221,8 @@ SENSITIVE_VALUE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("github_pat", re.compile(r"\bgithub_pat_[A-Za-z0-9_]{20,}\b")),
     ("bearer_token", re.compile(r"\bBearer\s+[A-Za-z0-9._-]{20,}\b")),
     ("stripe_or_secret_key", re.compile(r"\bsk_(?:live|test)_[A-Za-z0-9]{16,}\b")),
+    ("private_invitation_link", re.compile(r"#invite/[A-Za-z0-9_-]+/[A-Za-z0-9_-]{16,}")),
 )
-
-
-class PrivacyViolationError(ValueError):
-    """Raised when private, unrevealed, redacted, or forbidden data is detected."""
 
 
 class IntegrityError(ValueError):
@@ -359,20 +364,7 @@ def assert_public_payload_safe(payload: Any, context: str = "payload") -> None:
 
 
 def has_any_non_null_pick(picks: dict[str, Any] | None) -> bool:
-    if not picks:
-        return False
-    for player_picks in picks.values():
-        if not isinstance(player_picks, dict):
-            continue
-        for value in player_picks.values():
-            if value is None:
-                continue
-            if isinstance(value, str) and not value.strip():
-                continue
-            if isinstance(value, list) and len(value) == 0:
-                continue
-            return True
-    return False
+    return publication.has_predictions(picks)
 
 
 def evaluate_reveal_eligibility(
@@ -382,51 +374,13 @@ def evaluate_reveal_eligibility(
 ) -> dict[str, Any]:
     """Determine whether predictions for a season are eligible for public export.
 
-    Fails closed:
-    - Only statuses in REVEALED_SEASON_STATUSES may expose predictions.
-    - Explicit `picks_revealed: false` or a future `reveals_at` blocks reveal.
-    - If a season is NOT eligible for reveal AND any non-null pick exists in the
-      source data, raises PrivacyViolationError without printing any pick value.
+    Delegates to the single authoritative check in `publication.py` and fails
+    closed: if the season is not publishable and any non-null pick exists,
+    raises PrivacyViolationError without printing any pick value.
     """
-    now = now or utc_now()
-    season_id = str(season.get("id", "unknown"))
-    status = str(season.get("status") or "").strip().lower()
-    explicit_flag = season.get("picks_revealed")
-    reveals_at_raw = season.get("reveals_at")
-    reveals_at = parse_iso_timestamp(reveals_at_raw) if reveals_at_raw else None
-
-    eligible = False
-    reason = ""
-
-    if explicit_flag is False:
-        eligible = False
-        reason = "Explicit picks_revealed=false flag prevents public prediction export."
-    elif status in UNREVEALED_SEASON_STATUSES:
-        eligible = False
-        reason = f"Season status '{status}' is pre-reveal; predictions are withheld."
-    elif status in REVEALED_SEASON_STATUSES:
-        if reveals_at is not None and now < reveals_at:
-            eligible = False
-            reason = f"Season reveals_at ({reveals_at_raw}) has not been reached."
-        else:
-            eligible = True
-            reason = f"Season status '{status}' permits public export of revealed predictions."
-    else:
-        eligible = False
-        reason = f"Unrecognized season status '{status}'; failing closed on prediction visibility."
-
-    if not eligible and has_any_non_null_pick(picks):
-        raise PrivacyViolationError(
-            f"PRIVACY_VIOLATION: unrevealed predictions detected for season '{season_id}' "
-            f"(status='{status}'); refusing public export or derived standings calculation."
-        )
-
-    return {
-        "eligible": eligible,
-        "status": status or "unknown",
-        "reason": reason,
-        "reveals_at": reveals_at_raw,
-    }
+    return publication.assert_predictions_publishable(
+        season, picks, now=now, context="public archive export"
+    )
 
 
 def sanitize_players(raw_players: dict[str, Any]) -> dict[str, dict[str, Any]]:
@@ -874,90 +828,12 @@ def score_season_from_inputs(
     results: dict[str, Any] | None,
     prices: dict[str, Any] | None,
 ) -> dict[str, Any]:
-    """Score a season using glcore's exact scoring and tie-breaking logic,
-    taking explicit in-memory inputs (supports synthetic tests, recovery checks,
-    and future D1 data without mutating disk).
-
-    Also ensures explicitly cancelled or postponed categories never accrue
-    interim live market points.
+    """Score a season from explicit in-memory inputs (synthetic tests, recovery checks and D1
+    data) without touching disk. Delegates to glcore.score_season_data, the same scorer the site
+    build uses, so cancelled/postponed questions, interim market values, tiers and the
+    defending-champion tiebreak are handled identically everywhere.
     """
-    players = list(raw_season["players"])
-    picks = picks or {}
-    results = results or {}
-
-    cats_out = []
-    current = {p: 0 for p in players}
-    projected = {p: 0 for p in players}
-
-    for cat in raw_season["categories"]:
-        res = results.get(cat["id"])
-        res_status = str((res or {}).get("status") or "").strip().lower()
-        is_cancelled = bool(cat.get("cancelled")) or res_status == "cancelled"
-        is_postponed = res_status == "postponed"
-
-        if is_cancelled:
-            sc = {
-                "status": "cancelled",
-                "points": {p: 0 for p in players},
-                "detail": {},
-                "result": {k: v for k, v in (res or {}).items() if k in ("winner", "runner_up", "answer", "value", "order")},
-            }
-        elif is_postponed:
-            sc = {
-                "status": "postponed",
-                "points": {p: 0 for p in players},
-                "detail": {},
-                "result": {k: v for k, v in (res or {}).items() if k in ("winner", "runner_up", "answer", "value", "order")},
-            }
-        else:
-            sc = glcore.score_category(cat, players, picks, res, prices)
-
-        for p in players:
-            projected[p] += sc["points"][p]
-            if sc["status"] == "final":
-                current[p] += sc["points"][p]
-
-        cats_out.append({
-            **cat,
-            "status": sc["status"],
-            "result": sc["result"],
-            "points_awarded": sc["points"],
-            "detail": sc["detail"],
-            "picks": {p: (picks.get(p) or {}).get(cat["id"]) for p in players},
-            "result_meta": {
-                k: v for k, v in (res or {}).items()
-                if k in ("date", "source", "note", "score")
-            },
-        })
-
-    def ranked(totals: dict[str, int | float]) -> list[dict[str, Any]]:
-        order = sorted(players, key=lambda p: -totals[p])
-        rows: list[dict[str, Any]] = []
-        last = None
-        rank = 0
-        for i, p in enumerate(order):
-            if totals[p] != last:
-                rank, last = i + 1, totals[p]
-            rows.append({"player": p, "points": totals[p], "rank": rank})
-        return rows
-
-    standings_current, champions, tiebreak = glcore.apply_tiebreak(raw_season, ranked(current))
-    standings_projected, projected_leaders, tiebreak_projected = glcore.apply_tiebreak(
-        raw_season, ranked(projected)
-    )
-    return {
-        "season": raw_season,
-        "categories": cats_out,
-        "current": current,
-        "projected": projected,
-        "standings_current": standings_current,
-        "standings_projected": standings_projected,
-        "champions": champions,
-        "projected_leaders": projected_leaders,
-        "tiebreak": tiebreak,
-        "tiebreak_projected": tiebreak_projected,
-        "prices": prices,
-    }
+    return glcore.score_season_data(raw_season, picks, results, prices)
 
 
 def load_backup_health(health_path: Path = BACKUP_HEALTH_PATH) -> dict[str, Any]:

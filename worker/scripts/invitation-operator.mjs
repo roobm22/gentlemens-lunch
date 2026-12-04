@@ -11,14 +11,19 @@ const ENDPOINT = "https://api.molinagentlemen.us/api/operator/invitations";
 async function main() {
   const { flags, positionals } = parseCliArgs(process.argv.slice(2));
   const [action] = positionals;
-  if (!["preview", "send", "revoke"].includes(action) || positionals.length !== 1) {
-    throw new Error("Choose preview, send, or revoke.");
+  if (!["preview", "send", "reissue", "revoke"].includes(action) || positionals.length !== 1) {
+    throw new Error("Choose preview, send, reissue, or revoke.");
   }
   if (action !== "preview" && flags.get("confirm") !== "true") {
-    throw new Error("Send and revoke require --confirm after maintainer approval.");
+    throw new Error("Send, reissue, and revoke require --confirm after maintainer approval.");
   }
   const competitionId = validateScopedId(flags.get("competition"), "competition ID");
   const participantId = validateScopedId(flags.get("player"), "contestant ID");
+  const replaces = action === "reissue" ? validateScopedId(flags.get("replaces"), "replaced invitation ID") : null;
+  const reason = flags.get("reason");
+  if (action === "reissue" && (typeof reason !== "string" || reason === "true")) {
+    throw new Error("Reissue requires --reason with a short description (no addresses).");
+  }
   const token = readPrivateFile(path.join(CONFIG, "invitation-operator.key"), "operator key").trim();
   if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new Error("Invalid invitation operator key.");
 
@@ -28,6 +33,14 @@ async function main() {
   if (action === "send") {
     const { cutoff, approvedPreview } = JSON.parse(readPrivateFile(summaryFile, "preview approval"));
     Object.assign(body, { expectedCutoff: cutoff, approvedPreview });
+  } else if (action === "reissue") {
+    const { cutoff, reissue } = JSON.parse(readPrivateFile(summaryFile, "preview approval"));
+    if (reissue?.replaces !== replaces) {
+      throw new Error("The approved preview does not name that invitation. Preview again and review it.");
+    }
+    Object.assign(body, {
+      expectedCutoff: cutoff, approvedPreview: reissue.approvedReissue, replacesInvitationId: replaces, reason,
+    });
   }
   const response = await fetch(ENDPOINT, {
     method: "POST",
@@ -51,7 +64,7 @@ async function main() {
       const stagedSummary = path.join(staging, "approval.json");
       fs.writeFileSync(stagedHtml, result.email.html, { mode: 0o600 });
       fs.writeFileSync(stagedSummary, JSON.stringify({
-        cutoff: result.cutoff, approvedPreview: result.approvedPreview,
+        cutoff: result.cutoff, approvedPreview: result.approvedPreview, reissue: result.reissue ?? null,
       }), { mode: 0o600 });
       fs.renameSync(stagedHtml, previewFile);
       fs.renameSync(stagedSummary, summaryFile);
@@ -59,8 +72,14 @@ async function main() {
       fs.rmSync(staging, { recursive: true, force: true });
     }
     console.log(`Invitation preview: ${previewFile}\nExclusive cutoff (UTC): ${result.cutoff}`);
+    console.log(`Current invitation: ${result.currentInvitationId ?? "none issued"}`);
+    if (result.reissue) console.log(`A reissue may name: --replaces ${result.reissue.replaces}`);
+  } else if (action === "reissue") {
+    console.log(`Resend accepted the replacement invitation. Email ID: ${result.id}`);
+    console.log(`New invitation: ${result.invitationId} (replaces ${replaces}, now revoked)`);
   } else {
-    console.log(action === "send" ? `Resend accepted the invitation. Email ID: ${result.id}` : "Invitation revoked.");
+    console.log(action === "send" ? `Resend accepted the invitation. Email ID: ${result.id}`
+      : `Invitation revoked: ${result.invitationId ?? "current invitation"}`);
   }
 }
 

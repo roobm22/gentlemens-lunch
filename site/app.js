@@ -394,12 +394,11 @@
     const nativeEnabled = Boolean(subApi && apiBaseUrl && subApi.isNativeSubmissionSeason(s.id, window.GL_CONFIG));
 
     if (!nativeEnabled) {
-      const banner = `<div class="card leader preview-banner">${JACKET}<div><div class="eyebrow">Coming soon</div>
+      // Online intake disabled in config.js (frontend rollback). Saved picks stay on the server.
+      const banner = `<div class="card leader preview-banner">${JACKET}<div><div class="eyebrow">Online picks unavailable</div>
         <div class="who">${esc(s.title)} picks</div>
-        <p><b>New this year:</b> we're moving picks to a Google Form. The form goes live <b>no later than this year's lunch</b>,
-        and the survey closes <b>${esc(fmtPicksCloseET(s.picks_close))}</b>.</p>
-        <p>The preliminary categories are listed below.${sheet}</p>
-        <p><b>These categories aren't final yet.</b> If you have suggestions, reach out to Robert.</p></div></div>`;
+        <p>Online picks are temporarily unavailable. Picks you already saved are safe.</p>
+        <p class="meta">Picks are due <b>${esc(fmtPicksCloseET(s.picks_close))}</b>. Robert will share an update.${sheet}</p></div></div>`;
       return banner + staticPreviewBody(d);
     }
 
@@ -424,6 +423,14 @@
     const detail = sub.apiDetail;
     const comp = detail.competition;
     const cutoffText = fmtPicksCloseET(comp.exclusiveCutoffAt || s.picks_close);
+
+    if (comp.submissionsPaused) {
+      const banner = `<div class="card leader preview-banner">${JACKET}<div><div class="eyebrow">Online picks paused</div>
+        <div class="who">${esc(comp.title)} picks</div>
+        <p>Online picks are paused for maintenance. Picks you already saved are safe.</p>
+        <p class="meta">Picks are due <b>${esc(cutoffText)}</b>. Please check back later.${sheet}</p></div></div>`;
+      return banner + staticPreviewBody(d);
+    }
 
     if (!comp.acceptingSubmissions) {
       const closedMsg = comp.lifecycleState === "open" && comp.opensAt && new Date().toISOString() < comp.opensAt
@@ -1321,7 +1328,11 @@
         <p class="note">A category-by-category closing market ledger was not recovered for GL16 (correspondence noted 18 total points across two end-of-2015 market categories).</p></div>`;
     }
     const cats = d.categories.filter((c) => (c.group === "Markets" || c.type === "closest" || c.type === "ranking") && c.unit !== "date" && !isCategoryCancelled(c) && !isCategoryRedacted(c));
-    const asOf = d.prices_as_of && isActive() ? `<p class="note">Prices update automatically each day after the market closes (last: ${esc(fmtStamp(d.prices_as_of))}). Final numbers are locked in on ${esc(fmtDate(d.season.settlement_date))}.</p>` : "";
+    const refresh = d.prices_refresh || {};
+    const kept = (refresh.retained || []).length;
+    const partial = (refresh.status === "partial" || refresh.status === "failed") && kept
+      ? ` The latest update could not refresh ${kept} quote${kept === 1 ? "" : "s"}; ${kept === 1 ? "it shows its" : "they show their"} last known value.` : "";
+    const asOf = d.prices_as_of && isActive() ? `<p class="note">Prices update automatically each day after the market closes (oldest quote: ${esc(fmtStamp(d.prices_as_of))}).${partial} Final numbers are locked in on ${esc(fmtDate(d.season.settlement_date))}.</p>` : "";
     const startNote = d.prices_start_date ? ` "Start" is the price on ${esc(fmtDate(d.prices_start_date))}, when picks closed.` : "";
     return `<p class="note">${isActive() ? "How close everyone is right now." : "Where everyone finished."}${startNote}</p>${asOf}<div class="grid two" style="margin-top:12px">${cats.map(marketCard).join("")}</div>`;
   }

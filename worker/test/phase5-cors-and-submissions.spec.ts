@@ -390,3 +390,115 @@ describe("Phase 5 CORS, Origin Protection & Full 23-Question GL27 Submissions", 
     expect(stagingStripped.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
 });
+
+describe("GL-16 HTTPS-only deployed API", () => {
+  const deployedEnv = (name: string) => ({
+    ...(env as unknown as { DB: D1Database }),
+    ENVIRONMENT: name,
+    ALLOWED_ORIGINS: "https://molinagentlemen.us",
+  });
+
+  it("redirects plain-HTTP reads and refuses plain-HTTP writes in production and staging", async () => {
+    for (const name of ["production", "staging"]) {
+      const health = await handleWorkerRequest(
+        new Request("http://api.molinagentlemen.us/health?x=1"),
+        deployedEnv(name) as never,
+      );
+      expect(health.status).toBe(308);
+      expect(health.headers.get("Location")).toBe("https://api.molinagentlemen.us/health?x=1");
+
+      const head = await handleWorkerRequest(
+        new Request("http://api.molinagentlemen.us/api/competitions", { method: "HEAD" }),
+        deployedEnv(name) as never,
+      );
+      expect(head.status).toBe(308);
+
+      const write = await handleWorkerRequest(
+        new Request("http://api.molinagentlemen.us/api/competitions/GL27/submissions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Origin: "https://molinagentlemen.us" },
+          body: JSON.stringify({ participantId: "jack", submissions: [] }),
+        }),
+        deployedEnv(name) as never,
+      );
+      expect(write.status).toBe(403);
+      expect(((await write.json()) as { error: string }).error).toBe("HTTPS_REQUIRED");
+    }
+  });
+
+  it("serves HTTPS normally in production and leaves local HTTP development unchanged", async () => {
+    const secure = await handleWorkerRequest(
+      new Request("https://api.molinagentlemen.us/health"),
+      deployedEnv("production") as never,
+    );
+    expect(secure.status).toBe(200);
+    const local = await handleWorkerRequest(
+      new Request("http://127.0.0.1:8787/health"),
+      deployedEnv("local_dev") as never,
+    );
+    expect(local.status).toBe(200);
+  });
+});
+
+describe("GL-08 server-side submission stop", () => {
+  it("pauses every write, reports the pause and leaves reads available", async () => {
+    const clock = new ManualClock("2026-12-01T12:00:00.000Z");
+    const service = new AuditedPredictionService({ db: env.DB, environment: "local_test", clock });
+    await reset();
+    await applyD1Migrations(env.DB, env.TEST_MIGRATIONS);
+    await seedSyntheticCompetition(env.DB, {
+      competitionId: "SYNTH-PAUSE",
+      year: 2027,
+      title: "Synthetic pause",
+      lifecycleState: "open",
+      settlementDate: "2027-12-23",
+      createdAt: "2026-11-26T00:00:00.000Z",
+      opensAt: OPENS_AT,
+      exclusiveCutoffAt: EXCLUSIVE_CUTOFF_AT,
+      revealsAt: REVEALS_AT,
+      participants: SYNTH_NINE.slice(0, 2),
+      questions: buildGl27Questions().slice(0, 2),
+    });
+    const paused = { ...(env as unknown as { DB: D1Database }), ENVIRONMENT: "local_test", SUBMISSIONS_PAUSED: "true" };
+    const origin = { Origin: "http://127.0.0.1:8000" };
+
+    const health = await handleWorkerRequest(new Request("http://127.0.0.1:8787/health"), paused as never, service);
+    expect(((await health.json()) as { publicSubmissionsEnabled: boolean }).publicSubmissionsEnabled).toBe(false);
+
+    const detail = await handleWorkerRequest(
+      new Request("http://127.0.0.1:8787/api/competitions/SYNTH-PAUSE", { headers: origin }), paused as never, service);
+    const body = (await detail.json()) as {
+      competition: { acceptingSubmissions: boolean; submissionsPaused?: boolean };
+      questions: Array<{ acceptingSubmissions: boolean }>;
+    };
+    expect(body.competition.submissionsPaused).toBe(true);
+    expect(body.competition.acceptingSubmissions).toBe(false);
+    expect(body.questions.every((q) => !q.acceptingSubmissions)).toBe(true);
+
+    for (const route of ["submissions", "predictions", "predictions/withdraw"]) {
+      const write = await handleWorkerRequest(
+        new Request(`http://127.0.0.1:8787/api/competitions/SYNTH-PAUSE/${route}`, {
+          method: "POST",
+          headers: { ...origin, "Content-Type": "application/json", "Idempotency-Key": `pause-${route}-0001` },
+          body: JSON.stringify({ participantId: "robert", questionId: "cfp", answer: { kind: "text", value: "X" },
+            submissions: [{ questionId: "cfp", answer: { kind: "text", value: "X" } }] }),
+        }),
+        paused as never,
+        service,
+      );
+      expect(write.status).toBe(503);
+      expect(((await write.json()) as { error: string }).error).toBe("SUBMISSIONS_PAUSED");
+    }
+    const rows = await env.DB.prepare(
+      "SELECT count(*) AS n FROM prediction_versions WHERE competition_id = 'SYNTH-PAUSE'").first<{ n: number }>();
+    expect(rows?.n).toBe(0);
+
+    const live = { ...paused, SUBMISSIONS_PAUSED: "false" };
+    const open = await handleWorkerRequest(
+      new Request("http://127.0.0.1:8787/api/competitions/SYNTH-PAUSE", { headers: origin }), live as never, service);
+    const openBody = (await open.json()) as { competition: { acceptingSubmissions: boolean; submissionsPaused?: boolean } };
+    expect(openBody.competition.submissionsPaused).toBeUndefined();
+    expect(openBody.competition.acceptingSubmissions).toBe(true);
+  });
+});
+

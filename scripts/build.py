@@ -10,16 +10,16 @@ from __future__ import annotations
 import datetime as dt
 import shutil
 
-from glcore import ROOT, SEASONS, closest_number, load_json, save_json, score_season
+from glcore import ROOT, SEASONS, answer_review_reason, closest_number, load_json, save_json, score_season
 from make_forms import today_values
 from public_archive_lib import (
     PrivacyViolationError,
     assert_public_payload_safe,
-    has_any_non_null_pick,
     sanitize_historical_archive_season,
 )
+from publication import PREVIEW_STATUSES, assert_predictions_publishable
 
-PREVIEW = ("planning", "picks_open")
+PREVIEW = tuple(sorted(PREVIEW_STATUSES))  # statuses the site renders as a preview
 
 SITE_DATA = ROOT / "site" / "data"
 
@@ -48,6 +48,8 @@ def flags_for(scored: dict, players: dict) -> list[str]:
                 out.append(f"{scored['season']['id']} {c['id']}: {name}'s pick '{pick}' is not a {kind}")
             elif c["type"] == "ranking" and "error" in c["detail"].get(pid, {}):
                 out.append(f"{scored['season']['id']} {c['id']}: {name}'s ranking '{pick}' is incomplete")
+            elif c["status"] in ("final", "live") and (why := answer_review_reason(c, pick, c["result"])):
+                out.append(f"{scored['season']['id']} {c['id']}: {name}'s pick '{pick}' {why}; Robert to rule")
     return out
 
 
@@ -218,21 +220,21 @@ def main():
     settlement_rules = None
     built_ids = []
     for sid in index["seasons"]:
+        # One authoritative publication check (publication.py) before anything is scored:
+        # unrevealed, locked, unknown, withheld or inconsistent seasons must have no picks.
+        raw_season = load_json(SEASONS / sid / "season.json")
+        raw_picks = load_json(SEASONS / sid / "picks.json")
+        reveal = assert_predictions_publishable(raw_season, raw_picks, context="site build")
         scored = score_season(sid)
         season = scored["season"]
-        if season.get("status") in PREVIEW:
-            raw_picks = load_json(SEASONS / sid / "picks.json")
-            if has_any_non_null_pick(raw_picks):
-                raise PrivacyViolationError(
-                    f"Refusing site build: unrevealed picks exist for pre-reveal season '{sid}'."
-                )
         for c in scored["categories"]:
             c["market"] = category_market_info(c, scored["prices"])
-            if season.get("status") in PREVIEW:
+            if not reveal["eligible"]:
                 if any(v not in (None, "") for v in (c.get("picks") or {}).values()):
                     raise PrivacyViolationError(
-                        f"Refusing site build: non-null pick in preview payload for '{sid}'."
+                        f"Refusing site build: non-null pick in unpublished payload for '{sid}'."
                     )
+                c["detail"] = {}  # no per-contestant scoring detail before publication
         out = {
             "generated_at": now,
             "season": {k: v for k, v in season.items() if k not in ("categories", "source_files")},
@@ -244,6 +246,7 @@ def main():
             "tiebreak": scored["tiebreak"],
             "tiebreak_projected": scored["tiebreak_projected"],
             "prices_as_of": (scored["prices"] or {}).get("as_of"),
+            "prices_refresh": (scored["prices"] or {}).get("refresh"),
             "prices_start_date": ((scored["prices"] or {}).get("start") or {}).get("date"),
             "market_caps": (scored["prices"] or {}).get("market_caps") or {},
             "today": today_values(season, scored["prices"]),
@@ -268,7 +271,7 @@ def main():
         built_ids.append(sid)
         seasons_meta.append({"id": sid, "title": season.get("title", sid), "status": season.get("status"),
                              "settlement_date": season.get("settlement_date")})
-        if season.get("status") not in PREVIEW:
+        if reveal["eligible"]:  # flags quote picks, so only for published seasons
             all_flags += flags_for(scored, players)
 
     # Add the historical archive seasons cleared for the website.

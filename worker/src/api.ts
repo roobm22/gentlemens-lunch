@@ -247,6 +247,13 @@ async function enforceInvitationIfPresent(
   assertInvitationScope(invitation, competitionId, participantId);
 }
 
+const SUBMISSIONS_PAUSED_MESSAGE =
+  "Online picks are paused for maintenance. Saved picks are safe; try again later.";
+
+export function submissionsPaused(env: Env): boolean {
+  return env.SUBMISSIONS_PAUSED === "true";
+}
+
 export async function handleWorkerRequest(
   request: Request,
   env: Env,
@@ -272,6 +279,25 @@ export async function handleWorkerRequest(
   const url = new URL(request.url);
   const pathname = url.pathname;
   const method = request.method.toUpperCase();
+
+  // GL-16: deployed environments are HTTPS-only. Safe reads are redirected with the
+  // same method; anything else is refused rather than silently upgraded.
+  const deployed = env.ENVIRONMENT === "production" || env.ENVIRONMENT === "staging";
+  if (deployed && url.protocol === "http:") {
+    if (method === "GET" || method === "HEAD") {
+      const secure = new URL(url.toString());
+      secure.protocol = "https:";
+      return new Response(null, {
+        status: 308,
+        headers: { Location: secure.toString(), "Cache-Control": "no-store" },
+      });
+    }
+    return jsonResponse(
+      403,
+      { error: "HTTPS_REQUIRED", message: "This service only accepts HTTPS requests." },
+      corsHeaders,
+    );
+  }
   const invitationOperator = pathname === "/api/operator/invitations";
   if (invitationOperator && !allowsInvitationOperator(request, env)) {
     return jsonResponse(404, { error: "NOT_FOUND", message: "Route not found." });
@@ -319,7 +345,7 @@ export async function handleWorkerRequest(
         status: "ok",
         service: "gentlemens-lunch-worker",
         phase: "phase-3-simplified",
-        publicSubmissionsEnabled: true,
+        publicSubmissionsEnabled: !submissionsPaused(env),
         adminApiEnabled: false,
       },
       corsHeaders,
@@ -381,7 +407,23 @@ export async function handleWorkerRequest(
 
       if (method === "GET" && segments.length === 3) {
         const detail = await service.getPublicCompetitionDetail(competitionId);
+        if (submissionsPaused(env)) {
+          return jsonResponse(200, {
+            ...detail,
+            competition: { ...detail.competition, acceptingSubmissions: false, submissionsPaused: true },
+            questions: detail.questions.map((q) => ({ ...q, acceptingSubmissions: false })),
+          }, corsHeaders);
+        }
         return jsonResponse(200, detail, corsHeaders);
+      }
+
+      // GL-08: the server-side stop applies to every client, including stale cached pages.
+      if (method === "POST" && submissionsPaused(env)) {
+        return jsonResponse(
+          503,
+          { error: "SUBMISSIONS_PAUSED", message: SUBMISSIONS_PAUSED_MESSAGE },
+          { ...corsHeaders, "Retry-After": "3600" },
+        );
       }
 
       if (method === "GET" && segments.length === 4 && segments[3] === "predictions") {

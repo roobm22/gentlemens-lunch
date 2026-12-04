@@ -14,10 +14,9 @@ on:
   schedule:
     - cron: "30 21 * * *"   # daily, after the US market close
 
-permissions:
-  contents: write
-  pages: write
-  id-token: write
+# Each job requests only what it needs (GL-10): the build runs third-party code
+# with read-only access; only the commit job can push; only deploy touches Pages.
+permissions: {}
 
 concurrency:
   group: pages
@@ -26,31 +25,130 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.diff.outputs.changed }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -r requirements.txt
-      - name: Refresh live prices (scheduled runs only)
+      - name: Install pinned dependencies
+        run: pip install -r requirements.txt
+      - name: Refresh live prices (scheduled and manual runs only)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-        continue-on-error: true   # if Yahoo is unavailable, still deploy with yesterday's prices
+        continue-on-error: true   # if Yahoo is unavailable, still deploy with the last prices
         run: python scripts/fetch_prices.py
-      - run: python scripts/build.py
-      - name: Commit refreshed data
-        if: github.event_name != 'push'
+      - name: Build site data
+        run: python scripts/build.py
+      - name: Release checks (scoring, publication gate, archives, complete artifact)
+        run: bash scripts/release-checks.sh
+      - name: Rule drift between the live API and season files
+        # Unreachable API only warns; a confirmed difference blocks deployment.
+        run: python scripts/rule_config.py --api https://api.molinagentlemen.us --allow-unreachable
+      - name: Record the exact checked files for write-back
+        # Only modified, already-tracked prices.json of indexed seasons and site/data JSON
+        # are eligible; anything else fails the run. Each file is pinned by SHA-256.
+        id: diff
         run: |
-          git config user.name "gl-bot"
-          git config user.email "gl-bot@users.noreply.github.com"
-          git add seasons site/data
-          git diff --cached --quiet || git commit -m "Daily price refresh"
-          git push
+          python3 - <<'PY'
+          import hashlib, json, os, re, subprocess, sys
+          index = json.load(open("seasons/index.json"))["seasons"]
+          allowed = re.compile(r"^(seasons/(%s)/prices\.json|site/data/[A-Za-z0-9-]+\.json)$" % "|".join(map(re.escape, index)))
+          out = subprocess.run(["git", "status", "--porcelain", "--untracked-files=all", "--", "seasons", "site"],
+                               capture_output=True, text=True, check=True).stdout.splitlines()
+          paths = sorted(line[3:] for line in out)
+          bad = [p for p in paths if not allowed.match(p)]
+          untracked = [line[3:] for line in out if line.startswith("??")]
+          if bad or untracked:
+              sys.exit(f"Unexpected generated paths: {sorted(set(bad + untracked))}")
+          with open("refresh-manifest.txt", "w") as fh:
+              for p in paths:
+                  fh.write(f"{hashlib.sha256(open(p, 'rb').read()).hexdigest()}  {p}\n")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as fh:
+              fh.write(f"changed={'true' if paths else 'false'}\n")
+          PY
+      - name: Save the checked files for the commit job
+        if: github.ref == 'refs/heads/main' && github.event_name != 'push' && steps.diff.outputs.changed == 'true'
+        run: |
+          mkdir -p refreshed
+          cut -c67- refresh-manifest.txt | while read -r p; do
+            mkdir -p "refreshed/$(dirname "$p")" && cp "$p" "refreshed/$p"
+          done
+          cp refresh-manifest.txt refreshed/
+      - if: github.ref == 'refs/heads/main' && github.event_name != 'push' && steps.diff.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: refreshed-inputs
+          path: refreshed/
+          retention-days: 3
+      - name: Version assets by content and re-check the artifact
+        # Runs after the write-back manifest, so the stamped index.html is never committed.
+        run: |
+          python scripts/stamp_assets.py
+          python scripts/check_publication.py --no-repo-scan
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
-  deploy:
+
+  commit:
     needs: build
+    # Only the default branch writes back; a dispatch from a feature branch validates only.
+    if: >-
+      github.ref == 'refs/heads/main' && github.event_name != 'push' &&
+      needs.build.outputs.changed == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: refreshed-inputs
+          path: refreshed
+      - name: Commit refreshed prices and site data
+        # Copies exactly the manifest's checked files; no third-party code runs with write access.
+        # If main moved since the build, skip the write-back instead of pairing these generated
+        # files with newer inputs; the next run regenerates from current main.
+        run: |
+          set -euo pipefail
+          (cd refreshed && sha256sum --check --strict refresh-manifest.txt)
+          listed="$(cut -c67- refreshed/refresh-manifest.txt | sort)"
+          present="$(cd refreshed && find . -type f ! -name refresh-manifest.txt | sed 's|^\./||' | sort)"
+          if [ "$listed" != "$present" ]; then echo "Artifact does not match its manifest." >&2; exit 1; fi
+          git fetch origin main
+          if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
+            echo "::warning::main moved since this build; skipping the price write-back."
+            exit 0
+          fi
+          while read -r p; do cp "refreshed/$p" "$p"; done <<< "$listed"
+          rm -rf refreshed
+          git config user.name "gl-bot"
+          git config user.email "gl-bot@users.noreply.github.com"
+          git add -- $listed
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "Daily price refresh"
+          if ! git push origin HEAD:main; then
+            echo "::warning::main moved during the write-back; skipped. The next run regenerates."
+          fi
+
+  deploy:
+    needs: [build, commit]
+    if: >-
+      always() && github.ref == 'refs/heads/main' && needs.build.result == 'success' &&
+      (needs.commit.result == 'success' || needs.commit.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

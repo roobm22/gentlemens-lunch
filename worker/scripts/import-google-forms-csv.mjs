@@ -18,6 +18,15 @@ import {
 } from "./_db-cli.mjs";
 
 const MAX_NUMERIC_ABS = 1e12;
+// Provenance for imported Forms answers. The D1 schema only lets a participant actor create
+// submit/revise versions, so imports keep the contestant as actor but never claim
+// 'self_selected': they use the importer assurance level plus an explicit reason and evidence.
+const IMPORT_REASON = "google_forms_import";
+const IMPORT_ASSURANCE = "historical_import";
+
+function nameKey(raw) {
+  return String(raw ?? "").normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
+}
 const MONTH_NAMES = {
   january: 1, jan: 1,
   february: 2, feb: 2,
@@ -107,23 +116,28 @@ function getTzParts(epochMs, timeZone) {
 }
 
 function zonedWallTimeToIsoUtc(year, month, day, hour, minute, second, timeZone) {
-  let guess = Date.UTC(year, month - 1, day, hour, minute, second);
-  for (let i = 0; i < 3; i += 1) {
-    const actual = getTzParts(guess, timeZone);
-    const actualAsUtc = Date.UTC(
-      actual.year,
-      actual.month - 1,
-      actual.day,
-      actual.hour,
-      actual.minute,
-      actual.second,
-    );
-    const desiredAsUtc = Date.UTC(year, month - 1, day, hour, minute, second);
-    const diff = desiredAsUtc - actualAsUtc;
-    if (diff === 0) break;
-    guess += diff;
+  const desiredAsUtc = Date.UTC(year, month - 1, day, hour, minute, second);
+  const wallClockAsUtc = (epochMs) => {
+    const p = getTzParts(epochMs, timeZone);
+    return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+  };
+  // The zone's UTC offsets a day either side of the wall time cover any DST change. A wall time
+  // that no offset reproduces was skipped (spring forward); one that two offsets reproduce
+  // happened twice (fall back). Neither has a clear instant, so both are rejected.
+  const offsets = new Set(
+    [desiredAsUtc - 86_400_000, desiredAsUtc + 86_400_000].map((ms) => wallClockAsUtc(ms) - ms),
+  );
+  const instants = [...offsets]
+    .map((offset) => desiredAsUtc - offset)
+    .filter((instant) => wallClockAsUtc(instant) === desiredAsUtc);
+  const wall = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")} ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:${String(second).padStart(2, "0")} ${timeZone}`;
+  if (instants.length === 0) {
+    throw new Error(`Timestamp '${wall}' does not exist (skipped by a daylight-saving change).`);
   }
-  return new Date(guess).toISOString();
+  if (instants.length > 1) {
+    throw new Error(`Timestamp '${wall}' is ambiguous (repeated by a daylight-saving change); export timestamps with a GMT offset.`);
+  }
+  return new Date(instants[0]).toISOString();
 }
 
 function parseFormsTimestamp(raw, defaultTz) {
@@ -161,6 +175,11 @@ function parseFormsTimestamp(raw, defaultTz) {
   const hour = Number(m[4]);
   const minute = Number(m[5]);
   const second = Number(m[6] ?? "0");
+  const check = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+  if (check.getUTCFullYear() !== year || check.getUTCMonth() + 1 !== month || check.getUTCDate() !== day
+      || check.getUTCHours() !== hour || check.getUTCMinutes() !== minute || check.getUTCSeconds() !== second) {
+    throw new Error(`Invalid Google Forms timestamp '${text}'.`);
+  }
   return zonedWallTimeToIsoUtc(year, month, day, hour, minute, second, defaultTz);
 }
 
@@ -292,7 +311,7 @@ function main() {
   const rawCsvPath = flags.get("csv");
   if (!rawCsvPath) {
     throw new Error(
-      "Usage: import-google-forms-csv.mjs --csv <outside-repo-csv> [--competition GL27] [--form-map forms/GL27/form_map.json] [--tz America/New_York] [--apply] [--sqlite <path> | --target local|staging|production]",
+      "Usage: import-google-forms-csv.mjs --csv <outside-repo-csv> [--competition GL27] [--form-map forms/GL27/form_map.json] [--tz America/New_York] [--apply --operator <id>] [--sqlite <path> | --target local|staging|production]",
     );
   }
   const absCsvPath = path.resolve(rawCsvPath);
@@ -317,7 +336,11 @@ function main() {
   const dryRun = flags.get("dry-run") === "true" || !apply;
   const targetConfig = resolveTargetConfig(flags);
 
+  const operatorId = flags.has("operator") ? validateScopedId(flags.get("operator"), "operator") : null;
   if (apply) {
+    if (!operatorId) {
+      throw new Error("--apply requires --operator <id> naming who ran the import (recorded as provenance).");
+    }
     assertProductionWriteAuthorized(flags, targetConfig);
   }
 
@@ -387,10 +410,14 @@ function main() {
      JOIN users u ON u.id = p.user_id
      WHERE p.competition_id = ${sqlLiteral(competitionId)};`,
   );
+  // Every id and display name must identify exactly one contestant.
   const byNameOrId = new Map();
   for (const p of participantRows) {
-    byNameOrId.set(p.participant_id.toLowerCase(), p);
-    byNameOrId.set(p.display_name.trim().toLowerCase(), p);
+    for (const key of new Set([nameKey(p.participant_id), nameKey(p.display_name)])) {
+      if (!key) continue;
+      if (!byNameOrId.has(key)) byNameOrId.set(key, new Map());
+      byNameOrId.get(key).set(p.participant_id, p);
+    }
   }
 
   const questionRows = querySqlRows(
@@ -408,18 +435,28 @@ function main() {
     }
   }
 
-  const latestRowByParticipant = new Map();
+  const rowsByParticipant = new Map();
   let skippedPostCutoffCount = 0;
-  let duplicateRowsCollapsed = 0;
 
   for (let r = 1; r < csvRows.length; r += 1) {
     const cells = csvRows[r];
-    const submittedAtIso = parseFormsTimestamp(cells[timestampIdx], timeZone);
+    let submittedAtIso;
+    try {
+      submittedAtIso = parseFormsTimestamp(cells[timestampIdx], timeZone);
+    } catch (err) {
+      throw new Error(`CSV row ${r + 1}: ${err instanceof Error ? err.message : String(err)}`);
+    }
     const rawPlayer = String(cells[playerIdx] ?? "").trim();
-    const participant = byNameOrId.get(rawPlayer.toLowerCase());
-    if (!participant) {
+    const candidates = byNameOrId.get(nameKey(rawPlayer));
+    if (!candidates) {
       throw new Error(`CSV row ${r + 1}: unknown contestant '${rawPlayer}'.`);
     }
+    if (candidates.size !== 1) {
+      throw new Error(
+        `CSV row ${r + 1}: contestant '${rawPlayer}' is ambiguous (matches ${[...candidates.keys()].sort().join(", ")}).`,
+      );
+    }
+    const participant = [...candidates.values()][0];
     if (participant.is_active !== 1) {
       throw new Error(`CSV row ${r + 1}: participant '${participant.participant_id}' is inactive.`);
     }
@@ -433,24 +470,32 @@ function main() {
       skippedPostCutoffCount += 1;
       continue;
     }
-
-    const existing = latestRowByParticipant.get(participant.participant_id);
-    if (existing) {
-      duplicateRowsCollapsed += 1;
-      if (submittedAtIso >= existing.submittedAtIso) {
-        latestRowByParticipant.set(participant.participant_id, {
-          rowNumber: r + 1,
-          submittedAtIso,
-          cells,
-        });
-      }
-    } else {
-      latestRowByParticipant.set(participant.participant_id, {
-        rowNumber: r + 1,
-        submittedAtIso,
-        cells,
-      });
+    const answerCells = cells.filter((_, idx) => idx !== timestampIdx);
+    if (!rowsByParticipant.has(participant.participant_id)) {
+      rowsByParticipant.set(participant.participant_id, []);
     }
+    rowsByParticipant.get(participant.participant_id).push({
+      rowNumber: r + 1,
+      submittedAtIso,
+      cells,
+      contentKey: JSON.stringify(answerCells),
+    });
+  }
+
+  // The latest response per contestant wins only when the ordering is unambiguous.
+  const latestRowByParticipant = new Map();
+  let duplicateRowsCollapsed = 0;
+  for (const [pid, rows] of rowsByParticipant.entries()) {
+    rows.sort((a, b) => a.submittedAtIso.localeCompare(b.submittedAtIso) || a.rowNumber - b.rowNumber);
+    for (let i = 1; i < rows.length; i += 1) {
+      if (rows[i].submittedAtIso === rows[i - 1].submittedAtIso && rows[i].contentKey !== rows[i - 1].contentKey) {
+        throw new Error(
+          `CSV rows ${rows[i - 1].rowNumber} and ${rows[i].rowNumber}: two different responses for '${pid}' share timestamp '${rows[i].submittedAtIso}'; the latest response is unclear.`,
+        );
+      }
+    }
+    duplicateRowsCollapsed += rows.length - 1;
+    latestRowByParticipant.set(pid, rows[rows.length - 1]);
   }
 
   const effectiveRows = querySqlRows(
@@ -465,12 +510,34 @@ function main() {
     effectiveRows.map((e) => [`${e.participant_id}::${e.question_id}`, e]),
   );
 
+  // Full version history, to tell earlier Forms imports apart from native website predictions.
+  const versionRows = querySqlRows(
+    targetConfig,
+    `SELECT pv.participant_id, pv.question_id, pv.version_number, pv.value_json, pv.created_at,
+            pv.identity_assurance, ae.reason
+     FROM prediction_versions pv
+     JOIN audit_events ae ON ae.id = pv.audit_event_id
+     WHERE pv.competition_id = ${sqlLiteral(competitionId)}
+     ORDER BY pv.participant_id, pv.question_id, pv.version_number;`,
+  );
+  const historyBySlot = new Map();
+  for (const v of versionRows) {
+    const key = `${v.participant_id}::${v.question_id}`;
+    if (!historyBySlot.has(key)) historyBySlot.set(key, { imported: [], native: [] });
+    const isImport = v.reason === IMPORT_REASON && v.identity_assurance === IMPORT_ASSURANCE;
+    historyBySlot.get(key)[isImport ? "imported" : "native"].push(v);
+  }
+  const csvSha256 = sha256Hex(fs.readFileSync(absCsvPath, "utf8"));
+  const importedAtIso = nowIsoUtcMillis();
+  const conflicts = [];
+
   let headSeq = comp.audit_head_seq;
   let headEventId = comp.audit_head_event_id;
   let headHash = comp.audit_head_hash;
   const statements = [];
   const participantSummaries = [];
   let unchangedSkipped = 0;
+  let alreadyImportedSkipped = 0;
   let mutationsPlanned = 0;
 
   for (const [pid, entry] of [...latestRowByParticipant.entries()].sort(([a], [b]) => a.localeCompare(b))) {
@@ -497,10 +564,42 @@ function main() {
       const canonicalValueJson = canonicalJson(answer);
       const key = `${pid}::${qid}`;
       const existingEff = effectiveMap.get(key);
+      const history = historyBySlot.get(key) ?? { imported: [], native: [] };
 
+      // Re-running the same export: this exact Forms answer is already in the history.
+      if (history.imported.some((v) => v.created_at === entry.submittedAtIso && v.value_json === canonicalValueJson)) {
+        alreadyImportedSkipped += 1;
+        unchangedCount += 1;
+        continue;
+      }
       if (existingEff && existingEff.value_json === canonicalValueJson) {
         unchangedCount += 1;
         unchangedSkipped += 1;
+        continue;
+      }
+      // Never let a Forms answer replace or interleave with a website prediction, or an older
+      // Forms response replace a newer imported one. Report it for operator reconciliation.
+      if (history.native.length > 0) {
+        conflicts.push({
+          participantId: pid,
+          questionId: qid,
+          reason: "native_prediction_exists",
+          formsSubmittedAt: entry.submittedAtIso,
+          latestNativeAt: history.native[history.native.length - 1].created_at,
+          csvRow: entry.rowNumber,
+        });
+        continue;
+      }
+      const latestImport = history.imported[history.imported.length - 1];
+      if (latestImport && entry.submittedAtIso <= latestImport.created_at) {
+        conflicts.push({
+          participantId: pid,
+          questionId: qid,
+          reason: "older_than_imported_forms_response",
+          formsSubmittedAt: entry.submittedAtIso,
+          latestImportedAt: latestImport.created_at,
+          csvRow: entry.rowNumber,
+        });
         continue;
       }
 
@@ -514,7 +613,17 @@ function main() {
       const originalVersionId = existingEff ? existingEff.original_version_id : newVersionId;
       const prevVersionId = existingEff ? existingEff.current_version_id : null;
       const beforeValueJson = existingEff ? existingEff.value_json : null;
+      // The version keeps the original Forms submission time; the import time and source are
+      // recorded in the evidence reference and the idempotency receipt.
       const serverTs = entry.submittedAtIso;
+      const evidenceRef = [
+        "google_forms_csv",
+        `sha256=${csvSha256}`,
+        `row=${entry.rowNumber}`,
+        `forms_submitted_at=${serverTs}`,
+        `imported_at=${importedAtIso}`,
+        `operator=${operatorId}`,
+      ].join(";");
       const idempotencyKey = `forms-csv:${sha256Hex(`${competitionId}:${pid}:${qid}:${serverTs}:${canonicalValueJson}`).slice(0, 32)}`;
       const reqFingerprint = sha256Hex(
         canonicalJson({
@@ -536,7 +645,7 @@ function main() {
         actionType,
         actorId: pid,
         actorRole: "participant",
-        identityAssurance: "self_selected",
+        identityAssurance: IMPORT_ASSURANCE,
         participantId: pid,
         questionId: qid,
         serverTimestamp: serverTs,
@@ -546,8 +655,8 @@ function main() {
         newVersionNumber,
         beforeValueJson,
         afterValueJson: canonicalValueJson,
-        reason: null,
-        evidenceRef: null,
+        reason: IMPORT_REASON,
+        evidenceRef,
         requestId,
         idempotencyKey,
         previousEventId: headEventId,
@@ -564,10 +673,10 @@ function main() {
            request_id, idempotency_key, previous_event_id, previous_event_hash, event_hash
          ) VALUES (
            ${sqlLiteral(auditEventId)}, 1, ${sqlLiteral(competitionId)}, ${headSeq}, ${sqlLiteral(actionType)},
-           ${sqlLiteral(pid)}, 'participant', 'self_selected', ${sqlLiteral(pid)}, ${sqlLiteral(qid)},
+           ${sqlLiteral(pid)}, 'participant', ${sqlLiteral(IMPORT_ASSURANCE)}, ${sqlLiteral(pid)}, ${sqlLiteral(qid)},
            ${sqlLiteral(serverTs)}, ${sqlLiteral(prevVersionId)}, ${sqlLiteral(newVersionId)},
            ${expectedVersion}, ${newVersionNumber},
-           ${sqlLiteral(beforeValueJson)}, ${sqlLiteral(canonicalValueJson)}, NULL, NULL,
+           ${sqlLiteral(beforeValueJson)}, ${sqlLiteral(canonicalValueJson)}, ${sqlLiteral(IMPORT_REASON)}, ${sqlLiteral(evidenceRef)},
            ${sqlLiteral(requestId)}, ${sqlLiteral(idempotencyKey)}, ${sqlLiteral(headEventId)}, ${sqlLiteral(headHash)}, ${sqlLiteral(eventHash)}
          );`,
         `UPDATE competitions
@@ -583,7 +692,7 @@ function main() {
          ) VALUES (
            ${sqlLiteral(newVersionId)}, ${sqlLiteral(competitionId)}, ${sqlLiteral(pid)}, ${sqlLiteral(qid)}, ${newVersionNumber},
            ${sqlLiteral(actionKind)}, ${sqlLiteral(canonicalValueJson)}, ${sqlLiteral(prevVersionId)}, ${sqlLiteral(auditEventId)},
-           ${sqlLiteral(serverTs)}, ${sqlLiteral(pid)}, 'participant', 'self_selected', ${sqlLiteral(requestId)}
+           ${sqlLiteral(serverTs)}, ${sqlLiteral(pid)}, 'participant', ${sqlLiteral(IMPORT_ASSURANCE)}, ${sqlLiteral(requestId)}
          );`,
         existingEff
           ? `UPDATE effective_predictions
@@ -610,7 +719,7 @@ function main() {
          ) VALUES (
            ${sqlLiteral(competitionId)}, ${sqlLiteral(pid)}, ${sqlLiteral(idempotencyKey)}, ${sqlLiteral(requestId)},
            ${sqlLiteral(reqFingerprint)}, ${sqlLiteral(actionKind)}, ${sqlLiteral(pid)}, ${sqlLiteral(qid)},
-           ${sqlLiteral(newVersionId)}, ${newVersionNumber}, ${sqlLiteral(auditEventId)}, ${sqlLiteral(serverTs)}
+           ${sqlLiteral(newVersionId)}, ${newVersionNumber}, ${sqlLiteral(auditEventId)}, ${sqlLiteral(importedAtIso)}
          );`,
       );
 
@@ -630,6 +739,27 @@ function main() {
     });
   }
 
+  if (conflicts.length > 0) {
+    // Fail the whole import and write nothing; the operator reconciles each slot.
+    process.stdout.write(
+      `${JSON.stringify(
+        {
+          ok: false,
+          error: "FORMS_IMPORT_CONFLICT",
+          mode: dryRun ? "dry-run" : "refused",
+          target: targetConfig.target,
+          competitionId,
+          message:
+            "No changes written. Each listed slot already has a website prediction or a newer imported Forms response. Reconcile with the contestant and the maintainers before importing again.",
+          conflicts,
+        },
+        null,
+        2,
+      )}\n`,
+    );
+    process.exit(2);
+  }
+
   if (!dryRun && statements.length > 0) {
     executeSqlScript(targetConfig, statements);
   }
@@ -647,7 +777,15 @@ function main() {
         duplicateRowsCollapsed,
         skippedPostCutoffCount,
         mutationsPlanned,
-        unchangedSkipped,
+        unchangedSkipped: unchangedSkipped + alreadyImportedSkipped,
+        alreadyImportedSkipped,
+        provenance: {
+          reason: IMPORT_REASON,
+          identityAssurance: IMPORT_ASSURANCE,
+          operator: operatorId,
+          csvSha256,
+          importedAt: importedAtIso,
+        },
         participants: participantSummaries,
       },
       null,

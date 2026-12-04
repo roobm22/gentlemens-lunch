@@ -38,10 +38,14 @@ jobs:
     name: Export, validate, and commit monthly public backup
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout the current branch tip
+        # GL-19: generate against the latest commit (not the commit that queued this run),
+        # with history so a later rebase works. Monthly and weekly writers share the
+        # archive-write concurrency group, so they never run at the same time.
         uses: actions/checkout@v4
         with:
-          fetch-depth: 1
+          ref: ${{ github.ref }}
+          fetch-depth: 0
 
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
@@ -104,7 +108,12 @@ jobs:
               exit 0
             fi
             echo "Push attempt ${attempt} failed; rebasing onto origin/main and retrying..."
-            git pull --rebase origin main
+            git fetch origin main
+            if ! git rebase origin/main; then
+              git rebase --abort
+              echo "Another writer changed the same archive files; re-run this workflow to regenerate from current main." >&2
+              exit 1
+            fi
           done
           echo "Failed to push monthly backup after 3 attempts." >&2
           exit 1
