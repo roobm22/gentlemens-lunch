@@ -301,18 +301,21 @@
         })
         : {};
       let invite = null;
-      if (invitationLink && invitationLink.seasonId === seasonId) {
+      const comp = body.competition;
+      const writable = comp.acceptingSubmissions && !comp.submissionsPaused;
+      if (invitationLink && invitationLink.seasonId === seasonId && writable) {
         const response = await fetch(`${apiBaseUrl}/api/invitations/resolve`, {
           method: "POST",
           headers: { "X-GL-Invitation": invitationLink.token },
           cache: "no-store",
           redirect: "error",
         });
-        invite = await response.json();
+        invite = await response.json().catch(() => null);
         if (seq !== subLoadSeq) return;
-        if (!response.ok || invite.invitation?.competitionId !== seasonId) {
+        if (!response.ok || !invite || invite.invitation?.competitionId !== seasonId) {
           sub.status = "error";
-          sub.apiError = (response.ok ? "This invitation belongs to another season." : invite.message)
+          sub.apiError = (response.ok ? "This invitation belongs to another season."
+            : (invite && invite.message) || `Service returned HTTP ${response.status}.`)
             + " Open the latest private link from your invitation email, or contact the commissioner.";
           render();
           return;

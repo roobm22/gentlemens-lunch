@@ -99,12 +99,12 @@ Commands run from `worker/` on the operator’s computer. Time Travel rewinds th
 
    ```sh
    npx wrangler d1 execute gentlemens-lunch-production --env production --remote --command \
-     "SELECT name FROM sqlite_master WHERE name LIKE 'invitation_reissue%' OR name LIKE 'trg_invitation_reissue%' ORDER BY name;"
+     "SELECT name FROM sqlite_master WHERE name LIKE '%invitation_reissue%' ORDER BY name;"
    ```
 
    Expect the table `invitation_reissues`, its index and three `trg_invitation_reissue_*` triggers. If the apply fails, do not retry blindly: Wrangler applies each migration file atomically, so check the list again to see what was recorded, and restore to the step 1 bookmark only if the database is damaged.
 
-4. **Send invitations** to every contestant ([invitation email](invitation-email.md)), one at a time, after approval. Confirm each receipt in Resend. Run `reissue` there for any contestant whose invitation was sent earlier and lost.
+4. **Send invitations** to every contestant ([invitation email](invitation-email.md)), one at a time, after approval. Confirm each receipt in Resend. First-time `send` works on the currently live Worker. `reissue` does not: the live Worker predates it, so reissue a lost link only after step 6.
 
 5. **Merge the PR** that enforces links, and record the merge commit (`git rev-parse --short HEAD`). Pages deploys automatically.
 
@@ -117,7 +117,7 @@ Commands run from `worker/` on the operator’s computer. Time Travel rewinds th
      -H 'Origin: https://molinagentlemen.us' -H 'Content-Type: application/json' -d '{}'
    ```
 
-   Expect HTTP `401` with `"error":"INVITATION_REQUIRED"`. Then check `curl -s https://api.molinagentlemen.us/health`, open `https://molinagentlemen.us/#picks/GL27` and confirm the ballot says a private link is needed, and have one contestant confirm that their link still opens their ballot. Compare the pick counts with the [monitoring query](#monitor-submissions) from before the release: existing picks must be unchanged.
+   Expect HTTP `401` with `"error":"INVITATION_REQUIRED"`. Then check `curl -s https://api.molinagentlemen.us/health`, open `https://molinagentlemen.us/#picks/GL27` and confirm the ballot says a private link is needed, and have one contestant confirm that their link still opens their ballot. Reissue any lost links now (`reissue` needs this release and `0006`). Compare the pick counts with the [monitoring query](#monitor-submissions) from before the release: existing picks must be unchanged.
 
 8. **Log it.** Record the migration bookmark, the Worker version ID, tag and rollback ID, and the decision date in the [operations log](operations-log.md).
 
