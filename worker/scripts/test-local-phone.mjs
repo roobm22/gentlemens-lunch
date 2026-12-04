@@ -7,7 +7,10 @@ import path from "node:path";
 import { REPO_ROOT, WORKER_DIR } from "./_db-cli.mjs";
 import {
   assertStrictlyLocalOnly,
+  createLocalInvitation,
   detectMacLanIps,
+  findMiniflareSqlitePath,
+  getLocalPhonePaths,
   findAvailablePort,
   isPrivateLanIpv4,
   resolveLanIp,
@@ -294,6 +297,40 @@ async function main() {
     const gl21Redacted = gl21Json.categories.find((c) => c.result?.value_redacted_for_privacy);
     assert(gl21Redacted, "GL21 historical privacy redaction must remain intact.");
 
+    // Every participant write requires the contestant's own private invitation (2026-12-04).
+    // The local test mints synthetic invitations in its disposable database; name selection is gone.
+    const sqlitePath = findMiniflareSqlitePath(getLocalPhonePaths(tempStateDir).d1Dir);
+    assert(sqlitePath, "The local database should exist.");
+    const invitationExpiry = compJson.competition.exclusiveCutoffAt;
+    const tokens = Object.fromEntries(
+      ["mike", "robert", "jack"].map((pid) => [pid, createLocalInvitation(sqlitePath, pid, invitationExpiry).token]),
+    );
+    const writeHeaders = (pid, extra = {}) => ({
+      Origin: lanOrigin,
+      "Content-Type": "application/json",
+      ...(pid ? { "X-GL-Invitation": tokens[pid] } : {}),
+      ...extra,
+    });
+    const tokenless = await fetch(`${apiBase}/api/competitions/GL27/submissions`, {
+      method: "POST",
+      headers: writeHeaders(null),
+      body: JSON.stringify({ participantId: "mike", idempotencyKey: "local-phone-no-token", submissions: buildAll23Answers() }),
+    });
+    assert.equal(tokenless.status, 401);
+    assert.equal((await tokenless.json()).error, "INVITATION_REQUIRED");
+    const wrongPerson = await fetch(`${apiBase}/api/competitions/GL27/submissions`, {
+      method: "POST",
+      headers: writeHeaders("jack"),
+      body: JSON.stringify({ participantId: "mike", idempotencyKey: "local-phone-wrong-token", submissions: buildAll23Answers() }),
+    });
+    assert.equal(wrongPerson.status, 403);
+    assert.equal((await wrongPerson.json()).error, "INVITATION_MISMATCH");
+    assert.equal(
+      JSON.parse(runCtl(["inspect", "--json"], tempStateDir)).activeCount ?? 0,
+      0,
+      "Rejected writes must store nothing.",
+    );
+
     // 6. Submit full 23 predictions for mike + duplicate replay + confidentiality before reveal
     const batchPayload = {
       participantId: "mike",
@@ -302,22 +339,14 @@ async function main() {
     };
     const subRes = await fetch(`${apiBase}/api/competitions/GL27/submissions`, {
       method: "POST",
-      headers: {
-        Origin: lanOrigin,
-        "Content-Type": "application/json",
-        "Idempotency-Key": "local-phone-mike-full-1",
-      },
+      headers: writeHeaders("mike", { "Idempotency-Key": "local-phone-mike-full-1" }),
       body: JSON.stringify(batchPayload),
     });
     assert.equal(subRes.status, 201);
 
     const replayRes = await fetch(`${apiBase}/api/competitions/GL27/submissions`, {
       method: "POST",
-      headers: {
-        Origin: lanOrigin,
-        "Content-Type": "application/json",
-        "Idempotency-Key": "local-phone-mike-full-1",
-      },
+      headers: writeHeaders("mike", { "Idempotency-Key": "local-phone-mike-full-1" }),
       body: JSON.stringify(batchPayload),
     });
     assert.equal(replayRes.status, 200);
@@ -333,7 +362,7 @@ async function main() {
     // Submit one pick for robert so we can test withdrawal without waiting extra cooldown cycles
     const robSub = await fetch(`${apiBase}/api/competitions/GL27/predictions`, {
       method: "POST",
-      headers: { Origin: lanOrigin, "Content-Type": "application/json" },
+      headers: writeHeaders("robert"),
       body: JSON.stringify({
         participantId: "robert",
         questionId: "scotus",
@@ -348,7 +377,7 @@ async function main() {
 
     const reviseRes = await fetch(`${apiBase}/api/competitions/GL27/predictions`, {
       method: "POST",
-      headers: { Origin: lanOrigin, "Content-Type": "application/json" },
+      headers: writeHeaders("mike"),
       body: JSON.stringify({
         participantId: "mike",
         questionId: "sp500",
@@ -360,7 +389,7 @@ async function main() {
 
     const withdrawRes = await fetch(`${apiBase}/api/competitions/GL27/predictions/withdraw`, {
       method: "POST",
-      headers: { Origin: lanOrigin, "Content-Type": "application/json" },
+      headers: writeHeaders("robert"),
       body: JSON.stringify({
         participantId: "robert",
         questionId: "scotus",
@@ -410,7 +439,7 @@ async function main() {
     runCtl(["expire", "--json"], tempStateDir);
     const lateRes = await fetch(`${apiBase}/api/competitions/GL27/predictions`, {
       method: "POST",
-      headers: { Origin: lanOrigin, "Content-Type": "application/json" },
+      headers: writeHeaders("jack"),
       body: JSON.stringify({
         participantId: "jack",
         questionId: "scotus",
@@ -477,7 +506,8 @@ async function main() {
             "reset-confirm-guard",
             "one-command-startup-cors-and-disabled-explorer",
             ...(realLan ? ["private-email-preview-lan-link-reuse-and-revocation"] : []),
-            "full-23-question-submit-replay-revise-withdraw",
+          "tokenless-and-wrong-contestant-writes-refused",
+          "full-23-question-submit-replay-revise-withdraw",
             "inspect-history-withdrawn-audit-cli",
             "restart-persistence",
             "expired-deadline-409",

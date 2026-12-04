@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { createLocalInvitation } from "./_local-phone-lib.mjs";
 import {
   REPO_ROOT,
   WORKER_DIR,
@@ -432,6 +433,19 @@ async function main() {
     WORKER_DIR,
   );
 
+  // Every participant write requires the contestant's own private invitation (2026-12-04).
+  // The rehearsal mints synthetic invitations in its disposable local workerd database only.
+  const inviteTokens = new Map();
+  const inviteToken = (participantId) => {
+    if (!inviteTokens.has(participantId)) {
+      inviteTokens.set(
+        participantId,
+        createLocalInvitation(localSqlitePath, participantId, "2099-01-01T00:00:00.000Z", compId).token,
+      );
+    }
+    return inviteTokens.get(participantId);
+  };
+
   const openWindowSql = [
     `UPDATE competitions SET
       lifecycle_state = 'open',
@@ -527,6 +541,7 @@ async function main() {
           "Content-Type": "application/json",
           Origin: "https://molinagentlemen.us",
           "Idempotency-Key": key,
+          "X-GL-Invitation": inviteToken(pid),
         },
         body: JSON.stringify({ participantId: pid, idempotencyKey: key, submissions: subs }),
       });
@@ -544,6 +559,7 @@ async function main() {
         "Content-Type": "application/json",
         Origin: "https://molinagentlemen.us",
         "Idempotency-Key": mikeKey,
+        "X-GL-Invitation": inviteToken("mike"),
       },
       body: JSON.stringify({ participantId: "mike", idempotencyKey: mikeKey, submissions: mikeSubs }),
     });
@@ -559,6 +575,7 @@ async function main() {
         "Content-Type": "application/json",
         Origin: "https://molinagentlemen.us",
         "Idempotency-Key": mikeKey,
+        "X-GL-Invitation": inviteToken("mike"),
       },
       body: JSON.stringify({ participantId: "mike", idempotencyKey: mikeKey, submissions: conflictSubs }),
     });
@@ -572,6 +589,7 @@ async function main() {
         "Content-Type": "application/json",
         Origin: "https://molinagentlemen.us",
         "Idempotency-Key": rapidKey,
+        "X-GL-Invitation": inviteToken("mike"),
       },
       body: JSON.stringify({
         participantId: "mike",
@@ -640,6 +658,7 @@ async function main() {
         "Content-Type": "application/json",
         Origin: "https://molinagentlemen.us",
         "Idempotency-Key": revKey,
+        "X-GL-Invitation": inviteToken("mike"),
       },
       body: JSON.stringify({
         participantId: "mike",
@@ -657,6 +676,7 @@ async function main() {
         "Content-Type": "application/json",
         Origin: "https://molinagentlemen.us",
         "Idempotency-Key": wdKey,
+        "X-GL-Invitation": inviteToken("mike"),
       },
       body: JSON.stringify({
         participantId: "mike",
@@ -734,6 +754,7 @@ async function main() {
         "Content-Type": "application/json",
         Origin: "https://molinagentlemen.us",
         "Idempotency-Key": lateKey,
+        "X-GL-Invitation": inviteToken("carlos"),
       },
       body: JSON.stringify({
         participantId: "carlos",
@@ -755,6 +776,7 @@ async function main() {
         "Content-Type": "application/json",
         Origin: "https://molinagentlemen.us",
         "Idempotency-Key": `${lateKey}-2`,
+        "X-GL-Invitation": inviteToken("carlos"),
       },
       body: JSON.stringify({
         participantId: "carlos",
