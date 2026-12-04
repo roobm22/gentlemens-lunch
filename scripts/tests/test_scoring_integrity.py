@@ -85,6 +85,23 @@ class RateUnitTests(unittest.TestCase):
         # zero is a legitimate rate
         glcore.score_category(FED, ["a"], picks, {"status": "final", "value": 0}, None)
 
+    def test_explicit_percent_results_are_percentage_points(self):
+        picks = {"a": {"fed_rate": 0.05}, "b": {"fed_rate": "0.25%"}}
+        scored = glcore.score_category(FED, ["a", "b"], picks, {"status": "final", "value": "0.05%"}, None)
+        self.assertEqual(scored["result"], {"value": 0.05})
+        self.assertEqual(scored["points"], {"a": 5, "b": 3})
+        # a bare small number is still refused as a likely fraction
+        with self.assertRaises(glcore.ResultValidationError):
+            glcore.score_category(FED, ["a"], picks, {"status": "final", "value": "0.05"}, None)
+
+    def test_full_width_rate_spellings(self):
+        for raw in ("４.００％", "4.00％", "４％", "4.00﹪"):
+            self.assertEqual(glcore.closest_number(raw, "rate"), 4.0, raw)
+        scored = glcore.score_category(FED, ["a"], {"a": {"fed_rate": "4.00%"}},
+                                       {"status": "final", "value": "４.００％"}, None)
+        self.assertEqual(scored["result"], {"value": 4.0})
+        self.assertAlmostEqual(glcore.closest_number("46％", "pct"), 0.46)
+
     def test_pct_unit_keeps_fraction_semantics(self):
         self.assertAlmostEqual(glcore.closest_number("46%", "pct"), 0.46)
         self.assertEqual(glcore.closest_number(0.46, "pct"), 0.46)
@@ -138,7 +155,13 @@ class MatchingTests(unittest.TestCase):
         self.assertTrue(glcore.same("Jiří Lehečka", "Jiri Lehecka"))
         self.assertTrue(glcore.same("Ja’Marr Chase", "Ja'Marr Chase"))
         self.assertTrue(glcore.same("Auger–Aliassime", "Auger-Aliassime"))
-        self.assertTrue(glcore.same("ＯＫＣ", "OKC"))  # full-width letters (NFKC)
+        self.assertTrue(glcore.same("ＯＫＣ", "OKC"))  # full-width letters
+        self.assertTrue(glcore.same("Ludvig\u3000Aberg", "Ludvig Aberg"))  # ideographic space
+
+    def test_compatibility_characters_are_not_folded_into_other_answers(self):
+        for a, b in (("10²", "102"), ("½", "1/2"), ("Ⅳ", "IV"), ("x₂", "x2")):
+            self.assertFalse(glcore.same(a, b), (a, b))
+            self.assertNotEqual(glcore.match_key(a), glcore.match_key(b), (a, b))
 
     def test_materially_different_answers_never_match(self):
         for a, b in (("Michigan", "Michigan State"), ("Ohio State", "Ohio"), ("USA", "Europe"),

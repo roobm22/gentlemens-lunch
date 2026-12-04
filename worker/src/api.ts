@@ -379,7 +379,16 @@ export async function handleWorkerRequest(
 
     if (method === "GET" && pathname === "/api/competitions") {
       const competitions = await service.listPublicCompetitions();
-      return jsonResponse(200, { competitions }, corsHeaders);
+      const listed = submissionsPaused(env)
+        ? competitions.map((c) => ({ ...c, acceptingSubmissions: false, submissionsPaused: true }))
+        : competitions;
+      return jsonResponse(200, { competitions: listed }, corsHeaders);
+    }
+
+    if (method === "POST" && pathname === "/api/invitations/resolve" && submissionsPaused(env)) {
+      // During an incident (including a database restore) private links stay frozen too.
+      return jsonResponse(503, { error: "SUBMISSIONS_PAUSED", message: SUBMISSIONS_PAUSED_MESSAGE },
+        { ...corsHeaders, "Retry-After": "3600" });
     }
 
     if (method === "POST" && pathname === "/api/invitations/resolve") {

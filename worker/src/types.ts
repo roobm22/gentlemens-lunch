@@ -34,6 +34,8 @@ export interface QuestionConfig {
   readonly referenceText?: string;
   readonly date?: string;
   readonly live?: Readonly<Record<string, unknown>>;
+  /** Question-scoped answer aliases for scoring: canonical answer -> accepted variants. */
+  readonly aliases?: Readonly<Record<string, readonly string[]>>;
 }
 
 export type PredictionAnswer =

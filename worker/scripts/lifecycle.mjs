@@ -50,7 +50,7 @@ export function planTransition(comp, to, { now, revealsAt, approvedBy, reason })
   let nextRevealsAt = comp.reveals_at;
   if (to === "revealed") {
     if (now < comp.exclusive_cutoff_at) throw new Error("Cannot reveal before the cutoff.");
-    if (!revealsAt || !ISO_MS.test(revealsAt)) {
+    if (!revealsAt || !ISO_MS.test(revealsAt) || new Date(revealsAt).toISOString() !== revealsAt) {
       throw new Error("--reveals-at must be a UTC millisecond timestamp such as 2026-12-09T15:00:00.000Z.");
     }
     if (revealsAt < comp.exclusive_cutoff_at) throw new Error("--reveals-at precedes the cutoff.");
@@ -63,9 +63,12 @@ export function planTransition(comp, to, { now, revealsAt, approvedBy, reason })
     to,
     revealsAt: nextRevealsAt,
     sql: [
+      // Guard every field the plan relied on, so a concurrent change makes this a no-op.
       `UPDATE competitions SET lifecycle_state = ${sqlLiteral(to)}, reveals_at = ${sqlLiteral(nextRevealsAt)},
          updated_at = ${sqlLiteral(now)}
-       WHERE id = ${sqlLiteral(comp.id)} AND lifecycle_state = ${sqlLiteral(from)};`,
+       WHERE id = ${sqlLiteral(comp.id)} AND lifecycle_state = ${sqlLiteral(from)}
+         AND exclusive_cutoff_at = ${sqlLiteral(comp.exclusive_cutoff_at)}
+         AND reveals_at IS ${sqlLiteral(comp.reveals_at)};`,
     ],
   };
 }
@@ -81,7 +84,7 @@ function main() {
 
   const read = () => querySqlRows(
     targetConfig,
-    `SELECT id, lifecycle_state, opens_at, exclusive_cutoff_at, reveals_at, is_historical
+    `SELECT id, lifecycle_state, opens_at, exclusive_cutoff_at, reveals_at, is_historical, updated_at
      FROM competitions WHERE id = ${sqlLiteral(competitionId)};`,
   )[0];
   const comp = read();
@@ -110,7 +113,8 @@ function main() {
   }
   executeSqlScript(targetConfig, plan.sql);
   const after = read();
-  if (after.lifecycle_state !== plan.to) {
+  // Our write is the one that landed only if its unique updated_at and planned values are there.
+  if (after.lifecycle_state !== plan.to || after.updated_at !== now || after.reveals_at !== plan.revealsAt) {
     throw new Error(`Transition not applied (state is '${after.lifecycle_state}'); another change won the race.`);
   }
   process.stdout.write(`${JSON.stringify({ ok: true, mode: "applied", record, verified: {

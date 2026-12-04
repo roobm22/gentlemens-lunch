@@ -128,7 +128,7 @@ def build_final_snapshot_payload(
 
     questions_out = []
     for c in scored["categories"]:
-        questions_out.append({
+        question_out = {
             "id": c["id"],
             "name": c.get("name"),
             "question": c.get("question"),
@@ -143,7 +143,12 @@ def build_final_snapshot_payload(
             "revealed_predictions": c["picks"],
             "points_awarded": c["points_awarded"],
             "scoring_detail": c["detail"],
-        })
+        }
+        # Question-scoped aliases decide which spellings scored, so recovery needs them. Added only
+        # when present, so snapshots of seasons without aliases keep their content hash.
+        if c.get("aliases"):
+            question_out["aliases"] = c["aliases"]
+        questions_out.append(question_out)
 
     reconciliation_seasons = (bundle.get("reconciliation") or {}).get("seasons") or {}
     reconciliation_note = reconciliation_seasons.get(season_id)
@@ -265,6 +270,8 @@ def recover_season_from_final_snapshot(snapshot: dict[str, Any]) -> dict[str, An
             cat["unit"] = q["unit"]
         if q.get("date") is not None:
             cat["date"] = q["date"]
+        if q.get("aliases"):
+            cat["aliases"] = q["aliases"]
         if q["status"] == "cancelled":
             cat["cancelled"] = True
         categories.append(cat)

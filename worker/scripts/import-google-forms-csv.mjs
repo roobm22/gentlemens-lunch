@@ -16,6 +16,7 @@ import {
   sqlLiteral,
   validateScopedId,
 } from "./_db-cli.mjs";
+import { verifyCompetitionAuditChain } from "./_audit-chain.mjs";
 
 const MAX_NUMERIC_ABS = 1e12;
 // Provenance for imported Forms answers. The D1 schema only lets a participant actor create
@@ -23,6 +24,15 @@ const MAX_NUMERIC_ABS = 1e12;
 // 'self_selected': they use the importer assurance level plus an explicit reason and evidence.
 const IMPORT_REASON = "google_forms_import";
 const IMPORT_ASSURANCE = "historical_import";
+
+// Privacy: no error or report may contain an answer (or any other raw CSV cell). Errors name the
+// CSV row, the question id and one of these codes instead.
+class ImportValueError extends Error {
+  constructor(code, detail) {
+    super(`${code} (${detail})`);
+    this.code = code;
+  }
+}
 
 function nameKey(raw) {
   return String(raw ?? "").normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
@@ -115,7 +125,7 @@ function getTzParts(epochMs, timeZone) {
   return parts;
 }
 
-function zonedWallTimeToIsoUtc(year, month, day, hour, minute, second, timeZone) {
+function zonedWallTimeToIsoUtc(year, month, day, hour, minute, second, timeZone, millis = 0) {
   const desiredAsUtc = Date.UTC(year, month - 1, day, hour, minute, second);
   const wallClockAsUtc = (epochMs) => {
     const p = getTzParts(epochMs, timeZone);
@@ -132,23 +142,60 @@ function zonedWallTimeToIsoUtc(year, month, day, hour, minute, second, timeZone)
     .filter((instant) => wallClockAsUtc(instant) === desiredAsUtc);
   const wall = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")} ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:${String(second).padStart(2, "0")} ${timeZone}`;
   if (instants.length === 0) {
-    throw new Error(`Timestamp '${wall}' does not exist (skipped by a daylight-saving change).`);
+    throw new ImportValueError("TIMESTAMP_SKIPPED_BY_DST", `timestamp '${wall}' does not exist (skipped by a daylight-saving change)`);
   }
   if (instants.length > 1) {
-    throw new Error(`Timestamp '${wall}' is ambiguous (repeated by a daylight-saving change); export timestamps with a GMT offset.`);
+    throw new ImportValueError("TIMESTAMP_AMBIGUOUS_DST", `timestamp '${wall}' is ambiguous (repeated by a daylight-saving change); export timestamps with a GMT offset`);
   }
-  return new Date(instants[0]).toISOString();
+  return new Date(instants[0] + millis).toISOString();
+}
+
+function isValidWallClock(year, month, day, hour, minute, second) {
+  const check = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
+  return check.getUTCFullYear() === year && check.getUTCMonth() + 1 === month && check.getUTCDate() === day
+    && check.getUTCHours() === hour && check.getUTCMinutes() === minute && check.getUTCSeconds() === second;
+}
+
+// ISO 8601 date-time. Every calendar and clock field is checked (no rollover of Nov 31 into
+// Dec 1). With an explicit offset or Z the instant is exact; without one the wall time is read in
+// the configured --tz, with the same skipped/repeated daylight-saving checks as Forms timestamps,
+// so the result never depends on the host time zone.
+function parseIsoTimestamp(text, defaultTz) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?(Z|[+-]\d{2}(?::?\d{2})?)?$/i.exec(text);
+  if (!m) {
+    throw new ImportValueError("TIMESTAMP_INVALID", "malformed ISO 8601 timestamp");
+  }
+  const [year, month, day, hour, minute] = m.slice(1, 6).map(Number);
+  const second = Number(m[6] ?? "0");
+  const millis = Number((m[7] ?? "0").padEnd(3, "0"));
+  if (month < 1 || month > 12 || !isValidWallClock(year, month, day, hour, minute, second)) {
+    throw new ImportValueError("TIMESTAMP_INVALID", "ISO 8601 timestamp is not a real calendar date and time");
+  }
+  const zone = m[8];
+  if (!zone) {
+    return zonedWallTimeToIsoUtc(year, month, day, hour, minute, second, defaultTz, millis);
+  }
+  let offsetMinutes = 0;
+  if (zone.toUpperCase() !== "Z") {
+    const om = /^([+-])(\d{2}):?(\d{2})?$/.exec(zone);
+    const oh = Number(om[2]);
+    const omin = Number(om[3] ?? "0");
+    if (oh > 23 || omin > 59) {
+      throw new ImportValueError("TIMESTAMP_INVALID", "ISO 8601 offset out of range");
+    }
+    offsetMinutes = (om[1] === "-" ? -1 : 1) * (oh * 60 + omin);
+  }
+  const wall = Date.UTC(year, month - 1, day, hour, minute, second, millis);
+  return new Date(wall - offsetMinutes * 60_000).toISOString();
 }
 
 function parseFormsTimestamp(raw, defaultTz) {
   const text = String(raw ?? "").trim();
   if (!text) {
-    throw new Error("Encountered CSV row with empty Timestamp.");
+    throw new ImportValueError("TIMESTAMP_MISSING", "empty Timestamp");
   }
   if (/^\d{4}-\d{2}-\d{2}T/.test(text)) {
-    const ms = Date.parse(text);
-    if (Number.isNaN(ms)) throw new Error(`Invalid ISO timestamp '${text}'.`);
-    return new Date(ms).toISOString();
+    return parseIsoTimestamp(text, defaultTz);
   }
   const directExport = /^(\d{4})\/(\d{1,2})\/(\d{1,2})\s+(0?[1-9]|1[0-2]):([0-5]\d):([0-5]\d)\s+(am|pm)\s+GMT(?:([+-])(\d{1,2})(?::([0-5]\d))?)?$/i.exec(text);
   if (directExport) {
@@ -160,14 +207,14 @@ function parseFormsTimestamp(raw, defaultTz) {
     ));
     if (wallClock.getUTCFullYear() !== Number(year) || wallClock.getUTCMonth() + 1 !== Number(month)
         || wallClock.getUTCDate() !== Number(day) || Number(offsetHour) > 23) {
-      throw new Error(`Invalid Google Forms timestamp '${text}'.`);
+      throw new ImportValueError("TIMESTAMP_INVALID", "Google Forms timestamp is not a real calendar date and time");
     }
     const offsetMinutes = (sign === "-" ? -1 : 1) * (Number(offsetHour) * 60 + Number(offsetMinute));
     return new Date(wallClock.getTime() - offsetMinutes * 60_000).toISOString();
   }
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(text);
   if (!m) {
-    throw new Error(`Unsupported Google Forms timestamp format: '${text}'.`);
+    throw new ImportValueError("TIMESTAMP_UNSUPPORTED", "unsupported Google Forms timestamp format");
   }
   const month = Number(m[1]);
   const day = Number(m[2]);
@@ -175,10 +222,8 @@ function parseFormsTimestamp(raw, defaultTz) {
   const hour = Number(m[4]);
   const minute = Number(m[5]);
   const second = Number(m[6] ?? "0");
-  const check = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
-  if (check.getUTCFullYear() !== year || check.getUTCMonth() + 1 !== month || check.getUTCDate() !== day
-      || check.getUTCHours() !== hour || check.getUTCMinutes() !== minute || check.getUTCSeconds() !== second) {
-    throw new Error(`Invalid Google Forms timestamp '${text}'.`);
+  if (!isValidWallClock(year, month, day, hour, minute, second)) {
+    throw new ImportValueError("TIMESTAMP_INVALID", "Google Forms timestamp is not a real calendar date and time");
   }
   return zonedWallTimeToIsoUtc(year, month, day, hour, minute, second, defaultTz);
 }
@@ -197,11 +242,11 @@ function parseCalendarDate(raw) {
     d = Number(match[2]); y = Number(match[3]);
   }
   if (!y || !m || !d || m < 1 || m > 12 || d < 1 || d > 31) {
-    throw new Error(`Invalid date value '${text}'.`);
+    throw new ImportValueError("ANSWER_INVALID_DATE", "not a recognized date");
   }
   const utc = new Date(Date.UTC(y, m - 1, d));
   if (utc.getUTCFullYear() !== y || utc.getUTCMonth() !== m - 1 || utc.getUTCDate() !== d) {
-    throw new Error(`Invalid calendar date '${text}'.`);
+    throw new ImportValueError("ANSWER_INVALID_DATE", "not a real calendar date");
   }
   return `${String(y).padStart(4, "0")}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
@@ -211,17 +256,17 @@ function parseAnswerForQuestion(question, rawValue) {
   const cfg = JSON.parse(question.config_json || "{}");
   const emailCheck = extractEmailLikeStrings(String(rawValue ?? ""));
   if (emailCheck.length > 0) {
-    throw new Error(`PRIVACY_VIOLATION: embedded email detected in answer for '${question.question_id}'.`);
+    throw new ImportValueError("PRIVACY_VIOLATION", "answer contains an email address");
   }
 
   if (qType === "winner_runnerup" || qType === "exact") {
     const trimmed = String(rawValue ?? "").trim();
-    if (!trimmed) throw new Error(`Missing answer for '${question.question_id}'.`);
+    if (!trimmed) throw new ImportValueError("ANSWER_MISSING", "empty answer");
     let normalized = trimmed;
     if (Array.isArray(cfg.choices) && cfg.choices.length > 0) {
       const matched = cfg.choices.find((c) => c.toLowerCase() === trimmed.toLowerCase());
       if (!matched) {
-        throw new Error(`Choice '${trimmed}' is not allowed for '${question.question_id}'.`);
+        throw new ImportValueError("ANSWER_NOT_A_CHOICE", "answer is not one of the question's choices");
       }
       normalized = matched;
     }
@@ -235,16 +280,16 @@ function parseAnswerForQuestion(question, rawValue) {
     const rawStr = String(rawValue ?? "").replace(/[$,]/g, "").trim();
     const hasPct = rawStr.endsWith("%");
     const numStr = rawStr.replace(/%$/, "").trim();
-    if (!numStr) throw new Error(`Missing numeric answer for '${question.question_id}'.`);
+    if (!numStr) throw new ImportValueError("ANSWER_MISSING", "empty numeric answer");
     let num = Number(numStr);
     if (!Number.isFinite(num)) {
-      throw new Error(`Invalid numeric answer for '${question.question_id}'.`);
+      throw new ImportValueError("ANSWER_NOT_A_NUMBER", "answer is not a number");
     }
     if (hasPct && cfg.unit === "pct") {
       num /= 100;
     }
     if (Math.abs(num) > MAX_NUMERIC_ABS) {
-      throw new Error(`Out-of-bounds numeric answer for '${question.question_id}'.`);
+      throw new ImportValueError("ANSWER_OUT_OF_RANGE", "numeric answer out of bounds");
     }
     return { kind: "number", value: Object.is(num, -0) ? 0 : num };
   }
@@ -252,7 +297,7 @@ function parseAnswerForQuestion(question, rawValue) {
   if (qType === "ranking") {
     const items = cfg.items ?? [];
     if (!Array.isArray(rawValue) || rawValue.length !== items.length) {
-      throw new Error(`Incomplete ranking answer for '${question.question_id}'.`);
+      throw new ImportValueError("RANKING_INCOMPLETE", "ranking does not list every item");
     }
     const byLower = new Map(items.map((t) => [t.toLowerCase(), t]));
     const seen = new Set();
@@ -260,7 +305,7 @@ function parseAnswerForQuestion(question, rawValue) {
     for (const v of rawValue) {
       const canon = byLower.get(String(v ?? "").trim().toLowerCase());
       if (!canon || seen.has(canon)) {
-        throw new Error(`Invalid ranking permutation for '${question.question_id}'.`);
+        throw new ImportValueError("RANKING_INVALID", "ranking repeats an item or lists an unknown one");
       }
       seen.add(canon);
       order.push(canon);
@@ -268,7 +313,7 @@ function parseAnswerForQuestion(question, rawValue) {
     return { kind: "ranking", order };
   }
 
-  throw new Error(`Unsupported question type '${qType}'.`);
+  throw new ImportValueError("QUESTION_TYPE_UNSUPPORTED", `question type '${qType}' cannot be imported`);
 }
 
 function sha256Hex(str) {
@@ -402,6 +447,16 @@ function main() {
   if (comp.is_historical === 1) {
     throw new Error(`HISTORICAL_COMPETITION_READ_ONLY: cannot import into '${competitionId}'.`);
   }
+  // Extend only a consistent chain. A partially applied earlier import (an audit event without its
+  // prediction version, or an effective pointer to a missing version) must be repaired first;
+  // planning on top of it would bury the inconsistency under new events.
+  const chainProblems = verifyCompetitionAuditChain(targetConfig, competitionId);
+  if (chainProblems.length > 0) {
+    throw new Error(
+      `AUDIT_CHAIN_INCONSISTENT: competition '${competitionId}' failed audit verification before import; nothing was written. ` +
+        `${chainProblems.length} problem(s): ${chainProblems.slice(0, 10).join("; ")}`,
+    );
+  }
 
   const participantRows = querySqlRows(
     targetConfig,
@@ -444,16 +499,17 @@ function main() {
     try {
       submittedAtIso = parseFormsTimestamp(cells[timestampIdx], timeZone);
     } catch (err) {
-      throw new Error(`CSV row ${r + 1}: ${err instanceof Error ? err.message : String(err)}`);
+      if (err instanceof ImportValueError) throw new Error(`CSV row ${r + 1}, Timestamp: ${err.message}`);
+      throw err;
     }
     const rawPlayer = String(cells[playerIdx] ?? "").trim();
     const candidates = byNameOrId.get(nameKey(rawPlayer));
     if (!candidates) {
-      throw new Error(`CSV row ${r + 1}: unknown contestant '${rawPlayer}'.`);
+      throw new Error(`CSV row ${r + 1}: CONTESTANT_UNKNOWN (the contestant name matches no roster entry).`);
     }
     if (candidates.size !== 1) {
       throw new Error(
-        `CSV row ${r + 1}: contestant '${rawPlayer}' is ambiguous (matches ${[...candidates.keys()].sort().join(", ")}).`,
+        `CSV row ${r + 1}: CONTESTANT_AMBIGUOUS (the contestant name is ambiguous (matches ${[...candidates.keys()].sort().join(", ")})).`,
       );
     }
     const participant = [...candidates.values()][0];
@@ -538,12 +594,14 @@ function main() {
   const participantSummaries = [];
   let unchangedSkipped = 0;
   let alreadyImportedSkipped = 0;
+  let reconfirmedCount = 0;
   let mutationsPlanned = 0;
 
   for (const [pid, entry] of [...latestRowByParticipant.entries()].sort(([a], [b]) => a.localeCompare(b))) {
     let submittedCount = 0;
     let revisedCount = 0;
     let unchangedCount = 0;
+    let participantReconfirmed = 0;
 
     for (const [qid, colSpec] of questionColMap.entries()) {
       const q = questionById.get(qid);
@@ -560,26 +618,34 @@ function main() {
         colSpec.kind === "grid"
           ? colSpec.indices.map((idx) => entry.cells[idx] ?? "")
           : entry.cells[colSpec.idx] ?? "";
-      const answer = parseAnswerForQuestion(q, rawVal);
+      let answer;
+      try {
+        answer = parseAnswerForQuestion(q, rawVal);
+      } catch (err) {
+        if (err instanceof ImportValueError) {
+          throw new Error(`CSV row ${entry.rowNumber}, question '${qid}': ${err.message}`);
+        }
+        throw err;
+      }
       const canonicalValueJson = canonicalJson(answer);
       const key = `${pid}::${qid}`;
       const existingEff = effectiveMap.get(key);
       const history = historyBySlot.get(key) ?? { imported: [], native: [] };
 
-      // Re-running the same export: this exact Forms answer is already in the history.
+      // Re-running an export: this exact Forms response (time and answer) is already recorded.
       if (history.imported.some((v) => v.created_at === entry.submittedAtIso && v.value_json === canonicalValueJson)) {
         alreadyImportedSkipped += 1;
         unchangedCount += 1;
         continue;
       }
-      if (existingEff && existingEff.value_json === canonicalValueJson) {
-        unchangedCount += 1;
-        unchangedSkipped += 1;
-        continue;
-      }
       // Never let a Forms answer replace or interleave with a website prediction, or an older
       // Forms response replace a newer imported one. Report it for operator reconciliation.
       if (history.native.length > 0) {
+        if (existingEff && existingEff.value_json === canonicalValueJson) {
+          unchangedCount += 1;
+          unchangedSkipped += 1;
+          continue;
+        }
         conflicts.push({
           participantId: pid,
           questionId: qid,
@@ -590,7 +656,13 @@ function main() {
         });
         continue;
       }
-      const latestImport = history.imported[history.imported.length - 1];
+      // Every accepted Forms response is recorded, including one that repeats the current answer,
+      // so the newest Forms time for the slot is always known and an older export (a stale
+      // download, or rows from before a later resubmission) can never become effective.
+      const latestImport = history.imported.reduce(
+        (latest, v) => (!latest || v.created_at > latest.created_at ? v : latest),
+        null,
+      );
       if (latestImport && entry.submittedAtIso <= latestImport.created_at) {
         conflicts.push({
           participantId: pid,
@@ -603,6 +675,9 @@ function main() {
         continue;
       }
 
+      // A newer Forms response with the same answer becomes a same-value revision: the
+      // contestant's resubmission time is recorded and the effective answer does not change.
+      const reconfirms = Boolean(existingEff && existingEff.value_json === canonicalValueJson);
       const expectedVersion = existingEff ? existingEff.current_version_number : 0;
       const newVersionNumber = expectedVersion + 1;
       const actionKind = expectedVersion === 0 ? "submit" : "revise";
@@ -727,7 +802,10 @@ function main() {
       headHash = eventHash;
       mutationsPlanned += 1;
       if (actionKind === "submit") submittedCount += 1;
-      else revisedCount += 1;
+      else if (reconfirms) {
+        participantReconfirmed += 1;
+        reconfirmedCount += 1;
+      } else revisedCount += 1;
     }
 
     participantSummaries.push({
@@ -735,6 +813,7 @@ function main() {
       acceptedTimestamp: entry.submittedAtIso,
       submittedCount,
       revisedCount,
+      reconfirmedCount: participantReconfirmed,
       unchangedCount,
     });
   }
@@ -761,10 +840,23 @@ function main() {
   }
 
   if (!dryRun && statements.length > 0) {
-    executeSqlScript(targetConfig, statements);
+    try {
+      executeSqlScript(targetConfig, statements);
+    } catch (err) {
+      // The database error can quote the failing statement, which holds answers. Report only the
+      // guard that refused the batch.
+      const text = err instanceof Error ? `${err.message}\n${err.stderr ?? ""}` : String(err);
+      const guards = [...new Set(text.match(
+        /\b(?:AUDIT_[A-Z_]+|STALE_VERSION|MISSING_[A-Z_]+|IMMUTABLE_[A-Z_]+|QUESTION_DEADLINE_PASSED|DEADLINE_PASSED|COMPETITION_NOT_OPEN|BEFORE_OPENING_TIME|INVALID_[A-Z_]+|UNAUTHORIZED_ACTOR|(?:UNIQUE|CHECK|FOREIGN KEY|NOT NULL) constraint failed)\b/g,
+      ) ?? [])];
+      throw new Error(
+        `APPLY_FAILED: the database refused the import batch (${guards.join(", ") || "no guard code reported"}). ` +
+          "On a local SQLite target nothing was committed; on D1, verify the audit chain before retrying.",
+      );
+    }
   }
 
-  // Privacy invariant: NEVER log answer values or emails to stdout.
+  // Privacy invariant: NEVER log answer values, raw CSV cells or emails to stdout or stderr.
   process.stdout.write(
     `${JSON.stringify(
       {
@@ -779,6 +871,7 @@ function main() {
         mutationsPlanned,
         unchangedSkipped: unchangedSkipped + alreadyImportedSkipped,
         alreadyImportedSkipped,
+        reconfirmedCount,
         provenance: {
           reason: IMPORT_REASON,
           identityAssurance: IMPORT_ASSURANCE,

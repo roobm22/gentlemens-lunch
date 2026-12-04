@@ -246,11 +246,12 @@ def main():
             "tiebreak": scored["tiebreak"],
             "tiebreak_projected": scored["tiebreak_projected"],
             "prices_as_of": (scored["prices"] or {}).get("as_of"),
-            "prices_refresh": (scored["prices"] or {}).get("refresh"),
             "prices_start_date": ((scored["prices"] or {}).get("start") or {}).get("date"),
             "market_caps": (scored["prices"] or {}).get("market_caps") or {},
             "today": today_values(season, scored["prices"]),
         }
+        if (scored["prices"] or {}).get("refresh"):  # partial-refresh notice for the Markets tab
+            out["prices_refresh"] = scored["prices"]["refresh"]
         if sid in reconciliation_by_season:
             out["historical_reconciliation"] = reconciliation_by_season[sid]
         for ext, key in (("html", "sheet_url"), ("pdf", "sheet_pdf_url")):

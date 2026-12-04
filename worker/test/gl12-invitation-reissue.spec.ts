@@ -156,6 +156,7 @@ describe("authorized invitation reissue", () => {
 
     // Revoke follows the chain to the new invitation.
     expect((await call("revoke")).body).toEqual({ status: "revoked", invitationId });
+    expect((await call("revoke")).body).toEqual({ status: "already_revoked", invitationId });
     expect((await resolve(tokens[1]!)).status).toBe(401);
     expect((await call("reissue", args)).status).toBe(409);
     expect(accept).toHaveBeenCalledTimes(2);

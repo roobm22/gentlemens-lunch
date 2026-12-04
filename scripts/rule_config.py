@@ -4,8 +4,8 @@ The season file is the reviewed source; D1 holds what contestants were shown
 and what the Worker enforces. They must agree on every rule-bearing field:
 
   question ids, types, prompts, point values, choices, units, ranking items,
-  settlement text, live market sources, per-question cutoffs, the roster and
-  the competition cutoff.
+  question-scoped answer aliases, settlement text, live market sources,
+  per-question cutoffs, the roster and the competition cutoff.
 
 A difference is allowed only when season.json records a matching approved
 amendment:
@@ -37,7 +37,8 @@ from typing import Any
 import glcore
 import publication
 
-RULE_FIELDS = ("type", "prompt", "points", "choices", "unit", "items", "settles", "live", "question_cutoff_at")
+RULE_FIELDS = ("type", "prompt", "points", "choices", "unit", "items", "aliases", "settles", "live",
+               "question_cutoff_at")
 DEFAULT_POINTS = {"exact": [3], "winner_runnerup": [5, 3], "closest": [5, 3, 1], "ranking": [5, 3, 1]}
 
 
@@ -87,6 +88,21 @@ def _sorted_strings(value: Any) -> list[str] | None:
     return sorted(str(v) for v in value)
 
 
+def _aliases(value: Any) -> str | None:
+    """Question-scoped aliases decide which spellings score, so they are rule-bearing.
+    Keys starting with "_" are comments, as in aliases.json; an empty map equals no map."""
+    if value is None:
+        return None
+    if not isinstance(value, dict):
+        return f"invalid:{value!r}"
+    out = {}
+    for canonical, variants in value.items():
+        if str(canonical).startswith("_"):
+            continue
+        out[str(canonical)] = sorted(str(v) for v in variants) if isinstance(variants, list) else f"invalid:{variants!r}"
+    return json.dumps(out, sort_keys=True, ensure_ascii=False) if out else None
+
+
 def normalize_question(q: dict[str, Any]) -> dict[str, Any]:
     """Canonical rule fields from a season category, a D1 export category or a public API question."""
     if "questionId" in q:  # public API shape
@@ -103,6 +119,7 @@ def normalize_question(q: dict[str, Any]) -> dict[str, Any]:
         "choices": _sorted_strings(cfg.get("choices")),
         "unit": cfg.get("unit"),
         "items": _sorted_strings(cfg.get("items")),
+        "aliases": _aliases(cfg.get("aliases")),
         "settles": _text(cfg.get("settles")),
         "live": json.dumps(cfg.get("live"), sort_keys=True) if cfg.get("live") is not None else None,
         "question_cutoff_at": _instant(cutoff),

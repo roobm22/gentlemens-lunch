@@ -489,6 +489,16 @@ describe("GL-08 server-side submission stop", () => {
       expect(write.status).toBe(503);
       expect(((await write.json()) as { error: string }).error).toBe("SUBMISSIONS_PAUSED");
     }
+    const resolve = await handleWorkerRequest(
+      new Request("http://127.0.0.1:8787/api/invitations/resolve", {
+        method: "POST", headers: { ...origin, "X-GL-Invitation": "x".repeat(43) } }),
+      paused as never, service);
+    expect(resolve.status).toBe(503);
+    const list = await handleWorkerRequest(
+      new Request("http://127.0.0.1:8787/api/competitions", { headers: origin }), paused as never, service);
+    const listed = (await list.json()) as { competitions: Array<{ acceptingSubmissions: boolean }> };
+    expect(listed.competitions.every((c) => !c.acceptingSubmissions)).toBe(true);
+
     const rows = await env.DB.prepare(
       "SELECT count(*) AS n FROM prediction_versions WHERE competition_id = 'SYNTH-PAUSE'").first<{ n: number }>();
     expect(rows?.n).toBe(0);
@@ -501,4 +511,3 @@ describe("GL-08 server-side submission stop", () => {
     expect(openBody.competition.acceptingSubmissions).toBe(true);
   });
 });
-

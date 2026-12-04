@@ -34,8 +34,8 @@ class TestMergeObservations(unittest.TestCase):
         day2 = fetch_prices.merge_observations(self.day1, SYMS, CAPS, {"AAPL": 255.0}, {"MSFT": 5}, DAY2)
         self.assertEqual(day2["latest"], {"AAPL": 255.0, "GC=F": 2900.0})
         self.assertEqual(day2["market_caps"], {"MSFT": 5, "NVDA": 4})
-        self.assertEqual(day2["observed_at"]["latest"]["GC=F"], "2026-12-03T21:35+00:00")
-        self.assertEqual(day2["observed_at"]["latest"]["AAPL"], "2026-12-04T21:35+00:00")
+        self.assertEqual(day2["retrieved_at"]["latest"]["GC=F"], "2026-12-03T21:35+00:00")
+        self.assertEqual(day2["retrieved_at"]["latest"]["AAPL"], "2026-12-04T21:35+00:00")
         self.assertEqual(day2["refresh"]["status"], "partial")
         self.assertEqual(day2["refresh"]["retained"], ["latest:GC=F", "market_caps:NVDA"])
         self.assertEqual(day2["as_of"], "2026-12-03T21:35+00:00")  # never fresher than the stalest quote
@@ -56,8 +56,15 @@ class TestMergeObservations(unittest.TestCase):
         legacy = {"as_of": "2026-12-01T21:06+00:00", "latest": {"AAPL": 240.0, "GC=F": 2800.0},
                   "market_caps": {"MSFT": 2, "NVDA": 3}}
         out = fetch_prices.merge_observations(legacy, SYMS, CAPS, {"AAPL": 250.0}, {"MSFT": 3, "NVDA": 4}, DAY2)
-        self.assertEqual(out["observed_at"]["latest"]["GC=F"], "2026-12-01T21:06+00:00")
+        self.assertEqual(out["retrieved_at"]["latest"]["GC=F"], "2026-12-01T21:06+00:00")
         self.assertEqual(out["as_of"], "2026-12-01T21:06+00:00")
+
+    def test_retained_quote_with_unknown_age_is_not_called_fresh(self):
+        out = fetch_prices.merge_observations({"latest": {"AAPL": 240.0}}, ["AAPL"], [], {}, {}, DAY2)
+        self.assertEqual(out["latest"], {"AAPL": 240.0})
+        self.assertNotIn("AAPL", out["retrieved_at"]["latest"])
+        self.assertEqual(out["refresh"]["unknown_age"], ["latest:AAPL"])
+        self.assertIsNone(out["as_of"])
 
     def test_invalid_quotes_are_rejected(self):
         self.assertFalse(fetch_prices._valid(float("nan")))

@@ -260,6 +260,21 @@ class TestRuleDrift(unittest.TestCase):
             with self.assertRaises(rule_config.RuleDriftError):
                 rule_config.assert_no_drift(season, self.d1)
 
+    def test_scoped_aliases_are_rule_bearing(self):
+        season = copy.deepcopy(self.season)
+        next(c for c in season["categories"] if c["id"] == "ucl")["aliases"] = {"Arsenal": ["Gunners", "AFC"]}
+        self.assertEqual([(d["question_id"], d["field"]) for d in rule_config.compare(season, self.d1)["drift"]],
+                         [("ucl", "aliases")])
+        d1 = copy.deepcopy(self.d1)
+        # variant order and "_" comment keys do not matter; an empty map equals no map
+        next(q for q in d1 if q["questionId"] == "ucl")["config"]["aliases"] = {
+            "_note": "synthetic", "Arsenal": ["AFC", "Gunners"]}
+        next(q for q in d1 if q["questionId"] == "nba")["config"]["aliases"] = {}
+        self.assertEqual(rule_config.compare(season, d1)["drift"], [])
+        next(q for q in d1 if q["questionId"] == "ucl")["config"]["aliases"] = {"Arsenal": ["Gunners"]}
+        self.assertEqual([(d["question_id"], d["field"]) for d in rule_config.compare(season, d1)["drift"]],
+                         [("ucl", "aliases")])
+
     def test_roster_cutoff_and_missing_questions(self):
         res = rule_config.compare(self.season, self.d1[:-1], d1_players=["jack"], d1_cutoff="2026-12-10T05:00:00Z")
         fields = {(d["question_id"], d["field"]) for d in res["drift"]}

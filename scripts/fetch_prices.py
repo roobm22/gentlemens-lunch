@@ -2,14 +2,16 @@
 
 Writes seasons/<ID>/prices.json:
   {"as_of": ..., "source": ..., "latest": {symbol: price}, "market_caps": {ticker: usd},
-   "observed_at": {"latest": {symbol: iso}, "market_caps": {ticker: iso}},
+   "retrieved_at": {"latest": {symbol: iso}, "market_caps": {ticker: iso}},
    "refresh": {"attempted_at": iso, "status": "complete"|"partial"|"failed", ...},
    "start": {...}  # starting prices, preserved as-is}
 
 A failed or invalid quote never replaces the last valid observation (GL-11): the
-previous value and its observation time are kept, the refresh is marked partial,
-and "as_of" is the OLDEST observation time, so a partial refresh never looks
-fresher than its stalest quote.
+previous value and the time it was retrieved are kept, the refresh is marked
+partial, and "as_of" is the OLDEST retrieval time, so a partial refresh never
+looks fresher than its stalest quote. A quote is the latest price the provider
+reported at retrieval (after the close, that session's close); a retained value
+whose retrieval time is unknown stays unknown and leaves "as_of" empty.
 
 Usage:
   python scripts/fetch_prices.py            # active season, latest prices
@@ -96,10 +98,11 @@ def merge_observations(previous: dict, symbols: list[str], cap_tickers: list[str
     """Layer fresh quotes over the last valid ones; never drop a valid observation."""
     stamp = now.astimezone(dt.timezone.utc).isoformat(timespec="minutes")
     prev_as_of = previous.get("as_of")
-    prev_obs = previous.get("observed_at") or {}
+    prev_obs = previous.get("retrieved_at") or previous.get("observed_at") or {}
     out = dict(previous)
-    retained, missing = [], []
-    observed: dict[str, dict[str, str]] = {}
+    out.pop("observed_at", None)
+    retained, missing, unknown_age = [], [], []
+    retrieved: dict[str, dict[str, str]] = {}
     for key, wanted, fresh in (("latest", symbols, fresh_prices), ("market_caps", cap_tickers, fresh_caps)):
         values = dict(previous.get(key) or {})
         times = dict(prev_obs.get(key) or {})
@@ -107,17 +110,20 @@ def merge_observations(previous: dict, symbols: list[str], cap_tickers: list[str
             if sym in fresh:
                 values[sym], times[sym] = fresh[sym], stamp
             elif _valid(values.get(sym)):
-                times.setdefault(sym, prev_as_of or stamp)  # legacy files: last refresh time
+                if sym not in times and prev_as_of:
+                    times[sym] = prev_as_of  # legacy file: all quotes were retrieved at its as_of
+                if sym not in times:
+                    unknown_age.append(f"{key}:{sym}")
                 retained.append(f"{key}:{sym}")
             else:
                 values.pop(sym, None)
                 times.pop(sym, None)
                 missing.append(f"{key}:{sym}")
         out[key] = values
-        observed[key] = times
-    out["observed_at"] = observed
-    all_times = [t for group in observed.values() for t in group.values()]
-    out["as_of"] = min(all_times) if all_times else prev_as_of
+        retrieved[key] = times
+    out["retrieved_at"] = retrieved
+    all_times = [t for group in retrieved.values() for t in group.values()]
+    out["as_of"] = None if unknown_age else (min(all_times) if all_times else prev_as_of)
     updated = len(fresh_prices) + len(fresh_caps)
     expected = len(symbols) + len(cap_tickers)
     out["refresh"] = {
@@ -127,6 +133,7 @@ def merge_observations(previous: dict, symbols: list[str], cap_tickers: list[str
         "expected": expected,
         "retained": sorted(retained),
         "missing": sorted(missing),
+        "unknown_age": sorted(unknown_age),
     }
     out["source"] = "Yahoo Finance (yfinance), interim only"
     return out

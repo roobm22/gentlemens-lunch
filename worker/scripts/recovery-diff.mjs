@@ -8,8 +8,9 @@
  * from encrypted `backup-d1.mjs` exports, kept OUTSIDE the repository. The report lists
  * prediction versions, audit events, invitations and delivery receipts present before the
  * restore but missing after it, so the operator can reconcile later valid submissions and
- * delivery records before reopening intake. It never prints prediction values, addresses,
- * tokens or digests.
+ * delivery records before reopening intake. `revocationsLostAfterRestore` lists links that
+ * were revoked before the restore but are active again; revoke them again before resuming.
+ * It never prints prediction values, addresses, tokens or digests.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -25,6 +26,10 @@ const TABLES = {
   invitation_deliveries: {
     key: "invitation_id",
     columns: "invitation_id, participant_id, first_attempt_at, provider_id IS NOT NULL AS has_provider_receipt",
+  },
+  invitation_reissues: {
+    key: "invitation_id",
+    columns: "invitation_id, participant_id, replaces_invitation_id, first_attempt_at, provider_id IS NOT NULL AS has_provider_receipt",
   },
 };
 
@@ -53,9 +58,17 @@ export function recoveryDiff(beforePath, afterPath, competitionId) {
     report.missingAfterRestore[table] = missing;
     if (changed.length) report.changedAfterRestore[table] = changed;
   }
+  // A restore must never reactivate a link that had been revoked (or replaced by a reissue).
+  const revocationsLost = [
+    ...(report.changedAfterRestore.participant_invitations ?? [])
+      .filter((c) => c.before.revoked_at && !c.after.revoked_at)
+      .map((c) => ({ id: c.before.id, participant_id: c.before.participant_id, revoked_at: c.before.revoked_at })),
+  ];
+  report.revocationsLostAfterRestore = revocationsLost;
   report.summary = Object.fromEntries(
     Object.entries(report.missingAfterRestore).map(([t, rows]) => [t, rows.length]),
   );
+  report.summary.revocationsLostAfterRestore = revocationsLost.length;
   return report;
 }
 

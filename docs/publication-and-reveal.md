@@ -22,7 +22,7 @@ If predictions exist while publication is blocked, the build stops without print
 
 ## Rule configuration drift
 
-[`scripts/rule_config.py`](../scripts/rule_config.py) compares D1 (or the public API) with `season.json` for every rule-bearing field: question IDs, types, prompts, points, choices, units, ranking items, settlement text, market sources, question cutoffs, roster and competition cutoff. The D1 bridge refuses drift, and the Pages workflow checks the live API on every run (an unreachable API only warns). Native seasons must have an exact, timezone-qualified cutoff and their market sources stored in D1. An approved change must be recorded in `season.json` with the exact normalized values the comparison prints, so it covers that change and no later edit:
+[`scripts/rule_config.py`](../scripts/rule_config.py) compares D1 (or the public API) with `season.json` for every rule-bearing field: question IDs, types, prompts, points, choices, units, ranking items, question-scoped answer aliases, settlement text, market sources, question cutoffs, roster and competition cutoff. The D1 bridge refuses drift, and the Pages workflow checks the live API on every run (an unreachable API only warns). Native seasons must have an exact, timezone-qualified cutoff and their market sources stored in D1. An approved change must be recorded in `season.json` with the exact normalized values the comparison prints, so it covers that change and no later edit:
 
 ```json
 "rule_amendments": [
@@ -59,7 +59,7 @@ Test suites assert pre-reveal behavior against an isolated copy whose GL27 is re
 
 **Prepared changes, in order. Each needs approval before it is applied:**
 
-1. **Cloudflare → SSL/TLS → Overview.** Confirm the encryption mode. If it is *Flexible*, do **not** enable GitHub Pages “Enforce HTTPS” (that combination causes a redirect loop). *Full* or *Full (strict)* is preferred.
+1. **Cloudflare → SSL/TLS → Overview.** Confirm the encryption mode is still *Full*, as recorded at activation ([activation runbook](production-activation-runbook.md)). Keep it there: the GitHub Pages origin has no valid certificate for the custom domain, so *Full (strict)* and Pages “Enforce HTTPS” must wait until Pages issues one. Never pair *Flexible* with Pages “Enforce HTTPS” (redirect loop).
 2. **Cloudflare → SSL/TLS → Edge Certificates → Always Use HTTPS: On.** One zone setting redirects HTTP to HTTPS for the apex, `www` and `api`. Email DNS records for Resend are not proxied and are unaffected. Invitation links already use HTTPS, and URL fragments such as `#invite/...` are never sent to the server.
 3. **Deploy the Worker change in this PR** (approved Worker release). The production and staging Worker redirects plain-HTTP `GET`/`HEAD` with `308` and refuses other plain-HTTP methods with `403 HTTPS_REQUIRED`, independent of zone settings.
 4. **Optional hardening:** Minimum TLS version 1.2.

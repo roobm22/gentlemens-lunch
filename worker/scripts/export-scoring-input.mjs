@@ -70,6 +70,8 @@ function buildCategoryObject(qRow) {
   if (cfg.unit) cat.unit = cfg.unit;
   if (Array.isArray(cfg.choices)) cat.choices = cfg.choices;
   if (Array.isArray(cfg.items)) cat.items = cfg.items;
+  // Question-scoped aliases change scoring, so the export carries them like any other rule.
+  if (cfg.aliases && typeof cfg.aliases === "object" && !Array.isArray(cfg.aliases)) cat.aliases = cfg.aliases;
   if (cfg.live && typeof cfg.live === "object") cat.live = cfg.live;
   if (cfg.reference !== undefined) cat.reference = cfg.reference;
   if (cfg.referenceText) cat.reference_text = cfg.referenceText;
