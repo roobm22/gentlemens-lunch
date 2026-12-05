@@ -19,8 +19,11 @@ python3 scripts/sources.py --check
 | `events` | non-price question | `season`, `category_id`, `official_provider`, `expected_completion_date` (the category’s `date`), `result_source_status`, `freshness`, `unresolved` |
 | `calendars` | market calendar | open and close times, holidays, early closes, `source_url`, `verified`, and the covered date range |
 | `fomc_decision_dates` | | second day of each 2026–2027 FOMC meeting |
+| `probability` | | the provider and thresholds for [market probabilities](#market-probabilities) |
 | `anomaly` | | flag thresholds |
 | `backup_research` | provider considered | `covers`, `verdict`, `reason` |
+
+A provider may carry [`data_use`](#data-use-permissions), the uses its written permission covers.
 
 `seasons` lists the seasons the registry must cover; every season that is not `final` has to be listed. Price and market-cap categories are matched to instruments by their `live` settings, other categories by `season_categories` or an event entry.
 
@@ -44,6 +47,8 @@ A `backup` source carries a `compatibility` verdict:
 - a backup in a different unit from the primary without a `conversion_note`
 - an empty settlement source without an `unresolved` note
 - a calendar that is missing, or has a malformed time or date
+- a `data_use` block without all five flags and a `reference`, or with any flag on while the provider is `disabled_pending_authorization`
+- a `probability` block with a missing, unknown or out-of-range setting, or a provider without `data_use`
 
 ## Instrument audit
 
@@ -160,3 +165,112 @@ No history is kept in the file. The build copies the price file of a season that
 | `reason` | warning or error text |
 
 Retrieval time is not observation time: fetching an old quote today does not make it new.
+
+## Data use permissions
+
+`providers.<id>.data_use` records what written permission covers, one explicit flag per use, plus a `reference` to the non-sensitive decision record. The document itself stays out of Git. Code reads the flags through `sources.data_use()`, which answers **no** for a missing registry, provider or flag, for anything but a literal `true`, and for every flag while the provider is `disabled_pending_authorization`.
+
+| Flag | Allows | Kalshi today | Enforced by |
+| --- | --- | --- | --- |
+| `retrieval` | automated read-only retrieval | **off**. Permitted hourly, but nothing is built to use it | there is no HTTP client; tests fail on a provider API URL or any wiring |
+| `store_history` | keeping observations | off (not covered) | no table, migration or job exists; tracked snapshot files fail the publication check |
+| `publish_derived` | showing expected points and projected standings | off (not covered) | the build writes no projections file; the publication check refuses one |
+| `publish_raw` | showing probabilities or prices | off (not covered) | no code emits them; the check refuses raw-market keys in a projections file |
+| `name_attribution` | naming the provider on the site | off (not covered) | no `source_label` is written; the check refuses the name in any `site/` text file |
+
+The Kalshi reference is the [operations log](operations-log.md) entry of 2026-12-04. A test pins all five to `false`, so turning one on takes a reviewed edit to the registry **and** to that test.
+
+## Market probabilities
+
+Provider-neutral rules in [`probabilities.py`](../scripts/probabilities.py), used by [`expected_points.py`](../scripts/expected_points.py) ([plain explanation](expected-points.md)). Everything is tested on synthetic quotes only. Thresholds are in `probability` in [`data_sources.json`](../data_sources.json); they are defaults, **not evidence that a price is an accurate probability**, and the liquidity floors have not been tuned on real data.
+
+A quote is: `market_id`, `outcome`, `bid`, `ask`, `last_price`, `volume`, `open_interest`, `status`, `updated_time` (provider’s), `retrieved_at`, `result` (`"yes"`, `"no"` or `null`). Prices are on a 0–1 scale.
+
+**One market**, in this order:
+
+| Rule | Setting | Otherwise |
+| --- | --- | --- |
+| exactly one quote for the market | | `missing_market`, `ambiguous_mapping` |
+| status `open`, `active` or `settled` | | `closed_market` (closed but unsettled: never read as 0 or 1) |
+| a settled market has `result` `yes` or `no` | | `settled_market` |
+| readable times, not in the future; no `result` on an open market | 10 minutes of clock skew | `inconsistent` |
+| not older than the expiry limit | `expire_after_hours` 24 | `expired` |
+| an ask below 1 (a missing bid is 0; the last price is never a substitute) | | `low_liquidity` |
+| 0 ≤ bid ≤ ask, ask above 0 | | `inconsistent` |
+| ask − bid within the limit | `max_spread` 0.05 | `wide_spread`, midpoint kept |
+| volume **or** open interest at the floor; unknown does not pass | `min_volume` 100, `min_open_interest` 100 | `low_liquidity`, midpoint kept |
+
+The probability is the bid/ask midpoint, so a long shot with bid 0 and ask 0.02 is 0.01. Age runs from `updated_time`, or from `retrieved_at` when the provider gives none; older than `stale_after_hours` (3) the value is still used and marked `stale`. A market that fails has **no value, never 0**.
+
+**Settlement.** A settled `no` is exactly 0 (`eliminated_per_market`) and a settled `yes` exactly 1 (`settled_yes_per_market`). Both are labelled as coming from market settlement, are not official results and never change one. Their age runs from `retrieved_at` only: a settlement does not grow old, but a snapshot does.
+
+**One event** (all outcomes of one question tier). Two things are judged separately:
+
+- **Can the set be normalized?** Every mapped outcome needs a midpoint or a yes/no settlement, with retrievals within `observation_window_minutes` (60) of each other. A missing, closed, expired, unreadable or inconsistent quote, one without an ask, or a settlement without a result makes the set **incomplete**: no outcome in it gets a value, settled ones included, and it is never normalized.
+- **Can one outcome be used?** An outcome with a midpoint that fails only the spread or liquidity rule still counts in the sum below, but has no value of its own: a pick on it is unavailable and the rest of the event stays usable.
+
+Settled outcomes stay at exactly 0 or 1 and each `yes` fills one of the event’s places (1 for a winner or one conference champion, 2 for finalists). The sum band applies **to the unsettled part only**: unsettled midpoints must sum to within `event_sum_per_place` (0.90–1.20) times the places **left**. Only then are they rescaled: `p = midpoint × places left ÷ sum`. The observed midpoint is kept beside the normalized value. More `yes` results than places, too few left to fill them, an outcome still priced after every place is filled, or a normalized value over 1 is `inconsistent`. With both finalists settled `yes` and every other outcome `no`, the set is complete.
+
+Because unusable midpoints are counted, a poor quote (say bid 0, ask 0.05 on a contender) still moves the other normalized values, within the limits of the sum band.
+
+**Runner-up** = P(reaches the final) − P(wins), from normalized values of one finalist set, or two conference-champion sets that must both pass. More negative than `runner_up_tolerance` (0.02) is `inconsistent`; a smaller negative becomes 0 and is flagged `clipped_minor_inconsistency`. The two sources must share an observation window.
+
+**Expected points** use the question’s own `points`: `winner_runnerup` [w, r] gives w × P(win) + r × P(runner-up); `exact` p gives p × P(answer). Other types are excluded.
+
+| Contestant’s state on a question | Counts |
+| --- | --- |
+| `settled`, `cancelled` | the scorer’s actual points; no estimate |
+| `awaiting_certification` (event over or its date passed, an uncertified result, the winner or answer event has a market settled `yes`, or the pick’s market is closed or settled without a result) | nothing, and no estimate |
+| `full` | expected points |
+| `partial` (winner tier only) | a labelled lower bound, never in a total |
+| `unavailable`, with the cause | nothing |
+| `no_pick`, `withdrawn` | a certain 0 |
+
+A pick whose market settled `no` gets an exact 0 for that tier. It is not unavailable and stays in the common set; the row says it uses a market settlement. Where the runner-up tier is unavailable it is still only `partial`. A settled `yes` in a finalist or conference set means that outcome reaches the final (probability 1) and the question stays open until the winner market settles.
+
+An event-state map (`scheduled`, `in_progress`, `completed`) may be supplied; without one, a question counts as over once its `date` has passed in Eastern time. The **common set** is the open questions on which every contestant is `full` or a certain 0, with at least one `full`. Projected total = certified points + expected points over that set. Contestants are ranked only when the set has `min_comparable_questions` (3) or more.
+
+## Market mapping
+
+`seasons/<ID>/market_map.json` says which market stands for which answer. Check it with `python3 scripts/market_map.py --check` (also in the release checks). It must be built from the provider’s **complete** outcome list for an event, never from picks.
+
+```json
+{
+  "schema_version": 1,
+  "season": "GL99",
+  "questions": {
+    "cup": {
+      "coverage": "full",
+      "verified": true,
+      "event": {"id": "synthetic-cup", "year": 2027},
+      "settles": "<the question's settles text, verbatim>",
+      "winner": {"outcome": "wins_event", "event": {"id": "synthetic-cup", "year": 2027},
+                 "markets": [{"answer": "Ants", "market_id": "SYN-WIN-ANTS"}]},
+      "runner_up": {"rule": "loses_final", "sources": [
+        {"outcome": "reaches_final", "event": {"id": "synthetic-cup", "year": 2027},
+         "markets": [{"answer": "Ants", "market_id": "SYN-FINAL-ANTS"}]}]}
+    }
+  }
+}
+```
+
+- `coverage`: `full`, `winner_only`, `not_yet`, `blocked` or `excluded`. The last three need a `reason` and carry no markets.
+- `verified` is set by a reviewer. Only verified entries produce estimates.
+- `exact` questions use an `answer` tier with outcome `is_answer`. `wins_conference` sources come in pairs.
+- Rejected: an unmapped choice; an answer outside the choices; a market mapped twice; one choice with two markets; another season, event or year; `settles` differing from the season file; a runner-up rule other than `loses_final` (a golf “2nd place with ties” cannot be derived); runner-up sources that do not cover the winner outcomes exactly.
+- Names match only as the scorer matches them (case, accents, spacing, `aliases.json`, category `aliases`). A pick matching no market or more than one is excluded and flagged, never guessed.
+
+The GL27 file is a **draft**: coverage classes only, nothing verified, no market identifiers.
+
+## Probability snapshot
+
+The build reads `seasons/<ID>/probability_snapshot.json`: `{"season": "<ID>", "quotes": [<quote>, …]}`. **Nothing produces it**, Git ignores it and the publication check fails if one is tracked. [`kalshi_adapter.py`](../scripts/kalshi_adapter.py) can convert one market object to a quote; nothing calls it. Its field names, statuses and results are **unconfirmed**:
+
+| Provider `status` | Neutral status | `result` read |
+| --- | --- | --- |
+| `active`, `open` | `open` | none expected |
+| `closed`, `disputed` | `closed` | no |
+| `determined`, `amended`, `finalized`, `settled` | `settled` | `yes` or `no`; anything else (empty, scalar, void) is `null` |
+| anything else | `inactive` (not usable) | no |
+
+A bid of 0 stays 0 and an ask of 1 means no ask. An unreadable bid also drops the ask, so it is not mistaken for 0. A wrong bid field name would read every bid as 0; confirm the names before any use.

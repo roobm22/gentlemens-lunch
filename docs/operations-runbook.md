@@ -194,6 +194,30 @@ One run at a time: the `pages` concurrency group keeps at most one run waiting, 
 
 **Alternative considered, not built: Cloudflare Worker Cron.** The Free plan allows 5 cron triggers per account, 10 ms of CPU per invocation and 100,000 requests a day ([limits](https://developers.cloudflare.com/workers/platform/limits/)). A Worker cannot run the Python fetcher, so it would need a second implementation, or only trigger this workflow with a GitHub token stored in Cloudflare: a new credential with write access to Actions, tied to the Worker that takes submissions. Cron changes there take up to 15 minutes to apply; its punctuality was not compared. Revisit only if missed GitHub runs prove to matter.
 
+## Expected points (disabled)
+
+No season shows projections and nothing retrieves market probabilities. The code is described in [market probabilities](data-sources.md#market-probabilities).
+
+### Enable, only after new written authorization
+
+1. Get the [outstanding permissions](phase6-data-automation-plan.md#outstanding-authorization-requirements) in writing, including an answer on whether derived values may be published when they can disclose probabilities. Keep the document out of Git; record the covered uses and any conditions in the [operations log](operations-log.md).
+2. Build what is still missing in a reviewed PR: the retrieval job, storage if permitted ([proposed design](phase6-data-automation-plan.md#proposed-storage-design-blocked-on-authorization)), and a way to put the latest snapshot into the build without committing it. **Today no step produces a snapshot.**
+3. Confirm the provider’s field names, status and result values and terms against its current documentation ([assumed mapping](data-sources.md#probability-snapshot)).
+4. Complete `seasons/<ID>/market_map.json` from the provider’s full outcome lists, check each definition against `settles`, and mark reviewed entries `verified: true`.
+5. In `data_sources.json`, change the provider’s `status` to `active` and set only the covered `data_use` flags, updating `reference`. In the same PR update the tests that keep the feature off (`test_sources.py`, `test_kalshi_disabled.py`, and the draft checks in `test_market_map.py`).
+6. Run `python3 scripts/build.py` and `bash scripts/release-checks.sh`. Projections appear only for a **revealed** season with `publish_derived` on and a snapshot with at least one usable price.
+
+Raw probabilities have no display code; `publish_raw` alone shows nothing. The projections file is ignored by Git, but `data/<ID>.json` (committed by the refresh write-back) would then name it, so decide in step 2 how a run without a snapshot should behave: today it removes both.
+
+### Disable and delete
+
+1. Set every `data_use` flag to `false` and the `status` to `disabled_pending_authorization`. Merge. The next build removes the projections file and the tab, and the release check fails if one remains.
+2. Disable any retrieval schedule and confirm it no longer runs.
+3. Deploy, then confirm `data/<ID>-projections.json` returns 404 on the live site. A browser may hold a copy until it reloads.
+4. Delete stored observations and any snapshot files, following the retention conditions of the permission. If D1 storage exists by then, deletion also has to cover exports, backups and the Time Travel window.
+5. Check that no snapshot or projections file reached Git (`git log --all -- 'seasons/*/probability_snapshot.json' 'site/data/*-projections.json'` should be empty).
+6. Record what was disabled and deleted in the [operations log](operations-log.md).
+
 ## Settle and score
 
 1. Enter each outcome in `seasons/<ID>/results.json` with `status`, `date` and `source` after checking the official source. Cancelled or postponed questions use `"status": "cancelled"` / `"postponed"` and score zero everywhere.

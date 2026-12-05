@@ -143,6 +143,13 @@ jobs:
           python3 -m unittest discover -s scripts/tests -p "test_refresh_workflow.py" -v
           python3 -m unittest discover -s scripts/tests -p "test_deterministic_build.py" -v
 
+      - name: Expected points (synthetic) and disabled Kalshi integration
+        run: |
+          python3 scripts/market_map.py --check
+          for suite in probabilities market_map expected_points projection_publication kalshi_disabled; do
+            python3 -m unittest discover -s scripts/tests -p "test_${suite}.py" -v
+          done
+
       - name: Build the site and inspect the complete Pages artifact
         run: |
           python3 scripts/build.py

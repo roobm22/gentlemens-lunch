@@ -9,6 +9,7 @@
     ["markets", "Markets"],
     ["history", "History"],
     ["rules", "Rules"],
+    ["projections", "Projections"], // shown only for a season that publishes a projections file
   ];
   const state = { index: null, data: null, season: null, tab: "standings", picksView: "category", player: null };
   const cache = {};
@@ -114,6 +115,7 @@
   const isActive = () => ["active", "revealed", "settling"].includes(state.data.season.status);
   const isPreview = () => state.data.season.status === "planning" || state.data.season.status === "picks_open";
   const isFoundingPartial = () => state.data.season.archive_mode === "founding_partial_archive";
+  const hasProjections = () => Boolean(state.data.projections) && !isPreview();
 
   // ---------------------------------------------------------------- routing
   function readHash() {
@@ -126,12 +128,25 @@
     history.replaceState(null, "", "#" + state.tab + s);
   }
 
+  // Only a build that was allowed to publish projections advertises them; without the file, no tab.
+  async function fetchProjections(id) {
+    try {
+      const res = await fetch(`data/${id}-projections.json`, { cache: "no-cache" });
+      const parsed = res.ok ? await res.json() : null;
+      return parsed && parsed.season === id ? parsed : null;
+    } catch (err) {
+      console.error(err);
+      return null;
+    }
+  }
+
   async function loadSeason(id) {
     const seq = ++loadSeq;
     if (!cache[id]) {
       const res = await fetch(`data/${id}.json`, { cache: "no-cache" });
       if (!res.ok) throw new Error(`HTTP ${res.status} loading season ${id}`);
       const parsed = await res.json();
+      if (parsed.projections_file) parsed.projections = await fetchProjections(id);
       if (seq !== loadSeq) return false;
       cache[id] = parsed;
     }
@@ -160,8 +175,11 @@
     }
     if (sel.value !== state.season) sel.value = state.season;
     const tabsEl = $("#tabs");
-    if (!tabsEl.children.length) {
-      tabsEl.innerHTML = TABS.map(([id, label]) => `<button class="tab" role="tab" data-tab="${id}" aria-selected="${id === state.tab}">${label}</button>`).join("");
+    const tabs = TABS.filter(([id]) => id !== "projections" || hasProjections());
+    const tabKey = tabs.map(([id]) => id).join();
+    if (!tabsEl.children.length || tabsEl.tabKey !== tabKey) {
+      tabsEl.tabKey = tabKey;
+      tabsEl.innerHTML = tabs.map(([id, label]) => `<button class="tab" role="tab" data-tab="${id}" aria-selected="${id === state.tab}">${label}</button>`).join("");
     } else {
       for (const btn of tabsEl.querySelectorAll("[data-tab]")) {
         btn.setAttribute("aria-selected", String(btn.dataset.tab === state.tab));
@@ -183,8 +201,9 @@
   }
 
   function render() {
+    if (state.tab === "projections" && !hasProjections()) state.tab = "standings";
     renderShell();
-    let view = { standings, picks, schedule, markets, historyTab, rules }[state.tab === "history" ? "historyTab" : state.tab];
+    let view = { standings, picks, schedule, markets, historyTab, rules, projections }[state.tab === "history" ? "historyTab" : state.tab];
     if (isPreview()) {
       if (state.tab === "standings") view = () => underConstruction("Standings", "The leaderboard goes up once picks close. Nobody has any points yet, so technically everyone is tied for first.");
       if (state.tab === "markets") view = () => underConstruction("Markets", "Starting prices get locked in when picks close. Until then, today's prices are on the Picks tab.");
@@ -1391,6 +1410,97 @@
     return `<div class="card"><div class="cat-head"><h3>${esc(c.name)}</h3>${chip(c.status)}</div>
       <div class="mk-top"><span class="mk-now">${fmtValue(now, c.unit)}</span>${change}${m.start ? `<span class="meta">start ${fmtValue(m.start, c.unit)}</span>` : ""}</div>
       ${source}<ul class="rows">${rows}</ul>${c.result_meta && c.result_meta.note ? `<p class="note">${esc(c.result_meta.note)}</p>` : ""}</div>`;
+  }
+
+  // ---------------------------------------------------------------- projections
+  // Expected points from scripts/expected_points.py. Separate from the official standings, and
+  // checked for age here, at viewing time, so an old file never shows old estimates as current.
+  const PROJECTION_DISCLAIMER = "Projection from prediction-market prices: not official; points are awarded only from certified results.";
+  const PROJECTION_WHY = {
+    partial: "only a winner price, no runner-up price",
+    awaiting_certification: "awaiting the official result",
+    unsupported: "no expected-points rule (closest and ranking questions)",
+    postponed: "postponed",
+    missing_market: "no market",
+    low_liquidity: "too little trading",
+    wide_spread: "buy and sell prices too far apart",
+    expired: "prices too old",
+    inconsistent: "prices disagree with each other",
+    ambiguous_mapping: "a pick is not matched to a market",
+    closed_market: "a market is not open",
+    settled_market: "a market settled without a yes or no result",
+    incompatible_definition: "the market asks a different question",
+    no_pick: "no picks to estimate",
+  };
+  const why = (code) => PROJECTION_WHY[code] || "no estimate";
+  const expectedPts = (n) => Number(n).toFixed(1);
+
+  function projectionRow(row, cat, covered, expired) {
+    const player = row.player;
+    let value = "—";
+    let note = "";
+    if (row.state === "awaiting_certification") note = "Awaiting official result";
+    else if (row.state === "no_pick") { value = "0"; note = "No pick, so nothing to win"; }
+    else if (row.state === "withdrawn") { value = "0"; note = "Withdrawn"; }
+    else if (row.state === "unavailable") note = `No estimate: ${why(row.unavailable_state)}`;
+    else if (expired) note = "Estimate out of date";
+    else if (row.state === "partial") {
+      value = `≥ ${expectedPts(row.lower_bound)}`;
+      note = "Lower bound from the winner price only · not in the total";
+    } else if (row.state === "full") {
+      value = expectedPts(row.expected);
+      if (!covered) note = "Not in the total: someone else's pick here has no complete estimate";
+    }
+    if (!expired && (row.flags || []).some((f) => f.endsWith("_per_market"))) note += `${note ? " · " : ""}uses a market settlement, not an official result`;
+    if (!expired && (row.flags || []).includes("stale")) note += `${note ? " · " : ""}stale price`;
+    return `<li><span class="who">${esc(cat.name)}</span><span class="pick">${pickText(cat, cat.picks[player])}${note ? `<span class="sub2">${esc(note)}</span>` : ""}</span><span class="proj-pts">${esc(value)}</span></li>`;
+  }
+
+  function projections() {
+    const d = state.data;
+    const p = d.projections;
+    const expired = Boolean(p.expires_after) && Date.now() > Date.parse(p.expires_after);
+    const stale = !expired && Boolean(p.stale_after) && Date.now() > Date.parse(p.stale_after);
+    const covered = new Set(p.covered_questions);
+    const cats = Object.fromEntries(d.categories.map((c) => [c.id, c]));
+    const coverage = (e) => `${e.covered_questions} of ${e.unsettled_questions} unsettled questions`;
+    const warnings = [
+      expired ? "These projections are out of date, so estimates are hidden." : "",
+      stale ? "The prices behind these projections are stale." : "",
+      ...(expired ? [] : p.warnings || []),
+    ].filter(Boolean);
+    const intro = `<div class="card" style="margin-top:12px"><h3>Expected points</h3>
+      <p class="proj-disclaimer"><b>${PROJECTION_DISCLAIMER}</b></p>
+      <p class="note">Expected points are points multiplied by chance. A pick with a 23% chance to win (5 points) and 14% to be runner-up (3 points) is worth about 1.6. Totals count only the <b>covered</b> questions, where everyone's pick has complete data, so all are compared on the same ones. A question left out is not counted as zero. This is separate from Standings, which stays the official record.</p>
+      <p class="note">Covered: <b>${p.covered_questions.length} of ${p.unsettled_questions.length} unsettled questions</b>. ${expired ? "" : esc(p.rank_note)}</p>
+      <p class="meta">${p.oldest_observation ? `Oldest price used: ${esc(fmtStamp(p.oldest_observation))}` : "No price is in use"}${p.source_label ? ` · Source: ${esc(p.source_label)}` : ""}</p>
+      ${warnings.map((w) => `<p class="proj-warn">${esc(w)}</p>`).join("")}</div>`;
+
+    const ranked = p.ranked && !expired;
+    const body = p.players.map((e) => `<tr>
+        ${ranked ? `<td class="rank">${e.rank}</td>` : ""}
+        <td class="name">${esc(playerName(e.player))}</td>
+        <td class="num">${e.actual}</td>
+        <td class="num">${expired ? "—" : expectedPts(e.expected_remaining)}</td>
+        <td class="num big">${expired ? "—" : expectedPts(e.projected_total)}</td></tr>`).join("");
+    const table = `<div class="card" style="margin-top:12px"><table class="standings proj-table"><thead><tr>${ranked ? "<th>#</th>" : ""}
+      <th>Player</th><th class="num">Actual</th><th class="num">Expected</th><th class="num">Projected</th></tr></thead><tbody>${body}</tbody></table>
+      <p class="note"><b>Actual</b> is certified points. <b>Expected</b> is what the covered questions are worth on average. <b>Projected</b> adds the two.</p></div>`;
+
+    const details = p.players.map((e) => {
+      const rows = e.questions
+        .filter((r) => r.state !== "settled" && r.state !== "cancelled" && r.unavailable_state !== "unsupported" && cats[r.id])
+        .map((r) => projectionRow({ ...r, player: e.player }, cats[r.id], covered.has(r.id), expired)).join("");
+      return `<details class="card proj-player"><summary><span>${esc(playerName(e.player))}</span><span class="meta">${coverage(e)}</span></summary>
+        <p class="meta">${e.oldest_observation ? `Oldest price used: ${esc(fmtStamp(e.oldest_observation))}` : "No price is in use"}</p>
+        ${expired ? "" : (e.warnings || []).map((w) => `<p class="proj-warn">${esc(w)}</p>`).join("")}
+        <ul class="rows byplayer">${rows}</ul></details>`;
+    }).join("");
+
+    const excluded = p.excluded_questions.map((q) =>
+      `<li><b>${esc(q.name)}</b> <span class="meta">· ${esc([...new Set(q.states.map(why))].join("; "))}</span></li>`).join("");
+    return intro + table + `<h2>Question by question</h2><div class="grid two">${details}</div>`
+      + (excluded ? `<h2>Not in the totals</h2><div class="card"><ul class="hof">${excluded}</ul></div>` : "");
   }
 
   // ---------------------------------------------------------------- history

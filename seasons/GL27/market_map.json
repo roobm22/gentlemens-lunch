@@ -1,0 +1,72 @@
+{
+  "_comment": "DRAFT, unreviewed: coverage classes only (docs/phase6-data-automation-plan.md 6.3). No choice-to-market rows exist because they need market data that may not be used yet. Format: docs/data-sources.md#market-mapping. Checked by scripts/market_map.py --check.",
+  "schema_version": 1,
+  "season": "GL27",
+  "questions": {
+    "cfp": {
+      "coverage": "full",
+      "verified": false,
+      "reason": "Winner and finalist markets of the same championship. Picks are free text, so every outcome of the event must be listed from the provider's market set, never from picks."
+    },
+    "super_bowl": {
+      "coverage": "full",
+      "verified": false,
+      "reason": "Winner market; runner-up from the two conference championship markets."
+    },
+    "nba": {
+      "coverage": "full",
+      "verified": false,
+      "reason": "Winner market; runner-up from the two conference championship markets."
+    },
+    "stanley_cup": {
+      "coverage": "full",
+      "verified": false,
+      "reason": "Winner market; runner-up from the two conference championship markets."
+    },
+    "march_madness": {
+      "coverage": "winner_only",
+      "verified": false,
+      "reason": "The title-game market was too thin and inconsistent when researched."
+    },
+    "world_series": {
+      "coverage": "winner_only",
+      "verified": false,
+      "reason": "No 2027 pennant markets were open when researched."
+    },
+    "ucl": {
+      "coverage": "winner_only",
+      "verified": false,
+      "reason": "No finalist market was found. Picks are free text."
+    },
+    "masters": {
+      "coverage": "not_yet",
+      "verified": false,
+      "reason": "No 2027 market listed. No exact second-place market, and ties for second all count."
+    },
+    "wimbledon": {
+      "coverage": "not_yet",
+      "verified": false,
+      "reason": "No 2027 market listed."
+    },
+    "ryder_cup": {
+      "coverage": "blocked",
+      "verified": false,
+      "reason": "Waits for Robert's tie ruling (open rule interpretation 2)."
+    },
+    "sb_coin_flip": {
+      "coverage": "excluded",
+      "verified": false,
+      "reason": "Not a market question."
+    },
+    "scotus": {
+      "coverage": "excluded",
+      "verified": false,
+      "reason": "No matching market."
+    },
+    "mlb_opening": {
+      "coverage": "excluded",
+      "verified": false,
+      "reason": "A closest-date question with only a very thin date market; no expected-points rule."
+    }
+  }
+}

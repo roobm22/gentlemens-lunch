@@ -10,6 +10,9 @@ Fails (exit 1) without printing any prediction value when:
   * a season payload exposes picks, awards, distances or ranking errors while
     publication is blocked (publication.py), or disagrees with its canonical
     seasons/<ID>/season.json status and reveal record;
+  * a projections file exists for an unrevealed season or without permission to
+    publish derived values, carries raw market data or the provider's name
+    without permission, or a probability snapshot is tracked by Git;
   * the tracked repository contains a private prediction export.
 """
 from __future__ import annotations
@@ -23,6 +26,7 @@ from pathlib import Path
 from typing import Any
 
 import glcore
+import sources
 from public_archive_lib import (
     SENSITIVE_VALUE_PATTERNS,
     IntegrityError,
@@ -37,6 +41,7 @@ ALLOWED_SITE_FILES = (
     re.compile(r"^data/GL\d{2}\.json$"),
     re.compile(r"^data/GL\d{2}-inputs\.json$"),
     re.compile(r"^data/prices-GL\d{2}\.json$"),
+    re.compile(r"^data/GL\d{2}-projections\.json$"),  # further checked by check_projections
     re.compile(r"^sheets/GL\d{2}\.(html|pdf)$"),
 )
 IGNORED_LOCAL_FILES = {".DS_Store"}
@@ -157,6 +162,51 @@ def check_season_payloads(site: Path, root: Path, errors: list[str]) -> dict[str
     return decisions
 
 
+# Keys that would carry a provider's own data rather than values derived from it.
+RAW_MARKET_KEYS = frozenset({"probability", "probabilities", "midpoint", "bid", "ask", "last_price", "odds",
+                             "market_id", "ticker", "volume", "open_interest", "quotes"})
+# Generated files that hold provider-derived data and must never be committed.
+UNTRACKABLE = ("seasons/*/probability_snapshot.json", "site/data/*-projections.json")
+
+
+def check_projections(site: Path, root: Path, files: list[Path], errors: list[str]) -> None:
+    """Projections are published only with permission and only after the reveal, and a provider is
+    named on the site only with permission to name it. Messages never include a value."""
+    try:
+        registry = sources.load_registry(root / sources.REGISTRY_NAME)
+    except sources.RegistryError:
+        registry = {}  # no registry means no permission
+    provider = (registry.get("probability") or {}).get("provider")
+    uses = sources.data_use(registry, provider)
+
+    present = {p.name.removesuffix("-projections.json"): p for p in (site / "data").glob("*-projections.json")}
+    for sid, path in sorted(present.items()):
+        where = f"site/data/{path.name}"
+        season = glcore.load_json(root / "seasons" / sid / "season.json")
+        if not isinstance(season, dict) or not publication_eligibility(season)["eligible"]:
+            _fail(errors, f"{where}: projections for a season whose predictions are not publishable")
+        if not uses["publish_derived"]:
+            _fail(errors, f"{where}: publishing derived values is not authorized (data_use.publish_derived)")
+        if not uses["publish_raw"] and _all_keys(json.loads(path.read_text(encoding="utf-8"))) & RAW_MARKET_KEYS:
+            _fail(errors, f"{where}: raw market data is not authorized (data_use.publish_raw)")
+
+    index = glcore.load_json(root / "seasons" / "index.json") or {}
+    for sid in index.get("seasons") or []:
+        payload = glcore.load_json(site / "data" / f"{sid}.json") or {}
+        advertised = payload.get("projections_file")
+        expected = f"data/{sid}-projections.json" if sid in present else None
+        if advertised != expected:
+            _fail(errors, f"site/data/{sid}.json projections_file does not match the files present")
+
+    for pid, entry in (registry.get("providers") or {}).items():
+        if "data_use" not in entry or sources.data_use(registry, pid)["name_attribution"]:
+            continue
+        for path in files:
+            if path.suffix in TEXT_SUFFIXES and pid.casefold() in path.read_text(encoding="utf-8").casefold():
+                _fail(errors, f"site/{path.relative_to(site).as_posix()}: names a provider without "
+                              "permission (data_use.name_attribution)")
+
+
 PRIVATE_EXPORT_MARKERS = (
     re.compile(r'"export_mode"\s*:\s*"private-provisional"'),
     re.compile(r'"public_export_allowed"\s*:\s*false'),
@@ -164,7 +214,7 @@ PRIVATE_EXPORT_MARKERS = (
 
 
 def check_tracked_repository(root: Path, errors: list[str]) -> None:
-    """No private D1 export or unpublishable picks file may be tracked on any branch."""
+    """No private D1 export, unpublishable picks file or provider data file may be tracked."""
     try:
         tracked = subprocess.run(
             ["git", "ls-files", "-z", "--", "*.json"], cwd=root, capture_output=True, check=True
@@ -173,6 +223,8 @@ def check_tracked_repository(root: Path, errors: list[str]) -> None:
         _fail(errors, "could not list tracked files (git unavailable)")
         return
     for rel in filter(None, tracked):
+        if any(Path(rel).match(pattern) for pattern in UNTRACKABLE):
+            _fail(errors, f"tracked file {rel} holds provider data and must not be committed")
         if "node_modules/" in rel:
             continue
         path = root / rel
@@ -197,6 +249,7 @@ def run(site: Path, root: Path, check_repo: bool = True) -> dict[str, Any]:
     check_text_content(site, files, errors)
     decisions = check_season_payloads(site, root, errors)
     check_auxiliary_files(site, root, errors)
+    check_projections(site, root, files, errors)
     if check_repo:
         check_tracked_repository(root, errors)
     return {

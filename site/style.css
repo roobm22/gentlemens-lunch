@@ -62,6 +62,7 @@ button, select { font: inherit; color: inherit; }
 @media (max-width: 719px) {
   .tabs-inner { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 6px; padding-bottom: 6px; }
   .tab { min-width: 0; padding: 4px 6px; border-radius: 12px; font-size: .9rem; line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+  .tab[data-tab="projections"] { grid-column: 1 / -1; } /* the optional seventh tab takes its own row */
 }
 
 main { padding-top: 8px; padding-bottom: 32px; outline: none; }
@@ -179,6 +180,16 @@ table { width: 100%; border-collapse: collapse; }
 .quote-badge.stale { background: var(--gold-soft); color: var(--gold); }
 .quote-badge.unknown { background: #eeece6; color: var(--muted); }
 .quote-badge.unavailable { background: var(--burgundy-soft); color: var(--burgundy); }
+
+/* projections */
+.proj-disclaimer { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--gold-soft); color: var(--gold); font-size: .95rem; }
+.proj-warn { margin: 8px 0 0; color: var(--burgundy); font-size: .88rem; font-weight: 600; }
+.proj-table th, .proj-table td { padding-inline: 5px; }
+.proj-table .name { overflow-wrap: anywhere; }
+.proj-player { align-self: start; }
+.proj-player summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; min-height: 32px; align-items: center; cursor: pointer; font-weight: 700; }
+.proj-pts { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 480px) { .proj-table th { letter-spacing: 0; font-size: .7rem; } }
 
 /* history & rules */
 .hof li { padding: 10px 0; border-top: 1px solid var(--line); list-style: none; }

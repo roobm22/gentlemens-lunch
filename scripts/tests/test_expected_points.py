@@ -1,0 +1,501 @@
+"""Expected points, coverage and the comparable set (scripts/expected_points.py).
+
+  python3 -m unittest discover -s scripts/tests -p "test_expected_points.py" -v
+
+Synthetic seasons, picks and quotes only; hand-computed expectations. No network.
+"""
+from __future__ import annotations
+
+import copy
+import datetime as dt
+import json
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from _probability_fixtures import (  # noqa: E402
+    NOW, SETTINGS, TEAMS, at, category, change, entry, mapping, picks, quotes, season, settle, without,
+)
+import expected_points as ep  # noqa: E402
+import glcore  # noqa: E402
+import probabilities  # noqa: E402
+from publication import PrivacyViolationError  # noqa: E402
+
+
+class Case(unittest.TestCase):
+    def setUp(self):
+        self.season = season()
+        self.picks = picks()
+        self.results: dict = {}
+        self.map = mapping(self.season)
+        self.quotes = quotes()
+        self.settings = SETTINGS
+        self.states = None
+        self.now = NOW
+
+    def run_projection(self):
+        return ep.project(self.season, self.picks, self.results, self.map, self.quotes, self.settings,
+                          now=self.now, event_states=self.states)
+
+    def player(self, out, pid="p1"):
+        return next(e for e in out["players"] if e["player"] == pid)
+
+    def row(self, out, pid="p1", cid="cup"):
+        return next(r for r in self.player(out, pid)["questions"] if r["id"] == cid)
+
+    def excluded(self, out):
+        return {q["id"]: q["reason"] for q in out["excluded_questions"]}
+
+    def assertNoEstimate(self, row):
+        self.assertNotIn("expected", row)
+        self.assertNotIn("lower_bound", row)
+
+
+class TestRules(Case):
+    def test_winner_and_runner_up_on_5_3(self):
+        out = self.run_projection()
+        # Ants: 5 * 0.23 + 3 * 0.14 = 1.57; Yes: 3 * 0.20 = 0.60
+        self.assertEqual(self.row(out)["state"], "full")
+        self.assertAlmostEqual(self.row(out)["expected"], 1.57)
+        self.assertAlmostEqual(self.row(out, "p2")["expected"], 3.50)
+        self.assertAlmostEqual(self.row(out, "p3")["expected"], 2.19)
+        self.assertAlmostEqual(self.row(out, "p1", "prop")["expected"], 0.60)
+        self.assertAlmostEqual(self.row(out, "p2", "prop")["expected"], 2.40)
+        self.assertAlmostEqual(self.player(out)["projected_total"], 2.17)
+
+    def test_points_come_from_the_season_file(self):
+        self.season["categories"][0]["points"] = [10, 4]
+        self.season["categories"][1]["points"] = [7]
+        out = self.run_projection()
+        self.assertAlmostEqual(self.row(out)["expected"], 10 * 0.23 + 4 * 0.14)
+        self.assertAlmostEqual(self.row(out, "p1", "prop")["expected"], 7 * 0.20)
+
+    def test_unsupported_types_are_excluded_with_a_reason(self):
+        self.season["categories"].append(category("price", "closest", [5, 3, 1], unit="usd"))
+        self.picks["p1"]["price"] = "10"
+        out = self.run_projection()
+        row = self.row(out, "p1", "price")
+        self.assertEqual((row["state"], row["unavailable_state"]), ("unavailable", "unsupported"))
+        self.assertIn("no expected-points rule", self.excluded(out)["price"])
+        self.assertEqual(out["covered_questions"], ["cup", "prop"])
+        self.assertEqual(self.player(out)["unsettled_questions"], 3)
+
+    def test_inputs_are_not_changed(self):
+        self.results = {"prop": {"status": "final", "answer": "Yes"}}
+        before = copy.deepcopy((self.season, self.picks, self.results, self.map))
+        official = glcore.score_season_data(self.season, self.picks, self.results, None)["standings_current"]
+        self.run_projection()
+        self.assertEqual((self.season, self.picks, self.results, self.map), before)
+        self.assertEqual(
+            glcore.score_season_data(self.season, self.picks, self.results, None)["standings_current"], official)
+
+
+class TestCoverage(Case):
+    def test_winner_only_is_a_lower_bound_outside_every_total(self):
+        self.map["questions"]["cup"] = entry(self.season["categories"][0], "winner_only")
+        out = self.run_projection()
+        row = self.row(out)
+        self.assertEqual((row["state"], row["unavailable_state"]), ("partial", "missing_market"))
+        self.assertAlmostEqual(row["lower_bound"], 5 * 0.23)
+        self.assertNotIn("expected", row)
+        self.assertEqual(out["covered_questions"], ["prop"])
+        self.assertAlmostEqual(self.player(out)["expected_remaining"], 0.60)
+        self.assertIn("(missing_market)", self.excluded(out)["cup"])
+        self.assertEqual(out["excluded_questions"][0]["states"], ["partial"])
+        self.assertTrue(any("lower bounds are not in any total" in w for w in out["warnings"]))
+
+    def test_incompatible_finalist_definition_is_partial(self):
+        self.map["questions"]["cup"]["runner_up"]["rule"] = "second_place_with_ties"
+        row = self.row(self.run_projection())
+        self.assertEqual((row["state"], row["unavailable_state"]), ("partial", "incompatible_definition"))
+
+    def test_runner_up_from_another_event_is_partial(self):
+        self.map["questions"]["cup"]["runner_up"]["sources"][0]["event"] = {"id": "other", "year": 2027}
+        row = self.row(self.run_projection())
+        self.assertEqual((row["state"], row["unavailable_state"]), ("partial", "incompatible_definition"))
+
+    def test_inconsistent_runner_up_is_partial(self):
+        # Bees reach the final at 0.90 but win at 0.40; price winning above reaching it for Dogs.
+        self.quotes = quotes(win={"Ants": 0.23, "Bees": 0.40, "Cats": 0.15, "Dogs": 0.22},
+                             final={"Ants": 0.37, "Bees": 0.90, "Cats": 0.55, "Dogs": 0.18})
+        self.picks["p1"]["cup"] = "Dogs"
+        out = self.run_projection()
+        row = self.row(out)
+        self.assertEqual((row["state"], row["unavailable_state"]), ("partial", "inconsistent"))
+        self.assertEqual(self.row(out, "p2")["state"], "full")
+        self.assertNotIn("cup", out["covered_questions"])
+
+    def test_minor_negative_runner_up_is_clipped_and_labelled(self):
+        self.quotes = quotes(win={"Ants": 0.23, "Bees": 0.40, "Cats": 0.18, "Dogs": 0.19},
+                             final={"Ants": 0.37, "Bees": 0.90, "Cats": 0.55, "Dogs": 0.18})
+        self.picks["p1"]["cup"] = "Dogs"
+        out = self.run_projection()
+        row = self.row(out)
+        self.assertEqual(row["state"], "full")
+        self.assertAlmostEqual(row["expected"], 5 * 0.19)
+        self.assertIn("clipped_minor_inconsistency", row["flags"])
+        self.assertTrue(any("set to 0" in w for w in self.player(out)["warnings"]))
+
+    def test_missing_finalist_market_is_partial(self):
+        self.quotes = without(self.quotes, "FINAL", "Dogs")
+        row = self.row(self.run_projection())
+        self.assertEqual((row["state"], row["unavailable_state"]), ("partial", "missing_market"))
+
+    def test_conference_pairs_stand_or_fall_together(self):
+        event = self.map["questions"]["cup"]["event"]
+        source = lambda kind, teams: {"outcome": "wins_conference", "event": event,
+                                      "markets": [{"answer": a, "market_id": f"SYN-{kind}-{a.upper()}"} for a in teams]}
+        self.map["questions"]["cup"]["runner_up"]["sources"] = [
+            source("EAST", TEAMS[:2]), source("WEST", TEAMS[2:])]
+        template = self.quotes[0]
+        prices = {"EAST": {"Ants": 0.37, "Bees": 0.63}, "WEST": {"Cats": 0.80, "Dogs": 0.20}}
+        for kind, rows in prices.items():
+            self.quotes += [probabilities.Quote(**{**vars(template), "market_id": f"SYN-{kind}-{a.upper()}",
+                                                   "bid": m - 0.01, "ask": m + 0.01}) for a, m in rows.items()]
+        out = self.run_projection()
+        self.assertAlmostEqual(self.row(out)["expected"], 5 * 0.23 + 3 * 0.14)
+        self.quotes = [q for q in self.quotes if q.market_id != "SYN-WEST-DOGS"]
+        row = self.row(self.run_projection())
+        self.assertEqual((row["state"], row["unavailable_state"]), ("partial", "missing_market"))
+
+    def test_unavailable_never_becomes_zero(self):
+        cases = {
+            "missing_market": without(quotes(), "WIN", "Ants"),
+            "wide_spread": change(quotes(), "WIN", "Ants", bid=0.20, ask=0.30),
+            "low_liquidity": change(quotes(), "WIN", "Ants", volume=1, open_interest=1),
+            "inconsistent": quotes(win={"Ants": 0.5, "Bees": 0.5, "Cats": 0.3, "Dogs": 0.1}),
+            "expired": change(quotes(), "WIN", "Ants", updated_time=at(30 * 60)),
+            "ambiguous_mapping": quotes() + [quotes()[0]],
+        }
+        for state, rows in cases.items():
+            with self.subTest(state=state):
+                self.quotes = rows
+                out = self.run_projection()
+                row = self.row(out)
+                self.assertEqual((row["state"], row["unavailable_state"]), ("unavailable", state))
+                self.assertNoEstimate(row)
+                self.assertEqual(out["covered_questions"], ["prop"])
+                self.assertIn(state, self.excluded(out)["cup"])
+                self.assertAlmostEqual(self.player(out)["expected_remaining"], 0.60)
+
+    def test_stale_prices_are_used_and_flagged(self):
+        self.quotes = quotes(minutes_ago=5 * 60)
+        out = self.run_projection()
+        self.assertEqual(self.row(out)["state"], "full")
+        self.assertIn("stale", self.row(out)["flags"])
+        self.assertIn("Some prices are stale.", out["warnings"])
+        self.assertEqual(out["oldest_observation"], "2027-03-01T07:00:00+00:00")
+        self.assertEqual(out["stale_after"], "2027-03-01T10:00:00+00:00")
+        self.assertEqual(out["expires_after"], "2027-03-02T07:00:00+00:00")
+
+    def test_expired_prices_leave_nothing(self):
+        self.quotes = quotes(minutes_ago=25 * 60)
+        out = self.run_projection()
+        self.assertEqual(out["covered_questions"], [])
+        self.assertIsNone(out["oldest_observation"])
+        self.assertEqual(self.row(out)["unavailable_state"], "expired")
+
+    def test_unreviewed_or_absent_mapping(self):
+        self.map["questions"]["cup"]["verified"] = False
+        self.assertEqual(self.row(self.run_projection())["unavailable_state"], "ambiguous_mapping")
+        del self.map["questions"]["cup"]
+        self.assertEqual(self.row(self.run_projection())["unavailable_state"], "missing_market")
+        self.map = None
+        out = self.run_projection()
+        self.assertEqual(out["covered_questions"], [])
+
+    def test_invalid_mapping_is_not_used(self):
+        def duplicate(m):
+            m["questions"]["cup"]["winner"]["markets"][1]["market_id"] = "SYN-WIN-ANTS"
+
+        def unmapped(m):
+            m["questions"]["cup"]["winner"]["markets"].pop()
+
+        def wrong_season(m):
+            m["season"] = "GL98"
+
+        def definition(m):
+            m["questions"]["cup"]["settles"] = "Something else."
+
+        for broken, state in ((duplicate, "ambiguous_mapping"), (unmapped, "missing_market"),
+                              (wrong_season, "incompatible_definition"), (definition, "incompatible_definition")):
+            with self.subTest(case=broken.__name__):
+                self.map = mapping(self.season)
+                broken(self.map)
+                row = self.row(self.run_projection())
+                self.assertEqual((row["state"], row["unavailable_state"]), ("unavailable", state))
+                self.assertNoEstimate(row)
+
+    def test_published_reasons_carry_no_market_ids_or_prices(self):
+        def duplicate(m):
+            m["questions"]["cup"]["winner"]["markets"][1]["market_id"] = "SYN-WIN-ANTS"
+
+        def bad_runner_up(m):
+            m["questions"]["cup"]["runner_up"]["sources"][0]["markets"][0]["market_id"] = "SYN-WIN-BEES"
+
+        for broken in (duplicate, bad_runner_up, None):
+            self.map = mapping(self.season)
+            if broken:
+                broken(self.map)
+            else:
+                self.quotes = quotes(win={"Ants": 0.5, "Bees": 0.5, "Cats": 0.3, "Dogs": 0.1})
+            text = json.dumps(self.run_projection())
+            self.assertNotIn("SYN-", text)
+            self.assertNotIn("1.40", text)
+
+    def test_ambiguous_name_is_never_guessed(self):
+        self.season["categories"][0].pop("choices")
+        self.map = mapping(self.season)
+        self.picks["p1"]["cup"] = "Ant"  # near, but not a mapped answer or a listed alias
+        out = self.run_projection()
+        row = self.row(out)
+        self.assertEqual((row["state"], row["unavailable_state"]), ("unavailable", "ambiguous_mapping"))
+        self.assertNotIn("Ant", json.dumps(out["excluded_questions"]))  # no pick text in the reasons
+        self.assertNotIn("cup", out["covered_questions"])
+        self.picks["p1"]["cup"] = "  ANTS "
+        self.assertAlmostEqual(self.row(self.run_projection())["expected"], 1.57)
+
+
+class TestComparableSet(Case):
+    def test_common_set_and_ranking(self):
+        out = self.run_projection()
+        self.assertEqual(out["covered_questions"], ["cup", "prop"])
+        self.assertTrue(out["ranked"])
+        # p1 2.17, p2 3.50 + 2.40 = 5.90, p3 2.19 + 2.40 = 4.59
+        self.assertEqual([(e["player"], e["projected_total"], e["rank"]) for e in out["players"]],
+                         [("p2", 5.9, 1), ("p3", 4.59, 2), ("p1", 2.17, 3)])
+
+    def test_rank_is_suppressed_below_the_minimum(self):
+        self.settings = probabilities.Settings(**{**vars(SETTINGS), "min_comparable_questions": 3})
+        out = self.run_projection()
+        self.assertFalse(out["ranked"])
+        self.assertEqual([e["rank"] for e in out["players"]], [None, None, None])
+        self.assertEqual([e["player"] for e in out["players"]], self.season["players"])
+        self.assertIn("No ranking", out["rank_note"])
+        self.assertIn("below the minimum of 3", out["rank_note"])
+
+    def test_one_contestants_gap_removes_the_question_for_all(self):
+        self.season["categories"][0].pop("choices")
+        self.map = mapping(self.season)
+        self.picks["p3"]["cup"] = "Eels"
+        out = self.run_projection()
+        self.assertEqual(self.row(out, "p1")["state"], "full")
+        self.assertEqual(out["covered_questions"], ["prop"])
+        self.assertAlmostEqual(self.player(out, "p1")["expected_remaining"], 0.60)
+
+    def test_ties_share_a_rank(self):
+        self.picks["p3"] = dict(self.picks["p2"])
+        out = self.run_projection()
+        self.assertEqual([e["rank"] for e in out["players"]], [1, 1, 3])
+
+    def test_no_pick_and_withdrawn_are_certain_zeros(self):
+        del self.picks["p1"]["cup"]
+        self.season["withdrawn_dnp_players"] = ["p3"]
+        out = self.run_projection()
+        self.assertEqual((self.row(out, "p1")["state"], self.row(out, "p1")["expected"]), ("no_pick", 0.0))
+        self.assertEqual((self.row(out, "p3")["state"], self.row(out, "p3")["expected"]), ("withdrawn", 0.0))
+        self.assertEqual(out["covered_questions"], ["cup", "prop"])
+        self.assertAlmostEqual(self.player(out, "p3")["projected_total"], 0.0)
+
+    def test_certain_zeros_alone_do_not_cover_a_question(self):
+        for player_picks in self.picks.values():
+            del player_picks["cup"]
+        out = self.run_projection()
+        self.assertEqual(out["covered_questions"], ["prop"])
+        self.assertEqual(self.excluded(out)["cup"], "no contestant has a pick to estimate")
+
+
+class TestResolution(Case):
+    def test_official_settlement_uses_the_scorer_and_removes_the_estimate(self):
+        self.results = {"cup": {"status": "final", "winner": "Cats", "runner_up": "Ants"}}
+        out = self.run_projection()
+        official = glcore.score_season_data(self.season, self.picks, self.results, None)
+        for pid in self.season["players"]:
+            row = self.row(out, pid)
+            self.assertEqual((row["state"], row["points"]), ("settled", official["categories"][0]["points_awarded"][pid]))
+            self.assertNoEstimate(row)
+            self.assertEqual(self.player(out, pid)["actual"], official["current"][pid])
+        self.assertEqual(self.player(out, "p1")["actual"], 3)
+        self.assertEqual(self.player(out, "p3")["actual"], 5)
+        self.assertAlmostEqual(self.player(out, "p3")["projected_total"], 5 + 2.40)
+        self.assertEqual((out["unsettled_questions"], out["covered_questions"]), (["prop"], ["prop"]))
+
+    def assertAwaiting(self, out):
+        for pid in self.season["players"]:
+            row = self.row(out, pid)
+            self.assertEqual(row["state"], "awaiting_certification")
+            self.assertNoEstimate(row)
+            self.assertEqual(self.player(out, pid)["actual"], 0)
+        self.assertNotIn("cup", out["covered_questions"])
+
+    def test_completed_event_awaits_certification(self):
+        self.states = {"cup": "completed"}
+        self.assertAwaiting(self.run_projection())
+
+    def test_event_date_passed(self):
+        self.now = dt.datetime(2027, 6, 3, tzinfo=dt.timezone.utc)
+        self.quotes = quotes(now=self.now)
+        self.assertAwaiting(self.run_projection())
+        self.states = {"cup": "in_progress", "prop": "scheduled"}  # a postponed event still has prices
+        self.assertEqual(self.row(self.run_projection())["state"], "full")
+
+    def test_uncertified_result_awaits_certification(self):
+        self.results = {"cup": {"status": "live", "winner": "Ants"}}
+        self.assertAwaiting(self.run_projection())
+
+    def test_closed_or_settled_markets_await_certification(self):
+        for status in ("closed", "settled"):
+            with self.subTest(status=status):
+                self.quotes = [probabilities.Quote(**{**vars(q), "status": status}) if "-WIN-" in q.market_id else q
+                               for q in quotes()]
+                self.assertAwaiting(self.run_projection())
+
+    def test_another_outcomes_closed_market_only_makes_the_event_unusable(self):
+        self.quotes = change(self.quotes, "WIN", "Dogs", status="settled")
+        row = self.row(self.run_projection())
+        self.assertEqual((row["state"], row["unavailable_state"]), ("unavailable", "settled_market"))
+
+    def test_cancelled_and_postponed(self):
+        self.results = {"cup": {"status": "cancelled"}, "prop": {"status": "postponed"}}
+        out = self.run_projection()
+        self.assertEqual((self.row(out)["state"], self.row(out)["points"]), ("cancelled", 0))
+        self.assertEqual(self.row(out, "p1", "prop")["unavailable_state"], "postponed")
+        self.assertEqual((out["unsettled_questions"], out["covered_questions"]), (["prop"], []))
+
+    def test_unknown_event_state(self):
+        self.states = {"cup": "over"}
+        with self.assertRaises(ValueError):
+            self.run_projection()
+
+
+class TestMarketSettlement(Case):
+    """Settlements shape a projection and never anything official."""
+
+    def eliminate_dogs(self):
+        self.quotes = quotes(win={"Ants": 0.25, "Bees": 0.45, "Cats": 0.30, "Dogs": 0.10},
+                             final={"Ants": 0.45, "Bees": 0.95, "Cats": 0.60, "Dogs": 0.10})
+        self.quotes = settle(settle(self.quotes, "WIN", "Dogs", "no"), "FINAL", "Dogs", "no")
+
+    def test_eliminated_pick_is_a_known_zero_and_stays_comparable(self):
+        self.eliminate_dogs()
+        self.picks["p1"]["cup"] = "Dogs"
+        out = self.run_projection()
+        row = self.row(out)
+        self.assertEqual((row["state"], row["expected"]), ("full", 0.0))
+        self.assertNotIn("unavailable_state", row)
+        self.assertIn("eliminated_per_market", row["flags"])
+        self.assertIn("not an official result", row["reason"])
+        self.assertAlmostEqual(self.row(out, "p2")["expected"], 5 * 0.45 + 3 * 0.50)
+        self.assertEqual(out["covered_questions"], ["cup", "prop"])
+        self.assertTrue(out["ranked"])
+        self.assertEqual(self.player(out)["actual"], 0)  # nothing official moved
+        self.assertTrue(any("not official results" in w for w in self.player(out)["warnings"]))
+        self.assertEqual(self.row(out, "p2")["flags"], [])
+        self.assertNotIn("reason", self.row(out, "p2"))
+
+    def test_winner_settled_yes_awaits_certification_for_everyone(self):
+        for team in TEAMS:  # whatever the other markets still say, forecasting stops
+            with self.subTest(team=team):
+                self.quotes = settle(quotes(), "WIN", team, "yes")
+                out = self.run_projection()
+                for pid in self.season["players"]:
+                    self.assertEqual(self.row(out, pid)["state"], "awaiting_certification")
+                    self.assertNoEstimate(self.row(out, pid))
+                    self.assertEqual(self.player(out, pid)["actual"], 0)
+                self.assertEqual(out["covered_questions"], ["prop"])
+                self.assertEqual(out["excluded_questions"][0]["states"], ["awaiting_certification"])
+                self.assertIn("not certified", self.excluded(out)["cup"])
+
+    def test_an_exact_answer_settled_yes_awaits_certification(self):
+        self.quotes = settle(self.quotes, "PROP", "No", "yes")
+        out = self.run_projection()
+        self.assertEqual(self.row(out, "p1", "prop")["state"], "awaiting_certification")
+        self.assertEqual(self.row(out)["state"], "full")
+
+    def test_decided_finalists_then_runner_up(self):
+        self.quotes = quotes(win={"Ants": 0.10, "Bees": 0.60, "Cats": 0.40, "Dogs": 0.10})
+        for team in ("Ants", "Dogs"):
+            self.quotes = settle(settle(self.quotes, "WIN", team, "no"), "FINAL", team, "no")
+        for team in ("Bees", "Cats"):
+            self.quotes = settle(self.quotes, "FINAL", team, "yes")
+        out = self.run_projection()
+        self.assertEqual((self.row(out)["state"], self.row(out)["expected"]), ("full", 0.0))  # Ants
+        self.assertAlmostEqual(self.row(out, "p2")["expected"], 5 * 0.60 + 3 * 0.40)  # Bees
+        self.assertAlmostEqual(self.row(out, "p3")["expected"], 5 * 0.40 + 3 * 0.60)  # Cats
+        self.assertIn("settled_yes_per_market", self.row(out, "p2")["flags"])
+        self.assertEqual(out["covered_questions"], ["cup", "prop"])
+
+    def test_eliminated_winner_without_runner_up_is_only_a_lower_bound(self):
+        self.eliminate_dogs()
+        self.map["questions"]["cup"] = entry(self.season["categories"][0], "winner_only")
+        self.picks["p1"]["cup"] = "Dogs"
+        row = self.row(self.run_projection())
+        self.assertEqual((row["state"], row["lower_bound"]), ("partial", 0.0))
+        self.assertIn("winner tier only", row["reason"])
+        self.assertIn("not an official result", row["reason"])
+
+    def test_a_thin_long_shot_blocks_only_its_own_pickers(self):
+        self.quotes = change(self.quotes, "WIN", "Dogs", bid=0.0, ask=0.20)  # midpoint 0.10, spread 0.20
+        self.picks["p1"]["cup"] = "Dogs"
+        for changes, state in (({}, "wide_spread"), ({"ask": 0.01, "volume": 0, "open_interest": 0}, "low_liquidity")):
+            with self.subTest(state=state):
+                rows = change(self.quotes, "WIN", "Dogs", **changes)
+                if changes:  # keep the event's sum in the band
+                    rows = change(rows, "WIN", "Ants", bid=0.31, ask=0.33)
+                out = ep.project(self.season, self.picks, {}, self.map, rows, self.settings, now=self.now)
+                row = self.row(out)
+                self.assertEqual((row["state"], row["unavailable_state"]), ("unavailable", state))
+                self.assertNoEstimate(row)
+                for pid, cid in (("p2", "cup"), ("p3", "cup"), ("p1", "prop")):
+                    self.assertEqual(self.row(out, pid, cid)["state"], "full")
+                self.assertEqual(out["covered_questions"], ["prop"])
+
+    def test_closed_but_unsettled_is_neither_zero_nor_one(self):
+        self.quotes = change(self.quotes, "WIN", "Dogs", status="closed")
+        self.picks["p1"]["cup"] = "Dogs"
+        out = self.run_projection()
+        self.assertEqual(self.row(out)["state"], "awaiting_certification")
+        self.assertNoEstimate(self.row(out))
+        row = self.row(out, "p2")
+        self.assertEqual((row["state"], row["unavailable_state"]), ("unavailable", "closed_market"))
+        self.assertNoEstimate(row)
+
+
+class TestPrivacyGate(Case):
+    def refuse(self, **changes):
+        self.season = season(**changes)
+        with self.assertRaises(PrivacyViolationError) as ctx:
+            self.run_projection()
+        for pick in ("Ants", "Bees", "Cats", "Yes"):
+            self.assertNotIn(pick, str(ctx.exception))
+
+    def test_unrevealed_seasons_are_refused(self):
+        for status in ("planning", "picks_open", "open", "locked", "closed", "mystery"):
+            self.refuse(status=status)
+        self.refuse(picks_revealed=False)
+        self.refuse(reveal_authorization=None)
+        self.refuse(reveals_at="2099-01-01T00:00:00Z")
+
+    def test_a_future_now_does_not_unlock_a_reveal(self):
+        self.now = dt.datetime(2100, 1, 1, tzinfo=dt.timezone.utc)
+        self.quotes = quotes(now=self.now)
+        self.refuse(reveals_at="2099-01-01T00:00:00Z",
+                    reveal_authorization={"approved_by": "X", "approved_at": "2026-11-01T23:00:00Z"})
+
+    def test_refused_even_without_picks(self):
+        self.picks = {}
+        self.refuse(status="locked")
+
+    def test_output_never_prints(self):
+        import contextlib
+        import io
+        buffer = io.StringIO()
+        with contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(buffer):
+            self.run_projection()
+        self.assertEqual(buffer.getvalue(), "")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -208,7 +208,92 @@ async function checkMarketsFreshness() {
   assert.doesNotMatch(daily.html, /once an hour/);
 }
 
+// Projections view (Phase 6.3). All data here is synthetic; the real build publishes none.
+async function runProjectionsPage({ advertised = true, status = "active", expiresIn = 20, extra = {} } = {}) {
+  const hours = (n) => new Date(Date.now() + n * 3600e3).toISOString();
+  const cat = (id, name) => ({ id, name, group: "Sports", type: "winner_runnerup", points: [5, 3], status: "pending",
+    result: {}, picks: { p1: "Ants", p2: "Bees" }, points_awarded: {}, detail: {}, market: {} });
+  const season = {
+    generated_at: hours(-1), ...(advertised ? { projections_file: "data/GL99-projections.json" } : {}),
+    season: { id: "GL99", year: 2027, status, settlement_date: "2027-12-23", picks_close: "2026-11-01T05:00:00Z", players: ["p1", "p2"] },
+    players: [{ id: "p1", name: "Synthetic One" }, { id: "p2", name: "Synthetic Two" }],
+    categories: [cat("full", "Full Cup"), cat("part", "Part Cup"), cat("wait", "Waiting Cup"), cat("none", "Thin Cup")],
+    standings_current: [{ player: "p1", points: 3, rank: 1 }, { player: "p2", points: 0, rank: 2 }],
+    standings_projected: [{ player: "p1", points: 3, rank: 1 }, { player: "p2", points: 0, rank: 2 }],
+    champions: [], market_caps: {}, today: {},
+  };
+  const rows = (full) => [{ id: "full", state: "full", expected: full, flags: ["stale"] },
+    { id: "part", state: "partial", lower_bound: 1.15, unavailable_state: "missing_market", flags: ["eliminated_per_market"] },
+    { id: "wait", state: "awaiting_certification" },
+    { id: "none", state: "unavailable", unavailable_state: "wide_spread" }];
+  const entry = (player, actual, full, rank) => ({ player, actual, expected_remaining: full, projected_total: actual + full,
+    rank, covered_questions: 1, unsettled_questions: 4, oldest_observation: hours(-4), warnings: ["Some prices are stale."], questions: rows(full) });
+  const projections = {
+    season: "GL99", ranked: true, rank_note: "Ranked on 1 unsettled question(s).", covered_questions: ["full"],
+    unsettled_questions: ["full", "part", "wait", "none"], oldest_observation: hours(-4), stale_after: hours(-1),
+    expires_after: hours(expiresIn), warnings: ["Some prices are stale."],
+    excluded_questions: [{ id: "part", name: "Part Cup", states: ["partial"] },
+      { id: "wait", name: "Waiting Cup", states: ["awaiting_certification"] }],
+    players: [entry("p1", 3, 1.5678, 1), entry("p2", 0, 3.5, 2)], ...extra,
+  };
+  const index = { active: "GL99", seasons: [{ id: "GL99", title: "GL99", status }], players: {}, history: [] };
+  const location = { hash: "#projections" };
+  const elements = { "#season": { options: [], addEventListener() {} }, "#tabs": { children: [] }, "#sub": {}, "#foot": {}, "#view": {} };
+  const errors = [];
+  const requests = [];
+  vm.runInNewContext(fs.readFileSync(path.join(SITE_DIR, "app.js"), "utf8"), {
+    location,
+    history: { replaceState: (_state, _title, hash) => { location.hash = hash; } },
+    window: { addEventListener() {} },
+    document: { addEventListener() {}, querySelector: (s) => elements[s] ?? null, body: { classList: { toggle() {} } } },
+    fetch: async (url) => {
+      requests.push(url);
+      const body = url === "data/index.json" ? index : url === "data/GL99.json" ? season : projections;
+      return { ok: true, json: async () => structuredClone(body) };
+    },
+    console: { error: (error) => errors.push(error) },
+  });
+  for (let i = 0; i < 4; i += 1) await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(errors, []);
+  return { html: elements["#view"].innerHTML, tabs: elements["#tabs"].innerHTML, hash: location.hash, requests };
+}
+
+async function checkProjectionsView() {
+  const { html, tabs, hash } = await runProjectionsPage();
+  assert.equal(hash, "#projections");
+  assert.match(tabs, /data-tab="projections" aria-selected="true">Projections</);
+  assert.match(html, /Projection from prediction-market prices: not official; points are awarded only from certified results\./);
+  assert.match(html, /Expected points are points multiplied by chance/);
+  assert.match(html, /1 of 4 unsettled questions/);
+  assert.match(html, /Synthetic One<\/td>\s*<td class="num">3<\/td>\s*<td class="num">1\.6<\/td>\s*<td class="num big">4\.6</);
+  assert.doesNotMatch(html, /1\.5678|4\.5678/, "fractions are shown with one decimal");
+  assert.match(html, /≥ 1\.1|≥ 1\.2/);
+  assert.match(html, /Lower bound from the winner price only · not in the total · uses a market settlement, not an official result/);
+  assert.match(html, /Awaiting official result/);
+  assert.match(html, /No estimate: buy and sell prices too far apart/);
+  assert.match(html, /Oldest price used: /);
+  assert.match(html, /Some prices are stale\./);
+  assert.match(html, /Not in the totals[\s\S]*Waiting Cup[\s\S]*awaiting the official result/);
+  assert.doesNotMatch(html, /kalshi|Source:/i, "no provider is named without permission");
+
+  const attributed = await runProjectionsPage({ extra: { source_label: "Synthetic Exchange" } });
+  assert.match(attributed.html, /Source: Synthetic Exchange/);
+
+  const old = await runProjectionsPage({ expiresIn: -1 });
+  assert.match(old.html, /out of date, so estimates are hidden/);
+  assert.doesNotMatch(old.html, />1\.6<|>4\.6<|≥ 1\./);
+
+  for (const options of [{ advertised: false }, { status: "planning" }]) {
+    const hidden = await runProjectionsPage(options);
+    assert.doesNotMatch(hidden.tabs, /projections/i);
+    assert.equal(hidden.hash, "#standings");
+    assert.doesNotMatch(hidden.html, /Expected points/);
+    if (options.advertised === false) assert(!hidden.requests.some((url) => url.includes("projections")));
+  }
+}
+
 async function main() {
+  await checkProjectionsView();
   await checkMarketsFreshness();
   await checkHistoricalNavigation();
   await checkPicksRequireInvitation();
@@ -603,6 +688,7 @@ async function main() {
           "historical-navigation",
           "picks-require-invitation",
           "markets-freshness",
+          "projections-view",
         ],
       },
       null,
