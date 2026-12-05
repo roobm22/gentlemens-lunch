@@ -30,3 +30,6 @@ drafts/
 *-public-reveal.json
 *.private.json
 private-exports/
+# Provider market data and anything derived from it never enter Git (Phase 6.3)
+seasons/*/probability_snapshot.json
+site/data/*-projections.json
