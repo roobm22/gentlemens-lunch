@@ -96,12 +96,14 @@ class _Priced:
         self.finalists: list[prob.Event] = []
         self.runner_up_failure: tuple[str, str] | None = None
 
-        entry = ((mapping or {}).get("questions") or {}).get(cat["id"]) if isinstance(mapping, dict) else None
+        questions = mapping.get("questions") if isinstance(mapping, dict) else None
+        entry = questions.get(cat["id"]) if isinstance(questions, dict) else None
         tier_name = market_map.TOP_TIER[cat["type"]]
         mine = [p for p in problems if p.question in (None, cat["id"])]
         blocking = [p for p in mine if p.tier in (None, tier_name)]
+        # A problem's message names market ids, so only `market_map.py --check` prints it.
         if blocking:
-            self.failure = (blocking[0].state, f"the market mapping is invalid: {blocking[0].message}")
+            self.failure = (blocking[0].state, "the market mapping is invalid")
         elif not entry:
             self.failure = (prob.MISSING_MARKET, "no market is mapped for this question")
         elif entry["coverage"] not in market_map.MAPPABLE:
@@ -120,7 +122,7 @@ class _Priced:
             return
         broken = [p for p in mine if p.tier == "runner_up"]
         if broken:
-            self.runner_up_failure = (broken[0].state, f"the runner-up mapping is invalid: {broken[0].message}")
+            self.runner_up_failure = (broken[0].state, "the runner-up mapping is invalid")
         elif "runner_up" not in entry:
             self.runner_up_failure = (prob.MISSING_MARKET, "no runner-up market is mapped")
         else:

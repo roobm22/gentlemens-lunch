@@ -93,6 +93,12 @@ class TestValidation(MapCase):
         self.cup["runner_up"]["sources"][0]["outcome"] = "reaches_semifinal"
         self.assertRejected("sources must be", "incompatible_definition", tier="runner_up")
 
+    def test_malformed_shapes_are_reported_not_raised(self):
+        self.cup["runner_up"]["sources"] = [{"outcome": ["reaches_final"]}]
+        self.assertRejected("sources must be", "incompatible_definition", tier="runner_up")
+        self.map["questions"] = ["cup"]
+        self.assertRejected("expected an object with 'questions'", "incompatible_definition", question=None)
+
     def test_runner_up_event_must_match_the_winner_event(self):
         self.cup["runner_up"]["sources"][0]["event"] = {"id": "synthetic-other-cup", "year": 2027}
         self.assertRejected("its event differs", "incompatible_definition", tier="runner_up")

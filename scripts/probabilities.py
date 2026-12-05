@@ -262,7 +262,8 @@ def evaluate_event(markets: Mapping[str, str], quotes: Mapping[str, Sequence[Quo
     total = sum(p.midpoint for p in own.values())
     low, high = (bound * places for bound in settings.event_sum_per_place)
     if not low - EPS <= total <= high + EPS:
-        return _failed_event(INCONSISTENT, f"midpoints sum to {total:.2f}, outside {low:.2f}-{high:.2f}", own, total)
+        # Reasons can reach a published file, so they never quote a price or a market id.
+        return _failed_event(INCONSISTENT, "the event's midpoints sum outside the accepted band", own, total)
     scaled = {a: p.midpoint * places / total for a, p in own.items()}
     if any(v > 1 + EPS for v in scaled.values()):
         return _failed_event(INCONSISTENT, "a normalized probability would exceed 1", own, total)

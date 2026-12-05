@@ -209,7 +209,7 @@ def _check_runner_up(cid: str, node: Any, winners: list[str], event: dict, cat: 
         add(cid, "runner_up", bad, f"only the '{RUNNER_UP_RULE}' rule can be derived from finalist markets")
     kinds = [s.get("outcome") if isinstance(s, dict) else None for s in node["sources"]]
     kind = kinds[0]
-    if kind not in FINALIST_SOURCES or kinds != [kind] * FINALIST_SOURCES[kind][1]:
+    if not isinstance(kind, str) or kind not in FINALIST_SOURCES or kinds != [kind] * FINALIST_SOURCES[kind][1]:
         add(cid, "runner_up", bad, "sources must be one 'reaches_final' set or two 'wins_conference' sets")
         return
     covered: list[str] = []

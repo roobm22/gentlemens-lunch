@@ -81,7 +81,9 @@ class TestDisabled(unittest.TestCase):
             market_map.validate(mapping(season()), season())
         self.assertTrue(event.outcomes)
         self.assertTrue(any(p.endswith("market_map.json") for p in opened), "the spy saw no reads")
-        self.assertEqual([p for p in opened if "picks" in p or "results" in p or "private" in p], [])
+        private = str(REPO / "private")
+        self.assertEqual([p for p in opened
+                          if Path(p).name in ("picks.json", "results.json") or p.startswith(private)], [])
 
     def test_no_trading_code(self):
         for path in code_files():

@@ -228,6 +228,23 @@ class TestCoverage(Case):
                 self.assertEqual((row["state"], row["unavailable_state"]), ("unavailable", state))
                 self.assertNoEstimate(row)
 
+    def test_published_reasons_carry_no_market_ids_or_prices(self):
+        def duplicate(m):
+            m["questions"]["cup"]["winner"]["markets"][1]["market_id"] = "SYN-WIN-ANTS"
+
+        def bad_runner_up(m):
+            m["questions"]["cup"]["runner_up"]["sources"][0]["markets"][0]["market_id"] = "SYN-WIN-BEES"
+
+        for broken in (duplicate, bad_runner_up, None):
+            self.map = mapping(self.season)
+            if broken:
+                broken(self.map)
+            else:
+                self.quotes = quotes(win={"Ants": 0.5, "Bees": 0.5, "Cats": 0.3, "Dogs": 0.1})
+            text = json.dumps(self.run_projection())
+            self.assertNotIn("SYN-", text)
+            self.assertNotIn("1.40", text)
+
     def test_ambiguous_name_is_never_guessed(self):
         self.season["categories"][0].pop("choices")
         self.map = mapping(self.season)
