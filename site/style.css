@@ -196,11 +196,16 @@ table { width: 100%; border-collapse: collapse; }
 .proj-disclaimer { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--gold-soft); color: var(--gold); font-size: .95rem; }
 .proj-warn { margin: 8px 0 0; color: var(--burgundy); font-size: .88rem; font-weight: 600; }
 .proj-table th, .proj-table td { padding-inline: 5px; }
-.proj-table .name { overflow-wrap: anywhere; }
+.proj-table .name { overflow-wrap: break-word; } /* "anywhere" lets the column collapse and split short names */
 .proj-player { align-self: start; }
 .proj-player summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; min-height: 32px; align-items: center; cursor: pointer; font-weight: 700; }
 .proj-pts { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 480px) { .proj-table th { letter-spacing: 0; font-size: .7rem; } }
+@media (max-width: 400px) { /* five columns on a phone */
+  .proj-table th, .proj-table td { padding-inline: 2px; }
+  .proj-table th { text-transform: none; }
+  .proj-table .rank { width: 1.4em; }
+}
 
 /* history & rules */
 .hof li { padding: 10px 0; border-top: 1px solid var(--line); list-style: none; }
