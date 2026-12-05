@@ -503,6 +503,8 @@ class TestD1ScoringBridgeAndPhase4Integration(unittest.TestCase):
                     "--sqlite", str(db_path),
                     "--competition", "SYNTH-GL27",
                     "--mode", "public-reveal",
+                    # Pinned just before the synthetic reveal so the check never expires with the real clock.
+                    "--as-of", "2026-12-05T04:59:30.000Z",
                     "--out", str(pub_export_path),
                 ],
                 expect_ok=False,
