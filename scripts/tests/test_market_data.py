@@ -187,6 +187,12 @@ class TestRefresh(Case):
         self.assertEqual(out["latest"]["AAA"], 100.0)
         self.assertIn("latest:AAA", out["refresh"]["retained"])
 
+    def test_seconds_of_server_jitter_are_not_an_older_quote(self):
+        first = self.refresh()
+        jitter = Quote(100.5, QUOTED - dt.timedelta(seconds=5), "USD", "AAA", "Triple A")
+        out = self.refresh(first, LATER, feed=Feed(default=jitter))
+        self.assertEqual((out["latest"]["AAA"], out["refresh"]["status"]), (100.5, "complete"))
+
     def test_an_old_quote_from_a_successful_request_is_stale(self):
         out = self.refresh(feed=Feed(default=Quote(10.0, NOW - dt.timedelta(days=3), "USD")))
         self.assertEqual(out["refresh"]["status"], "complete")
@@ -447,6 +453,11 @@ class TestDeployedBaseline(Case):
         self.assertNotIn("surprise", out)
         self.assertEqual(out["latest"]["BBB"], self.main["latest"]["BBB"])
         self.assertNotIn("extra", out["observations"]["latest"]["AAA"])
+
+    def test_an_incomplete_rate_check_is_not_copied(self):
+        broken = copy.deepcopy(self.deployed)
+        broken["rate_checks"]["rate"] = {"value": 9.0, "retrieved_at": "2027-03-03T16:30+00:00"}
+        self.assertEqual(self.merge(self.main, broken)["rate_checks"], self.main["rate_checks"])
 
     def test_times_in_the_future_are_not_believed(self):
         out = self.merge(self.main, self.deployed, NOW - dt.timedelta(hours=2))

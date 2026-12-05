@@ -222,7 +222,8 @@ def merge_observations(previous: dict, symbols: list[str], cap_tickers: list[str
         for sym in wanted:
             new, old = (meta.get(key) or {}).get(sym), details.get(sym)
             new_time, old_time = _time((new or {}).get("observed_at")), _time((old or {}).get("observed_at"))
-            older = bool(_valid(values.get(sym)) and new_time and old_time and new_time < old_time)
+            # Small differences between a provider's servers are not an older quote.
+            older = bool(_valid(values.get(sym)) and new_time and old_time and new_time < old_time - SKEW)
             if sym in fresh and not older:
                 values[sym], times[sym] = fresh[sym], stamp
                 updated += 1
@@ -472,7 +473,10 @@ def merge_snapshots(main: dict, deployed: dict | None, symbols: list[str], cap_t
     for iid, check in (deployed.get("rate_checks") or {}).items():
         theirs = _time((check or {}).get("retrieved_at"))
         mine = _time(((main.get("rate_checks") or {}).get(iid) or {}).get("retrieved_at"))
-        if (iid in (registry.get("instruments") or {}) and theirs and theirs <= now + SKEW
+        complete = (theirs and check.get("provider") in (registry.get("providers") or {})
+                    and isinstance(check.get("id"), str) and isinstance(check.get("unit"), str)
+                    and check.get("role") in ("primary", "backup"))
+        if (iid in (registry.get("instruments") or {}) and complete and theirs <= now + SKEW
                 and _valid(check.get("value")) and (mine is None or theirs > mine)):
             changed = True
             out.setdefault("rate_checks", {})[iid] = _allow(check, (
@@ -555,7 +559,10 @@ def refresh_latest(sid: str, deployed: str | None = None, schedule: str | None =
     now = dt.datetime.now(dt.timezone.utc)
     previous = on_disk
     if deployed:
-        previous = merge_snapshots(on_disk, load_deployed(deployed, sid), syms, cap_tickers, registry, now)
+        try:
+            previous = merge_snapshots(on_disk, load_deployed(deployed, sid), syms, cap_tickers, registry, now)
+        except Exception as e:  # noqa: BLE001 (a malformed snapshot must not stop the refresh)
+            print(f"WARN deployed snapshot for {sid} ignored: {type(e).__name__}", file=sys.stderr)
     if restore_only:
         if previous != on_disk:
             save_json(path, previous)
