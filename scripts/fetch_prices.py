@@ -398,7 +398,8 @@ def detect_flags(registry: dict, season: dict, previous: dict, merged: dict, wan
         raised = _time(flag.get("raised_at"))
         target = (flag.get("series"), flag.get("symbol"))
         if key in found:
-            found[key]["raised_at"] = flag.get("raised_at") or found[key]["raised_at"]
+            if flag.get("type") != "unusual_move":  # a new move starts its own day
+                found[key]["raised_at"] = flag.get("raised_at") or found[key]["raised_at"]
         elif flag.get("type") == "unusual_move":
             if target in now_wanted and raised and now - raised < window:
                 found[key] = flag

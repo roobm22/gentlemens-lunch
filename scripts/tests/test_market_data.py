@@ -304,6 +304,13 @@ class TestFlags(Case):
         next_day = self.refresh(same_day, NOW + dt.timedelta(hours=26), feed=yahoo(aaa=130.0))
         self.assertEqual(self.flags(next_day, "unusual_move"), [])
 
+    def test_a_second_move_starts_its_own_day(self):
+        first = self.refresh()
+        moved = self.refresh(first, LATER, feed=yahoo(aaa=130.0))
+        again = self.refresh(moved, NOW + dt.timedelta(hours=20), feed=yahoo(aaa=170.0))
+        flag = self.flags(again, "unusual_move")[0]
+        self.assertEqual(flag["raised_at"], "2027-03-04T12:00+00:00")
+
     def test_threshold_is_configurable(self):
         first = self.refresh()
         self.reg["anomaly"] = {**self.reg["anomaly"], "unusual_move_percent": {"equity": 50}}
