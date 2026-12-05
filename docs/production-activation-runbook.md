@@ -25,7 +25,7 @@ Confirm each item below with both maintainers (`Robert` and `Jack`) before modif
 3. **Private Contestant Roster Verification (`#3`):**
    - Verify `~/.config/gentlemens-lunch/gl27-roster.private.json` (`chmod 600`, outside Git) contains all **9** approved contestants (8 returning `GL16`–`GL26` players plus `mike` with `"returningFromHistory": false`) and verified private email addresses.
 4. **Intake method:**
-   - The website (Cloudflare Worker + D1) is the sole GL27 submission method. Google Forms was retired on 2026-12-04 by maintainer decision; the website is the sole submission method. Historical Form records and evidence are retained outside the repo and were not reconciled into D1.
+   - The website (Cloudflare Worker + D1) is the sole GL27 submission method. Google Forms was retired on 2026-12-04 by maintainer decision. Historical Form records and evidence are retained outside the repo and were not reconciled into D1.
 5. **Maintainer approval and staging rehearsal:**
    - Robert waived an additional independent review of PR #40. The staging recovery rehearsal verified an encrypted export restored to a disposable database, including migrations, prediction history and the audit checkpoint. Capture fresh Time Travel bookmarks before an approved production migration and verify recovery in the authorized environment.
 

@@ -13,6 +13,8 @@ Append one row per production lifecycle change, Worker release or secret change,
 
 **Live as of 2026-12-05 03:08 UTC:** all Worker changes on `main` through `e94b0c1` (PR #50, #51, #56, #58). Migration `0006` applied. **Not done:** zone-level Always Use HTTPS (the site still answers plain HTTP with `200`; the operator token has zone read only).
 
+**Update 2026-12-05:** zone owner enabled Always Use HTTPS. Verified: `http://molinagentlemen.us` → `301` HTTPS, `http://www.` → `302` `https://molinagentlemen.us/`, `http://api.…/health` → `301` HTTPS (the edge now redirects before the Worker guard runs); certificate `CN=molinagentlemen.us` (SANs include `api.`) valid to 2027-03-03; site, `/health`, `/api/competitions`, CORS preflight and invitation resolution (`401 INVITATION_INVALID` for a bad link) respond normally. Google Forms retired by maintainer decision; no production write, pause or email.
+
 ## Lifecycle and decisions
 
 | When (UTC) | Competition | Change | Approved by | Reason | Recovery bookmark | Verified |
