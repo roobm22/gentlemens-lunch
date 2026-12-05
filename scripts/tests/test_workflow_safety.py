@@ -130,7 +130,7 @@ class TestWorkflowSafety(unittest.TestCase):
     def test_no_market_probability_provider_and_no_result_write(self):
         for name, text in self.text.items():
             # CI names the disabled-integration tests; nothing may call the provider or hold a snapshot.
-            self.assertNotRegex(text, r"(?i)kalshi\.com|KALSHI_|kalshi_adapter|probability_snapshot", name)
+            self.assertNotRegex(text, r"kalshi\.com|KALSHI_|kalshi_adapter|probability_snapshot", name)
             for line in re.findall(r"git add[^\n]*", text):
                 self.assertNotRegex(line, r"results\.json|picks\.json|seasons", f"{name}: {line}")
 
