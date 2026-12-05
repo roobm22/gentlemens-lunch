@@ -70,6 +70,12 @@ def change(rows, kind: str, answer: str, **changes) -> list[Quote]:
     return [Quote(**{**values(q), **changes}) if q.market_id == target else q for q in rows]
 
 
+def settle(rows, kind: str, answer: str, result: str | None, **changes) -> list[Quote]:
+    """A copy of `rows` with one market settled: no book left, only the result."""
+    return change(rows, kind, answer, **{"status": "settled", "result": result, "bid": None, "ask": None,
+                                         **changes})
+
+
 def without(rows, kind: str, answer: str) -> list[Quote]:
     return [q for q in rows if q.market_id != market_id(kind, answer)]
 

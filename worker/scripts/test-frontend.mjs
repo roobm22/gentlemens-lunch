@@ -223,7 +223,7 @@ async function runProjectionsPage({ advertised = true, status = "active", expire
     champions: [], market_caps: {}, today: {},
   };
   const rows = (full) => [{ id: "full", state: "full", expected: full, flags: ["stale"] },
-    { id: "part", state: "partial", lower_bound: 1.15, unavailable_state: "missing_market" },
+    { id: "part", state: "partial", lower_bound: 1.15, unavailable_state: "missing_market", flags: ["eliminated_per_market"] },
     { id: "wait", state: "awaiting_certification" },
     { id: "none", state: "unavailable", unavailable_state: "wide_spread" }];
   const entry = (player, actual, full, rank) => ({ player, actual, expected_remaining: full, projected_total: actual + full,
@@ -268,7 +268,7 @@ async function checkProjectionsView() {
   assert.match(html, /Synthetic One<\/td>\s*<td class="num">3<\/td>\s*<td class="num">1\.6<\/td>\s*<td class="num big">4\.6</);
   assert.doesNotMatch(html, /1\.5678|4\.5678/, "fractions are shown with one decimal");
   assert.match(html, /≥ 1\.1|≥ 1\.2/);
-  assert.match(html, /Lower bound from the winner price only · not in the total/);
+  assert.match(html, /Lower bound from the winner price only · not in the total · uses a market settlement, not an official result/);
   assert.match(html, /Awaiting official result/);
   assert.match(html, /No estimate: buy and sell prices too far apart/);
   assert.match(html, /Oldest price used: /);

@@ -2,7 +2,11 @@
 
 Provider neutral and pure: quotes and settings come in, probabilities come out. It reads no
 files, uses no network and never sees a contestant's prediction. A quote that fails a rule
-yields no value at all, never 0, plus a state that says why.
+yields no value at all, never 0, plus a state that says why. The only exact 0 or 1 is a market
+settlement with a yes or no result, which is labelled as such and is never an official result.
+
+Two questions are kept apart. A market with a midpoint, or settled yes or no, lets its event be
+normalized. Its own value is usable only if it also passes the spread and liquidity rules.
 
 Prices are on a 0-1 scale (0.05 is 5 cents on a 1-dollar contract). The thresholds are
 configurable defaults ("probability" in data_sources.json), not evidence that a market price
@@ -26,13 +30,16 @@ AMBIGUOUS_MAPPING = "ambiguous_mapping"
 CLOSED_MARKET = "closed_market"
 SETTLED_MARKET = "settled_market"
 INCOMPATIBLE_DEFINITION = "incompatible_definition"
+ELIMINATED = "eliminated_per_market"          # settled "no": exactly 0
+SETTLED_YES = "settled_yes_per_market"        # settled "yes": exactly 1
 
+SETTLEMENTS = (ELIMINATED, SETTLED_YES)  # also flags, so a value derived from one stays labelled
 STATES = (OK, STALE, EXPIRED, MISSING_MARKET, LOW_LIQUIDITY, WIDE_SPREAD, INCONSISTENT,
-          AMBIGUOUS_MAPPING, CLOSED_MARKET, SETTLED_MARKET, INCOMPATIBLE_DEFINITION)
-USABLE = (OK, STALE)
-# When several markets of one event fail, the event takes the first of these.
+          AMBIGUOUS_MAPPING, CLOSED_MARKET, SETTLED_MARKET, INCOMPATIBLE_DEFINITION, *SETTLEMENTS)
+USABLE = (OK, STALE, *SETTLEMENTS)
+# When several markets leave one event incomplete, the event takes the first of these.
 EVENT_PRECEDENCE = (AMBIGUOUS_MAPPING, MISSING_MARKET, SETTLED_MARKET, CLOSED_MARKET, EXPIRED,
-                    INCONSISTENT, WIDE_SPREAD, LOW_LIQUIDITY)
+                    INCONSISTENT, LOW_LIQUIDITY)
 
 CLIPPED = "clipped_minor_inconsistency"  # a small negative runner-up was set to 0
 NOT_OPEN = "not_open"                    # not trading, and not known to be closed or settled
@@ -41,6 +48,9 @@ NOT_OPEN = "not_open"                    # not trading, and not known to be clos
 OPEN_STATUSES = ("open", "active")
 CLOSED_STATUSES = ("closed",)
 SETTLED_STATUSES = ("settled",)
+# A neutral quote's `result`, read only when the status is settled.
+RESULTS = {"no": (ELIMINATED, 0.0, "0 from market settlement, not an official result"),
+           "yes": (SETTLED_YES, 1.0, "1 from market settlement, not an official result")}
 
 CLOCK_SKEW = dt.timedelta(minutes=10)
 EPS = 1e-9
@@ -60,6 +70,7 @@ class Quote:
     status: str
     updated_time: str | None   # the provider's own time for the quote
     retrieved_at: str | None   # when we fetched it
+    result: str | None = None  # "yes" or "no" once settled that way; otherwise None
 
 
 QUOTE_FIELDS = tuple(f.name for f in fields(Quote))
@@ -71,6 +82,8 @@ def quote_from_dict(data: Any) -> Quote:
         raise ValueError(f"a quote needs exactly these fields: {', '.join(QUOTE_FIELDS)}")
     if not all(isinstance(data[k], str) and data[k] for k in ("market_id", "status")):
         raise ValueError("a quote needs a market_id and a status")
+    if data["result"] not in (None, *RESULTS):
+        raise ValueError("a quote's result must be 'yes', 'no' or null")
     return Quote(**data)
 
 
@@ -162,24 +175,29 @@ def _instant(text: Any) -> dt.datetime | None:
     return parsed.astimezone(dt.timezone.utc) if parsed.tzinfo else None
 
 
-def _price(value: Any) -> bool:
-    return _number(value) and 0 < value < 1
+def _is_stale(observed: dt.datetime, settings: Settings, now: dt.datetime) -> bool:
+    return now - observed > dt.timedelta(hours=settings.stale_after_hours)
 
 
 def market_probability(quotes: Sequence[Quote], settings: Settings, now: dt.datetime) -> Probability:
-    """One market's midpoint, or why it has none. `quotes` holds every row seen for the market id."""
+    """One market's midpoint or settlement, or why it has neither. `quotes` holds every row seen
+    for the market id.
+
+    A missing bid counts as 0; without an ask below 1 there is no midpoint. A result that fails
+    only the spread or liquidity rule has no value but keeps its `midpoint` for its event."""
     if not quotes:
         return unavailable(MISSING_MARKET, "no quote for the market")
     if len(quotes) > 1:
         return unavailable(AMBIGUOUS_MAPPING, "the market appears more than once in the snapshot")
     quote = quotes[0]
     status = str(quote.status).lower()
-    if status in SETTLED_STATUSES:
-        return unavailable(SETTLED_MARKET, "the market is settled")
+    settled = status in SETTLED_STATUSES
     if status in CLOSED_STATUSES:
         return unavailable(CLOSED_MARKET, "the market is closed")
-    if status not in OPEN_STATUSES:
+    if not settled and status not in OPEN_STATUSES:
         return unavailable(CLOSED_MARKET, "the market is not open", flags=(NOT_OPEN,))
+    if settled and quote.result not in RESULTS:
+        return unavailable(SETTLED_MARKET, "the market is settled without a yes or no result")
 
     retrieved = _instant(quote.retrieved_at)
     updated = _instant(quote.updated_time)
@@ -187,29 +205,37 @@ def market_probability(quotes: Sequence[Quote], settings: Settings, now: dt.date
         return unavailable(INCONSISTENT, "the quote times are missing or unreadable")
     if max(retrieved, updated or retrieved) > now + CLOCK_SKEW:
         return unavailable(INCONSISTENT, "the quote is dated in the future")
-    observed = min(retrieved, updated or retrieved)  # retrieving an old quote does not make it new
+    if not settled and quote.result is not None:
+        return unavailable(INCONSISTENT, "an open market carries a result")
+    # Retrieving an old quote does not make it new. A settlement does not age, but our look at it does.
+    observed = retrieved if settled else min(retrieved, updated or retrieved)
     times = {"observed_at": observed, "retrieved_at": retrieved}
-    age = now - observed
-    if age > dt.timedelta(hours=settings.expire_after_hours):
+    if now - observed > dt.timedelta(hours=settings.expire_after_hours):
         return unavailable(EXPIRED, f"older than {settings.expire_after_hours:g} hours", **times)
+    stale = _is_stale(observed, settings, now)
+    if settled:
+        state, value, label = RESULTS[quote.result]
+        return Probability(state=state, value=value, flags=(state, STALE) if stale else (state,),
+                           reason=label, **times)
 
-    if quote.bid in (None, 0) or quote.ask in (None, 1):
-        return unavailable(LOW_LIQUIDITY, "no bid or no ask", **times)
-    if not (_price(quote.bid) and _price(quote.ask)) or quote.bid > quote.ask:
+    bid = 0 if quote.bid is None else quote.bid
+    if quote.ask is None or (_number(quote.ask) and quote.ask >= 1):
+        return unavailable(LOW_LIQUIDITY, "no ask", **times)
+    if not (_number(bid) and _number(quote.ask) and 0 <= bid <= quote.ask and 0 < quote.ask < 1):
         return unavailable(INCONSISTENT, "bid and ask are out of range or crossed", **times)
-    if quote.ask - quote.bid > settings.max_spread + EPS:
-        return unavailable(WIDE_SPREAD, "the bid/ask spread is over the limit", **times)
+    midpoint = (bid + quote.ask) / 2
+    flags = () if quote.updated_time is not None else ("age_from_retrieval",)
+    counted = {"midpoint": midpoint, "flags": flags, **times}
+    if quote.ask - bid > settings.max_spread + EPS:
+        return unavailable(WIDE_SPREAD, "the bid/ask spread is over the limit", **counted)
     liquid = ((_number(quote.volume) and quote.volume >= settings.min_volume)
               or (_number(quote.open_interest) and quote.open_interest >= settings.min_open_interest))
     if not liquid:  # a tight spread alone is not evidence that anyone trades it
-        return unavailable(LOW_LIQUIDITY, "volume and open interest are below the floor or unknown", **times)
+        return unavailable(LOW_LIQUIDITY, "volume and open interest are below the floor or unknown", **counted)
 
-    midpoint = (quote.bid + quote.ask) / 2
-    stale = age > dt.timedelta(hours=settings.stale_after_hours)
     return Probability(
-        state=STALE if stale else OK, value=midpoint, midpoint=midpoint,
-        flags=() if quote.updated_time is not None else ("age_from_retrieval",),
-        reason=f"older than {settings.stale_after_hours:g} hours" if stale else None, **times)
+        state=STALE if stale else OK, value=midpoint,
+        reason=f"older than {settings.stale_after_hours:g} hours" if stale else None, **counted)
 
 
 # ---------------------------------------------------------------- events
@@ -221,7 +247,7 @@ class Event:
     state: str
     outcomes: Mapping[str, Probability]  # by answer; usable only when the whole set passed
     own: Mapping[str, Probability]       # by answer; each market judged on its own
-    midpoint_sum: float | None = None
+    midpoint_sum: float | None = None    # of the unsettled outcomes
     reason: str | None = None
 
     @property
@@ -245,32 +271,38 @@ def evaluate_event(markets: Mapping[str, str], quotes: Mapping[str, Sequence[Quo
                    settings: Settings, now: dt.datetime) -> Event:
     """Judge a complete outcome set (answer -> market id) and normalize it.
 
-    Every outcome must have an acceptable quote from one observation window, and the midpoints must
-    sum to within the band times `places`. Only then are they rescaled to sum to exactly `places`
-    (p = midpoint * places / sum). An incomplete or incompatible set is never rescaled."""
+    Every outcome needs a midpoint or a yes/no settlement, all from one observation window;
+    otherwise the set is incomplete and nothing in it gets a value. Settled outcomes keep their
+    exact 0 or 1 and each "yes" fills one place. The unsettled midpoints must sum to within the
+    band times the places left, and only then are they rescaled to fill exactly those places
+    (p = midpoint * left / sum). An outcome that failed only the spread or liquidity rule is
+    counted in that sum and still gets no value of its own."""
     own = {answer: market_probability(quotes.get(mid) or (), settings, now) for answer, mid in markets.items()}
     if not own:
         return _failed_event(MISSING_MARKET, "no markets are mapped", own)
     if len(set(markets.values())) != len(markets):
         return _failed_event(AMBIGUOUS_MAPPING, "one market is mapped to two outcomes", own)
-    bad = [p.state for p in own.values() if not p.usable]
+    bad = [p.state for p in own.values() if p.midpoint is None and p.state not in SETTLEMENTS]
     if bad:
         state = min(bad, key=EVENT_PRECEDENCE.index)
-        return _failed_event(state, f"{len(bad)} of {len(own)} markets in the event are unusable", own)
+        return _failed_event(state, f"{len(bad)} of {len(own)} markets in the event have no price", own)
     if not _same_window([p.retrieved_at for p in own.values()], settings):
         return _failed_event(INCONSISTENT, "the event's quotes come from different observation windows", own)
-    total = sum(p.midpoint for p in own.values())
-    low, high = (bound * places for bound in settings.event_sum_per_place)
-    if not low - EPS <= total <= high + EPS:
+    priced = {a: p.midpoint for a, p in own.items() if p.state not in SETTLEMENTS}
+    left = places - sum(p.state == SETTLED_YES for p in own.values())
+    total = sum(priced.values())
+    low, high = (bound * left for bound in settings.event_sum_per_place)
+    if left < 0 or not low - EPS <= total <= high + EPS:
         # Reasons can reach a published file, so they never quote a price or a market id.
         return _failed_event(INCONSISTENT, "the event's midpoints sum outside the accepted band", own, total)
-    scaled = {a: p.midpoint * places / total for a, p in own.items()}
+    scaled = {a: m * left / total for a, m in priced.items()}
     if any(v > 1 + EPS for v in scaled.values()):
         return _failed_event(INCONSISTENT, "a normalized probability would exceed 1", own, total)
-    state = STALE if any(p.state == STALE for p in own.values()) else OK
-    oldest = min(p.observed_at for p in own.values())  # every value depends on the whole set
-    outcomes = {a: replace(p, state=state, value=min(scaled[a], 1.0), normalized=True, observed_at=oldest,
-                           reason="includes a stale quote" if state == STALE else None)
+    state = STALE if any(_is_stale(p.observed_at, settings, now) for p in own.values()) else OK
+    oldest = min(p.observed_at for p in own.values())  # every rescaled value depends on the whole set
+    outcomes = {a: (replace(p, state=state, value=min(scaled[a], 1.0), normalized=True, observed_at=oldest,
+                            reason="includes a stale quote" if state == STALE else None)
+                    if p.state in (OK, STALE) else p)  # settled, or counted but unusable on its own
                 for a, p in own.items()}
     return Event(state=state, outcomes=outcomes, own=own, midpoint_sum=total)
 
@@ -296,6 +328,6 @@ def derive_runner_up(win: Probability, finalist: Probability, settings: Settings
             reason = "a small negative runner-up probability was set to 0"
         difference = 0.0
     return Probability(
-        state=STALE if STALE in (win.state, finalist.state) else OK, value=difference, normalized=True,
+        state=STALE if STALE in (win.state, finalist.state, *flags) else OK, value=difference, normalized=True,
         observed_at=min(win.observed_at, finalist.observed_at),
         retrieved_at=min(win.retrieved_at, finalist.retrieved_at), flags=flags, reason=reason)

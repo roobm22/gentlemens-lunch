@@ -1428,7 +1428,7 @@
     inconsistent: "prices disagree with each other",
     ambiguous_mapping: "a pick is not matched to a market",
     closed_market: "a market is not open",
-    settled_market: "part of the market has already settled",
+    settled_market: "a market settled without a yes or no result",
     incompatible_definition: "the market asks a different question",
     no_pick: "no picks to estimate",
   };
@@ -1451,6 +1451,7 @@
       value = expectedPts(row.expected);
       if (!covered) note = "Not in the total: someone else's pick here has no complete estimate";
     }
+    if (!expired && (row.flags || []).some((f) => f.endsWith("_per_market"))) note += `${note ? " · " : ""}uses a market settlement, not an official result`;
     if (!expired && (row.flags || []).includes("stale")) note += `${note ? " · " : ""}stale price`;
     return `<li><span class="who">${esc(cat.name)}</span><span class="pick">${pickText(cat, cat.picks[player])}${note ? `<span class="sub2">${esc(note)}</span>` : ""}</span><span class="proj-pts">${esc(value)}</span></li>`;
   }

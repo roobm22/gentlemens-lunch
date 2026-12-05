@@ -23,6 +23,8 @@ import publication
 import sources
 from publication import PrivacyViolationError
 
+SETTLEMENT_NOTE = "uses a market settlement, which is not an official result"
+DECIDED_NOTE = "a market has settled this question and the result is not certified yet"
 DISCLAIMER = ("Projection from prediction-market prices: not official; points are awarded only from "
               "certified results.")
 SNAPSHOT_FILE = "probability_snapshot.json"  # never tracked by Git
@@ -91,6 +93,7 @@ class _Priced:
     def __init__(self, cat: dict, mapping: dict | None, problems: Iterable[market_map.Problem],
                  quotes: Mapping, settings: prob.Settings, now: dt.datetime):
         self.settings = settings
+        self.decided = False  # the winner or answer market settled "yes": nothing left to forecast
         self.failure: tuple[str, str] | None = None
         self.top: prob.Event | None = None
         self.finalists: list[prob.Event] = []
@@ -118,6 +121,7 @@ class _Priced:
         markets = market_map.markets_of(entry[tier_name])
         self.top = prob.evaluate_event(markets, quotes, 1, settings, now)
         self.answers = list(markets)
+        self.decided = any(p.state == prob.SETTLED_YES for p in self.top.own.values())
         if cat["type"] != "winner_runnerup":
             return
         broken = [p for p in mine if p.tier == "runner_up"]
@@ -174,13 +178,20 @@ def _estimate(cat: dict, pick: Any, priced: _Priced) -> tuple[dict[str, Any], li
     points = _tier_points(cat)
     used = [win]
     if cat["type"] == "exact":
-        return _row(FULL, expected=points[0] * win.value, flags=_flags(used)), used
+        return _row(FULL, _note(used), expected=points[0] * win.value, flags=_flags(used)), used
     second = priced.runner_up(cat, answer, win)
     if not second.usable:
-        return _row(PARTIAL, f"winner tier only: {second.reason}", lower_bound=points[0] * win.value,
+        reason = "; ".join(filter(None, (f"winner tier only: {second.reason}", _note(used))))
+        return _row(PARTIAL, reason, lower_bound=points[0] * win.value,
                     unavailable_state=second.state, flags=_flags(used)), used
     used.append(second)
-    return _row(FULL, expected=points[0] * win.value + points[1] * second.value, flags=_flags(used)), used
+    return _row(FULL, _note(used), expected=points[0] * win.value + points[1] * second.value,
+                flags=_flags(used)), used
+
+
+def _note(used: list[prob.Probability]) -> str | None:
+    """The label for an estimate that rests on a market settlement."""
+    return SETTLEMENT_NOTE if any(f in prob.SETTLEMENTS for p in used for f in p.flags) else None
 
 
 # ---------------------------------------------------------------- season
@@ -213,6 +224,8 @@ def project(season: dict[str, Any], picks: dict | None, results: dict | None, ma
         cid = cat["id"]
         status, reason = _question_status(cat, results.get(cid), event_states.get(cid), now)
         priced = (_Priced(cat, mapping, problems, by_market, settings, now) if status == "open" else None)
+        if priced and priced.decided:
+            status, reason = AWAITING, DECIDED_NOTE
         for player in players:
             pick = (picks.get(player) or {}).get(cid)
             used: list[prob.Probability] = []
@@ -323,6 +336,8 @@ def _warnings(rows: list[dict]) -> list[str]:
         out.append("Some prices are stale.")
     if prob.CLIPPED in flags:
         out.append("A small negative runner-up chance was set to 0.")
+    if flags & set(prob.SETTLEMENTS):
+        out.append("Some estimates use market settlements, which are not official results.")
     if PARTIAL in states:
         out.append("Some questions have a winner price only. Their lower bounds are not in any total.")
     if UNAVAILABLE in states:

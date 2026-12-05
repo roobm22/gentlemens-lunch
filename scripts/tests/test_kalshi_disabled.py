@@ -135,11 +135,19 @@ class TestAdapter(unittest.TestCase):
         self.assertEqual(result.state, "ok")
         self.assertAlmostEqual(result.value, 0.23)
 
-    def test_empty_sides_and_bad_fields_are_unavailable(self):
-        for changes in ({"yes_bid_dollars": "0.0000"}, {"yes_ask_dollars": "1.0000"}, {"yes_bid_dollars": None},
-                        {"yes_ask_dollars": "n/a"}):
-            result = probabilities.market_probability([self.quote(**changes)], SETTINGS, NOW)
-            self.assertEqual((result.state, result.value), ("low_liquidity", None), changes)
+    def judge(self, **changes):
+        return probabilities.market_probability([self.quote(**changes)], SETTINGS, NOW)
+
+    def test_empty_ask_and_unreadable_sides_have_no_midpoint(self):
+        for changes in ({"yes_ask_dollars": "1.0000"}, {"yes_ask_dollars": None}, {"yes_ask_dollars": "n/a"},
+                        {"yes_bid_dollars": "n/a"}, {"yes_bid_dollars": "n/a", "yes_ask_dollars": "0.0200"}):
+            result = self.judge(**changes)
+            self.assertEqual((result.state, result.value, result.midpoint), ("low_liquidity", None, None), changes)
+
+    def test_empty_bid_is_a_zero_bid(self):
+        for bid in ("0.0000", None):
+            self.assertEqual(self.judge(yes_bid_dollars=bid).state, "wide_spread")
+            self.assertAlmostEqual(self.judge(yes_bid_dollars=bid, yes_ask_dollars="0.0200").value, 0.01)
 
     def test_cent_fields_are_ignored(self):
         market = {k: v for k, v in self.MARKET.items() if not k.endswith("_dollars")}
@@ -148,8 +156,17 @@ class TestAdapter(unittest.TestCase):
 
     def test_statuses(self):
         for given, expected in (("closed", "closed"), ("finalized", "settled"), ("determined", "settled"),
+                                ("amended", "settled"), ("settled", "settled"), ("disputed", "closed"),
                                 ("initialized", "inactive"), ("something_new", "inactive"), (None, "inactive")):
             self.assertEqual(self.quote(status=given).status, expected, given)
+
+    def test_results(self):
+        self.assertIsNone(self.quote().result)
+        for given, expected in (("yes", "yes"), ("No", "no"), ("", None), ("scalar", None), (None, None), (1, None)):
+            self.assertEqual(self.quote(status="finalized", result=given).result, expected, given)
+        settled = self.judge(status="determined", result="no")
+        self.assertEqual((settled.state, settled.value), ("eliminated_per_market", 0.0))
+        self.assertEqual(self.judge(status="disputed", result="no").state, "closed_market")
 
     def test_needs_a_ticker(self):
         with self.assertRaises(ValueError):

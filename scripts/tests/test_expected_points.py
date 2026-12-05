@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _probability_fixtures import (  # noqa: E402
-    NOW, SETTINGS, TEAMS, at, category, change, entry, mapping, picks, quotes, season, without,
+    NOW, SETTINGS, TEAMS, at, category, change, entry, mapping, picks, quotes, season, settle, without,
 )
 import expected_points as ep  # noqa: E402
 import glcore  # noqa: E402
@@ -368,6 +368,99 @@ class TestResolution(Case):
         self.states = {"cup": "over"}
         with self.assertRaises(ValueError):
             self.run_projection()
+
+
+class TestMarketSettlement(Case):
+    """Settlements shape a projection and never anything official."""
+
+    def eliminate_dogs(self):
+        self.quotes = quotes(win={"Ants": 0.25, "Bees": 0.45, "Cats": 0.30, "Dogs": 0.10},
+                             final={"Ants": 0.45, "Bees": 0.95, "Cats": 0.60, "Dogs": 0.10})
+        self.quotes = settle(settle(self.quotes, "WIN", "Dogs", "no"), "FINAL", "Dogs", "no")
+
+    def test_eliminated_pick_is_a_known_zero_and_stays_comparable(self):
+        self.eliminate_dogs()
+        self.picks["p1"]["cup"] = "Dogs"
+        out = self.run_projection()
+        row = self.row(out)
+        self.assertEqual((row["state"], row["expected"]), ("full", 0.0))
+        self.assertNotIn("unavailable_state", row)
+        self.assertIn("eliminated_per_market", row["flags"])
+        self.assertIn("not an official result", row["reason"])
+        self.assertAlmostEqual(self.row(out, "p2")["expected"], 5 * 0.45 + 3 * 0.50)
+        self.assertEqual(out["covered_questions"], ["cup", "prop"])
+        self.assertTrue(out["ranked"])
+        self.assertEqual(self.player(out)["actual"], 0)  # nothing official moved
+        self.assertTrue(any("not official results" in w for w in self.player(out)["warnings"]))
+        self.assertEqual(self.row(out, "p2")["flags"], [])
+        self.assertNotIn("reason", self.row(out, "p2"))
+
+    def test_winner_settled_yes_awaits_certification_for_everyone(self):
+        for team in TEAMS:  # whatever the other markets still say, forecasting stops
+            with self.subTest(team=team):
+                self.quotes = settle(quotes(), "WIN", team, "yes")
+                out = self.run_projection()
+                for pid in self.season["players"]:
+                    self.assertEqual(self.row(out, pid)["state"], "awaiting_certification")
+                    self.assertNoEstimate(self.row(out, pid))
+                    self.assertEqual(self.player(out, pid)["actual"], 0)
+                self.assertEqual(out["covered_questions"], ["prop"])
+                self.assertEqual(out["excluded_questions"][0]["states"], ["awaiting_certification"])
+                self.assertIn("not certified", self.excluded(out)["cup"])
+
+    def test_an_exact_answer_settled_yes_awaits_certification(self):
+        self.quotes = settle(self.quotes, "PROP", "No", "yes")
+        out = self.run_projection()
+        self.assertEqual(self.row(out, "p1", "prop")["state"], "awaiting_certification")
+        self.assertEqual(self.row(out)["state"], "full")
+
+    def test_decided_finalists_then_runner_up(self):
+        self.quotes = quotes(win={"Ants": 0.10, "Bees": 0.60, "Cats": 0.40, "Dogs": 0.10})
+        for team in ("Ants", "Dogs"):
+            self.quotes = settle(settle(self.quotes, "WIN", team, "no"), "FINAL", team, "no")
+        for team in ("Bees", "Cats"):
+            self.quotes = settle(self.quotes, "FINAL", team, "yes")
+        out = self.run_projection()
+        self.assertEqual((self.row(out)["state"], self.row(out)["expected"]), ("full", 0.0))  # Ants
+        self.assertAlmostEqual(self.row(out, "p2")["expected"], 5 * 0.60 + 3 * 0.40)  # Bees
+        self.assertAlmostEqual(self.row(out, "p3")["expected"], 5 * 0.40 + 3 * 0.60)  # Cats
+        self.assertIn("settled_yes_per_market", self.row(out, "p2")["flags"])
+        self.assertEqual(out["covered_questions"], ["cup", "prop"])
+
+    def test_eliminated_winner_without_runner_up_is_only_a_lower_bound(self):
+        self.eliminate_dogs()
+        self.map["questions"]["cup"] = entry(self.season["categories"][0], "winner_only")
+        self.picks["p1"]["cup"] = "Dogs"
+        row = self.row(self.run_projection())
+        self.assertEqual((row["state"], row["lower_bound"]), ("partial", 0.0))
+        self.assertIn("winner tier only", row["reason"])
+        self.assertIn("not an official result", row["reason"])
+
+    def test_a_thin_long_shot_blocks_only_its_own_pickers(self):
+        self.quotes = change(self.quotes, "WIN", "Dogs", bid=0.0, ask=0.20)  # midpoint 0.10, spread 0.20
+        self.picks["p1"]["cup"] = "Dogs"
+        for changes, state in (({}, "wide_spread"), ({"ask": 0.01, "volume": 0, "open_interest": 0}, "low_liquidity")):
+            with self.subTest(state=state):
+                rows = change(self.quotes, "WIN", "Dogs", **changes)
+                if changes:  # keep the event's sum in the band
+                    rows = change(rows, "WIN", "Ants", bid=0.31, ask=0.33)
+                out = ep.project(self.season, self.picks, {}, self.map, rows, self.settings, now=self.now)
+                row = self.row(out)
+                self.assertEqual((row["state"], row["unavailable_state"]), ("unavailable", state))
+                self.assertNoEstimate(row)
+                for pid, cid in (("p2", "cup"), ("p3", "cup"), ("p1", "prop")):
+                    self.assertEqual(self.row(out, pid, cid)["state"], "full")
+                self.assertEqual(out["covered_questions"], ["prop"])
+
+    def test_closed_but_unsettled_is_neither_zero_nor_one(self):
+        self.quotes = change(self.quotes, "WIN", "Dogs", status="closed")
+        self.picks["p1"]["cup"] = "Dogs"
+        out = self.run_projection()
+        self.assertEqual(self.row(out)["state"], "awaiting_certification")
+        self.assertNoEstimate(self.row(out))
+        row = self.row(out, "p2")
+        self.assertEqual((row["state"], row["unavailable_state"]), ("unavailable", "closed_market"))
+        self.assertNoEstimate(row)
 
 
 class TestPrivacyGate(Case):
