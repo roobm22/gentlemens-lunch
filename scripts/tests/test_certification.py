@@ -465,6 +465,11 @@ class TestPullRequestReading(unittest.TestCase):
         errors, _ = check.check_pull(FakeReader(files, [{"filename": PATH}], author="certifier-account"), 1)
         self.assertEqual(errors, [])
 
+    def test_a_changed_file_that_cannot_be_read_fails_closed(self):
+        files = {("certifiers.json", "tip"): text(CERTIFIERS)}
+        errors, _ = check.check_pull(FakeReader(files, [{"filename": PATH, "status": "added"}]), 1)
+        self.assertEqual(errors, [f"{PATH}: could not be read from the pull request, so it cannot be checked"])
+
     def test_a_pull_request_without_results_passes_without_more_reads(self):
         reader = FakeReader({}, [{"filename": "README.md"}])
         self.assertEqual(check.check_pull(reader, 1), ([], []))

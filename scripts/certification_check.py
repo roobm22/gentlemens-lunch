@@ -115,15 +115,20 @@ def check_pull(reader, number: int) -> tuple[list[str], list[str]]:
     """(errors, paths checked) for one pull request. `reader` has get, pages and text."""
     pull = reader.get(f"/pulls/{number}")
     head, tip = pull["head"]["sha"], pull["base"]["sha"]
-    changed = set()
+    changed, present = set(), set()
     for item in reader.pages(f"/pulls/{number}/files"):
         changed |= {item["filename"], item.get("previous_filename") or item["filename"]}
+        if item.get("status") != "removed":
+            present.add(item["filename"])
     relevant = sorted(p for p in changed if RESULTS_PATH.match(p) or p == CERTIFIERS_FILE)
     if not relevant:
         return [], []
     # "Before" is where the branch left the base, so results merged since are not seen as removed.
     before = reader.get(f"/compare/{tip}...{head}")["merge_base_commit"]["sha"]
     files = {p: (reader.text(p, before), reader.text(p, head)) for p in relevant}
+    unread = [p for p in relevant if p in present and files[p][1] is None]
+    if unread:  # never treat a file that could not be read as one that was not changed
+        return [f"{p}: could not be read from the pull request, so it cannot be checked" for p in unread], relevant
     trusted = reader.text(CERTIFIERS_FILE, tip)
     if trusted is None:  # only before certifiers.json first reaches the base branch
         trusted = reader.text(CERTIFIERS_FILE, head) or "{}"
