@@ -1,0 +1,177 @@
+"""The market mapping validator (scripts/market_map.py).
+
+  python3 -m unittest discover -s scripts/tests -p "test_market_map.py" -v
+
+Rejections use a synthetic season. Only TestGL27Draft reads the repository (season.json and
+the draft mapping, never picks). No network.
+"""
+from __future__ import annotations
+
+import copy
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from _probability_fixtures import TEAMS, category, entry, mapping, market_id, rows, season  # noqa: E402
+import glcore  # noqa: E402
+import market_map  # noqa: E402
+
+
+class MapCase(unittest.TestCase):
+    def setUp(self):
+        self.season = season()
+        self.map = mapping(self.season)
+        self.cup = self.map["questions"]["cup"]
+
+    def problems(self):
+        return market_map.validate(self.map, self.season)
+
+    def assertRejected(self, text, state, question="cup", tier=None):
+        found = self.problems()
+        self.assertTrue(any(text in p.message and p.state == state and p.question == question
+                            and (tier is None or p.tier == tier) for p in found),
+                        f"expected {question}/{tier} {state} '{text}' in {found}")
+
+
+class TestValidation(MapCase):
+    def test_synthetic_mapping_is_valid(self):
+        self.assertEqual(self.problems(), [])
+
+    def test_two_conference_sources_are_valid(self):
+        event = self.cup["event"]
+        self.cup["runner_up"]["sources"] = [
+            {"outcome": "wins_conference", "event": event, "markets": rows("EAST", TEAMS[:2])},
+            {"outcome": "wins_conference", "event": event, "markets": rows("WEST", TEAMS[2:])}]
+        self.assertEqual(self.problems(), [])
+        self.cup["runner_up"]["sources"].pop()
+        self.assertRejected("two 'wins_conference' sets", "incompatible_definition", tier="runner_up")
+
+    def test_unmapped_choice(self):
+        self.cup["winner"]["markets"].pop()
+        self.assertRejected("unmapped choices: Dogs", "missing_market", tier="winner")
+
+    def test_market_mapped_twice(self):
+        self.cup["winner"]["markets"][1]["market_id"] = market_id("WIN", "Ants")
+        self.assertRejected("is mapped twice", "ambiguous_mapping", tier="winner")
+        self.setUp()
+        self.map["questions"]["prop"]["answer"]["markets"][0]["market_id"] = market_id("WIN", "Ants")
+        self.assertRejected("is mapped twice", "ambiguous_mapping", question="prop")
+        self.assertRejected("is mapped twice", "ambiguous_mapping")
+
+    def test_choice_mapped_to_two_markets(self):
+        self.cup["winner"]["markets"].append({"answer": "ANTS", "market_id": "SYN-OTHER"})
+        self.assertRejected("is mapped to two markets", "ambiguous_mapping", tier="winner")
+
+    def test_answer_outside_the_choices(self):
+        self.cup["winner"]["markets"].append({"answer": "Eels", "market_id": "SYN-EELS"})
+        self.assertRejected("is not one of the question's choices", "ambiguous_mapping")
+
+    def test_wrong_season(self):
+        self.map["season"] = "GL98"
+        self.assertRejected("season is 'GL98'", "incompatible_definition", question=None)
+
+    def test_wrong_event_year(self):
+        for node in (self.cup, self.cup["winner"], self.cup["runner_up"]["sources"][0]):
+            node["event"] = {"id": "synthetic-cup", "year": 2026}
+        self.assertRejected("event year 2026 differs", "incompatible_definition")
+
+    def test_settlement_wording_must_match_exactly(self):
+        self.season["categories"][0]["settles"] += " Ties count."
+        self.assertRejected("differs from the question's settlement wording", "incompatible_definition")
+
+    def test_definition_fields_are_explicit(self):
+        self.cup["winner"]["outcome"] = "wins_division"
+        self.assertRejected("outcome must be 'wins_event'", "incompatible_definition", tier="winner")
+        self.setUp()
+        self.cup["runner_up"]["rule"] = "second_place_with_ties"
+        self.assertRejected("only the 'loses_final' rule", "incompatible_definition", tier="runner_up")
+        self.setUp()
+        self.cup["runner_up"]["sources"][0]["outcome"] = "reaches_semifinal"
+        self.assertRejected("sources must be", "incompatible_definition", tier="runner_up")
+
+    def test_runner_up_event_must_match_the_winner_event(self):
+        self.cup["runner_up"]["sources"][0]["event"] = {"id": "synthetic-other-cup", "year": 2027}
+        self.assertRejected("its event differs", "incompatible_definition", tier="runner_up")
+
+    def test_runner_up_must_cover_the_winner_outcomes(self):
+        self.cup["runner_up"]["sources"][0]["markets"].pop()
+        self.assertRejected("1 missing", "incompatible_definition", tier="runner_up")
+
+    def test_coverage_classes(self):
+        self.map["questions"]["cup"] = {"coverage": "blocked", "verified": False, "reason": "Synthetic."}
+        self.assertEqual(self.problems(), [])
+        self.map["questions"]["cup"]["verified"] = True
+        self.assertRejected("carries no markets", "incompatible_definition")
+        self.map["questions"]["cup"] = {"coverage": "excluded", "verified": False}
+        self.assertRejected("explain why", "incompatible_definition")
+        self.map["questions"]["cup"] = {"coverage": "full", "verified": True}
+        self.assertRejected("verified without any markets", "incompatible_definition")
+        self.map["questions"]["cup"] = entry(self.season["categories"][0], "winner_only")
+        self.assertEqual(self.problems(), [])
+
+    def test_unsupported_question_type_and_unknown_question(self):
+        self.season["categories"].append(category("price", "closest", [5, 3, 1]))
+        self.map["questions"]["price"] = {"coverage": "full", "verified": False}
+        self.assertRejected("no expected-points rule", "incompatible_definition", question="price")
+        self.map["questions"]["nothing"] = {"coverage": "full", "verified": False}
+        self.assertRejected("no such question", "incompatible_definition", question="nothing")
+
+    def test_names_match_through_the_alias_rules_only(self):
+        cat = category("nba", choices=["Oklahoma City Thunder", "Montréal Canadiens"])
+        answers = ["Oklahoma City Thunder", "Montréal Canadiens"]
+        for spelling in ("OKC", "Thunder", "oklahoma  city thunder"):  # aliases.json mascots, case, spacing
+            self.assertEqual(market_map.matching_answers(cat, spelling, answers), answers[:1], spelling)
+        self.assertEqual(market_map.matching_answers(cat, "Montreal Canadiens", answers), answers[1:])  # accents
+        for near in ("Oklahoma", "Thunders", "Canadiens"):
+            self.assertEqual(market_map.matching_answers(cat, near, answers), [], near)
+
+    def test_repeated_json_keys_and_bad_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / market_map.FILE_NAME
+            self.assertIsNone(market_map.load(path))
+            for text in ('{"questions": {}, "questions": {}}', "{", "[]"):
+                path.write_text(text, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    market_map.load(path)
+
+    def test_inputs_are_not_changed(self):
+        before = copy.deepcopy((self.map, self.season))
+        self.problems()
+        self.assertEqual((self.map, self.season), before)
+
+
+class TestGL27Draft(unittest.TestCase):
+    def setUp(self):
+        self.season = glcore.load_json(glcore.SEASONS / "GL27" / "season.json")
+        self.map = market_map.load(glcore.SEASONS / "GL27" / market_map.FILE_NAME)
+
+    def test_validates(self):
+        self.assertEqual(market_map.validate(self.map, self.season), [])
+        self.assertEqual(market_map.check(), [])
+
+    def test_coverage_classes_for_every_non_market_question(self):
+        got = {cid: e["coverage"] for cid, e in self.map["questions"].items()}
+        self.assertEqual(set(got), {c["id"] for c in self.season["categories"] if c["group"] != "Markets"})
+        expected = {
+            "full": ["cfp", "nba", "stanley_cup", "super_bowl"],
+            "winner_only": ["march_madness", "ucl", "world_series"],
+            "not_yet": ["masters", "wimbledon"],
+            "blocked": ["ryder_cup"],
+            "excluded": ["mlb_opening", "sb_coin_flip", "scotus"],
+        }
+        self.assertEqual({k: sorted(c for c, v in got.items() if v == k) for k in expected}, expected)
+
+    def test_nothing_is_verified_and_no_market_is_named(self):
+        for cid, row in self.map["questions"].items():
+            self.assertIs(row["verified"], False, cid)
+            self.assertEqual(set(row), {"coverage", "verified", "reason"}, cid)
+        text = json.dumps(self.map)
+        self.assertNotRegex(text, r"KX[A-Z]{2,}|market_id")
+
+
+if __name__ == "__main__":
+    unittest.main()
