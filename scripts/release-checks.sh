@@ -34,6 +34,7 @@ python3 -m unittest discover -s scripts/tests -p "test_deterministic_build.py"
 echo "== Data source registry and observation model"
 python3 scripts/sources.py --check
 python3 -m unittest discover -s scripts/tests -p "test_sources.py"
+python3 -m unittest discover -s scripts/tests -p "test_market_freshness.py"
 
 echo "== Backups, snapshots and privacy guards"
 python3 -m unittest discover -s scripts/tests -p "test_backups_*.py"

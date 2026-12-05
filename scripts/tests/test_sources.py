@@ -320,11 +320,18 @@ class TestObservations(RegistryCase):
         self.assertEqual(coin["source"], {"provider": FEED, "id": "COIN"})
         self.assertEqual((coin["availability"], coin["validation"], coin["freshness"]),
                          ("available", "valid", "fresh"))
+        self.assertIn("measured from retrieval", coin["reason"])
         self.assertIsNone(coin["observed_at"])  # retrieval time is not observation time
         self.assertEqual(coin["retrieved_at"], "2027-03-02T14:00+00:00")
         self.assertEqual(got["cap"]["value"], 1000)
 
-    def test_market_hours_are_unknown_until_calendars_exist(self):
+    def test_market_hours_follow_the_calendar(self):
+        # Tue 2027-03-02: retrieved 09:00 ET, before the 09:30 open; judged at 10:00 ET.
+        aaa = self.derive(self.prices())["aaa"]
+        self.assertEqual(aaa["freshness"], "fresh")
+
+    def test_dates_outside_the_calendar_are_unknown(self):
+        self.reg["calendars"]["coverage"] = {"from": "2028-01-01", "to": "2028-12-31"}
         aaa = self.derive(self.prices())["aaa"]
         self.assertEqual(aaa["freshness"], "unknown")
         self.assertIn("calendar", aaa["reason"])
