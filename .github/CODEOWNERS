@@ -1,0 +1,9 @@
+# Official results and the gate around them need the certifier (certifiers.json).
+# This binds only if branch protection on main requires review from code owners:
+# docs/candidate-results.md#what-the-gate-does-and-does-not-prevent
+seasons/*/results.json @roobm22
+certifiers.json @roobm22
+.github/CODEOWNERS @roobm22
+.github/workflows/certification-check.yml @roobm22
+scripts/certification.py @roobm22
+scripts/certification_check.py @roobm22

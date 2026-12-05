@@ -29,7 +29,7 @@ import check_publication  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 COPIED_DIRS = ("scripts", "seasons", "site", "forms", "archive")
-COPIED_FILES = ("players.json", "aliases.json", "history.json", "data_sources.json", ".gitignore")
+COPIED_FILES = ("players.json", "aliases.json", "history.json", "data_sources.json", ".gitignore", "certifiers.json")
 
 
 def synthetic_season(**changes):
