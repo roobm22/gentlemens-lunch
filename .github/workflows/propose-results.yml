@@ -1,0 +1,39 @@
+name: Propose results
+
+# Opens or updates one pull request per finished event with a clean candidate result
+# (scripts/propose_results.py). It never certifies, merges or writes to main.
+# Off until a maintainer sets the repository variable PHASE6_RESULT_PROPOSALS to "true" and
+# allows GitHub Actions to create pull requests (docs/operations-runbook.md#automation-gates).
+# Pull requests opened with GITHUB_TOKEN do not start other workflows.
+
+on:
+  schedule:
+    - cron: "45 22 * * *"   # daily, after the 21:30 UTC refresh has saved candidates
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: result-proposals
+  cancel-in-progress: false
+
+jobs:
+  propose:
+    name: Propose reported results
+    if: vars.PHASE6_RESULT_PROPOSALS == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Propose results
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 scripts/propose_results.py
