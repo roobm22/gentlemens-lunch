@@ -73,7 +73,7 @@ After restoring:
 - **Script:** [`scripts/monthly_backup.py`](../scripts/monthly_backup.py)
 - **Schedule:** `0 3 1 * *` with `timezone: "America/New_York"` (3:00 AM Eastern on the 1st of every month; avoids DST 02:00 transitions) + `workflow_dispatch` manual trigger (`period`, `dry_run`, `force`).
 - **Storage path:** `archive/monthly-backups/YYYY/MM/` (`backup.json` + `manifest.json`).
-- **Contents:** Allowlisted competition metadata, public display names, annual memberships, questions & scoring rules, revealed predictions (strictly post-reveal), results, current & expected standings, all 11 official champions (`GL16`–`GL26`), `GL16`–`GL22` historical archive records, `GL23`–`GL26` reconciliation notes, record counts, source timestamps, completeness status, and SHA-256 checksums.
+- **Contents:** Allowlisted competition metadata, public display names, annual memberships, questions & scoring rules, revealed predictions (strictly post-reveal), results with their certification blocks, market prices with their provenance, current & expected standings, all 11 official champions (`GL16`–`GL26`), `GL16`–`GL22` historical archive records, `GL23`–`GL26` reconciliation notes, record counts, source timestamps, completeness status, and SHA-256 checksums.
 - **No binary duplication:** The 19 privacy-cleared original documents in `archive/historical-sources/` are verified against `MANIFEST.json` and referenced by path and SHA-256 checksum rather than copied each month.
 - **D1 readiness & empty-DB protection:** Uses authoritative public repository files today (zero Cloudflare credentials in Actions). Supports `--d1-public-export <path>` after production activation without rewriting the pipeline; an empty D1 export never overwrites or removes canonical historical records.
 - **Idempotency & permanence:** Existing `YYYY/MM/` backups are preserved indefinitely and verified rather than silently overwritten.
@@ -128,3 +128,29 @@ python3 scripts/weekly_snapshot.py --verify
 - **Concurrency & retry safety:** Both backup workflows share concurrency group `archive-write-${{ github.ref }}` (`cancel-in-progress: false`), so they never run at once. Each checks out the **current** branch tip with full history when it starts (not the commit that queued it), then pushes with up to three rebase retries; a conflicting rebase is aborted cleanly and the run fails for a re-run.
 - **GitHub 60-day inactivity limit (public repositories):** GitHub automatically disables `on: schedule` workflows if a public repository has no repository activity for 60 days. No artificial keepalive commits are added (and keepalive commits are not guaranteed to override GitHub policy). Check the Actions tab periodically during quiet months and re-enable scheduled workflows if GitHub pauses them.
 - **Backup health record:** Successful runs update `archive/backup-health.json` with latest timestamps, periods, paths, and SHA-256 checksums.
+
+---
+
+## 6. Phase 6 data
+
+Custody, schedules and retention are unchanged: the same three scripts write the same files under `archive/`. [`test_backups_phase6_recovery.py`](../scripts/tests/test_backups_phase6_recovery.py) archives a synthetic season, restores it from the monthly backup alone and rebuilds it.
+
+| File or data | Weekly snapshot | Monthly backup | Final snapshot | Why |
+| --- | --- | --- | --- | --- |
+| Certification blocks in `results.json` | Not copied | **Included** (`results`) | **Included** (`official_outcomes`) | The record of who certified. All three refuse to run on an uncertified `"final"`; the weekly file records standings, not the result record |
+| `"proposed"` entries in `results.json` | Excluded | Excluded | Excluded | Not a result. A restore must not bring one back |
+| `seasons/<ID>/prices.json`, including `observations`, `rate_checks`, `flags` | Values used per question | **Included** (`market_prices`) | Not included (outcomes are certified values) | The provenance fields are needed to rebuild the Markets tab |
+| `site/data/prices-<ID>.json` | Excluded | Excluded | Excluded | Byte copy of `prices.json`; the build writes it again |
+| `seasons/<ID>/event_status.json` | Excluded | Excluded | Excluded | Third-party candidates, never a result; football-data.org’s terms require removing its candidates if it is dropped, which a permanent archive could not do. The next result check rebuilds it |
+| `seasons/<ID>/market_map.json` | Excluded | Excluded | Excluded | Reviewed configuration of a disabled feature, in Git |
+| `data_sources.json` | Excluded | Excluded | Excluded | Configuration, in Git. The monthly manifest records the commit (`git_head_sha`) |
+| `certifiers.json` | Excluded | Excluded | Excluded | The trust list comes from the repository, so an archive cannot vouch for itself. Never remove an entry an archive names |
+| `probability_snapshot.json`, `*-projections.json` | Excluded | Excluded | Excluded | Provider data without permission to store it. Ignored by Git and refused by the release check |
+
+**Restoring public records.** Git is the first source: every file above except the last row is committed. A monthly backup is the fallback for `season.json`, `picks.json`, `results.json`, `prices.json`, `players.json`, `aliases.json` and `history.json`; it holds allowlisted fields only (a season’s `rule_amendments`, for example, is not among them), so compare with Git history where possible. Then:
+
+1. Take `data_sources.json`, `certifiers.json` and any `market_map.json` from Git. Without the certifier list the restored results are refused.
+2. Run `python3 scripts/build.py` and `bash scripts/release-checks.sh`. Proposed results stay absent; an open proposal pull request is still only a proposal.
+3. Expect the Schedule tab to show events as scheduled, without candidates, until `event_status.json` is restored from Git or the result check runs again.
+
+**D1.** Phase 6 adds no migration, table or Worker code, and does not touch submissions, so [Time Travel](#1-cloudflare-d1-time-travel-complete-database-recovery) and the [restore procedure](operations-runbook.md#backup-and-recovery) are unchanged, including listing and reconciling submissions newer than the restore point. None of the files above is stored in D1. If Kalshi storage is ever authorized, it changes this section: see the [storage design](phase6-data-automation-plan.md#proposed-storage-design-blocked-on-authorization).

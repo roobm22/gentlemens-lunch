@@ -108,6 +108,10 @@ ALLOWED_PRICE_FIELDS = frozenset({
     "start",
     "retrieved_at",
     "refresh",
+    # Provenance of the values (Phase 6.2): without it a restore loses source and quote time.
+    "observations",
+    "rate_checks",
+    "flags",
 })
 ALLOWED_HISTORY_FIELDS = frozenset({"season", "champions", "points", "note"})
 ALLOWED_HISTORICAL_ARCHIVE_FIELDS = frozenset({

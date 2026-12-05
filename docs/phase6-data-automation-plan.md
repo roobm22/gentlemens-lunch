@@ -200,11 +200,12 @@ Needed from Kalshi, in writing, before the matching feature may be switched on:
 Not built. No migration or cron exists.
 
 - A read-only, GET-only hourly Cloudflare Worker cron over the mapped events, with exponential backoff and bounded retries. No order, portfolio, balance or authenticated call (enforced by test).
-- An additive D1 table, for example `market_observations` (`batch_id`, `market_id`, `bid`, `ask`, `last_price`, `volume`, `open_interest`, `status`, `provider_updated_at`, `retrieved_at`), with no foreign key or query joining participant or prediction tables. The job gets no access to them.
+- A **separate D1 database** for observations (not a table beside submissions: a D1 binding can read the whole database), with one table, for example `market_observations` (`batch_id`, `market_id`, `bid`, `ask`, `last_price`, `volume`, `open_interest`, `status`, `provider_updated_at`, `retrieved_at`). The job gets no binding to the submissions database, so no query can join the two.
 - Retention: the shortest the permission allows; as a starting proposal only the latest complete batch, deleting older rows in the same transaction that adds a new one. No history unless specifically permitted.
 - Deletion on revocation: stop the cron, delete the rows or drop the table, remove published files, and cover D1 exports, backups and Time Travel, which can restore deleted rows for a limited window.
 - Delivery to the build: the latest batch is written to the ignored `probability_snapshot.json` inside the CI run and never committed.
-- Production migration and release need the usual approval and a Time Travel bookmark.
+- Recovery: market data is disposable (the next run replaces it). It is **never** a reason to restore the submissions database, and with two databases a restore of one cannot rewind the other. Leave the market database out of `backup-d1.mjs` exports and the archives unless the permission allows copies. After any Time Travel restore of it, repeat any deletion the permission required, since a restore can bring deleted rows back.
+- Production database, migration and release need the usual approval and a Time Travel bookmark.
 
 ### 6.4 Sports Event Calendar and Result Retrieval
 
