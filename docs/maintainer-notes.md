@@ -54,6 +54,8 @@ One function, `glcore.score_season_data`, scores every season for the site build
 
 Unresolved settlement wording for GL27 is listed in [Open rule interpretations](open-rule-interpretations.md) for Robert to decide.
 
+- **Certification.** Seasons after GL26 count a `"final"` result only with a certification block from a listed certifier; a `"proposed"` entry is read as absent. The scorer enforces it, so every path above does. [Rule, steps and limits](candidate-results.md).
+
 ## Historical coverage
 
 Lunch records official champions for GL16–GL26. The website shows GL17–GL26 and a GL27 preview. The detailed GL23–GL26 seasons reproduce their recorded champions and winning points. Molina’s archive implementation covers 2017–26. Releases through 2025 have year-specific evidence and coverage. Some years retain only original scorebook points, with outcomes later reconstructed from other sources. A reconstructed lead alone does not establish the jacket winner. For example, Lunch records its 2025 champion at 32 points. Molina’s archive reconstructs a lead one point lower and identifies the original final standings as unavailable. The 2026 archive uses its finalization record. For each year, compare the source, original awarded points and confirmed champion separately. Mark missing rows or disputed results explicitly and publish only cleared evidence. [Season index](../seasons/index.json) · [Canonical champions](../history.json)

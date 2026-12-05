@@ -220,12 +220,12 @@ The step writes `seasons/<ID>/event_status.json` and nothing else. The workflow�
 | --- | --- |
 | `result_due` | The event should be over. Read the official source |
 | `overdue` | 24 hours on with no usable candidate. Read the official source; if the event moved, update the registry date in a reviewed PR |
-| `awaiting_certification` | Robert checks the candidate against the official source and, if right, records the result |
+| `awaiting_certification` | Robert checks the candidate against the official source and, if right, [certifies it](candidate-results.md#how-robert-certifies) |
 | `manual_review` | Read the detail before certifying: a spelling, a tie, a moved date or an open interpretation |
 | `postponed`, `cancelled` | Confirm with the organizer. Robert decides whether `results.json` records `"status": "postponed"` or `"cancelled"` ([open interpretation 3](open-rule-interpretations.md)) |
 | `corrected`, `disputed` | Check the official source; certify only what it shows |
 
-Flags appear as warnings and in the run summary. No issue or message is created: nobody is notified unless they read the run (alerting is Phase 6.5, #15).
+Flags appear as warnings and in the run summary. This job creates no issue or message; due, overdue and disputed results also appear in [Operations status](#operations-status) once that is enabled.
 
 ### Read failures
 
@@ -236,6 +236,42 @@ Flags appear as warnings and in the run summary. No issue or message is created:
 1. Delete `PHASE6_SPORTS_RESULTS` or set any other value. No source is read from the next run.
 2. To remove a wrong candidate from the site, replace that event’s entry in `event_status.json` (or set `"events": {}`) in a reviewed PR. While the job is on, the next read would restore what the source says.
 3. To drop a provider, also delete its secret and its `retrieval` entries. For football-data.org, remove its candidates from the site as its terms require.
+
+## Automation gates
+
+Four repository variables, all **off unless set to exactly `true`**, under **Settings → Secrets and variables → Actions → Variables**. Setting or deleting one is a maintainer decision; record it in the [operations log](operations-log.md). Each job also runs only from `main`.
+
+| Variable | Turns on | Before enabling | To disable |
+| --- | --- | --- | --- |
+| `PHASE6_HOURLY_PRICES` | [hourly prices](#market-data-refresh) | see that section | delete it |
+| `PHASE6_SPORTS_RESULTS` | [candidate results](#sports-and-event-results) | see that section | delete it |
+| `PHASE6_RESULT_PROPOSALS` | daily [proposal pull requests](candidate-results.md#reviewing-a-proposal) (22:45 UTC) | `PHASE6_SPORTS_RESULTS` on; **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**; read [what that permits](candidate-results.md#what-the-gate-does-and-does-not-prevent); preferably **Automatically delete head branches** | delete it, then close open `results/…` pull requests and delete their branches |
+| `PHASE6_MONITORING` | the daily [Operations status](#operations-status) report (13:15 UTC) | nothing | delete it, then close the issue |
+
+After enabling, dispatch the workflow from `main` (**Actions → Propose results** or **Operations status → Run workflow**) and read its summary. To see what would be proposed without enabling anything: `python3 scripts/propose_results.py --dry-run`.
+
+The [certification check](candidate-results.md#what-the-gate-does-and-does-not-prevent) has no variable: it runs on every pull request, and branch protection decides whether it blocks.
+
+## Operations status
+
+[`ops_status.py`](../scripts/ops_status.py) writes one report to the run summary and keeps **one issue titled “Operations status”**. Run it by hand with `python3 scripts/ops_status.py` (data only, no network).
+
+- **Action needed:** a person has something to do. **For information:** routine state, such as values stale between daily runs, a partial refresh, a result due within 24 hours, disabled integrations and repository size.
+- The issue is opened the first time something needs action and **rewritten only when the set of actions changes**, so its date is the last change, not the last run. If it is closed, a new action reopens it. Pinning is attempted once; pin it by hand if the run says so.
+- GitHub notifies watchers when the issue is opened, not when its text changes. Check it, or watch the workflow, as part of the routine; #15 still has no named responder.
+- No email is sent and no contestant is contacted.
+
+| Action | Do |
+| --- | --- |
+| Refresh failed, silent or value old; a market flag | [Market data refresh](#market-data-refresh) |
+| Result overdue, conflicting or needing manual review | Read the official source, then [certify](candidate-results.md#how-robert-certifies) |
+| Pending certification | Review the proposal; Robert certifies |
+| Rate limit or source down | Check the key, quota and provider status ([read failures](#read-failures)) |
+| Workflow failed or disabled | Read the run; re-run or re-enable it under **Actions** |
+| Uncertified result | Fix `results.json`: nothing deploys until then |
+| Data size | Review what grew before changing retention |
+
+Limits: it reads `main`, so in hourly price mode it can lag the deployed values; it judges the last 30 runs of each workflow; and GitHub disables schedules, this one included, after 60 days without repository activity. A failure to read GitHub fails the run and leaves the issue unchanged.
 
 ## Expected points (disabled)
 
@@ -263,7 +299,7 @@ Raw probabilities have no display code; `publish_raw` alone shows nothing. The p
 
 ## Settle and score
 
-1. Enter each outcome in `seasons/<ID>/results.json` with `status`, `date` and `source` after checking the official source. A [candidate](candidate-results.md) is a starting point, never the source. Cancelled or postponed questions use `"status": "cancelled"` / `"postponed"` and score zero everywhere.
+1. Enter each outcome in `seasons/<ID>/results.json` with `status`, `date` and `source` after checking the official source. From GL27 on, a `"final"` entry also needs Robert’s [certification block](candidate-results.md#how-robert-certifies), or the build stops with `UNCERTIFIED_RESULT`. A [candidate or proposal](candidate-results.md) is a starting point, never the source. Cancelled or postponed questions use `"status": "cancelled"` / `"postponed"` and score zero everywhere. To change a certified value, [append a correction](candidate-results.md#correcting-a-certified-result).
 2. Resolve any [open rule interpretation](open-rule-interpretations.md) with Robert before its question settles. Rule changes need a recorded `rule_amendments` entry.
 3. Run `python3 scripts/build.py` from the repository root. Robert rules on every “FLAGS for Robert” line; add an alias only after his ruling.
 4. Run `bash scripts/release-checks.sh`, review the diff and merge.

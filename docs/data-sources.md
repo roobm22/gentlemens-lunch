@@ -225,7 +225,7 @@ Reviewed 2026-12-05 from each provider’s own pages. A summary of terms is not 
 | `unavailable` | the first reads failed or found no matching event |
 | `awaiting_certification` | an event with no source whose confirmed date has passed |
 
-“Officially certified” is never stored. It means `results.json` has `"status": "final"` for the question, and the job then leaves the question alone, as it does for a question ruled `cancelled` or `postponed` there.
+“Officially certified” is never stored. It means `results.json` has `"status": "final"` for the question, with its [certification](candidate-results.md#how-robert-certifies), and the job then leaves the question alone, as it does for a question ruled `cancelled` or `postponed` there.
 
 A failed read keeps the last state, candidate and last successful check.
 

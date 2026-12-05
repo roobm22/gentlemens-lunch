@@ -233,6 +233,21 @@ Not built. No migration or cron exists.
 - Refresh status and staleness appear in one place (workflow summary and the Markets tab note), and failures raise the alert path agreed in #15.
 - An end-to-end verification of the whole chain on synthetic data.
 
+**Built; both new jobs are off until a maintainer enables them** ([gates](operations-runbook.md#automation-gates), [certification](candidate-results.md)):
+
+- certification required for `"final"` results of seasons after GL26, on every path that can publish points, with a pull request check and CODEOWNERS
+- `"proposed"` read as absent by the scorer and archives (before this, a proposed entry reached projected standings and the site)
+- proposed-result pull requests behind `PHASE6_RESULT_PROPOSALS`
+- the Operations status report and rolling issue behind `PHASE6_MONITORING`
+- per-job write permissions and a workflow safety suite
+
+**Differs from the plan, or left:**
+
+- The alert path is one GitHub issue. #15 still needs a named responder, and editing the issue notifies nobody.
+- The pull request check is not binding until branch protection requires it (#13).
+- Free-text questions and events with open notes are never proposed; they are certified by hand.
+- The end-to-end synthetic verification, backup and recovery compatibility, annual operating documents and the release plan are a follow-up.
+
 ## Safety and privacy rules
 
 - Jobs read public data only. No job reads predictions, private D1 tables or contestant details.
