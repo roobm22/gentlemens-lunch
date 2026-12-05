@@ -244,18 +244,21 @@ def project(season: dict[str, Any], picks: dict | None, results: dict | None, ma
         if question["id"] in covered:
             continue
         reason = question["reason"]
+        whys = [question["status"]]  # short codes the site turns into plain words
         if reason is None:
             found = [r for p in players for r in rows[p] if r["id"] == question["id"]
                      and r["state"] not in (FULL, *KNOWN_ZERO)]
             whys = sorted({r.get("unavailable_state") or r["state"] for r in found})
             if not whys:
-                reason = "no contestant has a pick to estimate"
+                whys, reason = [NO_PICK], "no contestant has a pick to estimate"
             else:
                 reason = f"not every contestant has complete data ({', '.join(whys)})"
+                whys = sorted({PARTIAL if r["state"] == PARTIAL else r.get("unavailable_state") or r["state"]
+                               for r in found})
                 causes = {r.get("reason") for r in found}
                 if len(causes) == 1 and len(found) == len(players):
                     reason += f": {causes.pop()}"  # the same cause for everyone
-        excluded.append({"id": question["id"], "name": question["name"], "reason": reason})
+        excluded.append({"id": question["id"], "name": question["name"], "states": whys, "reason": reason})
 
     minimum = settings.min_comparable_questions
     ranked = len(covered) >= minimum

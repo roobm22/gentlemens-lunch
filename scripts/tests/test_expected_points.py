@@ -103,6 +103,7 @@ class TestCoverage(Case):
         self.assertEqual(out["covered_questions"], ["prop"])
         self.assertAlmostEqual(self.player(out)["expected_remaining"], 0.60)
         self.assertIn("(missing_market)", self.excluded(out)["cup"])
+        self.assertEqual(out["excluded_questions"][0]["states"], ["partial"])
         self.assertTrue(any("lower bounds are not in any total" in w for w in out["warnings"]))
 
     def test_incompatible_finalist_definition_is_partial(self):
