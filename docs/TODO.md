@@ -2,6 +2,8 @@
 
 Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source evidence from a decision or a live setting to verify. [Implementation evidence and recovery procedure](maintainer-notes.md)
 
+**Status, December 5, 2026.** Phase 5 (website submissions, history, D1 bridge) and the [audit remediation](audit-remediation.md) engineering are complete. Items below were written before that work; read their status lines. Still open include [#15](https://github.com/roobm22/gentlemens-lunch/issues/15), [#61](https://github.com/roobm22/gentlemens-lunch/issues/61), Robert’s recovery rehearsal, branch protection ([#13](https://github.com/roobm22/gentlemens-lunch/issues/13)) and the [Phase 6 decisions](phase6-data-automation-plan.md#outstanding-external-decisions).
+
 ## P0 · Protect GL27 picks through release
 
 **Status (audit remediation PR 1).** A single fail-closed publication check, a complete-artifact inspection, pinned refresh dependencies, a gated three-job Pages workflow, rule-drift detection and a synthetic reveal rehearsal are implemented. [Publication gate and reveal procedure](publication-and-reveal.md). Remaining: name the release approver and rehearse the reveal with the maintainers before GL27 is revealed.
@@ -78,3 +80,5 @@ Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source 
 ## P2 · Reduce repeat maintenance
 
 **Phase 6 (approved for implementation; PRs open for independent verification).** Market and sports data automation in five PRs, including stable rebuilds (#20) and the remaining market-data criteria (#9): [plan](phase6-data-automation-plan.md). PR 6.1 addresses the re-stamping of unchanged seasons (#20): a data file’s `generated_at` changes only with its content.
+
+**Proposed follow-up (not yet an issue).** Certification does not cover the D1 `historical_*` rows served by the Worker results API; see the [known limit](phase6-data-automation-plan.md#known-limit-and-proposed-follow-up).
