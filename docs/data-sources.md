@@ -16,7 +16,7 @@ python3 scripts/sources.py --check
 | --- | --- | --- |
 | `providers` | organization or feed | `url`, `authentication` (`none`, or `free_api_key` with the secret’s **name**), `rate_limit`, `terms_summary`, `terms_url`, `status` (`active`, `candidate`, `manual_reference`, `not_permitted`, `unverified`, `disabled_pending_authorization`), `interim_only`, `label` (short name shown on the site) |
 | `instruments` | market value | `symbol` (the `prices.json` key), `asset_class`, `unit`, `sources` (exactly one `primary`, plus `backup`s), `observation`, `timezone`, `calendar`, `refresh_target`, `freshness`, `settlement`, `provider_name` (expected company name), `unresolved` |
-| `events` | non-price question | `season`, `category_id`, `official_provider`, `expected_completion_date` (the category’s `date`), `result_source_status`, `freshness`, `unresolved` |
+| `events` | non-price question | the event calendar and its result source; [fields](#event-calendar) |
 | `calendars` | market calendar | open and close times, holidays, early closes, `source_url`, `verified`, and the covered date range |
 | `fomc_decision_dates` | | second day of each 2026–2027 FOMC meeting |
 | `probability` | | the provider and thresholds for [market probabilities](#market-probabilities) |
@@ -49,6 +49,9 @@ A `backup` source carries a `compatibility` verdict:
 - a calendar that is missing, or has a malformed time or date
 - a `data_use` block without all five flags and a `reference`, or with any flag on while the provider is `disabled_pending_authorization`
 - a `probability` block with a missing, unknown or out-of-range setting, or a provider without `data_use`
+- an event with an unknown `format` or `date_status`, an instant whose offset does not match its time zone, or a `confirmed` date without `date_source_url`
+- an event date that differs from the category’s `date` without a `season_date_note`
+- a retrieval source whose provider is not marked `automated_use: permitted`, or is a prediction-market provider
 
 ## Instrument audit
 
@@ -90,13 +93,13 @@ Reviewed 2026-12-05. **No free backup for a market price has terms that clearly 
 | [Alpha Vantage](https://www.alphavantage.co/terms_of_service/) | Stocks, commodities, crypto | Not used; **unverified** | An individual license to use the platform; no express right to store or publish the data |
 | [EIA](https://www.eia.gov/about/copyrights_reuse.php) | WTI spot | Informational only; not wired up | Public domain, but spot rather than front-month futures, published late; EIA’s futures prices end April 5, 2024 |
 
-No free source was found for COMEX front-month gold. No adapter needs an API key today. One that does is skipped when its environment variable is absent.
+No free source was found for COMEX front-month gold. No market adapter needs an API key today (the [sports sources](#result-sources-and-terms) do). One that does is skipped when its environment variable is absent.
 
 The fed funds check reads the Board’s [open market operations table](https://www.federalreserve.gov/monetarypolicy/openmarket.htm) once per Eastern day, and again after 2 pm on a decision day and through the next day. It is informational: `season.json` keeps the manual reference and `results.json` the result. A difference from the reference raises a flag.
 
 ### Settlement sources
 
-`official_providers` and `official_provider` follow the wording in the season file (`settles` and `settlement`). `cross_check_providers` records a named second source. Where the season names none (GL27 `scotus`), the entry is empty and `unresolved`. For sports questions the season says “official result from the league or event organizer, confirmed with a second source”; the second source is not recorded here.
+`official_providers` and `official_provider` follow the wording in the season file (`settles` and `settlement`). `cross_check_providers` records a named second source. Where the season names none (GL27 `scotus`), the entry is empty and `unresolved`. For sports questions the season says “official result from the league or event organizer, confirmed with a second source”. `secondary_provider` records a second source to read; it is informational and never settles a question.
 
 These stay open for Robert: the source of the Bitcoin 4:00 pm ET price, corporate actions and listing changes (never adjusted automatically), and the other [open rule interpretations](open-rule-interpretations.md).
 
@@ -107,7 +110,8 @@ These stay open for Robert: the source of the Bitcoin 4:00 pm ET price, corporat
 - **The interim Yahoo Finance feed.** yfinance’s README says it is not affiliated with Yahoo and the API is for personal use; Yahoo’s terms prohibit automated collection without express prior permission. This needs a maintainer’s decision, and **before enabling hourly refresh in particular**, which multiplies the requests.
 - **CME Globex hours and holidays.** cmegroup.com refused an automated read. The hours and the full closures (New Year’s Day, Good Friday, Christmas) come from secondary sources; holiday early halts are left out.
 - **Nasdaq’s calendar** is taken to match NYSE’s.
-- The home page addresses of the event organizers (other than `rydercup.com`, which the season names) and their terms.
+- The terms of `collegefootballplayoff.com`, `masters.com` and `rydercup.com`, which could not be read.
+- The sports adapters’ response handling, which follows each provider’s published schema. No request with an API key has been made ([details](#what-is-not-verified)).
 - Whether the feed’s `GOOG` market cap includes every share class.
 
 A summary of terms is not permission.
@@ -135,6 +139,113 @@ Rules ([`market_hours.py`](../scripts/market_hours.py), [`observations.py`](../s
 The thresholds assume hourly refresh. With the daily refresh only, most values read Stale for much of each day, which is accurate.
 
 The build does not compute a state: it records `stale_after`, `closed_from` and `closed_until` for each value, and the Markets tab compares them with the viewer’s clock. Rebuilding unchanged inputs therefore changes nothing.
+
+## Sports events
+
+Every GL27 question that is not a market value has a calendar entry in `events`. Nothing here settles a question: results are certified by Robert in `seasons/<ID>/results.json` ([candidate and certified results](candidate-results.md)).
+
+### Event calendar
+
+| Field | Content |
+| --- | --- |
+| `season`, `category_id` | the pool question |
+| `sport`, `competition`, `competition_season`, `event_id` | league or tournament, its season label as the source writes it, and a stable event id (the coin flip shares the Super Bowl’s) |
+| `format` | `single_game`, `series`, `tournament`, `match`, `ceremony`, or `window` (a question open over a period) |
+| `expected_completion_date`, `timezone`, `expected_completion`, `starts_at` | the event’s date and expected finish, as instants with that zone’s offset |
+| `date_status`, `date_source_url`, `date_note` | `confirmed`, `tentative` or `unconfirmed`, with the organizer page it rests on |
+| `season_date_note` | required when the date differs from the category’s `date`; `season.json` is not edited |
+| `official_provider`, `official_result_url`, `secondary_provider` | where a person reads the result |
+| `settlement_ref` | the question’s wording in `season.json`; rules are not copied |
+| `result_source_status`, `retrieval` | `manual`, or `candidate_retrieval` with `provider`, `adapter` and an optional `names` table |
+| `freshness` | overdue 24 hours after expected completion |
+
+Current status and the last successful source check are run-time data, in `event_status.json` (below).
+
+GL27 dates, checked 2026-12-05. Finish times are estimates unless a start time is published; all are Eastern unless noted.
+
+| Question | Date | Status | Source |
+| --- | --- | --- | --- |
+| `cfp` | 2027-01-25, 7:30 pm kickoff | confirmed | [CFP](https://collegefootballplayoff.com/news/2026/4/7/lv-april-newsconf) |
+| `super_bowl`, `sb_coin_flip` | 2027-02-14, 6:30 pm kickoff | confirmed | [NFL](https://www.nfl.com/news/nfl-unveils-official-lineup-of-super-bowl-lxi-events-across-los-angeles) |
+| `mlb_opening` | 2027-03-24 (scheduled first game; a labor stoppage could move it) | confirmed | [MLB](https://www.mlb.com/news/mlb-2027-schedule-released) |
+| `march_madness` | 2027-04-05 | confirmed | [NCAA](https://www.ncaa.com/mens-final-four/future-info) |
+| `masters` | 2027-04-11 | confirmed | [The R&A and Augusta National](https://www.randa.org/en/articles/qualification-criteria-joint-announcement-by-augusta-national-golf-club-and-the-r-a) (5–11 April) |
+| `ucl` | **2027-06-05** (Madrid); `season.json` says 05-29 | confirmed, “subject to change” | [UEFA](https://www.uefa.com/uefachampionsleague/news/02a6-20d57cfcd03e-407c22a7f465-1000--2026-27-champions-league-teams-dates-draws-format-final/) |
+| `nba` | 2027-06-17 (`season.json` estimate) | **unconfirmed** | [NBA key dates](https://www.nba.com/news/key-dates) give no Finals date |
+| `stanley_cup` | **2027-06-19**, the last possible day; `season.json` says 06-15 | tentative | [NHL dates of interest](https://media.nhl.com/site/vasset/public/attachments/2026/09/20001/Dates%20of%20Interest%202026-27.pdf) |
+| `wimbledon` | 2027-07-11 (London) | confirmed | [Wimbledon](https://www.wimbledon.com/en_GB/the_championships/dates) |
+| `ryder_cup` | 2027-09-17 to 09-19 (Ireland) | confirmed | [Ryder Cup](https://www.rydercup.com/news-media/dates-announced-for-the-2027-ryder-cup) |
+| `world_series` | 2027-10-31 (`season.json` estimate) | **unconfirmed** | [MLB](https://www.mlb.com/news/mlb-2027-schedule-released) gives no postseason dates |
+| `scotus` | window ends 2027-12-23 | confirmed | the question’s own wording in `season.json` |
+
+Robert should confirm the `ucl` date. Update an entry in a reviewed PR when an organizer publishes or moves a date.
+
+### Result sources and terms
+
+Reviewed 2026-12-05 from each provider’s own pages. A summary of terms is not permission.
+
+**Official sources: none is read by software.**
+
+| Organizer or site | Verdict for automated retrieval |
+| --- | --- |
+| [MLB](https://www.mlb.com/official-information/terms-of-use), Stats API included | not permitted: no automated scripts; the [API notice](http://gdx.mlb.com/components/copyright.txt) allows only individual, non-commercial, non-bulk use |
+| [NHL](https://www.nhl.com/info/terms-of-service), public web API included | not permitted: no unauthorized spidering, scraping or automated compilation |
+| [NFL](https://www.nfl.com/legal/terms/) | not permitted: no systematic retrieval to build a database without consent |
+| [NBA](https://www.nba.com/termsofuse) | not permitted: no republication without written permission |
+| [NCAA](https://www.ncaa.com/tos) | not permitted: no reproduction or publication beyond the terms |
+| [UEFA](https://www.uefa.com/termsconditions/) | not permitted: no systematic collection, robots or scripts |
+| [Wimbledon](https://www.wimbledon.com/en_GB/terms_of_use) | not permitted: extracts for personal, non-commercial use only |
+| [ESPN](https://disneytermsofuse.com/english/), undocumented API included | not permitted: no automated access or extraction |
+| College Football Playoff, Masters, Ryder Cup | **unverified**: terms could not be read, so not used |
+
+**Third parties whose terms permit it.** Each needs a free key that a maintainer registers, which accepts the provider’s terms. None is official.
+
+| Provider | Questions | Terms and limits |
+| --- | --- | --- |
+| [CollegeFootballData / CollegeBasketballData](https://collegefootballdata.com/terms) (`CFBD_API_KEY`) | `cfp`, `march_madness` | storing and displaying reasonable portions allowed; no raw feed; 1,000 calls a month shared |
+| [BALLDONTLIE](https://www.balldontlie.io/terms.html) (`BALLDONTLIE_API_KEY`) | `super_bowl`, `nba`, `world_series`, `mlb_opening` | any lawful use; not the sole basis to settle a wager; free tier: NFL, NBA and MLB games, 5 requests a minute |
+| [football-data.org](https://www.football-data.org/client/register) (`FOOTBALL_DATA_API_KEY`) | `ucl` | free tier includes the Champions League; attribution required (shown with any report); the key may not be in the repository; **after cancelling, its data may no longer be referred to** |
+
+**Manual** (only due and overdue dates are tracked): `sb_coin_flip`, `masters`, `stanley_cup` (BALLDONTLIE’s NHL games are paid), `wimbledon`, `ryder_cup`, `scotus`. Any other question is also manual while its key is not configured.
+
+### `event_status.json`
+
+`seasons/<ID>/event_status.json` is public and written only by [`sports_results.py`](../scripts/sports_results.py). Per event: `category_id`, `state`, `last_attempt_at`, `last_success_at`, `last_error` (never a key, request or response), `notes`, `candidate`, `flags`. `python3 scripts/sports_results.py --check` refuses unknown fields and states.
+
+| `state` | Meaning |
+| --- | --- |
+| `scheduled` | not started, or nothing reported yet |
+| `in_progress` | under way; an undecided series with games played |
+| `preliminary` | a score without a final status (delayed or suspended) |
+| `completed` | reported over, but there is no usable candidate: a tie, an unrecognized name or contradictory data |
+| `final_available` | a validated candidate is waiting for Robert |
+| `corrected` | the source changed an earlier final report; the earlier values are kept in `conflicts` |
+| `disputed` | sources disagree, or a final report was withdrawn |
+| `postponed`, `cancelled` | as reported by the source |
+| `unavailable` | the first reads failed or found no matching event |
+| `awaiting_certification` | an event with no source whose confirmed date has passed |
+
+“Officially certified” is never stored. It means `results.json` has `"status": "final"` for the question, and the job then leaves the question alone, as it does for a question ruled `cancelled` or `postponed` there.
+
+A failed read keeps the last state, candidate and last successful check.
+
+**Candidate fields:** `competition_id`, `question_id`, `event_id`; `winner`, `runner_up`, `answer` or `value`, with `date`, `score` and `source` as in `results.json`; `scoring` (the question’s points and the answer each would reward; no contestant is scored); `source_url`, `provider`; `observed_at`, `retrieved_at`; `event_status`, `evidence`; `validation`, `conflicts`, `ambiguities`, `requires_manual_review`.
+
+**A candidate is `valid` only if** the game is reported final (never from a live or partial score); it belongs to the registered season and competition stage and is dated within 45 days of the expected date; a series has four wins between exactly two teams; the winner and runner-up (or the date) the question type needs are present and differ; and each name resolves exactly, through the registry’s `names` table, the question’s `choices` or the alias files, ignoring case and accents. Nothing is matched approximately. A prediction-market provider is never accepted. Otherwise it is `needs_review` (an unrecognized name, an awarded match) or `invalid`.
+
+**`requires_manual_review`** is also set for: a free-text question (check the spelling), players tied for 2nd, a date that differs from the registry, a correction or conflict, and every `unresolved` note on the event, including open rule interpretations. A tied game produces no winner at all.
+
+**Flags:** `awaiting_certification`, `manual_review`, `result_due` (expected finish passed, no usable candidate), `overdue` (24 hours after it), `postponed`, `cancelled`, `corrected`, `disputed`.
+
+**How often a source is read:** not until 3 days before the expected finish (14 for a series or tournament); then about daily; from the expected finish on every refresh run until a candidate is valid; daily afterwards to catch corrections, and daily again if nothing is final a week later. Each request has a 15-second limit and is tried at most three times.
+
+**Projections.** The build turns the stored state into the projection’s event-state map: a finished or reported event counts as `completed`, so its prices are no longer shown as a forecast and it reads “awaiting official result”. A “not over yet” report is believed only until the expected finish. Points still come only from certified results.
+
+### What is not verified
+
+- No response from CollegeFootballData, CollegeBasketballData, BALLDONTLIE or football-data.org has been seen: no key is registered. Parsers and fixtures follow their published schemas.
+- The values `tournament` contains for the NCAA tournament; BALLDONTLIE’s season labels (assumed to be the starting year) and its conference and league values; whether its `dates[]` filter means local or UTC dates; football-data.org’s team names for UEFA clubs.
+- The `names` tables are nearly empty. Expect the first candidate for a choice question to need a check.
 
 ## `prices.json`
 

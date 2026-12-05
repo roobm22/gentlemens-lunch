@@ -212,6 +212,21 @@ Not built. No migration or cron exists.
 - A scheduled job reports what is due or overdue (one issue, with no values and no picks).
 - Retrieval of results only from sources whose terms permit it, recording the source link and retrieval time. Free-text and ambiguous outcomes are flagged “Robert to rule”.
 
+**Built, and off until a maintainer enables it** ([details](data-sources.md#sports-events), [runbook](operations-runbook.md#sports-and-event-results)):
+
+- the [event calendar](data-sources.md#event-calendar) for all 13 event questions, with sources and date status
+- the Schedule tab’s states and clearly labelled candidates
+- candidate retrieval for seven questions from third-party APIs; the other six are manual
+- candidates, flags and last checks in `seasons/<ID>/event_status.json`, behind `PHASE6_SPORTS_RESULTS`
+- the event-state map for expected points
+
+**Differs from the plan, or left:**
+
+- No GitHub issue is opened. Due and overdue results appear as run warnings and in the summary; an alert path is 6.5 (#15). The workflow gains no new permission.
+- No official league source permits automated retrieval, so every candidate comes from a third party and needs Robert’s check against the official source.
+- No provider key is registered and no live response has been checked.
+- For maintainers and Robert: whether to register the keys; the Champions League date (UEFA: 5 June; `season.json`: 29 May); the dates still unannounced (NBA Finals, World Series).
+
 ### 6.5 Proposed Results, Certification, Monitoring and Integrated Verification
 
 - A job drafts a `results.json` change on a branch with its source and retrieval time and opens a PR. Jack or Robert may review it; Robert certifies. Nothing is written to `main` directly.
