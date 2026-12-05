@@ -61,8 +61,10 @@ def registry(*aaa_backups):
                       "exchange": _provider("manual_reference"), "federal_reserve": _provider(),
                       "keyed": _provider(authentication={"type": "free_api_key", "secret_name": "SPARE_API_KEY"})},
         "calendars": REAL["calendars"],
-        "anomaly": REAL["anomaly"],
-        "fomc_decision_dates": REAL["fomc_decision_dates"],
+        # Fixed here, so tuning the real thresholds does not change what these tests prove.
+        "anomaly": {"unusual_move_percent": {"equity": 15, "market_cap": 15}, "unusual_flag_hours": 24,
+                    "backup_disagreement_percent": 2, "missing_after_hours": 24, "no_recent_quote_days": 5},
+        "fomc_decision_dates": {"dates": []},
         "instruments": {
             "aaa": _instrument("AAA", extra_sources=aaa_backups, provider_name="Triple A"),
             "bbb": _instrument("BBB"),
