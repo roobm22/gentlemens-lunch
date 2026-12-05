@@ -61,11 +61,16 @@ As of 2026-12-04, before Phase 6:
 
 ### 6.2 Financial Data Reliability and Hourly Updates
 
-- Provider adapters with yfinance as primary and a free backup per asset class where the terms permit it (candidates in the registry: FRED for the fed funds target, a public Bitcoin source).
-- Hourly refresh on the cadence above, with market calendars so the trading-hour and business-day thresholds and the closed-market state can be evaluated.
-- A required value past its threshold fails the release check, while the site keeps showing the last valid value labelled stale.
-- The market-cap ranking projection is unavailable below a coverage threshold. Interim values never set `final`.
-- Corporate actions and listing changes are flagged, never adjusted.
+- yfinance stays primary. Backup research found **no free market-price source whose terms clearly allow storing and showing the data**; FRED forbids storing it, so the fed funds upper bound is checked on federalreserve.gov instead. The fallback chain accepts a substitute when one is registered ([data sources](data-sources.md#backup-providers)).
+- Per symbol: the provider’s observation time, source and role, apart from the retrieval time. Market calendars drive the trading-hour and business-day thresholds and the closed-market state. The Markets tab shows each value’s time, source and freshness.
+- Hourly refresh is built and **off** until a maintainer sets the `PHASE6_HOURLY_PRICES` repository variable ([runbook](operations-runbook.md#market-data-refresh)).
+- Splits, missing symbols, possible ticker changes, unusual moves and source disagreements are flagged, never adjusted.
+- The market-cap ranking projection already needs all seven caps. Interim values never set `final`.
+
+**Left out of this PR, for a maintainer to decide:**
+
+- *A required value past its threshold failing the release check* (#9, #11). It would block every deployment, including code fixes, for as long as a feed is down, and with the daily schedule values are past their thresholds by design for part of each day. Stale and missing values are warnings in the run summary and badges on the site instead.
+- *A coverage threshold for the top-market-cap projection* (#9). No open season asks that question; it needs a scorer change if one does again.
 
 ### 6.3 Kalshi Sports Probabilities and Expected Points
 
