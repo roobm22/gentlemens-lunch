@@ -180,9 +180,8 @@ class TestHistoricalWebsiteIntegration(unittest.TestCase):
         self.assertEqual(oh["points"], [4, 2, 1])
         self.assertEqual(oh["result"]["gold"], "Finland")
 
-    def test_gl27_config_and_forms_parity_plus_preview_privacy_guard(self) -> None:
+    def test_gl27_config_and_sheet_parity_plus_preview_privacy_guard(self) -> None:
         gl27_season = json.loads((REPO_ROOT / "seasons" / "GL27" / "season.json").read_text(encoding="utf-8"))
-        form_map = json.loads((REPO_ROOT / "forms" / "GL27" / "form_map.json").read_text(encoding="utf-8"))
         site_gl27 = json.loads((REPO_ROOT / "site" / "data" / "GL27.json").read_text(encoding="utf-8"))
 
         # 9 approved contestants including mike
@@ -192,21 +191,12 @@ class TestHistoricalWebsiteIntegration(unittest.TestCase):
         )
         self.assertEqual(gl27_season["picks_close"], "2026-12-09T00:00:00-05:00")
         self.assertEqual(site_gl27["season"]["picks_close"], gl27_season["picks_close"])
-        form_source = (REPO_ROOT / "forms" / "GL27" / "build_form.gs").read_text(encoding="utf-8")
-        self.assertIn('var CLOSE_AT = "2026-12-09T05:00:00Z";', form_source)
-        for artifact in (form_source, (REPO_ROOT / "site" / "sheets" / "GL27.html").read_text(encoding="utf-8")):
-            self.assertIn("Tue, Dec 8, 2026 at 11:59 pm ET", artifact)
+        sheet_source = (REPO_ROOT / "site" / "sheets" / "GL27.html").read_text(encoding="utf-8")
+        self.assertIn("Tue, Dec 8, 2026 at 11:59 pm ET", sheet_source)
         self.assertEqual([p["id"] for p in site_gl27["players"]], gl27_season["players"])
 
-        # 23 questions match Google Form mapping 1-for-1
-        season_qids = [c["id"] for c in gl27_season["categories"]]
-        form_qids = [
-            v["id"] if isinstance(v, dict) else v
-            for k, v in form_map.items()
-            if k != "Who are you?"
-        ]
-        self.assertEqual(len(season_qids), 23)
-        self.assertEqual(season_qids, form_qids)
+        # GL27 has 23 questions
+        self.assertEqual(len([c["id"] for c in gl27_season["categories"]]), 23)
 
         # Until an authorized reveal, the checkout holds zero GL27 picks (207 null slots).
         self.assertEqual(sum(len(c["picks"]) for c in site_gl27["categories"]), 207)

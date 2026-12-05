@@ -35,7 +35,7 @@ The maintainer’s test addresses the message using Jack’s protected roster `d
 
 The approved test uses `https://acceptance.molinagentlemen.us`, a dedicated Cloudflare Worker, and a separate D1 database. Open **Make Your Picks** from the invitation in Safari. If Cloudflare Access asks for a login code, sign in with the recipient address and reopen the original button if Safari lands on the home page. Submit test picks, reopen the original invitation, and revise a pick. The test records stay in the isolated database. The test route works over cellular data.
 
-The temporary verification access and invitation-sending credentials were removed after the single live test was delivered. Google Forms continues to collect official GL27 responses.
+The temporary verification access and invitation-sending credentials were removed after the single live test was delivered. Google Forms was retired on 2026-12-04 by maintainer decision; the website is the sole submission method. Historical Form records and evidence are retained outside the repo and were not reconciled into D1.
 
 ## Future production operator use
 

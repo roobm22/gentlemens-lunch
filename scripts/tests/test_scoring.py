@@ -95,7 +95,7 @@ def test_market_cap_over_under():
 
 
 def test_date_closest():
-    # MLB Opening Day: closest by days, early or late; Google Forms exports dates as M/D/YYYY
+    # MLB Opening Day: closest by days, early or late; historical records use M/D/YYYY dates
     cat = {"id": "mlb_opening", "type": "closest", "points": [5, 3, 1], "unit": "date"}
     picks = {"a": {"mlb_opening": "3/24/2027"}, "b": {"mlb_opening": "2027-04-07"},
              "c": {"mlb_opening": "March 20, 2027"}, "d": {"mlb_opening": "5/25/2027"},

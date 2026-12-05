@@ -14,4 +14,4 @@ Update the relevant docs for changes to user workflows, submissions, participant
 
 ## Decisions that need explicit maintainer authorization
 
-Obtain authorization before changing official results or historical champions, live Google Forms or access to private responses, publication policy, hosting or DNS, repository access or production credentials, or before publishing unreleased predictions. Record the authorized scope and decision without including private evidence in the public PR.
+Obtain authorization before changing official results or historical champions, access to private responses, publication policy, hosting or DNS, repository access or production credentials, or before publishing unreleased predictions. Record the authorized scope and decision without including private evidence in the public PR.

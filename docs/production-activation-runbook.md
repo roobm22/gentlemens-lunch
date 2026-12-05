@@ -1,12 +1,12 @@
-# Production Activation Runbook & Google Forms Transition Plan
+# Production Activation Runbook
 
 > [!NOTE]
 > **Historical record (December 2026 activation).** For current procedures, see the [operations runbook](operations-runbook.md). This page records how GL27 was activated.
 
-This runbook documents the exact pre-cutover checks, maintainer authorizations, deployment steps, verification gates, rollback controls, and Google Forms transition plan (`#15`, `#21`, `#22`, `#33`, `#2`) before enabling live native website submissions for Gentlemen’s Lunch (`GL27`).
+This runbook documents the exact pre-cutover checks, maintainer authorizations, deployment steps, verification gates, and rollback controls (`#15`, `#21`, `#22`, `#2`) before enabling live native website submissions for Gentlemen’s Lunch (`GL27`).
 
 > [!IMPORTANT]
-> **Live production status (Dec 2, 2026):** Maintainer authorized fresh production activation for `GL27`. Migrations `0001`–`0005`, the reconciled `GL16`–`GL26` historical archive, and the private 9-contestant `GL27` roster (`exclusive_cutoff_at: 2026-12-09T05:00:00.000Z`, `lifecycle_state: open`, `reveals_at: null`) are live in `gentlemens-lunch-production`. The production Worker is deployed to custom domain `api.molinagentlemen.us` (`workers_dev: false`, `preview_urls: false`), and `site/config.js` points to `https://api.molinagentlemen.us`. **No invitation emails have been sent yet** pending separate maintainer go-ahead. Close the legacy GL27 Google Form so only the native website accepts submissions.
+> **Live production status (Dec 2, 2026):** Maintainer authorized fresh production activation for `GL27`. Migrations `0001`–`0005`, the reconciled `GL16`–`GL26` historical archive, and the private 9-contestant `GL27` roster (`exclusive_cutoff_at: 2026-12-09T05:00:00.000Z`, `lifecycle_state: open`, `reveals_at: null`) are live in `gentlemens-lunch-production`. The production Worker is deployed to custom domain `api.molinagentlemen.us` (`workers_dev: false`, `preview_urls: false`), and `site/config.js` points to `https://api.molinagentlemen.us`. **No invitation emails have been sent yet** pending separate maintainer go-ahead. Google Forms was retired on 2026-12-04 by maintainer decision; the website is the sole submission method. Historical Form records and evidence are retained outside the repo and were not reconciled into D1.
 
 ---
 
@@ -21,11 +21,11 @@ Confirm each item below with both maintainers (`Robert` and `Jack`) before modif
    - The apex works over HTTPS through Cloudflare in `Full` mode. Direct connections to the GitHub Pages origin fail hostname verification, and Pages reports no certificate for the custom domain. Verify a valid GitHub Pages origin certificate before switching to `Full (strict)` or enabling Pages HTTPS enforcement. The Worker custom domain and production API remain separate deployment steps. [GitHub Pages certificate troubleshooting](https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https#troubleshooting-certificate-provisioning-certificate-not-yet-created-error)
 2. **GL27 Submission Cutoff (`#2`):**
    - Jack approved the end of Tuesday, December 8, 2026 Eastern. [`seasons/GL27/season.json`](../seasons/GL27/season.json) stores the exclusive instant `2026-12-09T00:00:00-05:00` (`2026-12-09T05:00:00.000Z`).
-   - [Align the existing live Google Form’s description and trigger](maintainer-notes.md#2027-launch-readiness-checklist) and verify its response destination. Check the exact D1 cutoff once the authorized roster import runs. Confirm any earlier question cutoffs and the separate reveal decision before publishing predictions.
+   - Check the exact D1 cutoff once the authorized roster import runs. Confirm any earlier question cutoffs and the separate reveal decision before publishing predictions.
 3. **Private Contestant Roster Verification (`#3`):**
    - Verify `~/.config/gentlemens-lunch/gl27-roster.private.json` (`chmod 600`, outside Git) contains all **9** approved contestants (8 returning `GL16`–`GL26` players plus `mike` with `"returningFromHistory": false`) and verified private email addresses.
-4. **Authoritative Intake Policy (`#33`):**
-   - Confirm whether GL27 launches natively or transitions existing Google Form responses into D1. **Never operate Google Forms and the native website simultaneously as live authoritative intake systems.**
+4. **Intake method:**
+   - The website (Cloudflare Worker + D1) is the sole GL27 submission method. Google Forms was retired on 2026-12-04 by maintainer decision. Historical Form records and evidence are retained outside the repo and were not reconciled into D1.
 5. **Maintainer approval and staging rehearsal:**
    - Robert waived an additional independent review of PR #40. The staging recovery rehearsal verified an encrypted export restored to a disposable database, including migrations, prediction history and the audit checkpoint. Capture fresh Time Travel bookmarks before an approved production migration and verify recovery in the authorized environment.
 
@@ -123,70 +123,9 @@ In a separate approved go-live PR:
 
 ---
 
-## 4. Safe Google Forms Transition Plan (`#33`)
+## 4. Intake Method
 
-Gentlemen’s Lunch must **never** accept live GL27 picks on both Google Forms and the website concurrently. Native website submissions are live, so the legacy Form must stay closed.
-
-> [!WARNING]
-> **The Forms CSV import is on hold.** Do not run `import:forms-csv` against production until both maintainers authorize it in writing, the Form owner has completed the checks below, and a dry run reports no conflicts. The maintainers and their tools have no access to the Google account that owns the legacy Form. Only the Form owner can confirm its state, and nothing in this repository has verified it.
-
-### 4.1 Form owner: confirm the legacy Form is closed and count its responses
-
-These steps reveal no answers. Do not open the **Summary**, **Question** or **Individual** response views, the linked Sheet, or a CSV download for this check. Google’s menu labels change from time to time. If a label differs, stop and describe what you see instead of guessing.
-
-1. **Responder view.** In a private or incognito browser window that is signed out of Google, open the GL27 responder link that was sent to contestants. A closed Form shows a message that it is no longer accepting responses. Take a screenshot of that message only. If the question page appears, the Form is still open: stop and tell the maintainers.
-2. **Response count (editor).** Signed in as the owner, open the GL27 Form in the editor at [forms.google.com](https://forms.google.com). Stay on the **Questions** tab and read the number shown in the **Responses** tab label (for example “Responses 3”). Do not click the tab. Record the number and the time you read it.
-3. **Optional script check.** In the Form’s original Apps Script project (the one that installed `closeForm`), add and run this temporary function, read the log, then delete the function. It prints a true/false flag and a count, never answers.
-
-   ```js
-   function gl27LegacyFormStatus() {
-     const form = FormApp.openById(FORM_ID);
-     Logger.log(JSON.stringify({
-       acceptingResponses: form.isAcceptingResponses(),
-       responseCount: form.getResponses().length,
-     }));
-   }
-   ```
-
-   `acceptingResponses` must be `false`. If it is `true`, close the Form with the existing `closeForm` handler (or turn off accepting responses in the editor) only after the maintainers approve, then repeat step 1.
-4. **Report privately** to both maintainers: the closed-message screenshot, the response count, the time of each check, and whether any trigger or editor changes were made. Keep this report out of Git and public PRs.
-
-If the count is zero, there is nothing to import. Keep the Form closed and leave the hold in place.
-
-### 4.2 If maintainers authorize an import
-
-1. **Export responses outside Git.** The Form owner downloads the responses (**More → Download responses (.csv)**) and saves the CSV outside the checkout with `chmod 600`. The importer refuses a CSV inside the repository. [Google Forms response export](https://support.google.com/docs/answer/139706)
-2. **Dry run (no `--apply`):**
-   ```sh
-   cd worker
-   npm run import:forms-csv -- \
-     --csv ~/.config/gentlemens-lunch/gl27-responses.private.csv \
-     --competition GL27 \
-     --form-map ../forms/GL27/form_map.json \
-     --tz America/New_York \
-     --target production
-   ```
-   Neither the report nor any error message prints an answer, a contestant name as typed, or another raw CSV cell. A refused value is identified by CSV row, question ID and an error code (for example `CSV row 4, question 'scotus': ANSWER_NOT_A_CHOICE`), so open the CSV privately to see it. A batch the database refuses is reported by its guard code (`APPLY_FAILED (COMPETITION_NOT_OPEN)`), never by its SQL. Confirm `csvRowsProcessed` matches the owner’s count, and review the per-contestant timestamps, `duplicateRowsCollapsed` and `skippedPostCutoffCount`.
-3. **Stop on any refusal.** The importer exits without writing anything when:
-   - the competition’s audit chain does not verify (`AUDIT_CHAIN_INCONSISTENT`), for example an audit event left without its prediction version by an interrupted earlier apply. Repair the chain with the maintainers first; the importer never builds on it;
-   - a name matches more than one roster entry (`CONTESTANT_AMBIGUOUS`), or matches none (`CONTESTANT_UNKNOWN`);
-   - a timestamp cannot be parsed or is an impossible date or time (`TIMESTAMP_INVALID`, `TIMESTAMP_UNSUPPORTED`), or is a wall time without an offset that a daylight-saving change skipped or repeated in the `--tz` zone (`TIMESTAMP_SKIPPED_BY_DST`, `TIMESTAMP_AMBIGUOUS_DST`). This applies to ISO timestamps too: `2026-12-09T00:15:00` is read as `--tz` time whatever the computer’s zone, and one with `Z` or an offset is exact;
-   - an answer is missing, is not one of the question’s choices, or is not a valid number, date or ranking (`ANSWER_*`, `RANKING_*`);
-   - one contestant has two different responses with the same timestamp;
-   - any slot already has a website prediction (`native_prediction_exists`) or an imported Forms response at least as new as the CSV row (`older_than_imported_forms_response`). Every accepted Forms response counts, including one that repeated the answer already held, so an older or stale export can never replace a later response. It reports every conflicting contestant, question and timestamp as `FORMS_IMPORT_CONFLICT` and exits with status 2. A website answer identical to the Forms answer is skipped, not a conflict.
-
-   The importer never chooses between a Forms answer and a website answer. Reconcile each conflict with the contestant and both maintainers, and record the decision privately.
-4. **Apply.** Capture a fresh Time Travel bookmark and rerun with `--apply --operator <your-id> --confirm-production --time-travel-bookmark "$BOOKMARK"`. Each imported answer becomes a new prediction version and audit event that:
-   - keeps the original Forms submission time as its version time;
-   - records `identity_assurance = 'historical_import'` (not `self_selected`) and `reason = 'google_forms_import'`. The schema requires the contestant as the actor of a submit or revise;
-   - stores `evidence_ref` as `google_forms_csv;sha256=<CSV hash>;row=<n>;forms_submitted_at=<time>;imported_at=<time>;operator=<id>`, with the import time also on the idempotency receipt.
-
-   Existing versions are never changed. A later Forms response for an imported slot adds a revision, so the earlier version remains in the history. When the later response repeats the same answer, the revision keeps the answer and records the newer Forms time (`reconfirmedCount`), which is what lets the importer refuse an older export afterwards.
-5. **Re-running is safe.** Importing the same CSV, or any earlier export already imported, again writes nothing (`alreadyImportedSkipped`), even after a contestant has since revised the answer on the website. Versions written by the earlier importer, before this change, look like website predictions and are reported as conflicts rather than overwritten.
-
-### Path B — Google Forms fallback
-
-If maintainers ever make Google Forms authoritative again instead of the website, first revert [`site/config.js`](../site/config.js) to `apiBaseUrl: null` and lock GL27 in D1 (Section 6). Never reopen the Form while the website accepts picks.
+Google Forms was retired on 2026-12-04 by maintainer decision; the website is the sole submission method. Historical Form records and evidence are retained outside the repo and were not reconciled into D1. Do not add a second intake path without explicit maintainer authorization.
 
 ---
 
@@ -212,4 +151,4 @@ If maintainers ever make Google Forms authoritative again instead of the website
 
 ## Private invitation delivery
 
-Complete the [invitation email operations](invitation-email.md) checks and obtain explicit authorization before activating Resend. Native submissions, Google Forms cutover and invitation delivery have separate approvals.
+Complete the [invitation email operations](invitation-email.md) checks and obtain explicit authorization before activating Resend. Native submissions and invitation delivery have separate approvals.
