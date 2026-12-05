@@ -82,8 +82,19 @@ class TestMarkets(unittest.TestCase):
     def setUp(self):
         self.registry = sources.load_registry(REPO / "data_sources.json")
         self.season = json.loads((REPO / "seasons" / "GL27" / "season.json").read_text(encoding="utf-8"))
-        self.prices = json.loads((REPO / "seasons" / "GL27" / "prices.json").read_text(encoding="utf-8"))
-        self.now = dt.datetime.fromisoformat(self.prices["refresh"]["attempted_at"]) + dt.timedelta(minutes=30)
+        # Invented values for the season's instruments: the checked-in prices change daily.
+        observed = "2027-01-13T17:00:00+00:00"
+        self.prices = {"latest": {}, "market_caps": {}, "retrieved_at": {"latest": {}, "market_caps": {}},
+                       "refresh": {"attempted_at": observed, "status": "complete", "updated": 1, "expected": 1}}
+        mapping, _ = sources.season_mapping(self.registry, self.season)
+        for refs in mapping.values():
+            for iid in refs:
+                instrument = self.registry["instruments"].get(iid)
+                if instrument and instrument["asset_class"] != "policy_rate":
+                    series = sources.series_of(instrument)
+                    self.prices[series][instrument["symbol"]] = 100.0
+                    self.prices["retrieved_at"][series][instrument["symbol"]] = observed
+        self.now = dt.datetime.fromisoformat(observed) + dt.timedelta(minutes=30)
 
     def items(self, prices=None, now=None):
         return ops.market_items(self.registry, self.season, self.prices if prices is None else prices,
@@ -95,7 +106,7 @@ class TestMarkets(unittest.TestCase):
         return out
 
     def test_a_good_refresh_is_information(self):
-        self.assertFalse([k for k in keys(self.items()) if k.startswith(("refresh", "value-old"))])
+        self.assertEqual(keys(self.items()), set())
 
     def test_failed_and_partial_refreshes(self):
         self.assertIn("refresh-failed:GL27", keys(self.items(self.changed(status="failed"))))
@@ -170,13 +181,19 @@ class TestWorkflowsAndSize(unittest.TestCase):
 
 
 class TestReport(unittest.TestCase):
-    def test_two_sections_and_the_repository_today(self):
-        items = ops.collect(REPO, dt.datetime(2026, 12, 5, 4, 0, tzinfo=dt.timezone.utc), None,
-                            {"PHASE6_MONITORING": "false"}, {"archive/a.json": 1})
+    def test_actions_come_first_and_apart_from_information(self):
+        report = ops.render([ops.info("Market data", "i", "routine"), ops.action("Results", "a", "do this")], NOW)
+        self.assertLess(report.index("## Action needed"), report.index("do this"))
+        self.assertLess(report.index("do this"), report.index("## For information"))
+        self.assertLess(report.index("## For information"), report.index("routine"))
+        self.assertIn("Nothing needs an operator.", ops.render([], NOW))
+
+    def test_the_repository_report_builds(self):
+        # Contents change with the season, so only what is always there is asserted.
+        items = ops.collect(REPO, NOW, None, {"PHASE6_MONITORING": "false"}, {"archive/a.json": 1})
         report = ops.render(items, NOW)
-        self.assertLess(report.index("## Action needed"), report.index("## For information"))
-        for topic in ("Market data", "Results", "Probabilities", "Workflows", "Repository size", "Automation gates"):
-            self.assertIn(f"### {topic}", report)
+        for text in ("### Workflows", "### Repository size", "`PHASE6_MONITORING` is off"):
+            self.assertIn(text, report)
         self.assertNotRegex(report, "(?i)kalshi")
 
     def test_no_pick_is_read(self):

@@ -35,7 +35,7 @@ def _copy_minimal_repo(tmp_dir: Path) -> Path:
     """Create an isolated temporary repository copy for synthetic mutation tests."""
     root = tmp_dir / "repo"
     root.mkdir(parents=True, exist_ok=True)
-    for fname in ("players.json", "aliases.json", "history.json"):
+    for fname in ("players.json", "aliases.json", "history.json", "certifiers.json"):
         shutil.copy2(REPO_ROOT / fname, root / fname)
     shutil.copytree(REPO_ROOT / "seasons", root / "seasons")
     shutil.copytree(REPO_ROOT / "site" / "data", root / "site" / "data")

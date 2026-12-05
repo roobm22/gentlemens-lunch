@@ -22,7 +22,7 @@ from _fixtures import reset_season_to_prereveal  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 COPIED_DIRS = ("scripts", "seasons", "site", "forms", "archive")
-COPIED_FILES = ("players.json", "aliases.json", "history.json", "data_sources.json")
+COPIED_FILES = ("players.json", "aliases.json", "history.json", "data_sources.json", "certifiers.json")
 OLD_STAMP = "2000-01-01T00:00+00:00"  # any stamp a later build could not have written
 STAMP = "2026-12-01T21:00+00:00"
 

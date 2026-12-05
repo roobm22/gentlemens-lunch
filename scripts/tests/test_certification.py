@@ -91,9 +91,11 @@ class TestDataRule(unittest.TestCase):
 
     def test_the_configured_certifier_and_code_owner_agree(self):
         certifiers = certification.load_certifiers()
-        self.assertEqual(list(certifiers), ["robert"])
+        self.assertIn("robert", certifiers)
         owners = (REPO / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
-        self.assertIn(f"seasons/*/results.json @{certifiers['robert']['github']}\n", owners)
+        line = next(row for row in owners.splitlines() if row.startswith("seasons/*/results.json "))
+        for info in certifiers.values():
+            self.assertIn(f"@{info['github']}", line.split())
 
     def test_checked_in_results_pass(self):
         self.assertEqual(certification.repository_problems(REPO), [])
