@@ -22,7 +22,7 @@ from _fixtures import reset_season_to_prereveal  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 COPIED_DIRS = ("scripts", "seasons", "site", "forms", "archive")
-COPIED_FILES = ("players.json", "aliases.json", "history.json")
+COPIED_FILES = ("players.json", "aliases.json", "history.json", "data_sources.json")
 OLD_STAMP = "2000-01-01T00:00+00:00"  # any stamp a later build could not have written
 STAMP = "2026-12-01T21:00+00:00"
 
@@ -91,7 +91,7 @@ class TestDeterministicBuild(unittest.TestCase):
         before = self.snapshot()
         self.write_prices(synthetic_prices(aapl=222.0))
         self.build()
-        self.assertEqual(self.changed(before), ["data/GL27.json"])
+        self.assertEqual(self.changed(before), ["data/GL27.json", "data/prices-GL27.json"])
         self.assertNotEqual(self.stamp_of("GL27.json"), OLD_STAMP)
         self.assertEqual(self.stamp_of("GL26.json"), OLD_STAMP)
         self.assertEqual(self.stamp_of("index.json"), OLD_STAMP)
@@ -102,7 +102,23 @@ class TestDeterministicBuild(unittest.TestCase):
         prices["as_of"] = prices["retrieved_at"]["latest"]["AAPL"] = "2026-12-02T21:00+00:00"
         self.write_prices(prices)
         self.build()
-        self.assertEqual(self.changed(before), ["data/GL27.json"])
+        self.assertEqual(self.changed(before), ["data/GL27.json", "data/prices-GL27.json"])
+
+    def test_markets_metadata_and_price_snapshot(self):
+        payload = json.loads((self.root / "site" / "data" / "GL27.json").read_text(encoding="utf-8"))
+        by_id = {c["id"]: c["market"] for c in payload["categories"]}
+        aapl = by_id["aapl"]["observation"]
+        self.assertEqual((aapl["available"], aapl["source"], aapl["backup"], aapl["observed_at"]),
+                         (True, "Yahoo Finance", False, None))
+        self.assertTrue(aapl["stale_after"])  # judged from retrieval, and fixed by the data alone
+        self.assertEqual(by_id["gold"]["observation"], {"available": False})
+        self.assertEqual([q["symbol"] for q in by_id["mag7"]["quotes"]],
+                         ["AAPL", "AMZN", "GOOG", "META", "MSFT", "NVDA", "TSLA"])
+        self.assertFalse(by_id["fed_rate"]["reference_check"]["available"])
+        self.assertEqual((self.root / "site" / "data" / "prices-GL27.json").read_bytes(),
+                         (self.root / "seasons" / "GL27" / "prices.json").read_bytes())
+        self.assertEqual(list((self.root / "site" / "data").glob("prices-*.json")),
+                         [self.root / "site" / "data" / "prices-GL27.json"])  # no final season
 
     def test_index_change_rewrites_only_the_index(self):
         before = self.snapshot()

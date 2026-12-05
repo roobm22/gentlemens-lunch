@@ -2,7 +2,8 @@
 
   python scripts/build.py
 
-Writes site/data/index.json and site/data/<ID>.json. Never reads private/.
+Writes site/data/index.json and site/data/<ID>.json, plus site/data/prices-<ID>.json (a copy of
+the price file of a season that is not final). Never reads private/.
 A file's "generated_at" is when its content last changed: unchanged data leaves
 the file byte-identical, so a rebuild of the same inputs changes nothing.
 Prints a flag report (picks that could not be scored) for Robert to review.
@@ -18,6 +19,8 @@ from glcore import (
     ROOT, SEASONS, answer_review_reason, closest_number, json_text, load_json, save_json, score_season,
 )
 from make_forms import today_values
+import observations
+import sources
 from public_archive_lib import (
     PrivacyViolationError,
     assert_public_payload_safe,
@@ -70,6 +73,30 @@ def category_market_info(cat: dict, prices: dict | None) -> dict:
         "start": (prices.get("start") or {}).get("values", {}).get(sym),
         "latest": (prices.get("latest") or {}).get(sym),
     }
+
+
+def add_observations(registry: dict, season: dict, scored: dict) -> None:
+    """Per-instrument source, times and staleness instants for the Markets tab."""
+    prices = scored["prices"]
+    derived = observations.from_prices(registry, season, prices)
+    mapping, _ = sources.season_mapping(registry, season)
+    for cat in scored["categories"]:
+        iids = [i for i in mapping.get(cat["id"]) or [] if i in registry["instruments"]]
+        if not iids:
+            continue
+        views = [observations.site_view(registry, derived.get(i), registry["instruments"][i]) for i in iids]
+        kind = (cat.get("live") or {}).get("kind")
+        if kind == "price":
+            cat["market"]["observation"] = views[0]
+        elif kind:
+            cat["market"]["quotes"] = [
+                {"symbol": registry["instruments"][i]["symbol"],
+                 "value": (derived.get(i) or {}).get("value"), **view}
+                for i, view in zip(iids, views)]
+        else:  # a policy rate: an informational check beside the manual reference
+            check = ((prices or {}).get("rate_checks") or {}).get(iids[0]) or {}
+            cat["market"]["reference_check"] = {
+                **views[0], "value": check.get("value"), "effective_date": check.get("effective_date")}
 
 
 def flags_for(scored: dict, players: dict) -> list[str]:
@@ -255,6 +282,8 @@ def main():
     seasons_meta, all_flags, written = [], [], []
     settlement_rules = None
     built_ids = []
+    # The release checks require the registry; a scratch copy without it just gets no metadata.
+    registry = sources.load_registry() if (ROOT / sources.REGISTRY_NAME).exists() else None
     for sid in index["seasons"]:
         # One authoritative publication check (publication.py) before anything is scored:
         # unrevealed, locked, unknown, withheld or inconsistent seasons must have no picks.
@@ -271,6 +300,14 @@ def main():
                         f"Refusing site build: non-null pick in unpublished payload for '{sid}'."
                     )
                 c["detail"] = {}  # no per-contestant scoring detail before publication
+        snapshot = SITE_DATA / f"prices-{sid}.json"
+        if season.get("status") == "final" or scored["prices"] is None:
+            snapshot.unlink(missing_ok=True)  # a final season's prices are frozen in <ID>.json
+        else:
+            if registry:
+                add_observations(registry, season, scored)
+            assert_public_payload_safe(scored["prices"], f"site_data:prices-{sid}")
+            copy_if_changed(SEASONS / sid / "prices.json", snapshot)  # the hourly baseline
         out = {
             "generated_at": now,
             "season": {k: v for k, v in season.items() if k not in ("categories", "source_files")},

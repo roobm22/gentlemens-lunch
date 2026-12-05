@@ -22,13 +22,15 @@ import datetime as dt
 import math
 from typing import Any
 
+import market_hours
 import sources
 
 ROLES = ("primary", "backup")
 FRESHNESS = ("fresh", "stale", "closed_market", "unknown")
 AVAILABILITY = ("available", "retained", "unavailable")
 VALIDATION = ("valid", "invalid", "flagged")
-PRICES_PROVIDER = "yahoo_yfinance"  # the only writer of seasons/<ID>/prices.json today
+PRICES_PROVIDER = "yahoo_yfinance"  # the primary feed; assumed when prices.json names no provider
+CLOCK_SKEW = dt.timedelta(minutes=10)
 
 
 def _instant(text: Any) -> dt.datetime | None:
@@ -73,38 +75,57 @@ def observation(*, value, unit: str, provider: str, identifier: str, role: str,
     })
 
 
-def freshness_of(instrument: dict[str, Any], retrieved_at: str | None,
-                 now: dt.datetime | None) -> tuple[str, str | None]:
-    """(freshness, why it is unknown). Only wall-clock thresholds are evaluated here.
-
-    The age is measured from retrieval because the current feed records no observation time.
-    TODO (Phase 6.2): exchange calendars, for the trading_hours and business_days thresholds
-    and the closed_market state. Until then those instruments report "unknown".
-    """
-    retrieved = _instant(retrieved_at)
-    if retrieved is None or now is None:
-        return "unknown", "retrieval time unknown" if retrieved is None else "no evaluation time given"
+def freshness_marks(instrument: dict[str, Any], observed_at: str | None, retrieved_at: str | None,
+                    calendars: dict[str, Any] | None) -> tuple[dict[str, Any] | None, str | None]:
+    """(marks, note). Age runs from the provider's observation time; when that is unknown it
+    runs from our retrieval, and the note says so. marks is None when nothing can be judged."""
+    observed = _instant(observed_at)
+    basis_time = observed or _instant(retrieved_at)
+    if basis_time is None:
+        return None, "retrieval time unknown"
+    note = None if observed else "observation time unknown; age measured from retrieval"
     limit = instrument.get("freshness") or {}
-    if instrument.get("calendar") != "crypto_24x7" or limit.get("basis") != "hours":
-        return "unknown", "market calendar not evaluated yet"
-    age = now - retrieved
-    if age < dt.timedelta(0):
-        return "unknown", "retrieval time is in the future"
-    return ("fresh" if age <= dt.timedelta(hours=limit["max_age"]) else "stale"), None
+    if limit.get("basis") not in market_hours.HOURS_PER_UNIT:
+        return None, "no freshness rule for this value"
+    if not calendars:
+        return None, "no market calendar"
+    found = market_hours.marks(calendars, instrument.get("calendar"), basis_time, limit)
+    if found is None:
+        return None, "the market calendar does not cover these dates"
+    return {**found, "basis_time": basis_time}, note
+
+
+def freshness_of(instrument: dict[str, Any], retrieved_at: str | None, now: dt.datetime | None, *,
+                 observed_at: str | None = None,
+                 calendars: dict[str, Any] | None = None) -> tuple[str, str | None]:
+    """(freshness, note) at `now`: "fresh", "stale", "closed_market" or "unknown".
+
+    A value is judged by its age in the market's own open time (data_sources.json
+    "calendars"), never by whether it changed. While the market is closed, a value observed
+    at or after the last session close is "closed_market".
+    """
+    if now is None:
+        return "unknown", "no evaluation time given"
+    found, note = freshness_marks(instrument, observed_at, retrieved_at, calendars)
+    if found is None:
+        return "unknown", note
+    if now < found["basis_time"] - CLOCK_SKEW:
+        return "unknown", "observation time is in the future"
+    return market_hours.state(found, now), note
 
 
 def from_prices(registry: dict[str, Any], season: dict[str, Any], prices: dict[str, Any] | None,
                 now: dt.datetime | None = None) -> dict[str, dict[str, Any]]:
     """{instrument id: observation} for the values prices.json holds or should hold for a season.
 
-    Reads the existing format without changing it. A missing or unusable value is
-    "unavailable" with value None. Instruments no price feed covers (the fed funds
-    rate) are not listed.
+    Reads the file without changing it. A missing or unusable value is "unavailable" with
+    value None. A policy rate is read from "rate_checks"; it is never in "latest".
     """
     prices = prices or {}
     mapping, _ = sources.season_mapping(registry, season)
     refresh = prices.get("refresh") or {}
     retained = set(refresh.get("retained") or [])
+    flagged = {(f.get("series"), f.get("symbol")) for f in prices.get("flags") or []}
     # Files from before per-symbol times: every quote was retrieved at as_of (see fetch_prices.py).
     times = prices.get("retrieved_at") if "retrieved_at" in prices else prices.get("observed_at")
     out: dict[str, dict[str, Any]] = {}
@@ -113,12 +134,25 @@ def from_prices(registry: dict[str, Any], season: dict[str, Any], prices: dict[s
             instrument = registry["instruments"].get(iid)
             if instrument is None:
                 continue  # an event
-            source = next((s for s in instrument["sources"] if s["provider"] == PRICES_PROVIDER), None)
+            series, symbol = sources.series_of(instrument), instrument["symbol"]
+            if instrument["asset_class"] == "policy_rate":
+                check = (prices.get("rate_checks") or {}).get(iid)
+                if check:
+                    fresh, why = freshness_of(instrument, check.get("retrieved_at"), now,
+                                              observed_at=check.get("observed_at"),
+                                              calendars=registry.get("calendars"))
+                    out[iid] = observation(
+                        value=check["value"], unit=instrument["unit"], provider=check["provider"],
+                        identifier=check["id"], role=check["role"], observed_at=check.get("observed_at"),
+                        retrieved_at=check.get("retrieved_at"), freshness=fresh, reason=why)
+                continue
+            meta = ((prices.get("observations") or {}).get(series) or {}).get(symbol) or {}
+            provider = meta.get("provider") or PRICES_PROVIDER
+            source = next((s for s in instrument["sources"] if s["provider"] == provider), None)
             if source is None:
                 continue
-            series, symbol = sources.series_of(instrument), instrument["symbol"]
-            base = {"unit": source["unit"], "provider": PRICES_PROVIDER, "identifier": source["id"],
-                    "role": "primary" if source["role"] == "primary" else "backup"}
+            role = meta.get("role") or ("primary" if source["role"] == "primary" else "backup")
+            base = {"unit": source["unit"], "provider": provider, "identifier": source["id"], "role": role}
             raw = (prices.get(series) or {}).get(symbol)
             usable = (isinstance(raw, (int, float)) and not isinstance(raw, bool)
                       and math.isfinite(raw) and raw > 0)
@@ -133,11 +167,39 @@ def from_prices(registry: dict[str, Any], season: dict[str, Any], prices: dict[s
             else:
                 retrieved = (times.get(series) or {}).get(symbol)
             retrieved = retrieved if _instant(retrieved) else None
-            fresh, why = freshness_of(instrument, retrieved, now)
+            observed = meta.get("observed_at")
+            observed = observed if _instant(observed) else None
+            fresh, why = freshness_of(instrument, retrieved, now, observed_at=observed,
+                                      calendars=registry.get("calendars"))
             kept = f"{series}:{symbol}" in retained
             reasons = ["latest refresh failed; last valid value kept" if kept else None, why]
             out[iid] = observation(
-                value=raw, retrieved_at=retrieved, freshness=fresh,
+                value=raw, observed_at=observed, retrieved_at=retrieved, freshness=fresh,
                 availability="retained" if kept else "available",
+                validation="flagged" if (series, symbol) in flagged else "valid",
                 reason="; ".join(r for r in reasons if r) or None, **base)
     return out
+
+
+def _stamp(instant: dt.datetime | None) -> str | None:
+    return instant.astimezone(dt.timezone.utc).isoformat(timespec="seconds") if instant else None
+
+
+def site_view(registry: dict[str, Any], obs: dict[str, Any] | None,
+              instrument: dict[str, Any]) -> dict[str, Any]:
+    """What the Markets tab needs about one observation. No wall-clock time goes in: the
+    page compares "closed_from", "closed_until" and "stale_after" with the viewer's clock."""
+    if not obs or obs["value"] is None:
+        return {"available": False}
+    provider = (registry.get("providers") or {}).get(obs["source"]["provider"]) or {}
+    found, _ = freshness_marks(instrument, obs["observed_at"], obs["retrieved_at"], registry.get("calendars"))
+    found = found or {}
+    return {
+        "available": True,
+        "observed_at": obs["observed_at"],
+        "retrieved_at": obs["retrieved_at"],
+        "source": provider.get("label") or provider.get("name") or obs["source"]["provider"],
+        "backup": obs["role"] == "backup",
+        "retained": obs["availability"] == "retained",
+        **{key: _stamp(found.get(key)) for key in ("stale_after", "closed_from", "closed_until")},
+    }

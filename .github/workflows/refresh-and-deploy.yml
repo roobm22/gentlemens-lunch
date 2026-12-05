@@ -13,22 +13,32 @@ on:
   workflow_dispatch:
   schedule:
     - cron: "30 21 * * *"   # daily, after the US market close
+    # Hourly refresh. Off until a maintainer sets the repository variable
+    # PHASE6_HOURLY_PRICES to "true"; until then every job in these runs is skipped.
+    - cron: "17 * * * *"
 
 # Each job requests only what it needs (GL-10): the build runs third-party code
 # with read-only access; only the commit job can push; only deploy touches Pages.
 permissions: {}
 
 concurrency:
-  group: pages
+  # A disabled hourly run gets its own group, so it can never displace a pending real run.
+  group: ${{ github.event.schedule == '17 * * * *' && vars.PHASE6_HOURLY_PRICES != 'true' && 'pages-hourly-off' || 'pages' }}
   cancel-in-progress: false
 
 jobs:
   build:
+    if: github.event.schedule != '17 * * * *' || vars.PHASE6_HOURLY_PRICES == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       contents: read
     outputs:
       changed: ${{ steps.diff.outputs.changed }}
+      writeback: ${{ steps.writeback.outputs.writeback }}
+    env:
+      HOURLY: ${{ vars.PHASE6_HOURLY_PRICES == 'true' }}
+      DEPLOYED_DATA: https://molinagentlemen.us/data/
     steps:
       - uses: actions/checkout@v4
         with:
@@ -41,7 +51,33 @@ jobs:
       - name: Refresh live prices (scheduled and manual runs only)
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         continue-on-error: true   # if Yahoo is unavailable, still deploy with the last prices
-        run: python scripts/fetch_prices.py
+        timeout-minutes: 10
+        # In hourly mode main is up to a day behind, so the baseline is the newest of main
+        # and the snapshot the last deploy published.
+        run: |
+          if [ "$HOURLY" = "true" ]; then
+            python scripts/fetch_prices.py --schedule hourly --deployed "$DEPLOYED_DATA"
+          else
+            python scripts/fetch_prices.py --schedule daily
+          fi
+      - name: Keep newer deployed prices (push runs in hourly mode; no fetch)
+        if: github.event_name == 'push' && env.HOURLY == 'true'
+        continue-on-error: true
+        run: python scripts/fetch_prices.py --restore-only --deployed "$DEPLOYED_DATA"
+      - name: Report freshness and flags
+        id: report
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        continue-on-error: true
+        run: python scripts/market_report.py
+      - name: Decide whether this run writes back to main
+        # Daily and manual runs do. An hourly run does only when it raised a new flag.
+        id: writeback
+        env:
+          DAILY: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '30 21 * * *' }}
+          NEW_FLAGS: ${{ steps.report.outputs.new_flags }}
+        run: |
+          if [ "$DAILY" = "true" ] || [ "$NEW_FLAGS" = "true" ]; then writeback=true; else writeback=false; fi
+          echo "writeback=$writeback" >> "$GITHUB_OUTPUT"
       - name: Build site data
         run: python scripts/build.py
       - name: Release checks (scoring, publication gate, archives, complete artifact)
@@ -72,14 +108,18 @@ jobs:
               fh.write(f"changed={'true' if paths else 'false'}\n")
           PY
       - name: Save the checked files for the commit job
-        if: github.ref == 'refs/heads/main' && github.event_name != 'push' && steps.diff.outputs.changed == 'true'
+        if: >-
+          github.ref == 'refs/heads/main' && github.event_name != 'push' &&
+          steps.diff.outputs.changed == 'true' && steps.writeback.outputs.writeback == 'true'
         run: |
           mkdir -p refreshed
           cut -c67- refresh-manifest.txt | while read -r p; do
             mkdir -p "refreshed/$(dirname "$p")" && cp "$p" "refreshed/$p"
           done
           cp refresh-manifest.txt refreshed/
-      - if: github.ref == 'refs/heads/main' && github.event_name != 'push' && steps.diff.outputs.changed == 'true'
+      - if: >-
+          github.ref == 'refs/heads/main' && github.event_name != 'push' &&
+          steps.diff.outputs.changed == 'true' && steps.writeback.outputs.writeback == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: refreshed-inputs
@@ -99,7 +139,7 @@ jobs:
     # Only the default branch writes back; a dispatch from a feature branch validates only.
     if: >-
       github.ref == 'refs/heads/main' && github.event_name != 'push' &&
-      needs.build.outputs.changed == 'true'
+      needs.build.outputs.changed == 'true' && needs.build.outputs.writeback == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -115,6 +155,8 @@ jobs:
           path: refreshed
       - name: Commit refreshed prices and site data
         id: writeback
+        env:
+          MESSAGE: ${{ github.event.schedule == '17 * * * *' && 'Price refresh with a new market flag' || 'Daily price refresh' }}
         # Copies exactly the manifest's checked files; no third-party code runs with write access.
         # If main moved since the build, skip the write-back instead of pairing these generated
         # files with newer inputs; the next run regenerates from current main.
@@ -142,7 +184,7 @@ jobs:
             echo "deploy=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          git commit -m "Daily price refresh"
+          git commit -m "$MESSAGE"
           if git push origin HEAD:main; then
             echo "deploy=true" >> "$GITHUB_OUTPUT"
             exit 0
