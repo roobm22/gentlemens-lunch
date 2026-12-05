@@ -36,7 +36,7 @@ git diff --check
 
 `release-checks.sh` runs the portable scoring tests, the publication gate and synthetic reveal rehearsal, the archive suite and a full inspection of `site/`. The Pages workflow runs the same command before it commits or deploys. [Publication gate and reveal procedure](docs/publication-and-reveal.md)
 
-To preview, run `python -m http.server 8000 --bind 127.0.0.1 --directory site` and open `http://127.0.0.1:8000/`. For full local website + Worker + iPhone testing over trusted Wi-Fi (with disposable local D1 and synthetic GL27 data), run `npm run dev:local-phone` with optional private invitation previews and a separately approved Resend test email. See the [local website & mobile testing guide](docs/local-mobile-testing.md). Inspect generated diffs before staging. The build stamps its output with the current time.
+To preview, run `python -m http.server 8000 --bind 127.0.0.1 --directory site` and open `http://127.0.0.1:8000/`. For full local website + Worker + iPhone testing over trusted Wi-Fi (with disposable local D1 and synthetic GL27 data), run `npm run dev:local-phone` with optional private invitation previews and a separately approved Resend test email. See the [local website & mobile testing guide](docs/local-mobile-testing.md). Inspect generated diffs before staging. Each file in `site/data/` carries `generated_at`, the time its content last changed: rebuilding unchanged inputs leaves every file byte-identical, and the build lists the data files it rewrote. The website footer shows this as “Data last changed”, separately from the time of the market prices.
 
 Run the Worker, frontend, local-phone, and D1-to-Python checks for Phases 5 through 5.7 from the repository root.
 
