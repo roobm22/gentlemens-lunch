@@ -200,9 +200,9 @@ No season shows projections and nothing retrieves market probabilities. The code
 
 ### Enable, only after new written authorization
 
-1. Get the [outstanding permissions](phase6-data-automation-plan.md#outstanding-authorization-requirements) in writing. Keep the document out of Git; record the covered uses and any conditions in the [operations log](operations-log.md).
+1. Get the [outstanding permissions](phase6-data-automation-plan.md#outstanding-authorization-requirements) in writing, including an answer on whether derived values may be published when they can disclose probabilities. Keep the document out of Git; record the covered uses and any conditions in the [operations log](operations-log.md).
 2. Build what is still missing in a reviewed PR: the retrieval job, storage if permitted ([proposed design](phase6-data-automation-plan.md#proposed-storage-design-blocked-on-authorization)), and a way to put the latest snapshot into the build without committing it. **Today no step produces a snapshot.**
-3. Confirm the provider’s field names and terms against its current documentation.
+3. Confirm the provider’s field names, status and result values and terms against its current documentation ([assumed mapping](data-sources.md#probability-snapshot)).
 4. Complete `seasons/<ID>/market_map.json` from the provider’s full outcome lists, check each definition against `settles`, and mark reviewed entries `verified: true`.
 5. In `data_sources.json`, change the provider’s `status` to `active` and set only the covered `data_use` flags, updating `reference`. In the same PR update the tests that keep the feature off (`test_sources.py`, `test_kalshi_disabled.py`, and the draft checks in `test_market_map.py`).
 6. Run `python3 scripts/build.py` and `bash scripts/release-checks.sh`. Projections appear only for a **revealed** season with `publish_derived` on and a snapshot with at least one usable price.

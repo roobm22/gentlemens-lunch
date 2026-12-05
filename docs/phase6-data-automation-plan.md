@@ -136,13 +136,13 @@ Market questions (`sp500`, `gold` and so on) stay on the price feed.
 
 For each mapped market at each observation:
 
-1. **Price.** Use the bid/ask midpoint when both sides exist, the spread is within the limit and volume or open interest reaches a floor. Otherwise the market is **low-liquidity** or **wide-spread** and has no usable probability; the last trade price is not a fallback.
-2. **Event coverage.** A winner event is usable only if every GL27 choice (or every revealed free-text pick) maps to exactly one market and the midpoints sum within the band. Midpoints are then normalized to sum to 1; finalist events to 2.
+1. **Price.** Use the bid/ask midpoint when there is an ask below 1 (a missing bid counts as 0), the spread is within the limit and volume or open interest reaches a floor. Otherwise the market is **low-liquidity** or **wide-spread** and has no usable probability; the last trade price is not a fallback.
+2. **Event coverage.** A winner event is usable only if every GL27 choice (or every revealed free-text pick) maps to exactly one market and the midpoints sum within the band. Midpoints are then normalized to sum to 1; finalist events to 2. An outcome with a midpoint that fails only the spread or liquidity rule counts toward the sum but has no value of its own; an outcome with no midpoint and no settlement makes the event incomplete, and an incomplete event is never normalized.
 3. **Runner-up.** P(runner-up) = P(finalist) − P(win). A negative result beyond the tolerance marks the tier **inconsistent**; a smaller negative is clipped to 0.
 4. **Age.** Past the stale limit an observation is **stale**; past the expiry limit the question drops out of projections.
-5. **Event state.** Once a market is closed, determined or settled, or the event date has passed, market data for that question stops being used and it shows “awaiting official result” until a certified result is in `results.json`.
+5. **Event state and settlement.** A market settled or determined **no** is an exact 0, and in a finalist event **yes** is an exact 1; both are labelled as market settlement, not official. Once a winner or answer market settles yes, or the event date has passed, the question shows “awaiting official result” until a certified result is in `results.json`. A closed but unsettled market has no price: it is neither 0 nor 1.
 
-Any failure makes that question, tier or pick **unavailable**, which is distinct from 0.
+Any failure makes that question, tier or pick **unavailable**, which is distinct from 0. Exact rules: [market probabilities](data-sources.md#market-probabilities).
 
 **Totals.** A settled question counts its actual points from the existing scorer and ignores market data. An unsettled question with every tier available contributes Σ tier points × probability (a Super Bowl pick with P(win) 0.23 and P(runner-up) 0.14 is 5 × 0.23 + 3 × 0.14 = 1.57). A question with only some tiers is **partial**: a labelled lower bound, excluded from the projected total. Unavailable, excluded, unmapped or ambiguous picks are excluded and listed. Each contestant’s view separates actual points, expected remaining, projected total, coverage and the oldest observation used, and contestants with different coverage are marked as not directly comparable. The calculation is in Python only ([`expected_points.py`](../scripts/expected_points.py)), next to the scorer; the site displays its output and computes nothing. Any future JavaScript implementation must match it on shared fixtures.
 
@@ -181,7 +181,7 @@ A contestant’s expected points, together with public market prices, would reve
 
 How each flag is enforced: [data use permissions](data-sources.md#data-use-permissions). How to enable or remove: [operations runbook](operations-runbook.md#expected-points-disabled).
 
-Where the build differs from the rules above: stale values (past 3 hours) are still used, with a warning, until they expire at 24 hours; one unusable market makes its whole event unusable; a market closed or settled for another outcome (an eliminated team) therefore blanks the question rather than reading as zero for that team.
+Where the build differs from the rules above: stale values (past 3 hours) are still used, with a warning, until they expire at 24 hours. A market that is closed but not yet settled leaves its whole event incomplete, including picks already settled elsewhere in it, until it settles.
 
 #### Outstanding authorization requirements
 
@@ -192,6 +192,8 @@ Needed from Kalshi, in writing, before the matching feature may be switched on:
 3. **Public display of raw probabilities** (optional; nothing is built to show them).
 4. **Name attribution.** Naming Kalshi on the site or in public materials (Developer Agreement §6.4), including this public repository, which already names it in documentation.
 5. **Terms.** Any retention or deletion, attribution, rate-limit, key or membership requirement (§4.1.1), and confirmation that this use is not treated as competitive or benchmarking use (§3.5).
+
+**Open question for the maintainers to put to Kalshi: derived values can disclose raw probabilities.** Some published values can be worked backwards: a winner-only lower bound divided by its points is the winner probability; a yes/no or other single-tier (`exact`) value divided by its points is that answer’s probability; a total or expected-remaining figure that rests on one question is that question’s value; and a runner-up question’s expected value is a known combination of two probabilities, which comparing contestants or hours may separate. Settlement labels also show how a market settled. These values are normalized, not the quoted prices, but permission to publish derived values (`publish_derived`) may in effect disclose raw probabilities, which is a separate use (`publish_raw`, item 3). Ask whether permission for item 2 covers this, or whether item 3 or a restriction (rounding, minimum number of questions, no single-question values) is required. The build’s gating does not account for it.
 
 #### Proposed storage design, blocked on authorization
 
