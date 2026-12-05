@@ -42,14 +42,20 @@ PROVIDER_FIELDS = ({"name", "url", "authentication", "rate_limit", "terms_summar
 INSTRUMENT_FIELDS = ({"symbol", "asset_class", "unit", "sources", "observation", "timezone", "calendar",
                       "refresh_target", "freshness", "settlement"}, {"season_categories", "unresolved"})
 SOURCE_FIELDS = ({"provider", "id", "role", "unit"}, {"conversion_note", "settlement_eligible"})
-SETTLEMENT_FIELDS = ({"official_providers", "instant", "interim_only"}, {"settlement_eligible"})
+SETTLEMENT_FIELDS = ({"official_providers", "instant", "interim_only"},
+                     {"cross_check_providers", "settlement_eligible"})
 EVENT_FIELDS = ({"season", "category_id", "official_provider", "expected_completion_date",
                  "result_source_status", "freshness"}, {"unresolved"})
 FRESHNESS_FIELDS = ({"max_age", "basis"}, set())
+# Required keys whose value may be null or empty. An empty official source also needs an "unresolved" note.
+NULLABLE = ("symbol", "official_provider", "official_providers")
 
-SECRET_KEY = re.compile(r"key|token|secret|passw|credential", re.I)
+SECRET_KEY = re.compile(r"key|token|secret|passw|credential|bearer|cookie|^authorization$", re.I)
 ENV_NAME = re.compile(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$")
 SECRET_IN_URL = re.compile(r"[?&](api_?key|key|token|access_token|secret)=[^&\s{<]+|://[^/\s]+:[^/\s]+@", re.I)
+# Shapes of credentials pasted into any text field (FRED keys are 32 hex characters).
+SECRET_VALUE = re.compile(r"\b[0-9a-fA-F]{32,}\b|\b(sk|rk|re)[-_][A-Za-z0-9_-]{16,}|\bgh[pousr]_[A-Za-z0-9]{20,}"
+                          r"|\bAKIA[0-9A-Z]{16}\b|(?i:\bbearer\s+[A-Za-z0-9._~+/-]{16,})|-----BEGIN [A-Z ]*PRIVATE KEY")
 
 
 class RegistryError(ValueError):
@@ -104,13 +110,15 @@ def season_mapping(registry: dict[str, Any], season: dict[str, Any]) -> tuple[di
     sid = season.get("id")
     instruments = registry.get("instruments") or {}
     events = registry.get("events") or {}
-    by_symbol = {(series_of(i), i.get("symbol")): iid for iid, i in instruments.items() if i.get("symbol")}
+    by_symbol = {(series_of(i), i["symbol"]): iid for iid, i in instruments.items()
+                 if isinstance(i.get("symbol"), str)}
     mapping: dict[str, list[str]] = {}
     errors: list[str] = []
     for cat in season.get("categories") or []:
         cid = cat.get("id")
         where = f"{sid} category '{cid}'"
-        explicit = [iid for iid, i in instruments.items() if f"{sid}/{cid}" in (i.get("season_categories") or [])]
+        explicit = [iid for iid, i in instruments.items() if isinstance(i.get("season_categories"), list)
+                    and f"{sid}/{cid}" in i["season_categories"]]
         explicit += [eid for eid, e in events.items() if (e.get("season"), e.get("category_id")) == (sid, cid)]
         if (cat.get("live") or {}).get("kind") is not None:
             needs = _live_needs(cat)
@@ -140,8 +148,8 @@ def _fields(node: Any, spec: tuple[set, set], where: str, errors: list[str]) -> 
         errors.append(f"{where}: expected an object")
         return False
     required, optional = spec
-    missing = sorted(k for k in required if k not in node or node[k] in ("", [], {}) or
-                     (node[k] is None and k != "symbol"))
+    missing = sorted(k for k in required if k not in node or
+                     (k not in NULLABLE and node[k] in (None, "", [], {})))
     if missing:
         errors.append(f"{where}: missing required field(s): {', '.join(missing)}")
     unknown = sorted(set(node) - required - optional)
@@ -170,6 +178,25 @@ def _secrets(node: Any, where: str, errors: list[str]) -> None:
             _secrets(value, f"{where}[{i}]", errors)
     elif isinstance(node, str) and SECRET_IN_URL.search(node):
         errors.append(f"{where}: contains a credential in a URL")
+    elif isinstance(node, str) and SECRET_VALUE.search(node):
+        errors.append(f"{where}: contains text shaped like a credential")
+
+
+def _strings(node: dict, field: str, where: str, errors: list[str]) -> list[str]:
+    """An optional list of strings; anything else is reported and read as empty."""
+    value = node.get(field)
+    if value is None:
+        return []
+    if isinstance(value, list) and all(isinstance(v, str) and v for v in value):
+        return value
+    errors.append(f"{where}.{field}: must be a list of non-empty strings")
+    return []
+
+
+def _official_ref(pid: Any, providers: dict, where: str, errors: list[str]) -> None:
+    """A source that may settle a question. An interim-only feed never qualifies."""
+    if _provider_ref(pid, providers, where, errors).get("interim_only"):
+        errors.append(f"{where}: interim-only feed '{pid}' cannot be a settlement source")
 
 
 def _freshness(node: Any, where: str, errors: list[str]) -> None:
@@ -221,8 +248,11 @@ def _check_instrument(iid: str, inst: Any, providers: dict, errors: list[str]) -
     _enum(inst["calendar"], CALENDARS, f"{where}.calendar", errors)
     _enum(inst["refresh_target"], REFRESH_TARGETS, f"{where}.refresh_target", errors)
     _freshness(inst["freshness"], f"{where}.freshness", errors)
-    if not inst["symbol"] and not inst.get("season_categories"):
+    if inst["symbol"] is not None and not (isinstance(inst["symbol"], str) and inst["symbol"]):
+        errors.append(f"{where}.symbol: must be a non-empty string or null")
+    if not inst["symbol"] and not _strings(inst, "season_categories", where, errors):
         errors.append(f"{where}: needs a symbol or season_categories")
+    unresolved = _strings(inst, "unresolved", where, errors)
 
     settlement = inst["settlement"]
     interim = None
@@ -232,8 +262,13 @@ def _check_instrument(iid: str, inst: Any, providers: dict, errors: list[str]) -
             errors.append(f"{where}.settlement.interim_only: must be true or false")
         if interim and settlement.get("settlement_eligible"):
             errors.append(f"{where}.settlement: an interim-only feed cannot be settlement-eligible")
-        for pid in settlement["official_providers"]:
-            _provider_ref(pid, providers, f"{where}.settlement.official_providers", errors)
+        official = _strings(settlement, "official_providers", f"{where}.settlement", errors)
+        for pid in official:
+            _official_ref(pid, providers, f"{where}.settlement.official_providers", errors)
+        for pid in _strings(settlement, "cross_check_providers", f"{where}.settlement", errors):
+            _official_ref(pid, providers, f"{where}.settlement.cross_check_providers", errors)
+        if settlement["official_providers"] in (None, []) and not unresolved:
+            errors.append(f"{where}.settlement.official_providers: empty, so explain it in 'unresolved'")
 
     sources = inst["sources"] if isinstance(inst["sources"], list) else []
     valid = [s for i, s in enumerate(sources) if _fields(s, SOURCE_FIELDS, f"{where}.sources[{i}]", errors)]
@@ -243,6 +278,9 @@ def _check_instrument(iid: str, inst: Any, providers: dict, errors: list[str]) -
     seen = set()
     for source in valid:
         here = f"{where}.sources[{source['provider']}]"
+        if not isinstance(source["provider"], str):
+            errors.append(f"{here}: provider must be a provider id")
+            continue
         _enum(source["role"], ROLES, f"{here}.role", errors)
         _enum(source["unit"], UNITS, f"{here}.unit", errors)
         provider = _provider_ref(source["provider"], providers, here, errors)
@@ -261,7 +299,14 @@ def _check_event(eid: str, event: Any, providers: dict, errors: list[str]) -> No
     where = f"events.{eid}"
     if not _fields(event, EVENT_FIELDS, where, errors):
         return
-    _provider_ref(event["official_provider"], providers, f"{where}.official_provider", errors)
+    unresolved = _strings(event, "unresolved", where, errors)
+    if event["official_provider"] is not None:
+        _official_ref(event["official_provider"], providers, f"{where}.official_provider", errors)
+    elif not unresolved:
+        errors.append(f"{where}.official_provider: null, so explain it in 'unresolved'")
+    for field in ("season", "category_id", "expected_completion_date"):
+        if not isinstance(event[field], str):
+            errors.append(f"{where}.{field}: must be a string")
     _enum(event["result_source_status"], RESULT_SOURCE_STATUSES, f"{where}.result_source_status", errors)
     _freshness(event["freshness"], f"{where}.freshness", errors)
 
@@ -272,12 +317,13 @@ def _check_seasons(registry: dict, seasons: dict[str, dict], errors: list[str]) 
     for sid, season in seasons.items():
         if season.get("status") != "final" and sid not in covered:
             errors.append(f"seasons: {sid} is not final, so the registry must cover it")
-    refs = [(f"events.{eid}", e.get("season"), e.get("category_id")) for eid, e in events.items()]
+    refs = [(f"events.{eid}", str(e.get("season")), e.get("category_id")) for eid, e in events.items()]
     refs += [(f"instruments.{iid}", *str(ref).partition("/")[::2])
-             for iid, i in instruments.items() for ref in i.get("season_categories") or []]
+             for iid, i in instruments.items() if isinstance(i.get("season_categories"), list)
+             for ref in i["season_categories"]]
     for where, sid, cid in refs:
         cats = {c.get("id") for c in (seasons.get(sid) or {}).get("categories") or []}
-        if sid not in covered or cid not in cats:
+        if sid not in covered or not isinstance(cid, str) or cid not in cats:
             errors.append(f"{where}: no covered season category '{sid}/{cid}'")
 
     for sid in covered:
@@ -321,7 +367,7 @@ def validate(registry: dict[str, Any], seasons: dict[str, dict]) -> list[str]:
     symbols: dict[tuple, str] = {}
     for iid, inst in instruments.items():
         _check_instrument(iid, inst, providers, errors)
-        if inst.get("symbol"):
+        if isinstance(inst.get("symbol"), str) and inst["symbol"]:
             key = (series_of(inst), inst["symbol"])
             if key in symbols:
                 errors.append(f"instruments.{iid}: duplicate of {symbols[key]} ({key[0]} '{key[1]}')")
@@ -329,7 +375,7 @@ def validate(registry: dict[str, Any], seasons: dict[str, dict]) -> list[str]:
     categories: dict[tuple, str] = {}
     for eid, event in events.items():
         _check_event(eid, event, providers, errors)
-        key = (event.get("season"), event.get("category_id"))
+        key = (str(event.get("season")), str(event.get("category_id")))
         if key in categories:
             errors.append(f"events.{eid}: duplicate of {categories[key]} ({key[0]}/{key[1]})")
         categories[key] = eid

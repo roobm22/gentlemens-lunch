@@ -80,15 +80,6 @@
       "terms_url": "https://www.nasdaq.com/legal",
       "status": "manual_reference"
     },
-    "cme": {
-      "name": "CME Group (COMEX and NYMEX settlement prices)",
-      "url": "https://www.cmegroup.com/",
-      "authentication": {"type": "none"},
-      "rate_limit": "unverified",
-      "terms_summary": "The site refused an automated read and stated that scripts and scraping tools are prohibited by its website data terms of use. Read by a person only.",
-      "terms_url": "unverified",
-      "status": "manual_reference"
-    },
     "companiesmarketcap": {
       "name": "CompaniesMarketCap",
       "url": "https://companiesmarketcap.com/",
@@ -103,7 +94,7 @@
       "url": "https://external-api.kalshi.com/trade-api/v2/",
       "authentication": {"type": "none"},
       "rate_limit": "unverified: unauthenticated limits are not published",
-      "terms_summary": "Disabled. Use requires Kalshi's prior written authorization: Developer Agreement v1.1 restricts storing and redistributing API data and using the Kalshi name. Blocked until a maintainer verifies the authorization (Gate 0 in docs/phase6-data-automation-plan.md).",
+      "terms_summary": "Disabled. Developer Agreement v1.1 restricts storing and redistributing API data and using the Kalshi name without prior written authorization. Gate 0 (confirmed by the maintainer on 2026-12-04, docs/operations-log.md): the written authorization permits hourly read-only retrieval only. Storage, publication and naming are not covered.",
       "terms_url": "https://kalshi-public-docs.s3.amazonaws.com/Kalshi-Developer-Agreement.pdf",
       "status": "disabled_pending_authorization"
     },
@@ -196,15 +187,6 @@
       "terms_summary": "unverified. Result read by a person.",
       "terms_url": "unverified",
       "status": "manual_reference"
-    },
-    "supreme_court": {
-      "name": "Supreme Court of the United States",
-      "url": "https://www.supremecourt.gov/",
-      "authentication": {"type": "none"},
-      "rate_limit": "unverified",
-      "terms_summary": "unverified. Result read by a person.",
-      "terms_url": "unverified",
-      "status": "manual_reference"
     }
   },
 
@@ -236,7 +218,7 @@
       "calendar": "cme_globex_metals",
       "refresh_target": "hourly_during_sessions",
       "freshness": {"max_age": 2, "basis": "trading_hours"},
-      "settlement": {"official_providers": ["marketwatch", "cme"], "instant": "MarketWatch GC00 daily close = COMEX settlement, about 1:30 pm ET", "interim_only": true},
+      "settlement": {"official_providers": ["marketwatch"], "instant": "MarketWatch GC00 daily close = COMEX settlement, about 1:30 pm ET", "interim_only": true},
       "unresolved": []
     },
     "wti_front_month": {
@@ -251,7 +233,7 @@
       "calendar": "cme_globex_energy",
       "refresh_target": "hourly_during_sessions",
       "freshness": {"max_age": 2, "basis": "trading_hours"},
-      "settlement": {"official_providers": ["marketwatch", "cme"], "instant": "MarketWatch CL00 daily close = NYMEX WTI settlement, about 2:30 pm ET", "interim_only": true},
+      "settlement": {"official_providers": ["marketwatch"], "instant": "MarketWatch CL00 daily close = NYMEX WTI settlement, about 2:30 pm ET", "interim_only": true},
       "unresolved": []
     },
     "bitcoin_usd": {
@@ -268,7 +250,7 @@
       "refresh_target": "hourly",
       "freshness": {"max_age": 2, "basis": "hours"},
       "settlement": {"official_providers": ["marketwatch"], "instant": "MarketWatch BTCUSD at 4:00 pm ET (its daily close), not midnight", "interim_only": true},
-      "unresolved": ["Authoritative 4:00 pm ET source awaits Robert's confirmation (open rule interpretation 1)."]
+      "unresolved": ["season.json names MarketWatch, but the authoritative 4:00 pm ET source awaits Robert's confirmation (open rule interpretation 1)."]
     },
     "aapl_price": {
       "symbol": "AAPL",
@@ -298,7 +280,10 @@
       "refresh_target": "hourly_during_sessions",
       "freshness": {"max_age": 2, "basis": "trading_hours"},
       "settlement": {"official_providers": ["nasdaq", "yahoo_finance_web"], "instant": "Official Nasdaq close, 4:00 pm ET; after-hours does not count", "interim_only": true},
-      "unresolved": ["Corporate actions and listing changes (open rule interpretation 4). No automatic adjustment; flag for Robert."]
+      "unresolved": [
+        "Corporate actions and listing changes (open rule interpretation 4). No automatic adjustment; flag for Robert.",
+        "That the provider symbol SPCX refers to SpaceX's listed shares is unverified."
+      ]
     },
     "ant_price": {
       "symbol": "ANT",
@@ -345,7 +330,7 @@
       "calendar": "nyse",
       "refresh_target": "hourly_during_sessions",
       "freshness": {"max_age": 2, "basis": "trading_hours"},
-      "settlement": {"official_providers": ["companiesmarketcap", "yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
+      "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
       "unresolved": ["Disagreement between sources (open rule interpretation 7)."]
     },
     "amzn_market_cap": {
@@ -360,7 +345,7 @@
       "calendar": "nyse",
       "refresh_target": "hourly_during_sessions",
       "freshness": {"max_age": 2, "basis": "trading_hours"},
-      "settlement": {"official_providers": ["companiesmarketcap", "yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
+      "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
       "unresolved": ["Disagreement between sources (open rule interpretation 7)."]
     },
     "goog_market_cap": {
@@ -375,7 +360,7 @@
       "calendar": "nyse",
       "refresh_target": "hourly_during_sessions",
       "freshness": {"max_age": 2, "basis": "trading_hours"},
-      "settlement": {"official_providers": ["companiesmarketcap", "yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close; Alphabet counts all share classes", "interim_only": true},
+      "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close; Alphabet counts all share classes", "interim_only": true},
       "unresolved": [
         "Disagreement between sources (open rule interpretation 7).",
         "Whether the interim feed's GOOG figure includes all share classes is unverified."
@@ -393,7 +378,7 @@
       "calendar": "nyse",
       "refresh_target": "hourly_during_sessions",
       "freshness": {"max_age": 2, "basis": "trading_hours"},
-      "settlement": {"official_providers": ["companiesmarketcap", "yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
+      "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
       "unresolved": ["Disagreement between sources (open rule interpretation 7)."]
     },
     "msft_market_cap": {
@@ -408,7 +393,7 @@
       "calendar": "nyse",
       "refresh_target": "hourly_during_sessions",
       "freshness": {"max_age": 2, "basis": "trading_hours"},
-      "settlement": {"official_providers": ["companiesmarketcap", "yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
+      "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
       "unresolved": ["Disagreement between sources (open rule interpretation 7)."]
     },
     "nvda_market_cap": {
@@ -423,7 +408,7 @@
       "calendar": "nyse",
       "refresh_target": "hourly_during_sessions",
       "freshness": {"max_age": 2, "basis": "trading_hours"},
-      "settlement": {"official_providers": ["companiesmarketcap", "yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
+      "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
       "unresolved": ["Disagreement between sources (open rule interpretation 7)."]
     },
     "tsla_market_cap": {
@@ -438,7 +423,7 @@
       "calendar": "nyse",
       "refresh_target": "hourly_during_sessions",
       "freshness": {"max_age": 2, "basis": "trading_hours"},
-      "settlement": {"official_providers": ["companiesmarketcap", "yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
+      "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
       "unresolved": ["Disagreement between sources (open rule interpretation 7)."]
     },
     "fed_funds_upper": {
@@ -525,11 +510,11 @@
       "unresolved": ["Overseas opener date and a season not played (open rule interpretations 3 and 6)."]
     },
     "gl27_scotus": {
-      "season": "GL27", "category_id": "scotus", "official_provider": "supreme_court",
+      "season": "GL27", "category_id": "scotus", "official_provider": null,
       "expected_completion_date": "2027-12-23", "result_source_status": "manual",
       "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"},
       "unresolved": [
-        "season.json names no source for this question; supremecourt.gov is an assumption awaiting Robert.",
+        "season.json names no official source for this question; awaiting Robert.",
         "Conditional or pre-deadline announcements (open rule interpretation 8).",
         "Yes can be decided before the expected completion date."
       ]
