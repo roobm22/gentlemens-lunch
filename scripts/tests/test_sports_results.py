@@ -15,6 +15,7 @@ import hashlib
 import io
 import json
 import re
+import shutil
 import sys
 import tempfile
 import unittest
@@ -646,6 +647,87 @@ class TestFiles(RootCase):
             bad["events"]["gl99_bowl"][field] = value
             self.write("seasons/GL99/event_status.json", bad)
             self.assertIn(message, " ".join(sr.check(self.root)))
+
+
+class TestProjectionsAndBuild(unittest.TestCase):
+    """Completion without certification: no forecast, and no points."""
+
+    def project(self, status, now):
+        import expected_points
+        from _probability_fixtures import mapping, picks, quotes, season as synthetic, SETTINGS
+        cfg = synthetic()
+        reg = registry({"gl99_cup": event("cup")})
+        states = event_status.projection_states(reg, "GL99", status, now)
+        return states, expected_points.project(cfg, picks(), {}, mapping(cfg), quotes(now=now), SETTINGS,
+                                               now=now, event_states=states)
+
+    def test_a_candidate_ends_the_forecast_without_awarding_points(self):
+        import expected_points
+        from _probability_fixtures import NOW
+        _, before = self.project(event_status.empty("GL99"), NOW)
+        cfg = season(category("cup", choices=["Ants", "Bees", "Cats", "Dogs"]))
+        reg = registry({"gl99_cup": event("cup", adapter="bdl_super_bowl", expected_completion_date="2027-02-28",
+                                          expected_completion="2027-02-28T23:00:00-05:00")})
+        final = bdl([{**nba_game("2027-02-28", "Ants", "Bees", 20, 10), "season": 2026}])
+        status = sr.refresh(reg, cfg, {}, event_status.empty("GL99"), NOW, ENV, Fake(final), sleep=lambda _: None)
+        self.assertEqual(status["events"]["gl99_cup"]["state"], "final_available")
+        states, after = self.project(status, NOW)
+        self.assertEqual(states, {"cup": "completed"})
+        rows = {p["player"]: next(r for r in p["questions"] if r["id"] == "cup") for p in after["players"]}
+        self.assertEqual({r["state"] for r in rows.values()}, {expected_points.AWAITING})
+        self.assertFalse(any("expected" in r or "points" in r for r in rows.values()))
+        self.assertEqual({p["player"]: p["actual"] for p in after["players"]},
+                         {p["player"]: p["actual"] for p in before["players"]})
+        self.assertEqual({p["actual"] for p in after["players"]}, {0})
+        self.assertNotIn("cup", after["covered_questions"])
+        self.assertIn("cup", before["covered_questions"])
+
+    def build(self, status):
+        """build.py in a temporary copy of the checkout, GL27 reset to pre-reveal, with `status`."""
+        import subprocess
+        from _fixtures import reset_season_to_prereveal
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        for name in ("scripts", "seasons", "site", "forms", "archive"):
+            shutil.copytree(REPO / name, root / name, ignore=shutil.ignore_patterns("__pycache__"))
+        for name in ("players.json", "aliases.json", "history.json", "data_sources.json"):
+            shutil.copy2(REPO / name, root / name)
+        reset_season_to_prereveal(root)
+        (root / "seasons" / "GL27" / "results.json").unlink(missing_ok=True)
+        (root / "seasons" / "GL27" / "event_status.json").write_text(json.dumps(status), encoding="utf-8")
+        run = lambda: subprocess.run([sys.executable, str(root / "scripts" / "build.py")], check=True,
+                                     capture_output=True)
+        run()
+        first = (root / "site" / "data" / "GL27.json").read_bytes()
+        run()
+        self.assertEqual((root / "site" / "data" / "GL27.json").read_bytes(), first)  # byte-stable
+        return json.loads(first)
+
+    def test_a_candidate_is_shown_but_never_scored(self):
+        reg = sources.load_registry()
+        cfg = json.loads((REPO / "seasons" / "GL27" / "season.json").read_text(encoding="utf-8"))
+        cat = next(c for c in cfg["categories"] if c["id"] == "cfp")
+        source = {"provider": "college_football_data", "label": "CollegeFootballData.com",
+                  "url": "https://api.collegefootballdata.com/", "market": False}
+        candidate = sr.build_candidate("GL27", cat, reg["events"]["gl27_cfp"], source,
+                                       {"status": "final", "date": "2027-01-25", "winner": "Synthetic State",
+                                        "runner_up": "Example Tech", "score": "31-24", "ambiguities": []}, AFTER)
+        status = event_status.empty("GL27")
+        status["events"]["gl27_cfp"] = {"category_id": "cfp", "state": "final_available",
+                                        "last_success_at": sr.iso(AFTER), "candidate": candidate, "flags": []}
+        plain, shown = self.build(event_status.empty("GL27")), self.build(status)
+        by_id = lambda payload: {c["id"]: c for c in payload["categories"]}
+        cfp = by_id(shown)["cfp"]
+        self.assertEqual(cfp["event"]["candidate"]["winner"], "Synthetic State")
+        self.assertEqual((cfp["status"], cfp["result"].get("winner")), ("pending", None))
+        self.assertNotIn("candidate", by_id(plain)["cfp"]["event"])
+        self.assertEqual(by_id(plain)["cfp"]["event"]["state"], "scheduled")
+        for key in ("standings_current", "standings_projected", "champions"):
+            self.assertEqual(shown[key], plain[key], key)
+        strip = lambda payload: [{k: v for k, v in c.items() if k != "event"} for c in payload["categories"]]
+        self.assertEqual(strip(shown), strip(plain))
+        self.assertNotIn("event", by_id(shown)["sp500"])
 
 
 class TestRealRegistryAdapters(unittest.TestCase):

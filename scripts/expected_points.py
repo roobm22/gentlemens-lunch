@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping
 from zoneinfo import ZoneInfo
 
+import event_status
 import glcore
 import market_map
 import probabilities as prob
@@ -375,11 +376,15 @@ def site_projection(season_dir: Path, season: dict[str, Any], registry: dict[str
             return None
         settings = prob.load_settings(registry["probability"])
         mapping = market_map.load(season_dir / market_map.FILE_NAME)
+        # What the event calendar knows: a finished event's prices stop being a forecast.
+        states = event_status.projection_states(
+            registry, season["id"], event_status.load(season_dir, season["id"], registry), now)
     except ValueError as exc:
         print(f"WARNING projections for {season.get('id')} withheld: {exc}", file=sys.stderr)
         return None
     payload = project(season, glcore.load_json(season_dir / "picks.json", {}),
-                      glcore.load_json(season_dir / "results.json", {}), mapping, quotes, settings, now=now)
+                      glcore.load_json(season_dir / "results.json", {}), mapping, quotes, settings, now=now,
+                      event_states=states)
     if not any(r["state"] in (FULL, PARTIAL) for p in payload["players"] for r in p["questions"]):
         return None
     if uses["name_attribution"]:
