@@ -77,7 +77,7 @@ Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source 
 
 ## P2 · Reduce repeat maintenance
 
-**Phase 6 (proposed, not approved).** Market and sports data automation, including stable rebuilds (#20) and the remaining market-data criteria (#9): [plan](phase6-data-automation-plan.md).
+**Phase 6 (proposed, not approved).** Market and sports data automation, including stable rebuilds (#20), the remaining market-data criteria (#9) and read-only Kalshi expected points after the reveal (#65, blocked on verifying the data-use authorization): [plan](phase6-data-automation-plan.md).
 
 | Evidence and problem | Completion | Decision |
 | --- | --- | --- |
