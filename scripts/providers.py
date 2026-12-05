@@ -36,10 +36,13 @@ class Quote(NamedTuple):
     range_lower: float | None = None  # policy rate only
 
 
-def http_text(url: str, timeout: int = HTTP_TIMEOUT) -> str:
+def http_text(url: str, timeout: int = HTTP_TIMEOUT, headers: dict | None = None) -> str:
+    """`headers` may carry a key; they are not forwarded if the server redirects."""
     if not url.startswith("https://"):
         raise FetchError("only https addresses are read")
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    for name, value in (headers or {}).items():
+        request.add_unredirected_header(name, value)
     with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310 (https only)
         return response.read(5_000_000).decode("utf-8", errors="replace")
 
