@@ -134,7 +134,7 @@ Rules ([`market_hours.py`](../scripts/market_hours.py), [`observations.py`](../s
 - Age runs from `observed_at`. When the provider gives none it runs from `retrieved_at`, and the reason says so.
 - A value observed at or after the last session close (within `close_tolerance_minutes`, 5) is `closed_market` until the next open, never `stale`.
 - An unchanged value is not stale. A successful request that returns an old quote is.
-- Outside the calendars’ coverage (2026–2027 now) the answer is `unknown`, and the site shows Stale. Extend `calendars` before 2028 and for each new season.
+- Outside the calendars’ coverage (2026–2027 now) the answer is `unknown`, and the site shows “Age unknown”. Extend `calendars` before 2028 and for each new season.
 
 The thresholds assume hourly refresh. With the daily refresh only, most values read Stale for much of each day, which is accurate.
 
@@ -225,7 +225,7 @@ Reviewed 2026-12-05 from each provider’s own pages. A summary of terms is not 
 | `unavailable` | the first reads failed or found no matching event |
 | `awaiting_certification` | an event with no source whose confirmed date has passed |
 
-“Officially certified” is never stored. It means `results.json` has `"status": "final"` for the question, and the job then leaves the question alone, as it does for a question ruled `cancelled` or `postponed` there.
+“Officially certified” is never stored. It means `results.json` has `"status": "final"` for the question, with its [certification](candidate-results.md#how-robert-certifies), and the job then leaves the question alone, as it does for a question ruled `cancelled` or `postponed` there.
 
 A failed read keeps the last state, candidate and last successful check.
 

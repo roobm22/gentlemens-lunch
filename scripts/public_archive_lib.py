@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+import certification
 import glcore
 import publication
 from publication import PrivacyViolationError  # noqa: F401  (re-exported for callers)
@@ -97,6 +98,7 @@ ALLOWED_RESULT_FIELDS = frozenset({
     "source",
     "note",
     "cancelled",
+    "certification",
 })
 ALLOWED_PRICE_FIELDS = frozenset({
     "as_of",
@@ -106,6 +108,10 @@ ALLOWED_PRICE_FIELDS = frozenset({
     "start",
     "retrieved_at",
     "refresh",
+    # Provenance of the values (Phase 6.2): without it a restore loses source and quote time.
+    "observations",
+    "rate_checks",
+    "flags",
 })
 ALLOWED_HISTORY_FIELDS = frozenset({"season", "champions", "points", "note"})
 ALLOWED_HISTORICAL_ARCHIVE_FIELDS = frozenset({
@@ -447,8 +453,8 @@ def sanitize_results(raw_results: dict[str, Any] | None) -> dict[str, dict[str, 
         return {}
     out: dict[str, dict[str, Any]] = {}
     for cid, res in raw_results.items():
-        if not isinstance(res, dict):
-            continue
+        if not isinstance(res, dict) or certification.is_proposed(res):
+            continue  # a proposed result never enters an archive, snapshot or export
         out[cid] = filter_allowlist(res, ALLOWED_RESULT_FIELDS)
     assert_public_payload_safe(out, "results")
     return out
@@ -622,6 +628,7 @@ def load_public_data_bundle(
     root: Path = glcore.ROOT,
     d1_public_export_path: Path | None = None,
     now: dt.datetime | None = None,
+    require_canonical: bool = True,
 ) -> dict[str, Any]:
     """Load allowlisted public competition data from the repository, optionally
     layering future public-only D1 competition records when available.
@@ -629,6 +636,10 @@ def load_public_data_bundle(
     Empty-database protection: if a D1 public export is absent or empty
     (0 competitions / 0 historical records), valid repository historical and
     season records are preserved untouched and never replaced or cleared.
+
+    An uncertified "final" result raises CertificationError. D1 results of a season after GL26
+    must also match its results.json exactly, unless the caller sets require_canonical=False
+    because nothing it writes lands in archive/, site/ or seasons/ (a local rehearsal).
     """
     now = now or utc_now()
     seasons_dir = root / "seasons"
@@ -650,6 +661,8 @@ def load_public_data_bundle(
             raise IntegrityError(f"Missing seasons/{sid}/season.json")
         raw_picks = glcore.load_json(sdir / "picks.json")
         raw_results = glcore.load_json(sdir / "results.json")
+        # Before anything is copied: an unrevealed season's results are archived without scoring.
+        certification.require_certified(raw_season.get("id"), raw_results)
         raw_prices = glcore.load_json(sdir / "prices.json")
         site_json = glcore.load_json(root / "site" / "data" / f"{sid}.json")
 
@@ -779,9 +792,12 @@ def load_public_data_bundle(
 
                 d1_picks = comp.get("revealed_predictions")
                 reveal_info = evaluate_reveal_eligibility(d1_season, d1_picks, now=now)
+                certification.require_certified(cid, comp.get("results"))
                 d1_results = sanitize_results(comp.get("results"))
                 if not d1_results and existing_repo:
                     d1_results = existing_repo["results"]
+                if require_canonical:
+                    certification.require_canonical(str(cid), d1_results, root)
                 d1_prices = sanitize_prices(comp.get("prices"))
                 if d1_prices is None and existing_repo:
                     d1_prices = existing_repo["prices"]

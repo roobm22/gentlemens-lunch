@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createLocalInvitation } from "./_local-phone-lib.mjs";
+import { certifySyntheticResults, createLocalInvitation } from "./_local-phone-lib.mjs";
 import {
   REPO_ROOT,
   WORKER_DIR,
@@ -860,7 +860,7 @@ async function main() {
     const w1PricesPath = path.join(REHEARSAL_ROOT, "w1-prices.json");
     const w1SiteOut = path.join(REHEARSAL_ROOT, "w1-site.json");
     const w1Phase4Out = path.join(REHEARSAL_ROOT, "w1-phase4.json");
-    fs.writeFileSync(w1ResultsPath, JSON.stringify(w1Results, null, 2));
+    fs.writeFileSync(w1ResultsPath, JSON.stringify(certifySyntheticResults(w1Results), null, 2));
     fs.writeFileSync(w1PricesPath, JSON.stringify(w1Prices, null, 2));
 
     runCmd(
@@ -941,7 +941,7 @@ async function main() {
     const w2ResultsPath = path.join(REHEARSAL_ROOT, "w2-results.json");
     const w2PricesPath = path.join(REHEARSAL_ROOT, "w2-prices.json");
     const w2Phase4Out = path.join(REHEARSAL_ROOT, "w2-phase4.json");
-    fs.writeFileSync(w2ResultsPath, JSON.stringify(w2Results, null, 2));
+    fs.writeFileSync(w2ResultsPath, JSON.stringify(certifySyntheticResults(w2Results), null, 2));
     fs.writeFileSync(w2PricesPath, JSON.stringify(w2Prices, null, 2));
 
     runCmd(
@@ -1082,7 +1082,7 @@ async function main() {
     const finalResultsPath = path.join(REHEARSAL_ROOT, "final-results.json");
     const finalSiteOut = path.join(REHEARSAL_ROOT, "final-site.json");
     const finalPhase4Out = path.join(REHEARSAL_ROOT, "final-phase4.json");
-    fs.writeFileSync(finalResultsPath, JSON.stringify(finalResults, null, 2));
+    fs.writeFileSync(finalResultsPath, JSON.stringify(certifySyntheticResults(finalResults), null, 2));
 
     runCmd(
       "python3",

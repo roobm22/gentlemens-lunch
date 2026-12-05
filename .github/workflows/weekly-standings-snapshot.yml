@@ -29,8 +29,7 @@ on:
 
 # Minimal write scope: commits verified public weekly snapshots only.
 # Never requests GitHub Pages write permissions or Cloudflare credentials.
-permissions:
-  contents: write
+permissions: {}
 
 # Shared archive writer lock prevents concurrent push collisions with monthly backups.
 concurrency:
@@ -41,6 +40,8 @@ jobs:
   weekly-snapshot:
     name: Capture, validate, and commit weekly standings snapshot
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout the current branch tip
         # GL-19: generate against the latest commit (not the commit that queued this run),

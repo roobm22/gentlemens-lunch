@@ -6,6 +6,8 @@ This plan replaces the earlier workstream list (6.1–6.8) with five pull reques
 
 ## Where we started
 
+Phase 5 engineering (website submissions, history, D1 bridge) and the [audit remediation](audit-remediation.md) are complete and in `main`. [#15](https://github.com/roobm22/gentlemens-lunch/issues/15), [#61](https://github.com/roobm22/gentlemens-lunch/issues/61) and Robert’s recovery rehearsal stay open.
+
 As of 2026-12-04, before Phase 6:
 
 - **Markets.** [`fetch_prices.py`](../scripts/fetch_prices.py) pulls interim quotes from Yahoo Finance (yfinance) once a day at 21:30 UTC. Since GL-11 (#53) it keeps the last valid quote per symbol, records per-symbol `retrieved_at` and refresh status, and uses the oldest retrieval as `as_of`. Final settlement values are typed into `seasons/<ID>/results.json` by hand after checking the official source.
@@ -200,11 +202,12 @@ Needed from Kalshi, in writing, before the matching feature may be switched on:
 Not built. No migration or cron exists.
 
 - A read-only, GET-only hourly Cloudflare Worker cron over the mapped events, with exponential backoff and bounded retries. No order, portfolio, balance or authenticated call (enforced by test).
-- An additive D1 table, for example `market_observations` (`batch_id`, `market_id`, `bid`, `ask`, `last_price`, `volume`, `open_interest`, `status`, `provider_updated_at`, `retrieved_at`), with no foreign key or query joining participant or prediction tables. The job gets no access to them.
+- A **separate D1 database** for observations (not a table beside submissions: a D1 binding can read the whole database), with one table, for example `market_observations` (`batch_id`, `market_id`, `bid`, `ask`, `last_price`, `volume`, `open_interest`, `status`, `provider_updated_at`, `retrieved_at`). The job gets no binding to the submissions database, so no query can join the two.
 - Retention: the shortest the permission allows; as a starting proposal only the latest complete batch, deleting older rows in the same transaction that adds a new one. No history unless specifically permitted.
 - Deletion on revocation: stop the cron, delete the rows or drop the table, remove published files, and cover D1 exports, backups and Time Travel, which can restore deleted rows for a limited window.
 - Delivery to the build: the latest batch is written to the ignored `probability_snapshot.json` inside the CI run and never committed.
-- Production migration and release need the usual approval and a Time Travel bookmark.
+- Recovery: market data is disposable (the next run replaces it). It is **never** a reason to restore the submissions database, and with two databases a restore of one cannot rewind the other. Leave the market database out of `backup-d1.mjs` exports and the archives unless the permission allows copies. After any Time Travel restore of it, repeat any deletion the permission required, since a restore can bring deleted rows back.
+- Production database, migration and release need the usual approval and a Time Travel bookmark.
 
 ### 6.4 Sports Event Calendar and Result Retrieval
 
@@ -233,6 +236,26 @@ Not built. No migration or cron exists.
 - Refresh status and staleness appear in one place (workflow summary and the Markets tab note), and failures raise the alert path agreed in #15.
 - An end-to-end verification of the whole chain on synthetic data.
 
+**Built; both new jobs are off until a maintainer enables them** ([gates](operations-runbook.md#automation-gates), [certification](candidate-results.md)):
+
+- certification required for `"final"` results of seasons after GL26, on every path that can publish points, with a pull request check and CODEOWNERS
+- `"proposed"` read as absent by the scorer and archives (before this, a proposed entry reached projected standings and the site)
+- proposed-result pull requests behind `PHASE6_RESULT_PROPOSALS`
+- the Operations status report and rolling issue behind `PHASE6_MONITORING`
+- per-job write permissions and a workflow safety suite
+
+**Differs from the plan, or left:**
+
+- The alert path is one GitHub issue. #15 still needs a named responder, and editing the issue notifies nobody.
+- The pull request check is not binding until branch protection requires it (#13).
+- Free-text questions and events with open notes are never proposed; they are certified by hand.
+
+**Integrated verification, built:**
+
+- one synthetic season through the whole chain ([`test_phase6_integration.py`](../scripts/tests/test_phase6_integration.py)), with mocked providers; no live provider, GitHub or production system was used
+- [backup and recovery compatibility](backup-and-snapshots.md#6-phase-6-data); monthly backups now keep the price provenance fields
+- the [runbook entry point](operations-runbook.md#start-here-running-the-seasons-data) and the [release plan](#release-plan), which has not been executed
+
 ## Safety and privacy rules
 
 - Jobs read public data only. No job reads predictions, private D1 tables or contestant details.
@@ -253,3 +276,119 @@ Not built. No migration or cron exists.
 - Robert: the Bitcoin 4:00 pm ET source, corporate actions and listing changes, the official source for `scotus`, and the other [open rule interpretations](open-rule-interpretations.md).
 - Maintainers: review of the interim Yahoo Finance feed’s terms (see [data sources](data-sources.md#unverified-facts)).
 - Kalshi: written permission for storage, publication of derived values and naming.
+
+## Release plan
+
+**Nothing here has been executed.** Merging, changing a setting, adding a secret or enabling a job each needs the maintainer’s authorization. Record each in the [operations log](operations-log.md).
+
+### Merge order and retargeting
+
+Five stacked pull requests: [#67](https://github.com/roobm22/gentlemens-lunch/issues/67) (6.1, base `main`), [#68](https://github.com/roobm22/gentlemens-lunch/issues/68), [#69](https://github.com/roobm22/gentlemens-lunch/issues/69), [#70](https://github.com/roobm22/gentlemens-lunch/issues/70), then the 6.5 pull request on #70’s branch. [#66](https://github.com/roobm22/gentlemens-lunch/issues/66), an earlier revision of this plan, is not part of the stack and edits the same files: close it unmerged.
+
+**Merge policy: create a merge commit.** Do not squash or rebase: that rewrites commits the next branch is built on, which then shows them again and can conflict. Merge bottom-up, and only into `main` (the audit lesson: #52–#54 were merged into stacked bases).
+
+For #67, then #68, #69, #70 and 6.5:
+
+1. Not for #67: change the base to `main`. Check that only that pull request’s commits remain.
+2. Wait for CI on the retargeted pull request: both **Worker & D1 CI** jobs, and for 6.5 also **Result certification**. If `main` has moved (the daily refresh commits to it), merge `main` into the branch first. On a conflict in `prices.json` or `site/data/`, keep `main`’s `prices.json`, run `python3 scripts/build.py`, commit, and wait for CI again. Avoid straddling the 21:30 UTC refresh.
+3. Merge with a merge commit.
+4. Wait for **Refresh prices and deploy site** on `main` to pass (build and deploy; commit is skipped on a push). Run the [smoke tests](#production-smoke-tests). Confirm `git fetch && git merge-base --is-ancestor <PR head> origin/main`. Log the merge commit.
+5. Keep the merged branch until the next pull request has been retargeted.
+
+**Timing.** Submissions are open until `2026-12-09T05:00:00Z`, and every merge redeploys the page that holds the ballot (`site/app.js` changes; `submissions.js`, `config.js` and the Worker do not). Prefer merging after the cutoff. If before, check the ballot with an invitation link after each merge.
+
+### What the release needs and does not need
+
+| Item | State |
+| --- | --- |
+| Database migrations | **None** (`git diff origin/main..HEAD --stat -- worker/migrations` is empty) |
+| Worker release | **None** (the same for `worker/src`; `worker/scripts` changes are local rehearsal tooling and tests; Wrangler config is unchanged) |
+| Python dependencies | Unchanged |
+| New secrets | None required |
+
+**Takes effect on merge, with no variable:** the daily refresh runs the new fetcher (6.2); the new Markets and Schedule details; unchanged data files stay byte-identical; the certification rule for GL27 `"final"` results and the certification check on pull requests (6.5; GL27 has no results yet); price provenance in monthly backups; CODEOWNERS (advisory until branch protection).
+
+### Optional secrets
+
+Adding a key accepts that provider’s terms ([verdicts](data-sources.md#result-sources-and-terms)): decide per provider. Without a key its events stay manual.
+
+| Secret | Questions | Condition to accept |
+| --- | --- | --- |
+| `CFBD_API_KEY` | `cfp`, `march_madness` | no raw feed; may not be presented as official; shared monthly quota |
+| `BALLDONTLIE_API_KEY` | `super_bowl`, `nba`, `world_series`, `mlb_opening` | not the sole basis to settle a wager |
+| `FOOTBALL_DATA_API_KEY` | `ucl` | attribution; after cancelling, its data may no longer be referred to |
+
+### Repository variables
+
+All off by default; only the exact value `true` turns one on. Suggested order, each verified before the next ([gates](operations-runbook.md#automation-gates)):
+
+| Order | Variable | Prerequisites |
+| --- | --- | --- |
+| 1 | `PHASE6_MONITORING` | 6.5 merged. Gives visibility before anything else runs |
+| 2 | `PHASE6_SPORTS_RESULTS` | the terms and key decisions above; check each provider’s first real read by hand |
+| 3 | `PHASE6_RESULT_PROPOSALS` | sports results verified; certifier account confirmed; Actions allowed to create pull requests; branch protection preferably in place |
+| 4 | `PHASE6_HOURLY_PRICES` | **the Yahoo Finance terms decision first**; one successful daily run since the merge (#61) |
+
+### Repository settings
+
+- **Actions may create pull requests** (Settings → Actions → General): needed only for proposals. Read [what it permits](candidate-results.md#what-the-gate-does-and-does-not-prevent).
+- **Automatically delete head branches:** preferred for proposals, but turn it on only after the five merges.
+- **Branch protection** ([#13](https://github.com/roobm22/gentlemens-lunch/issues/13)): after the five merges, using the [settings list](candidate-results.md#what-the-gate-does-and-does-not-prevent). The refresh, snapshot and backup workflows push to `main` and need a bypass; confirm their next scheduled runs succeed.
+
+### Scheduled jobs and Pages
+
+- Schedules run from `main` only. After the merges the daily refresh (21:30 UTC) runs the new code; the hourly (:17), proposal (22:45) and status (13:15) schedules appear as skipped runs until their variables are set. GitHub disables schedules after 60 days without repository activity.
+- Pages publishes automatically on merge. No Pages, DNS or Cloudflare setting changes.
+
+### Production smoke tests
+
+After each merge; the last five apply once the matching part is in.
+
+- [ ] Every job of the deployment run succeeded.
+- [ ] `https://molinagentlemen.us/` loads on a phone and a computer, with no console errors.
+- [ ] GL26 standings and title unchanged (Bob 45, Pablo 45; Bob holds the title). Hall of Champions unchanged.
+- [ ] Before the GL27 reveal, no pick is public. This prints a count only, and must print `0`: `curl -s https://molinagentlemen.us/data/GL27.json | python3 -c "import json,sys; print(sum(v not in (None,'') for c in json.load(sys.stdin)['categories'] for v in c['picks'].values()))"`
+- [ ] `curl -s -o /dev/null -w '%{http_code}' https://molinagentlemen.us/data/GL27-projections.json` prints `404`, and there is no Projections tab.
+- [ ] `curl -s https://api.molinagentlemen.us/health` is healthy. Before the cutoff, one contestant’s own link still opens their ballot (submit nothing for the test).
+- [ ] Markets tab: each quote shows source, time and a freshness badge.
+- [ ] Schedule tab: event dates and states, and nothing marked “Official result”.
+- [ ] After the next 21:30 UTC run: the commit job succeeded and changed only `prices.json` and `site/data/`; the deployed `data/prices-GL27.json` has a new `refresh.attempted_at`.
+- [ ] After 6.5: a pull request shows **Result certification** passing.
+- [ ] After each variable: dispatch that workflow from `main` and read its summary.
+
+### Rollback
+
+**Turn off first** (delete the variable), then revert merge commits **newest first** in a pull request (`git revert -m 1 <merge>`); merging it redeploys Pages. Never revert a part while a later one that depends on it remains. No database or Worker rollback is involved. These rollbacks have not been rehearsed.
+
+| Part | Turn off | Also, before or after the revert |
+| --- | --- | --- |
+| 6.5 | `PHASE6_RESULT_PROPOSALS`, `PHASE6_MONITORING` | **First remove any `"proposed"` entry from `results.json`: the older scorer shows it in projected standings.** Close proposal pull requests and the status issue. Drop **Result certification** from required checks, or the revert waits for a check that no longer exists. Certification blocks can stay: the older scorer ignores them |
+| 6.4 | `PHASE6_SPORTS_RESULTS` | Delete the secrets; remove football-data.org data as its terms require |
+| 6.3 | nothing is on | none |
+| 6.2 | `PHASE6_HOURLY_PRICES` | check the next daily run; the added `prices.json` fields remain |
+| 6.1 | nothing is on | none |
+
+### Outstanding external decisions
+
+| Decision | Who | Holds up |
+| --- | --- | --- |
+| Kalshi written permission: storage, derived values (including what they disclose), raw values, naming | Maintainers, with Kalshi | any live projection ([list](#outstanding-authorization-requirements)) |
+| API keys and acceptance of their terms | Maintainer | automated candidates |
+| Yahoo Finance terms | Maintainers | hourly prices; the daily feed rests on the same unreviewed terms |
+| Bitcoin 4:00 pm ET settlement source | Robert | settling `bitcoin` |
+| Corporate actions and listing changes | Robert | settling `aapl`, `spcx`, `ant`, `nvda` |
+| Ryder Cup tie | Robert | settling or mapping `ryder_cup` |
+| Other [open rulings](open-rule-interpretations.md) (cancellations, Fed timing, an overseas opener, ranking source, Supreme Court) and the official `scotus` source | Robert | settling those questions |
+| Champions League date (UEFA: 5 June; season file: 29 May) and Stanley Cup date (latest possible 19 June; season file: 15 June) | Robert | the calendar |
+| Confirm `roobm22` is Robert’s account | Maintainers | relying on certification |
+| Independent recovery and release rehearsal ([#15](https://github.com/roobm22/gentlemens-lunch/issues/15)) | Robert | closing #15 |
+| Branch protection ([#13](https://github.com/roobm22/gentlemens-lunch/issues/13)) | Repository owner | the certification check being binding |
+| Reveal approver ([#27](https://github.com/roobm22/gentlemens-lunch/issues/27)) | Maintainers | the GL27 reveal |
+| HSTS ([#64](https://github.com/roobm22/gentlemens-lunch/issues/64)) | Zone owner | nothing in this release |
+| Production migration approval | none needed | |
+| Enabling scheduled jobs | Maintainer | each automation |
+| Final merge and deployment authorization | Maintainer | the release |
+
+### Known limit and proposed follow-up
+
+The certification gate covers files, builds, archives and the scoring bridge. It does **not** cover the D1 `historical_*` rows that the Worker’s results API (`/api/competitions/<ID>/results`) serves. Repository tooling writes those only for GL16–GL26, and the website does not call that endpoint. **Proposed follow-up (no issue created):** have the Worker refuse to serve results for a season after GL26 that carry no certification. It needs a Worker release.
