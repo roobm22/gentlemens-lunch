@@ -4,6 +4,8 @@
 
 Writes site/data/index.json and site/data/<ID>.json, plus site/data/prices-<ID>.json (a copy of
 the price file of a season that is not final). Never reads private/.
+A registered sports or event question also gets its calendar and any reported candidate result
+from seasons/<ID>/event_status.json. A candidate is never scored: results come from results.json.
 site/data/<ID>-projections.json is written only when expected_points.site_projection allows it
 (written permission, a revealed season and a probability snapshot) and removed otherwise.
 A file's "generated_at" is when its content last changed: unchanged data leaves
@@ -21,6 +23,7 @@ from glcore import (
     ROOT, SEASONS, answer_review_reason, closest_number, json_text, load_json, save_json, score_season,
 )
 from make_forms import today_values
+import event_status
 import expected_points
 import observations
 import sources
@@ -100,6 +103,24 @@ def add_observations(registry: dict, season: dict, scored: dict) -> None:
             check = ((prices or {}).get("rate_checks") or {}).get(iids[0]) or {}
             cat["market"]["reference_check"] = {
                 **views[0], "value": check.get("value"), "effective_date": check.get("effective_date")}
+
+
+def add_events(registry: dict, sid: str, scored: dict) -> None:
+    """Calendar, reported state and any candidate for the Schedule tab. Display only: the scores,
+    statuses and standings were computed before this, from results.json."""
+    events = event_status.season_events(registry, sid)
+    if not events:
+        return
+    try:
+        stored = event_status.load(SEASONS / sid, sid, registry)
+    except ValueError as exc:  # the release check refuses it; the site still builds
+        print(f"WARNING {sid} event status ignored: {exc}")
+        stored = event_status.empty(sid)
+    by_category = {e["category_id"]: (eid, e) for eid, e in events.items()}
+    for cat in scored["categories"]:
+        if cat["id"] in by_category:
+            eid, event = by_category[cat["id"]]
+            cat["event"] = event_status.site_event(registry, event, stored["events"].get(eid))
 
 
 def write_projection(sid: str, season: dict, registry: dict | None, revealed: bool, now: str) -> str | None:
@@ -317,6 +338,8 @@ def main():
                         f"Refusing site build: non-null pick in unpublished payload for '{sid}'."
                     )
                 c["detail"] = {}  # no per-contestant scoring detail before publication
+        if registry:
+            add_events(registry, sid, scored)
         snapshot = SITE_DATA / f"prices-{sid}.json"
         if season.get("status") == "final" or scored["prices"] is None:
             snapshot.unlink(missing_ok=True)  # a final season's prices are frozen in <ID>.json

@@ -150,6 +150,11 @@ jobs:
             python3 -m unittest discover -s scripts/tests -p "test_${suite}.py" -v
           done
 
+      - name: Event calendar and candidate results (synthetic)
+        run: |
+          python3 scripts/sports_results.py --check
+          python3 -m unittest discover -s scripts/tests -p "test_sports_results.py" -v
+
       - name: Build the site and inspect the complete Pages artifact
         run: |
           python3 scripts/build.py

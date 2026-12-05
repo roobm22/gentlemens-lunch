@@ -292,7 +292,91 @@ async function checkProjectionsView() {
   }
 }
 
+// Schedule & Results (Phase 6.4): event states judged at viewing time, and candidates that are
+// never shown as results. All data here is synthetic.
+async function runSchedulePage() {
+  const days = (n) => new Date(Date.now() + n * 86400e3).toISOString();
+  const cat = (id, event, extra = {}) => ({ id, name: id, group: "Sports", type: "winner_runnerup", points: [5, 3],
+    status: "pending", date: "2027-01-25", result: {}, picks: {}, points_awarded: {}, detail: {}, market: {},
+    ...(event ? { event: { date: "2027-01-25", date_status: "confirmed", completes_at: days(30), state: "scheduled",
+      checked_at: null, source_url: "https://example.test/dates", ...event } } : {}), ...extra });
+  const reported = { winner: "Reported <Winner>", runner_up: ["Second A", "Second B"], score: "31-24",
+    source: "Synthetic Scores", source_url: "https://example.test/scores", retrieved_at: days(-1),
+    attribution: "Data by Synthetic", corrected: true, needs_ruling: true };
+  const season = {
+    generated_at: days(-1),
+    season: { id: "GL99", year: 2027, status: "planning", picks_close: "2026-12-09T00:00:00-05:00", players: [] },
+    players: [], standings_current: [], standings_projected: [], champions: [],
+    categories: [
+      cat("upcoming-one", {}),
+      cat("running-one", { state: "in_progress", checked_at: days(-1) }),
+      cat("past-one", { completes_at: days(-2) }),
+      cat("reported-one", { state: "final_available", candidate: reported }),
+      cat("disputed-one", { state: "disputed" }),
+      cat("official-one", { state: "final_available", candidate: reported },
+        { status: "final", result: { winner: "Certified Team", runner_up: "Other Team" } }),
+      cat("postponed-one", { state: "postponed", completes_at: days(-2) }),
+      cat("cancelled-one", {}, { status: "cancelled" }),
+      cat("calledoff-one", { state: "cancelled" }),
+      cat("undated-one", { date_status: "unconfirmed", completes_at: days(-2), source_url: "https://example.test/none" }),
+      cat("moved-one", { date: "2027-06-05", source_url: "javascript:alert(1)" }),
+      cat("plain-one", null),
+    ],
+  };
+  const index = { active: "GL99", seasons: [{ id: "GL99", title: "GL99", status: "planning" }], players: {}, history: [] };
+  const location = { hash: "#schedule" };
+  const elements = { "#season": { options: [], addEventListener() {} }, "#tabs": { children: [] }, "#sub": {}, "#foot": {}, "#view": {} };
+  const errors = [];
+  vm.runInNewContext(fs.readFileSync(path.join(SITE_DIR, "app.js"), "utf8"), {
+    location,
+    history: { replaceState: (_state, _title, hash) => { location.hash = hash; } },
+    window: { addEventListener() {} },
+    document: { addEventListener() {}, querySelector: (s) => elements[s] ?? null, body: { classList: { toggle() {} } } },
+    fetch: async (url) => ({ ok: true, json: async () => (url === "data/index.json" ? index : season) }),
+    console: { error: (error) => errors.push(error) },
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(errors, []);
+  return elements["#view"].innerHTML;
+}
+
+async function checkScheduleView() {
+  const html = await runSchedulePage();
+  const item = (name) => html.split("<li>").find((part) => part.includes(`<h3>${name}</h3>`));
+  const label = (name) => /<span class="chip [^"]*">([^<]*)</.exec(item(name))[1];
+  assert.deepEqual(Object.fromEntries(["upcoming-one", "running-one", "past-one", "reported-one", "disputed-one",
+    "official-one", "postponed-one", "cancelled-one", "calledoff-one", "undated-one", "plain-one"].map((n) => [n, label(n)])), {
+    "upcoming-one": "Upcoming", "running-one": "In progress", "past-one": "Awaiting certification",
+    "reported-one": "Awaiting certification", "disputed-one": "Awaiting certification",
+    "official-one": "Official result", "postponed-one": "Postponed", "cancelled-one": "Cancelled",
+    "calledoff-one": "Cancellation reported", "undated-one": "Date unconfirmed", "plain-one": "Upcoming",
+  });
+  const shown = item("reported-one");
+  assert.match(shown, /Reported, awaiting Robert's certification[\s\S]*<b>Reported &lt;Winner&gt;<\/b> over Second A, Second B[\s\S]*\(31-24\)/);
+  assert.match(shown, /href="https:\/\/example\.test\/scores"[\s\S]*Not official; no points are awarded\.[\s\S]*corrected[\s\S]*Data by Synthetic/);
+  // A certified result replaces the report entirely.
+  assert.match(item("official-one"), /<b>Certified Team<\/b> over Other Team/);
+  assert.doesNotMatch(item("official-one"), /Reported/);
+  assert.equal((html.match(/class="reported"/g) || []).length, 1);
+  assert.match(item("disputed-one"), /Reports disagree/);
+  assert.match(item("running-one"), /Result source checked /);
+  assert.doesNotMatch(item("upcoming-one"), /source checked/);
+  assert.match(item("undated-one"), /has not announced this date/);
+  assert.match(item("undated-one"), /2027 est\./);
+  assert.doesNotMatch(item("undated-one"), /Date source/);
+  assert.match(item("moved-one"), /<span class="m">Jun<\/span><span class="d">5<\/span>[\s\S]*question sheet says Jan 25, 2027/);
+  assert.doesNotMatch(html, /javascript:/);
+  assert.doesNotMatch(item("plain-one"), /event-note|Date source/);
+  assert.match(html, /A result counts only when Robert certifies it/);
+
+  const css = fs.readFileSync(path.join(SITE_DIR, "style.css"), "utf8");
+  for (const state of ["upcoming", "progress", "awaiting", "official", "postponed", "cancelled", "reportedcancel", "unconfirmed"]) {
+    assert(css.includes(`.chip.ev-${state}`), `no style for ${state}`);
+  }
+}
+
 async function main() {
+  await checkScheduleView();
   await checkProjectionsView();
   await checkMarketsFreshness();
   await checkHistoricalNavigation();
@@ -689,6 +773,7 @@ async function main() {
           "picks-require-invitation",
           "markets-freshness",
           "projections-view",
+          "schedule-view",
         ],
       },
       null,
