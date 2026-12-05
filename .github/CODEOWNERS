@@ -7,3 +7,4 @@ certifiers.json @roobm22
 .github/workflows/certification-check.yml @roobm22
 scripts/certification.py @roobm22
 scripts/certification_check.py @roobm22
+scripts/github_api.py @roobm22

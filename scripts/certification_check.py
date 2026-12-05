@@ -19,17 +19,14 @@ import json
 import os
 import re
 import sys
-import urllib.error
-import urllib.parse
-import urllib.request
 from typing import Any
 
 import certification
+import github_api
 
 RESULTS_PATH = re.compile(r"^seasons/([^/]+)/results\.json$")
 CERTIFIERS_FILE = "certifiers.json"
 VERDICTS = ("APPROVED", "CHANGES_REQUESTED", "DISMISSED")
-API = "https://api.github.com"
 
 
 def backed_by(login: str, author: str, reviews: list[dict], head_sha: str) -> bool:
@@ -98,37 +95,20 @@ def evaluate(files: dict[str, tuple[str | None, str | None]], author: str, revie
 
 # ---------------------------------------------------------------- GitHub (read only)
 
-class Reader:
+ALLOWED = (("GET", r"/pulls/\d+"), ("GET", r"/pulls/\d+/(files|reviews)"),
+           ("GET", r"/compare/[0-9a-f]+\.\.\.[0-9a-f]+"),
+           ("GET", r"/contents/(certifiers\.json|seasons/[^/]+/results\.json)"))
+
+
+class Reader(github_api.Client):
     """GET only: this check cannot change anything."""
 
-    def __init__(self, repository: str, token: str, opener=urllib.request.urlopen):
-        self.base, self.token, self.opener = f"{API}/repos/{repository}", token, opener
-
-    def get(self, path: str, **params) -> Any:
-        url = self.base + path + ("?" + urllib.parse.urlencode(params) if params else "")
-        request = urllib.request.Request(url, headers={
-            "Authorization": f"Bearer {self.token}", "Accept": "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "gl-certification-check"})
-        with self.opener(request, timeout=30) as response:
-            return json.load(response)
-
-    def pages(self, path: str) -> list:
-        out: list = []
-        for page in range(1, 31):
-            batch = self.get(path, per_page=100, page=page)
-            out += batch
-            if len(batch) < 100:
-                break
-        return out
+    def __init__(self, repository: str, token: str, **kwargs):
+        super().__init__(repository, token, ALLOWED, **kwargs)
 
     def text(self, path: str, ref: str) -> str | None:
-        try:
-            found = self.get(f"/contents/{urllib.parse.quote(path)}", ref=ref)
-        except urllib.error.HTTPError as e:
-            if e.code == 404:
-                return None
-            raise
-        return base64.b64decode(found["content"]).decode("utf-8")
+        found = self.find(f"/contents/{path}", ref=ref)
+        return None if found is None else base64.b64decode(found["content"]).decode("utf-8")
 
 
 def check_pull(reader, number: int) -> tuple[list[str], list[str]]:

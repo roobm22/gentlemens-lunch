@@ -27,6 +27,7 @@ import certification_check as check  # noqa: E402
 import d1_scoring_bridge as bridge  # noqa: E402
 import event_status  # noqa: E402
 import final_snapshot  # noqa: E402
+import github_api  # noqa: E402
 import glcore  # noqa: E402
 import monthly_backup  # noqa: E402
 import public_archive_lib as pal  # noqa: E402
@@ -492,7 +493,11 @@ class TestPullRequestReading(unittest.TestCase):
             seen.append(request.get_method())
             return Response()
 
-        check.Reader("o/r", "t", opener).pages("/pulls/1/files")
+        reader = check.Reader("o/r", "t", opener=opener)
+        reader.pages("/pulls/1/files")
+        for method, path in (("PUT", "/pulls/1/merge"), ("POST", "/pulls/1/reviews"), ("PATCH", "/pulls/1")):
+            with self.assertRaises(github_api.Refused):
+                reader.request(method, path, {})
         self.assertEqual(seen, ["GET"])
 
 
