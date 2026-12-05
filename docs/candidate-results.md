@@ -78,7 +78,7 @@ Do this yourself, signed in as the account in `certifiers.json`.
    | `corrections` | `[]` until something is [corrected](#correcting-a-certified-result) |
 
    Other types use `"answer"` (exact), `"value"` (closest) or `"order"` (ranking) in place of winner and runner-up.
-4. Commit: on a proposal’s branch, **Commit changes** to that branch, then **Approve** the pull request (**Files changed → Review changes → Approve**): the check needs your approval of the latest commit there, because GitHub Actions opened it. From `main`, choose **Create a new branch and start a pull request**: you are its author, which is enough.
+4. Commit: on a proposal’s branch, **Commit changes** to that branch, then **Approve** the pull request (**Files changed → Review changes → Approve**): the check needs your approval of the latest commit there, because GitHub Actions opened it. From `main`, choose **Create a new branch and start a pull request**: you are its author, which satisfies the certification check. GitHub does not let you approve your own pull request, so once code-owner review is required, ask Jack (the second code owner of `results.json`) to review and approve it. Jack’s approval is not certification.
 5. Wait for **Worker & D1 CI** and **Result certification** to pass, then merge. The deployment rebuilds the site; the question shows “Official result” and its points, and any expected points for it disappear.
 6. Settle a rule question in `season.json` as well if the ruling changes wording ([rule drift](publication-and-reveal.md#rule-configuration-drift)).
 
@@ -122,12 +122,18 @@ Prevented now, whatever the settings:
 - Anyone with write access, or any tool or token acting for them, typing `"certified_by": "robert"` and pushing it to `main`, or merging over a failed check. **The block is a record, not a signature.**
 - Editing `certifiers.json`, the check or its workflow directly on `main`.
 - Overwriting a certified value by direct push without a correction.
+- Jack pushing a commit to a pull request Robert opened: the check passes because Robert is the author.
+
+**Code owners** ([`CODEOWNERS`](../.github/CODEOWNERS)). `seasons/*/results.json` has two, `@roobm22` and `@jackheaps98`, because nobody can approve their own pull request: without the second owner a certification Robert opens could never get code-owner review. `certifiers.json`, `CODEOWNERS`, the certification check, its scripts and its workflow stay with `@roobm22` alone. Being a code owner does not let anyone certify: [`certification_check.py`](../scripts/certification_check.py) reads only `certifiers.json`, and still needs Robert’s account to have opened the pull request or approved its latest commit.
 
 To make it binding, the repository owner adds a rule for `main` (**Settings → Rules → Rulesets**):
 
-1. Require a pull request before merging, with one approval, **Dismiss stale approvals** and **Require review from Code Owners** ([`CODEOWNERS`](../.github/CODEOWNERS)).
-2. Require the status checks **Result certification**, **Validate Python scoring, public backups & weekly snapshots** and **Validate Worker, D1 tests & local migrations**.
+1. Require a pull request before merging, with one approval, **Dismiss stale approvals** and **Require review from Code Owners**.
+2. Require the status checks **Result certification**, **Validate Python scoring, public backups & weekly snapshots** and **Validate Worker, D1 tests & local migrations**. **Result certification** is essential: with two code owners on `results.json`, code-owner review alone no longer means Robert saw the change.
 3. Block force pushes and deletion, and leave the bypass list as small as possible.
+4. Optional: **Require approval of the most recent reviewable push**, so whoever pushed last cannot also be the approver. It stops the pushed-commit case above. On a proposal branch where Robert made the last commit, Jack would then approve for the rule and Robert still approves for the check.
+
+With this rule, a change to the gate itself (`certifiers.json`, `CODEOWNERS`, the check, its scripts or workflow) must be **opened by someone else and approved by Robert**. If Robert opens it, no code owner can approve it.
 
 Even then:
 
@@ -135,7 +141,7 @@ Even then:
 - A pull request runs its own copy of the workflow files, and could add another job with the same check name. Requiring code-owner review of all of `.github/workflows/` closes this; today CODEOWNERS covers only the certification workflow.
 - A pull request opened by the certifier passes even if someone else pushed commits to it.
 - “Allow GitHub Actions to create and approve pull requests” (needed for proposals) lets a workflow’s approval count toward the required approval. It never satisfies the certification check.
-- GitHub is not expected to let a sole code owner approve their own pull request, so a certification you author may need a second code owner or the proposal route. Not verified.
+- `@jackheaps98` needs write access for the second-owner line to count (confirmed November 28, 2026). None of this ruleset behavior has been tried on this repository.
 - A failed check from before your approval may need **Re-run jobs**. Not verified.
 - The owner can change or remove the rule.
 

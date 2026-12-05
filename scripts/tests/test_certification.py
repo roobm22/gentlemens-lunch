@@ -95,9 +95,17 @@ class TestDataRule(unittest.TestCase):
         certifiers = certification.load_certifiers()
         self.assertIn("robert", certifiers)
         owners = (REPO / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
-        line = next(row for row in owners.splitlines() if row.startswith("seasons/*/results.json "))
-        for info in certifiers.values():
-            self.assertIn(f"@{info['github']}", line.split())
+        rules = {row.split()[0]: set(row.split()[1:]) for row in owners.splitlines()
+                 if row.strip() and not row.startswith("#")}
+        accounts = {f"@{info['github']}" for info in certifiers.values()}
+        # A second owner on results only, so a certification pull request the certifier opens can be
+        # reviewed. Who may certify, and the gate itself, stay with the certifier alone.
+        results = rules.pop("seasons/*/results.json")
+        self.assertEqual(results, accounts | {"@jackheaps98"})
+        self.assertGreaterEqual(set(rules), {"certifiers.json", ".github/CODEOWNERS",
+                                             "scripts/certification.py", "scripts/certification_check.py"})
+        for path, owned_by in rules.items():
+            self.assertEqual(owned_by, accounts, path)
 
     def test_checked_in_results_pass(self):
         self.assertEqual(certification.repository_problems(REPO), [])
@@ -401,6 +409,16 @@ class TestPullRequestCheck(unittest.TestCase):
         self.assertEqual(self.certification_added(reviews=[review("certifier-account")]), [])
         self.assertEqual(self.certification_added(
             reviews=[review("certifier-account"), review("certifier-account", "COMMENTED")]), [])
+
+    def test_the_second_code_owner_cannot_certify(self):
+        configured = certification.load_certifiers()
+        robert, jack = configured["robert"]["github"], "jackheaps98"
+        for author, reviews in ((jack, []), ("github-actions[bot]", [review(jack)]), (jack, [review(jack)])):
+            with self.subTest(author=author):
+                errors = self.certification_added(author=author, reviews=reviews, certifiers=configured)
+                self.assertTrue(any(f"account {robert} must open" in e for e in errors), errors)
+        self.assertEqual(self.certification_added(author=robert, reviews=[review(jack)], certifiers=configured), [])
+        self.assertEqual(self.certification_added(author=jack, reviews=[review(robert)], certifiers=configured), [])
 
     def test_a_missing_or_wrong_approval_fails(self):
         for reviews in ([], [review("someone-else")], [review("friend")],
