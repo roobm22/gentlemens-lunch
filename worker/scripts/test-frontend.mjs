@@ -160,6 +160,7 @@ async function runMarketsPage(schedule) {
     categories: [
       closest("fresh-one", { latest: 10, observation: quote({}) }),
       closest("closed-one", { latest: 11, observation: quote({ stale_after: hours(30), closed_from: hours(-1), closed_until: hours(20) }) }),
+      closest("unknown-one", { latest: 14, observation: quote({ stale_after: null }) }),
       closest("stale-one", { latest: 12, observation: quote({ stale_after: hours(-0.5), retained: true, backup: true, observed_at: null }) }),
       closest("missing-one", { observation: { available: false } }),
       { id: "caps", name: "caps", group: "Markets", type: "ranking", status: "live", points: [5, 3, 1], items: ["AAA", "BBB"],
@@ -191,6 +192,7 @@ async function checkMarketsFreshness() {
   const card = (name) => html.split('<div class="card">').find((part) => part.includes(`<h3>${name}</h3>`));
   assert.match(card("fresh-one"), /quote-badge fresh">Fresh<.*Quoted .* · Synthetic Feed</);
   assert.match(card("closed-one"), /quote-badge closed">Market closed</);
+  assert.match(card("unknown-one"), /quote-badge unknown">Age unknown</);
   assert.match(card("stale-one"), /quote-badge stale">Stale<.*quote time unknown · Synthetic Feed \(backup source\) · the latest update missed it/);
   assert.doesNotMatch(card("fresh-one"), /backup source|missed it/);
   assert.match(card("missing-one"), /mk-now">—<[\s\S]*quote-badge unavailable">Unavailable<.*No quote yet/);

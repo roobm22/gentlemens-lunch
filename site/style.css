@@ -177,6 +177,7 @@ table { width: 100%; border-collapse: collapse; }
 .quote-badge.fresh { background: var(--green-soft); color: var(--green); }
 .quote-badge.closed { background: #eeece6; color: var(--muted); }
 .quote-badge.stale { background: var(--gold-soft); color: var(--gold); }
+.quote-badge.unknown { background: #eeece6; color: var(--muted); }
 .quote-badge.unavailable { background: var(--burgundy-soft); color: var(--burgundy); }
 
 /* history & rules */

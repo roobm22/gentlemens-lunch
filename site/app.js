@@ -1296,13 +1296,15 @@
   // ---------------------------------------------------------------- markets
   // Interim quote details exist only for a season that is not final. Freshness is judged
   // here, at viewing time, from the instants the build fixed (scripts/market_hours.py).
-  const QUOTE_STATES = { fresh: "Fresh", closed: "Market closed", stale: "Stale", unavailable: "Unavailable" };
+  const QUOTE_STATES = { fresh: "Fresh", closed: "Market closed", stale: "Stale", unknown: "Age unknown", unavailable: "Unavailable" };
 
   function quoteState(q) {
     if (!q || !q.available) return "unavailable";
     const now = Date.now();
     if (q.closed_until && now >= Date.parse(q.closed_from) && now < Date.parse(q.closed_until)) return "closed";
-    return q.stale_after && now <= Date.parse(q.stale_after) ? "fresh" : "stale";
+    // No stale_after means the age could not be judged (e.g. beyond the calendar data): say so, don't guess.
+    if (!q.stale_after || !Number.isFinite(Date.parse(q.stale_after))) return "unknown";
+    return now <= Date.parse(q.stale_after) ? "fresh" : "stale";
   }
 
   function quoteBadge(q) {
