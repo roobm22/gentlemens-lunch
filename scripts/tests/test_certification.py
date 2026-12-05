@@ -7,6 +7,7 @@ fake GitHub. No network, and no real picks or results are changed.
 """
 from __future__ import annotations
 
+import base64
 import contextlib
 import copy
 import datetime as dt
@@ -14,6 +15,7 @@ import io
 import json
 import sys
 import unittest
+import urllib.parse
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -482,6 +484,34 @@ class TestPullRequestReading(unittest.TestCase):
         changed = [{"filename": "docs/old.json", "previous_filename": PATH}]
         errors, _ = check.check_pull(FakeReader(files, changed), 1)
         self.assertTrue(any("cannot be removed" in e for e in errors), errors)
+
+    def test_the_real_reader_may_make_every_request_the_check_needs(self):
+        head, tip = "a" * 40, "b" * 40
+        encoded = lambda data: {"content": base64.b64encode(text(data).encode()).decode()}
+        asked = []
+
+        def opener(request, timeout):
+            url = urllib.parse.urlparse(request.full_url)
+            path = url.path.removeprefix("/repos/o/r")
+            asked.append((request.get_method(), path))
+            if path == "/pulls/7":
+                answer = {"head": {"sha": head}, "base": {"sha": tip}, "user": {"login": "someone"}}
+            elif path == "/pulls/7/files":
+                answer = [{"filename": "seasons/GL27/results.json", "status": "modified"}]
+            elif path == "/pulls/7/reviews":
+                answer = [review("certifier-account", sha=head)]
+            elif path.startswith("/compare/"):
+                answer = {"merge_base_commit": {"sha": "c" * 40}}
+            elif path.endswith("certifiers.json"):
+                answer = encoded(CERTIFIERS)
+            else:
+                answer = encoded({"cup": certify(FINAL)["cup"]} if head in url.query else {})
+            return io.BytesIO(json.dumps(answer).encode())
+
+        errors, checked = check.check_pull(check.Reader("o/r", "t", opener=opener), 7)
+        self.assertEqual((errors, checked), ([], ["seasons/GL27/results.json"]))
+        self.assertEqual({method for method, _ in asked}, {"GET"})
+        self.assertEqual(len(asked), 7)
 
     def test_the_reader_only_gets(self):
         seen = []

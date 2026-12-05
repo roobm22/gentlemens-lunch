@@ -166,6 +166,23 @@ class TestWorkflowsAndSize(unittest.TestCase):
         self.assertIn("not on main yet", text)
         self.assertEqual(keys(ops.workflow_items(None, NOW)), set())
 
+    def test_the_real_client_reads_each_watched_workflow(self):
+        asked = []
+
+        def opener(request, timeout):
+            url = urllib.parse.urlparse(request.full_url)
+            asked.append((request.get_method(), url.path, dict(urllib.parse.parse_qsl(url.query))))
+            if url.path.endswith("propose-results.yml"):
+                raise urllib.error.HTTPError(request.full_url, 404, "absent", {}, None)
+            answer = ({"workflow_runs": [run_record("success")]} if url.path.endswith("/runs")
+                      else {"state": "active"})
+            return io.BytesIO(json.dumps(answer).encode())
+
+        items = ops.workflow_items(ops.Actions("o/r", "t", opener=opener), NOW)
+        self.assertEqual(keys(items), set())
+        self.assertEqual({method for method, _, _ in asked}, {"GET"})
+        self.assertTrue(all(q["branch"] == "main" for _, path, q in asked if path.endswith("/runs")))
+
     def test_every_scheduled_build_backup_and_snapshot_workflow_is_watched(self):
         for path in (REPO / ".github" / "workflows").glob("*.yml"):
             if path.name not in ("ops-status.yml", "certification-check.yml"):
