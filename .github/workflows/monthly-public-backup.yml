@@ -25,8 +25,7 @@ on:
 
 # Minimal write scope: commits verified public JSON backups only.
 # Never requests GitHub Pages write permissions or Cloudflare credentials.
-permissions:
-  contents: write
+permissions: {}
 
 # Shared archive writer lock prevents concurrent push collisions with weekly snapshots.
 concurrency:
@@ -37,6 +36,8 @@ jobs:
   monthly-backup:
     name: Export, validate, and commit monthly public backup
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout the current branch tip
         # GL-19: generate against the latest commit (not the commit that queued this run),
