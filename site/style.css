@@ -159,6 +159,17 @@ table { width: 100%; border-collapse: collapse; }
 .date .d { display: block; font: 700 1.35rem Georgia, serif; }
 .date .y { display: block; font-size: .72rem; color: var(--muted); }
 .scorers { margin-top: 4px; font-size: .92rem; }
+.sched-body { min-width: 0; overflow-wrap: anywhere; }
+.sched .cat-head { flex-wrap: wrap; row-gap: 2px; }
+.sched .cat-head h3 { flex: 1 1 10em; }
+.chip.ev-upcoming { background: #eeece6; color: var(--muted); }
+.chip.ev-unconfirmed { background: transparent; color: var(--muted); border: 1px dashed var(--line); }
+.chip.ev-progress, .chip.ev-awaiting { background: var(--gold-soft); color: var(--gold); }
+.chip.ev-official { background: var(--green-soft); color: var(--green); }
+.chip.ev-postponed, .chip.ev-cancelled, .chip.ev-reportedcancel { background: var(--burgundy-soft); color: var(--burgundy); }
+.reported { margin-top: 6px; padding: 8px 10px; border-radius: 10px; border: 1px dashed var(--gold); background: var(--gold-soft); }
+.reported-label { color: var(--gold); font-weight: 700; font-size: .82rem; }
+.event-note { margin-top: 4px; font-size: .82rem; }
 
 /* markets */
 .mk-top { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; margin: 6px 0 4px; }

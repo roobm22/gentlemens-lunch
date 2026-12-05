@@ -1172,7 +1172,7 @@
     let next = "";
     if (active) {
       const upcoming = d.categories.filter((c) => c.status !== "final" && c.status !== "cancelled")
-        .sort((a, b) => (a.date || "").localeCompare(b.date || "")).slice(0, 4);
+        .sort((a, b) => (scheduleDate(a) || "").localeCompare(scheduleDate(b) || "")).slice(0, 4);
       if (upcoming.length) {
         next = `<h2>Coming up</h2><div class="card"><ul class="sched">${upcoming.map(schedItem).join("")}</ul></div>`;
       }
@@ -1287,13 +1287,69 @@
   }
 
   // ---------------------------------------------------------------- schedule
+  // A sports or event question carries "event" (scripts/event_status.py): its organizer date, what a
+  // source reports and sometimes a candidate result. A candidate is never a result: only
+  // results.json (status "final") settles a question. "Now" is judged here, at viewing time.
+  const EVENT_LABELS = { upcoming: "Upcoming", progress: "In progress", awaiting: "Awaiting certification",
+    official: "Official result", postponed: "Postponed", cancelled: "Cancelled",
+    reportedcancel: "Cancellation reported", unconfirmed: "Date unconfirmed" };
+  const OVER_STATES = ["completed", "final_available", "corrected", "disputed", "awaiting_certification"];
+
+  function eventState(c) {
+    const e = c.event;
+    if (!e) return null;
+    if (c.status === "final") return "official";
+    if (isCategoryCancelled(c)) return "cancelled";
+    if (c.status === "postponed" || e.state === "postponed") return "postponed";
+    if (e.state === "cancelled") return "reportedcancel";
+    if (e.candidate || OVER_STATES.includes(e.state)) return "awaiting";
+    if (e.state === "in_progress" || e.state === "preliminary") return "progress";
+    if (e.date_status !== "confirmed") return "unconfirmed";
+    return Date.now() >= Date.parse(e.completes_at) ? "awaiting" : "upcoming";
+  }
+
+  const scheduleDate = (c) => (c.event && c.event.date) || c.date;
+  const webLink = (url, text) => (/^https:\/\//.test(url || "") ? `<a href="${esc(url)}" rel="noopener">${esc(text)}</a>` : esc(text));
+
+  function reportedResult(c) {
+    const r = c.event.candidate;
+    const second = Array.isArray(r.runner_up) ? r.runner_up.join(", ") : r.runner_up;
+    const what = r.winner ? `<b>${esc(r.winner)}</b>${second ? ` over ${esc(second)}` : ""}`
+      : `<b>${esc(r.answer ?? fmtDate(r.value))}</b>`;
+    const notes = [r.corrected ? "The source corrected an earlier report." : "", r.needs_ruling ? "Needs a commissioner check." : ""].filter(Boolean).join(" ");
+    return `<div class="reported"><div class="reported-label">Reported, awaiting Robert's certification</div>
+      <div>${what}${r.score ? ` (${esc(r.score)})` : ""}</div>
+      <div class="meta">Source: ${webLink(r.source_url, r.source || "third party")}, retrieved ${esc(fmtStamp(r.retrieved_at))}. Not official; no points are awarded.${notes ? ` ${notes}` : ""}${r.attribution ? ` ${esc(r.attribution)}.` : ""}</div></div>`;
+  }
+
+  function eventNotes(c, state) {
+    const e = c.event;
+    if (state === "official" || state === "cancelled") return "";
+    const notes = [];
+    if (e.state === "disputed") notes.push("Reports disagree; Robert will check.");
+    else if (state === "awaiting" && !e.candidate) notes.push("No confirmed result recorded yet.");
+    if (state === "postponed") notes.push("A new date has not been recorded.");
+    if (e.date_status === "unconfirmed") notes.push("The organizer has not announced this date; it is an estimate.");
+    if (e.date_status === "tentative") notes.push("Latest or provisional date from the organizer.");
+    if (c.date && e.date !== c.date) notes.push(`The pool's question sheet says ${fmtDate(c.date)}.`);
+    if (e.checked_at) notes.push(`Result source checked ${fmtStamp(e.checked_at)}.`);
+    const source = e.date_status !== "unconfirmed" && e.source_url ? webLink(e.source_url, "Date source") : "";
+    return notes.length || source ? `<div class="meta event-note">${[esc(notes.join(" ")), source].filter(Boolean).join(" ")}</div>` : "";
+  }
+
   function schedItem(c) {
-    const d = parseDate(c.date);
+    const date = scheduleDate(c);
+    const d = parseDate(date);
     const res = resultText(c);
     const sc = scorers(c);
-    return `<li><div class="date"><span class="m">${d ? MONTHS[d.getMonth()] : ""}</span><span class="d">${d ? d.getDate() : ""}</span><span class="y">${d ? d.getFullYear() : ""}</span></div>
-      <div><div class="cat-head"><h3>${esc(c.name)}</h3>${chip(c.status)}</div>
+    const state = eventState(c);
+    const badge = state ? `<span class="chip ev-${state}">${EVENT_LABELS[state]}</span>` : chip(c.status);
+    const estimate = state && state !== "official" && c.event.date_status !== "confirmed";
+    const reported = state && state !== "official" && state !== "cancelled" && c.event.candidate;
+    return `<li><div class="date"><span class="m">${d ? MONTHS[d.getMonth()] : ""}</span><span class="d">${d ? d.getDate() : ""}</span><span class="y">${d ? d.getFullYear() : ""}${estimate ? " est." : ""}</span></div>
+      <div class="sched-body"><div class="cat-head"><h3>${esc(c.name)}</h3>${badge}</div>
       ${res ? `<div>${c.status === "live" ? "Right now: " : ""}${res}</div>` : `<div class="meta">${pointsLabel(c)}</div>`}
+      ${reported ? reportedResult(c) : ""}${state ? eventNotes(c, state) : ""}
       ${sc ? `<div class="scorers">${c.status === "live" ? "On pace: " : ""}${sc}</div>` : ""}</div></li>`;
   }
 
@@ -1303,10 +1359,12 @@
         <p class="note">Only partial 2016 event notes were recovered from commissioner emails (Punxsutawney Phil on Feb 2, 2016 and Super Bowl 50 on Feb 7, 2016). Full category dates and outcomes were not recovered.</p></div>`;
     }
     const cats = [...state.data.categories];
-    const done = cats.filter((c) => c.status === "final" || c.status === "cancelled").sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-    const open = cats.filter((c) => c.status !== "final" && c.status !== "cancelled").sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+    const done = cats.filter((c) => c.status === "final" || c.status === "cancelled").sort((a, b) => (scheduleDate(b) || "").localeCompare(scheduleDate(a) || ""));
+    const open = cats.filter((c) => c.status !== "final" && c.status !== "cancelled").sort((a, b) => (scheduleDate(a) || "").localeCompare(scheduleDate(b) || ""));
+    const hasEvents = cats.some((c) => c.event);
     let html = "";
-    if (isPreview()) html += `<p class="note">Here's what's on the calendar for ${esc(state.data.season.year)}. Dates are approximate until each event is scheduled.</p>`;
+    if (isPreview()) html += `<p class="note">Here's what's on the calendar for ${esc(state.data.season.year)}. ${hasEvents ? "Sports and event dates come from the organizers where published; others are marked as estimates." : "Dates are approximate until each event is scheduled."}</p>`;
+    if (hasEvents) html += `<p class="note">A result counts only when Robert certifies it. Anything marked reported is not official.</p>`;
     if (open.length) html += `<h2>${isPreview() ? "On the calendar" : "Still to be decided"}</h2><div class="card"><ul class="sched">${open.map(schedItem).join("")}</ul></div>`;
     if (done.length) html += `<h2>Decided</h2><div class="card"><ul class="sched">${done.map(schedItem).join("")}</ul></div>`;
     return html;
