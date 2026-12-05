@@ -8,7 +8,7 @@ import {
   verifyCompetitionAuditChain,
 } from "../src/index.js";
 import type { QuestionType } from "../src/types.js";
-import { seedSyntheticCompetition, type SeedQuestionInput } from "./helpers.js";
+import { seedSyntheticCompetition, type SeedQuestionInput, withSyntheticInvitation } from "./helpers.js";
 
 class ManualClock implements Clock {
   public constructor(private currentIso: string) {}
@@ -62,7 +62,7 @@ function buildGl27Questions(): SeedQuestionInput[] {
   });
 }
 
-function callWithOrigin(
+async function callWithOrigin(
   method: string,
   path: string,
   service: AuditedPredictionService,
@@ -73,7 +73,7 @@ function callWithOrigin(
   const headers: Record<string, string> = {
     ...(origin !== undefined ? { Origin: origin } : {}),
     ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
-    ...extraHeaders,
+    ...(await withSyntheticInvitation(env.DB, method, path, body, extraHeaders)),
   };
   return handleWorkerRequest(
     new Request(`https://api.molinagentlemen.us${path}`, {

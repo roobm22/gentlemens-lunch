@@ -57,7 +57,9 @@ The invitation `To` uses the current competition roster’s `displayName` and th
 
 ## Reissue a lost or disclosed invitation
 
-Use a reissue when a contestant lost an accepted invitation or its link was disclosed to someone else, and only with explicit maintainer authorization for that contestant. A reissue sends a new invitation with a new invitation ID and token and revokes the one it replaces. It needs migration `0006_invitation_reissue.sql`. Applying `0006` to production needs separate maintainer approval and a recovery point, following the [production activation runbook](production-activation-runbook.md). Until it is applied, preview, send and revoke keep working and reissue returns HTTP 503.
+Since 2026-12-04 the private link is the **only** way to save, revise or withdraw picks: there is no name-selection fallback, and a contestant without a working link sees a message to open their invitation email or contact the commissioner. A reissue is therefore the recovery path for a lost or exposed link. Use it when a contestant lost an accepted invitation or its link was disclosed to someone else, and only with explicit maintainer authorization for that contestant. A reissue sends a new invitation with a new invitation ID and token and revokes the one it replaces. A contestant who never received a first invitation, or whose first send has no receipt, needs `send` or the Resend reconciliation below, not a reissue.
+
+A reissue needs migration `0006_invitation_reissue.sql`. **Apply `0006` to production before the Worker release that enforces mandatory links**, with separate maintainer approval and a recovery point. The exact commands, including the Time Travel bookmark, are in [Enforce mandatory invitation links](operations-runbook.md#enforce-mandatory-invitation-links). Until `0006` is applied, preview, send and revoke keep working and reissue returns HTTP 503, which would leave a contestant who lost their link unable to submit.
 
 ```sh
 # If the link was disclosed, revoke it at once; the reissue can follow later.
@@ -72,6 +74,7 @@ npm run invitations:operator -- reissue --competition GL27 --player CONTESTANT_I
 - The reason is stored privately in D1 with the reissue record. Keep it to one line of 4–280 characters, with no addresses or private evidence.
 - The current invitation must have a Resend receipt. Without one, reconcile it first as described above. At most three reissues are allowed per contestant and competition. Reissue stops at the submission cutoff.
 - Retrying the same command returns the same receipt; a retry without a receipt resends the same request with key `invitation/NEW_INVITATION_ID` inside the 22-hour safe window. A later `send` returns the current receipt and never resends a replaced invitation. `revoke` revokes the current (newest) invitation.
+- Each invitation expires at the submission cutoff, so a link used after the cutoff reports an expired invitation (`401`) rather than a passed deadline (`409`).
 
 Verify that the command printed the email ID and new invitation ID, that Resend shows the email as delivered, and that the contestant confirms the new link opens their ballot. If they still have the old link, it now reports an invalid invitation. The old invitation and its delivery record stay in D1; only their revocation time is set. Reissue records cannot be edited or deleted. A reissue that stays without a receipt past the safe window blocks further reissues for that contestant; resolve it with the maintainer after checking Resend.
 

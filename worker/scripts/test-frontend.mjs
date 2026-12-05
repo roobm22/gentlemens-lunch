@@ -57,8 +57,96 @@ async function checkHistoricalNavigation() {
   assert.deepEqual(requests, ["data/index.json", "data/GL26.json"]);
 }
 
+const INVITE_TOKEN = "T".repeat(43);
+
+// Mandatory private links (2026-12-04): drives the real site scripts with a fake API and checks
+// that the GL27 ballot offers no contestant picker and no entry fields without a resolved invitation.
+async function runPicksPage(hash) {
+  const location = { hash, hostname: "molinagentlemen.us", search: "" };
+  const elements = { "#season": { options: [], addEventListener() {} }, "#tabs": { children: [] }, "#sub": {}, "#foot": {}, "#view": {} };
+  const calls = [];
+  const errors = [];
+  const gl27 = JSON.parse(fs.readFileSync(path.join(SITE_DIR, "data", "GL27.json"), "utf8"));
+  const roster = [{ participantId: "mike", displayName: "Mike" }, { participantId: "jack", displayName: "Jack" }];
+  const detail = {
+    competition: {
+      id: "GL27", title: "GL27", year: 2027, acceptingSubmissions: true, lifecycleState: "open",
+      exclusiveCutoffAt: "2026-12-09T05:00:00.000Z",
+    },
+    roster,
+    questions: gl27.categories.map((c, i) => ({
+      questionId: c.id, prompt: c.question, questionType: c.type, sortOrder: i + 1, acceptingSubmissions: true,
+      config: { name: c.name, group: c.group, points: c.points, ...(c.choices ? { choices: c.choices } : {}),
+        ...(c.unit ? { unit: c.unit } : {}), ...(c.items ? { items: c.items } : {}) },
+    })),
+  };
+  const json = (status, body) => ({ ok: status < 400, status, json: async () => body });
+  const sandbox = {
+    location,
+    history: { replaceState: (_state, _title, next) => { location.hash = next; } },
+    document: {
+      addEventListener() {},
+      querySelector: (selector) => elements[selector] ?? null,
+      body: { classList: { toggle() {} } },
+    },
+    fetch: async (url, init = {}) => {
+      calls.push({ url: String(url), headers: init.headers ?? {}, method: init.method ?? "GET" });
+      if (String(url).startsWith("data/")) {
+        return json(200, JSON.parse(fs.readFileSync(path.join(SITE_DIR, String(url)), "utf8")));
+      }
+      if (String(url).endsWith("/api/invitations/resolve")) {
+        return init.headers?.["X-GL-Invitation"] === INVITE_TOKEN
+          ? json(200, { invitation: { competitionId: "GL27", participantId: "jack", displayName: "Jack", expiresAt: "2026-12-09T05:00:00.000Z" }, predictions: [] })
+          : json(401, { error: "INVITATION_INVALID", message: "This invitation link is not valid." });
+      }
+      return json(200, detail);
+    },
+    console: { error: (error) => errors.push(error) },
+  };
+  sandbox.window = {
+    location, GLSubmissions: subApi, GL_CONFIG: { apiBaseUrl: "https://api.molinagentlemen.us", nativeSubmissionSeasons: ["GL27"] },
+    addEventListener() {}, confirm: () => true,
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(SITE_DIR, "app.js"), "utf8"), sandbox);
+  for (let i = 0; i < 8; i += 1) await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(errors, []);
+  return { html: elements["#view"].innerHTML, calls, location };
+}
+
+async function checkPicksRequireInvitation() {
+  const noLink = await runPicksPage("#picks/GL27");
+  assert.match(noLink.html, /Private invitation link needed/);
+  assert.match(noLink.html, /open the private link from your invitation email/);
+  assert.match(noLink.html, /contact the commissioner/);
+  assert.match(noLink.html, /Super Bowl/, "the public question list stays readable");
+  for (const forbidden of [/data-change-player/, /data-choose-player/, /Choose your name/, /Change<\/button>/,
+    /class="q-input/, /<input/, /data-sub-review/, /data-sub-submit/, /<textarea/, /<select/]) {
+    assert.doesNotMatch(noLink.html, forbidden, `no-invitation ballot must not contain ${forbidden}`);
+  }
+  assert(!noLink.calls.some((c) => c.method === "POST"), "no write or resolve request without an invitation");
+
+  const linked = await runPicksPage(`#invite/GL27/${INVITE_TOKEN}`);
+  assert.equal(linked.location.hash, "#picks/GL27", "the token leaves the address bar");
+  const resolveCall = linked.calls.find((c) => c.url.endsWith("/api/invitations/resolve"));
+  assert.equal(resolveCall?.headers["X-GL-Invitation"], INVITE_TOKEN);
+  assert.match(linked.html, /Private invitation/);
+  assert.match(linked.html, /<strong>Jack<\/strong>/);
+  assert.doesNotMatch(linked.html, /Private invitation link needed/);
+  assert.doesNotMatch(linked.html, /data-change-player|data-choose-player|Choose your name|Change<\/button>/);
+  assert.match(linked.html, /data-sub-review/, "an invited contestant can enter picks");
+  assert(!linked.html.includes(INVITE_TOKEN), "the token is never rendered");
+
+  const badLink = await runPicksPage(`#invite/GL27/${"X".repeat(43)}`);
+  assert.match(badLink.html, /not valid/);
+  assert.match(badLink.html, /contact the commissioner/);
+  assert.doesNotMatch(badLink.html, /data-sub-review|data-change-player|<input/);
+
+  assert.match(subApi.friendlyErrorMessage(401, "INVITATION_REQUIRED"), /private invitation link/i);
+}
+
 async function main() {
   await checkHistoricalNavigation();
+  await checkPicksRequireInvitation();
   // 1. Verify production runtime config points to the authorized HTTPS API custom domain.
   const cfgSrc = fs.readFileSync(path.join(SITE_DIR, "config.js"), "utf8");
   const cfgSandbox = { window: {} };
@@ -448,6 +536,7 @@ async function main() {
           "error-mapping",
           "privacy-and-script-order",
           "historical-navigation",
+          "picks-require-invitation",
         ],
       },
       null,

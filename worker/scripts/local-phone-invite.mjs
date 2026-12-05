@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-import { createHash, randomBytes, randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { executeSqlScript, parseCliArgs, querySqlRows, sqlLiteral, validateScopedId } from "./_db-cli.mjs";
 import {
-  assertStrictlyLocalOnly, detectMacLanIps, findMiniflareSqlitePath, getLocalPhonePaths,
+  assertStrictlyLocalOnly, createLocalInvitation, detectMacLanIps, digestLocalInvitationToken as digestToken,
+  findMiniflareSqlitePath, getLocalPhonePaths,
   isPrivateLanIpv4, isProcessAlive, LOCAL_COMPETITION_ID, readRuntimeState, REVIEW_STATE_DIR,
 } from "./_local-phone-lib.mjs";
 import {
@@ -13,9 +13,6 @@ import {
 import {
   buildResendPayload, createInvitationEmail, InvitationDeliveryError, sendResendInvitation,
 } from "../src/invitation-email.mjs";
-
-const digestToken = (token) => createHash("sha256")
-  .update(`gentlemens-lunch.invitation.v1:${token}`).digest("hex");
 
 async function main() {
   const raw = process.argv.slice(2);
@@ -122,16 +119,9 @@ async function main() {
     return;
   }
 
-  const id = `invite-${randomUUID()}`;
-  const token = randomBytes(32).toString("base64url");
-  const digest = digestToken(token);
-  const now = new Date().toISOString();
+  const { id, token } = createLocalInvitation(sqlitePath, player, cutoff);
   const email = makeEmail(token);
 
-  executeSqlScript(db, [
-    `INSERT INTO participant_invitations (id, competition_id, participant_id, token_digest, created_at, expires_at)
-     VALUES (${[id, LOCAL_COMPETITION_ID, player, digest, now, cutoff].map(sqlLiteral).join(", ")});`,
-  ]);
   console.log(`Local invitation ID: ${id}`);
   console.log(`Private email preview: ${writeInvitationPreview(invitesDir, id, email)}`);
 }

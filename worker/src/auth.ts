@@ -39,10 +39,14 @@ export interface AuthenticatedActor {
 }
 
 /**
- * Branded trust-based self-selected participant identity from the simplified
- * public roster selector. Explicitly marks `isAuthenticated: false` and
- * `identityAssurance: "self_selected"`, and can NEVER be used for private
- * reads, submission history, or administrative actions.
+ * Branded participant identity for public prediction writes. Since 2026-12-04 the
+ * HTTP layer builds it only after resolving the contestant's own private
+ * invitation token (`api.ts`), never from a name the caller typed. The stored
+ * `identityAssurance` stays `"self_selected"` because widening the D1 CHECK
+ * constraint needs a schema migration (follow-up: an `invitation_link` value).
+ * Possession of the link is not an independently verified identity, so the actor
+ * still marks `isAuthenticated: false` and can NEVER be used for private reads,
+ * submission history, or administrative actions.
  */
 export interface SelfSelectedParticipantActor {
   readonly [SELF_SELECTED_ACTOR_BRAND]: true;
@@ -69,10 +73,10 @@ export interface SelfSelectedParticipantInput {
 }
 
 /**
- * Creates a trust-based self-selected participant actor for public prediction
- * submissions and withdrawals. Selecting a name does NOT authenticate or prove
- * who submitted the prediction and grants ZERO read access to hidden answers
- * or historical records.
+ * Creates the participant actor for public prediction submissions and
+ * withdrawals. Callers on the public HTTP path must derive the input from a
+ * resolved invitation (see `requireInvitationForWrite` in `api.ts`). The actor
+ * grants ZERO read access to hidden answers or historical records.
  */
 export function createSelfSelectedParticipantActor(
   input: SelfSelectedParticipantInput,

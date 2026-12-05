@@ -301,18 +301,22 @@
         })
         : {};
       let invite = null;
-      if (invitationLink && invitationLink.seasonId === seasonId) {
+      const comp = body.competition;
+      const writable = comp.acceptingSubmissions && !comp.submissionsPaused;
+      if (invitationLink && invitationLink.seasonId === seasonId && writable) {
         const response = await fetch(`${apiBaseUrl}/api/invitations/resolve`, {
           method: "POST",
           headers: { "X-GL-Invitation": invitationLink.token },
           cache: "no-store",
           redirect: "error",
         });
-        invite = await response.json();
+        invite = await response.json().catch(() => null);
         if (seq !== subLoadSeq) return;
-        if (!response.ok || invite.invitation?.competitionId !== seasonId) {
+        if (!response.ok || !invite || invite.invitation?.competitionId !== seasonId) {
           sub.status = "error";
-          sub.apiError = response.ok ? "This invitation belongs to another season." : invite.message;
+          sub.apiError = (response.ok ? "This invitation belongs to another season."
+            : (invite && invite.message) || `Service returned HTTP ${response.status}.`)
+            + " Open the latest private link from your invitation email, or contact the commissioner.";
           render();
           return;
         }
@@ -340,15 +344,6 @@
       sub.apiError = "Couldn't reach the submission service.";
       render();
     }
-  }
-
-  function orderedRoster(roster) {
-    const order = new Map((state.data.players || []).map((p, i) => [p.id, i]));
-    return [...(roster || [])].sort((a, b) => {
-      const ia = order.has(a.participantId) ? order.get(a.participantId) : 999;
-      const ib = order.has(b.participantId) ? order.get(b.participantId) : 999;
-      return ia !== ib ? ia - ib : a.displayName.localeCompare(b.displayName);
-    });
   }
 
   function rosterName(pid) {
@@ -443,27 +438,31 @@
       return banner + staticPreviewBody(d);
     }
 
-    const invited = invitationLink?.seasonId === s.id;
+    // Picks can only be saved from the contestant's own private invitation link. Without a
+    // resolved invitation the ballot offers no contestant picker and no way to enter picks.
+    if (invitationLink?.seasonId !== s.id || !sub.participantId) {
+      const banner = `<div class="card leader preview-banner">${JACKET}<div><div class="eyebrow">Private invitation link needed</div>
+        <div class="who">${esc(comp.title)} picks</div>
+        <p>To make or change your picks, open the private link from your invitation email. If you can't find it or it stopped working, contact the commissioner.</p>
+        <p class="meta">Picks are due <b>${esc(cutoffText)}</b>. The questions are listed below.${sheet}</p></div></div>`;
+      return banner + staticPreviewBody(d);
+    }
+
     const intro = `<header class="ballot-intro"><div><h2>${esc(s.year)} Picks</h2>
-      <p>Due ${esc(cutoffText)}</p></div>${renderBallotIdentity(invited)}</header>`;
+      <p>Due ${esc(cutoffText)}</p></div>${renderBallotIdentity()}</header>`;
     let contents = "";
     if (sub.phase === "confirmed" && sub.lastReceipt) contents = renderConfirmationView(sub.lastReceipt);
-    else if (sub.participantId) {
+    else {
       const ballot = evaluateBallot();
       contents = sub.phase === "review" ? renderReviewView(ballot) : renderEditForm(detail, ballot);
     }
-    return `<div class="ballot${sub.participantId ? "" : " ballot-start"}">${intro}${contents}
+    return `<div class="ballot">${intro}${contents}
       <dialog class="team-dialog" id="team-dialog" aria-labelledby="team-title"></dialog></div>`;
   }
 
-  function renderBallotIdentity(invited) {
-    if (!sub.participantId && !invited) {
-      return `<div class="ballot-identity"><button type="button" class="q-input team-trigger" id="ballot-player"
-        aria-haspopup="dialog" data-change-player>Choose your name</button></div>`;
-    }
-    return `<div class="ballot-identity"><div><span class="identity-label">${invited ? "Private invitation" : "Contestant"}</span>
-         <strong>${esc(rosterName(sub.participantId))}</strong></div>
-       ${invited || sub.phase === "review" ? "" : '<button type="button" class="ballot-link" data-change-player aria-haspopup="dialog">Change</button>'}</div>`;
+  function renderBallotIdentity() {
+    return `<div class="ballot-identity"><div><span class="identity-label">Private invitation</span>
+         <strong>${esc(rosterName(sub.participantId))}</strong></div></div>`;
   }
 
   function fitBallotDialog() {
@@ -483,30 +482,6 @@
 
   window.visualViewport?.addEventListener("resize", fitBallotDialog);
   window.visualViewport?.addEventListener("scroll", fitBallotDialog);
-
-  function openContestantPicker() {
-    const dialog = $("#team-dialog");
-    dialog.innerHTML = `<div class="team-heading"><h3 id="team-title">Choose your name</h3>
-      <button type="button" class="ballot-link" data-team-close autofocus>Cancel</button></div>
-      <ul class="team-options contestant-options">${orderedRoster(sub.apiDetail.roster).map((person) => `<li>
-        <button type="button" data-choose-player="${esc(person.participantId)}"${person.participantId === sub.participantId ? ' aria-current="true"' : ""}>${esc(person.displayName)}</button>
-      </li>`).join("")}</ul>`;
-    dialog.showModal();
-    fitBallotDialog();
-  }
-
-  function selectBallotContestant(participantId, keyboard) {
-    $("#team-dialog").close();
-    if (invitationLink?.seasonId === sub.seasonId || participantId === sub.participantId || !confirmDiscardUnsavedDraft()) return;
-    sub.participantId = participantId;
-    sub.phase = "edit";
-    sub.savedAnswers = {};
-    sub.answers = {};
-    sub.pendingRetry = null;
-    sub.lastReceipt = null;
-    render();
-    if (keyboard) $("[data-change-player]")?.focus({ preventScroll: true });
-  }
 
   function renderProgressInner(ballot) {
     const errors = ballot.invalidIds;
@@ -946,9 +921,7 @@
   }
 
   function renderConfirmationView(receipt) {
-    const returnHint = invitationLink?.seasonId === sub.seasonId
-      ? "Reopen your invitation email to see and edit your saved picks before the deadline."
-      : "To revise before the deadline, return to Picks, select your name and enter the answers you want to update.";
+    const returnHint = "Reopen your invitation email to see and edit your saved picks before the deadline.";
     const rows = (receipt.entries || []).map((entry) =>
       `<li><span class="rev-q">${esc(entry.name)}</span><span class="rev-a">${esc(entry.display)}</span></li>`
     ).join("");
@@ -1437,7 +1410,7 @@
   }
 
   document.addEventListener("click", async (e) => {
-    const t = e.target.closest("[data-tab],[data-pv],[data-player],[data-season],[data-sub-retry-load],[data-change-player],[data-choose-player],[data-fixed-choice],[data-rank-step],[data-rank-accept],[data-rank-clear],[data-details],[data-team-open],[data-team-close],[data-team-pick],[data-team-other],[data-q-sign],[data-jump-q],[data-sub-review],[data-sub-back],[data-sub-submit],[data-sub-start-revise],.team-dialog");
+    const t = e.target.closest("[data-tab],[data-pv],[data-player],[data-season],[data-sub-retry-load],[data-fixed-choice],[data-rank-step],[data-rank-accept],[data-rank-clear],[data-details],[data-team-open],[data-team-close],[data-team-pick],[data-team-other],[data-q-sign],[data-jump-q],[data-sub-review],[data-sub-back],[data-sub-submit],[data-sub-start-revise],.team-dialog");
     if (!t) return;
     if (t.dataset.tab) {
       if (sub.submitting || t.dataset.tab === state.tab) return;
@@ -1459,10 +1432,6 @@
         loadCompetitionForSubmission(state.season, apiUrl);
         render();
       }
-    } else if (t.hasAttribute("data-change-player")) {
-      if (!sub.submitting && invitationLink?.seasonId !== sub.seasonId) openContestantPicker();
-    } else if (t.dataset.choosePlayer) {
-      selectBallotContestant(t.dataset.choosePlayer, e.detail === 0);
     } else if (t.dataset.fixedChoice) {
       const id = t.dataset.fixedChoice;
       const value = sub.answers[id] === t.dataset.val ? "" : t.dataset.val;

@@ -506,6 +506,8 @@
         return "That contestant is not active on this competition roster.";
       case "FORBIDDEN_ORIGIN":
         return "Submissions from this page origin are not authorized by the API server.";
+      case "INVITATION_REQUIRED":
+        return "Picks can only be saved from your private invitation link. Open the link from your invitation email, or contact the commissioner.";
       case "INVITATION_EXPIRED":
       case "INVITATION_INVALID":
       case "INVITATION_MISMATCH":

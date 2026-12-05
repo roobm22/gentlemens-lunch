@@ -1,6 +1,6 @@
 # Gentlemen’s Lunch — Worker & D1 Backend
 
-Cloudflare Worker and D1 backend package implementing permanent users, trust-based prediction submissions (`#22`, `#25`), immutable historical preservation, atomic SHA-256 hash-linked audit history (`#23`, `#24`), encrypted backups/checkpoints (`#28`, `#29`), and isolated `local_dev`, `staging`, and `production` environments.
+Cloudflare Worker and D1 backend package implementing permanent users, prediction submissions that require the contestant’s private invitation link (`#22`, `#25`; name selection removed 2026-12-04), immutable historical preservation, atomic SHA-256 hash-linked audit history (`#23`, `#24`), encrypted backups/checkpoints (`#28`, `#29`), and isolated `local_dev`, `staging`, and `production` environments.
 
 > **Deployment status:** No Worker is publicly deployed or routed (`workers_dev: false`, `preview_urls: false`, no routes), `/api/admin/*` returns `403 ADMIN_API_DISABLED`, and `gentlemens-lunch-production` remains intentionally empty pending maintainer authorization (`#21`, `#33`). Do not commit real participant emails, Cloudflare API tokens, `.dev.vars*`, or unreleased competition picks.
 

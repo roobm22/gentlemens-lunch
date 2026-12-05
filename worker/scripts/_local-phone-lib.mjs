@@ -220,6 +220,26 @@ export async function findAvailablePort(preferredPort, host = "0.0.0.0", maxTrie
   );
 }
 
+/** Domain-separated digest the Worker stores for an invitation token (see `src/invitations.ts`). */
+export function digestLocalInvitationToken(token) {
+  return crypto.createHash("sha256").update(`gentlemens-lunch.invitation.v1:${token}`).digest("hex");
+}
+
+/**
+ * Mints a synthetic invitation in the disposable local database and returns its raw
+ * token. Every participant write now requires one, so the reviewer tooling and the
+ * local-phone test use this instead of name selection. Only a digest is stored.
+ */
+export function createLocalInvitation(sqlitePath, participantId, expiresAt, competitionId = LOCAL_COMPETITION_ID) {
+  const id = `invite-${crypto.randomUUID()}`;
+  const token = crypto.randomBytes(32).toString("base64url");
+  executeSqlScript({ target: "sqlite", sqlitePath }, [
+    `INSERT INTO participant_invitations (id, competition_id, participant_id, token_digest, created_at, expires_at)
+     VALUES (${[id, competitionId, participantId, digestLocalInvitationToken(token), new Date().toISOString(), expiresAt].map(sqlLiteral).join(", ")});`,
+  ]);
+  return { id, token };
+}
+
 export function findMiniflareSqlitePath(d1Dir) {
   const objectDir = path.join(d1Dir, "v3", "d1", "miniflare-D1DatabaseObject");
   if (!fs.existsSync(objectDir)) return null;

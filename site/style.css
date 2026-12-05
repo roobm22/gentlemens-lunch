@@ -243,7 +243,6 @@ details.archive-notes[open] summary { margin-bottom: 10px; }
   font-size: .8rem;
 }
 .native-ballot-active #foot::before { content: ""; display: block; border-top: 1px solid var(--line); margin-bottom: 12px; }
-body:has(.ballot-start) #foot { max-width: calc(26rem + 2 * var(--ballot-gutter)); }
 .ballot {
   --field: #faf9f5;
   --field-line: #d8d3c5;
@@ -262,14 +261,7 @@ body:has(.ballot-start) #foot { max-width: calc(26rem + 2 * var(--ballot-gutter)
   min-height: 58px; padding: 6px 12px; border: 1px solid var(--line);
   border-radius: var(--ballot-radius); background: var(--card);
 }
-.ballot-start .ballot-intro {
-  display: block; max-width: 26rem; margin: 0 auto;
-  padding: clamp(16px, 4vw, 28px); background: var(--card);
-  border: 1px solid var(--line); border-radius: var(--ballot-radius);
-}
-.ballot-start .ballot-identity { margin-top: 16px; min-height: 0; padding: 0; border: 0; }
 .ballot-identity strong { display: block; line-height: 1.3; }
-.ballot-identity .ballot-link { padding-inline: 9px; border: 1px solid var(--line); border-radius: 9px; }
 .identity-label { display: block; color: var(--muted); font-size: .76rem; }
 .sub-progress {
   position: sticky; top: 67px; z-index: 4; padding: 4px 14px 10px; border-radius: 12px;

@@ -153,7 +153,7 @@ describe("Phase 5.6 private participant invitation links", () => {
       questionId: "scotus",
       answer: { kind: "text", value: "Yes" },
       idempotencyKey: "bob-scotus-1",
-    });
+    }, { "X-GL-Invitation": BOB_TOKEN });
     expect(bobSave.status).toBe(201);
 
     const res = await call(service, "POST", "/api/invitations/resolve", undefined, { "X-GL-Invitation": JACK_TOKEN });
