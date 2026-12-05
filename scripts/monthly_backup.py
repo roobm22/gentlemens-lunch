@@ -24,6 +24,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import certification
 import glcore
 from final_snapshot import ensure_final_snapshots, verify_final_snapshot
 from public_archive_lib import (
@@ -446,6 +447,7 @@ def run_monthly_backup(
         root=root,
         d1_public_export_path=d1_public_export_path,
         now=now,
+        require_canonical=certification.publishes(root, out_root, final_out_dir, health_path),
     )
 
     # Detect and preserve finalized annual competition snapshots (never overwrites existing).
@@ -584,6 +586,6 @@ def main(argv: list[str] | None = None) -> int:
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
-    except (PrivacyViolationError, IntegrityError) as exc:
+    except (PrivacyViolationError, IntegrityError, certification.CertificationError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         raise SystemExit(1)

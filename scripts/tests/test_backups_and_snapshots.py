@@ -28,7 +28,7 @@ import glcore
 import monthly_backup
 import public_archive_lib as pal
 import weekly_snapshot
-from _fixtures import reset_season_to_prereveal
+from _fixtures import certify, reset_season_to_prereveal
 
 
 def _copy_minimal_repo(tmp_dir: Path) -> Path:
@@ -279,6 +279,7 @@ class TestWeeklyStandingsSnapshots(unittest.TestCase):
                 "ryder_cup": {"status": "postponed", "note": "Synthetic postponement test"},
                 "oil": {"status": "cancelled", "note": "Cancelled market category must score 0"},
             }
+            week1_results = certify(week1_results)
             (gl27_dir / "results.json").write_text(json.dumps(week1_results, indent=2), encoding="utf-8")
 
             week1_prices = {
@@ -359,6 +360,7 @@ class TestWeeklyStandingsSnapshots(unittest.TestCase):
                 "super_bowl": {"status": "final", "winner": "Buffalo Bills", "runner_up": "Detroit Lions", "date": "2027-02-14", "score": "27-24", "source": "synthetic"},
                 "sb_coin_flip": {"status": "final", "answer": "Tails", "date": "2027-02-14", "source": "synthetic"},
             }
+            week2_results = certify(week2_results)
             (gl27_dir / "results.json").write_text(json.dumps(week2_results, indent=2), encoding="utf-8")
             week2_prices = {
                 "as_of": "2027-02-09T21:35:00Z",  # > 84h stale relative to Feb 14 evening!

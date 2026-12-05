@@ -27,6 +27,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import certification
 import glcore
 from public_archive_lib import (
     FINAL_SNAPSHOTS_DIR,
@@ -371,7 +372,8 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps({"verified": True, "count": len(verified), "snapshots": verified}, indent=2))
         return 0
 
-    bundle = load_public_data_bundle(root=args.root, d1_public_export_path=args.d1_public_export)
+    bundle = load_public_data_bundle(root=args.root, d1_public_export_path=args.d1_public_export,
+                                     require_canonical=certification.publishes(args.root, args.out_dir))
     season_ids = [args.season] if args.season else None
     if season_ids is None and not args.all_finalized:
         season_ids = None  # default to all finalized seasons
@@ -390,6 +392,6 @@ def main(argv: list[str] | None = None) -> int:
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
-    except (PrivacyViolationError, IntegrityError) as exc:
+    except (PrivacyViolationError, IntegrityError, certification.CertificationError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         raise SystemExit(1)

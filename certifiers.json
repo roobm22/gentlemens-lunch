@@ -1,0 +1,7 @@
+{
+  "_comment": "Who may certify an official result (docs/candidate-results.md). Checked by scripts/certification.py and, on pull requests, by scripts/certification_check.py. Never remove someone whose certification is already recorded in a results.json or an archive: it would stop verifying.",
+  "robert": {
+    "github": "roobm22",
+    "note": "assumed to be Robert's account — maintainer must confirm"
+  }
+}

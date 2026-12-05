@@ -33,3 +33,14 @@ def reset_season_to_prereveal(root: Path, season_id: str = "GL27") -> None:
             row["points"], row["rank"] = 0, 1
     payload["tiebreak"] = payload["tiebreak_projected"] = None
     site_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+CERTIFICATION = {"certified_by": "robert", "certified_at": "2027-12-23T20:00:00Z",
+                 "source": "synthetic test source", "effective": "2027-12-23",
+                 "rule_interpretation": None, "corrections": []}
+
+
+def certify(results: dict) -> dict:
+    """A copy of synthetic results with every "final" entry certified, as seasons after GL26 need."""
+    return {q: ({**e, "certification": dict(CERTIFICATION)} if e.get("status") == "final" else dict(e))
+            for q, e in results.items()}

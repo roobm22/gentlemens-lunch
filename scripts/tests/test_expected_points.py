@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from _fixtures import certify  # noqa: E402
 from _probability_fixtures import (  # noqa: E402
     NOW, SETTINGS, TEAMS, at, category, change, entry, mapping, picks, quotes, season, settle, without,
 )
@@ -83,7 +84,7 @@ class TestRules(Case):
         self.assertEqual(self.player(out)["unsettled_questions"], 3)
 
     def test_inputs_are_not_changed(self):
-        self.results = {"prop": {"status": "final", "answer": "Yes"}}
+        self.results = certify({"prop": {"status": "final", "answer": "Yes"}})
         before = copy.deepcopy((self.season, self.picks, self.results, self.map))
         official = glcore.score_season_data(self.season, self.picks, self.results, None)["standings_current"]
         self.run_projection()
@@ -309,7 +310,7 @@ class TestComparableSet(Case):
 
 class TestResolution(Case):
     def test_official_settlement_uses_the_scorer_and_removes_the_estimate(self):
-        self.results = {"cup": {"status": "final", "winner": "Cats", "runner_up": "Ants"}}
+        self.results = certify({"cup": {"status": "final", "winner": "Cats", "runner_up": "Ants"}})
         out = self.run_projection()
         official = glcore.score_season_data(self.season, self.picks, self.results, None)
         for pid in self.season["players"]:

@@ -37,7 +37,7 @@ import glcore
 import monthly_backup
 import public_archive_lib as pal
 import weekly_snapshot
-from _fixtures import reset_season_to_prereveal
+from _fixtures import certify, reset_season_to_prereveal
 from publication import publication_eligibility
 
 
@@ -480,6 +480,7 @@ class TestD1ScoringBridgeAndPhase4Integration(unittest.TestCase):
                     res_obj = {"status": "final", "value": ans_obj["value"]}
                 else:
                     res_obj = {"status": "final", "order": ans_obj["order"]}
+                res_obj = certify({qid: res_obj})[qid]
                 synth_results[qid] = res_obj
                 conn.execute(
                     "INSERT INTO historical_results (competition_id, question_id, status, result_json, source_ref, imported_at) VALUES ('SYNTH-GL27',?,'final',?,'synthetic-test','2027-12-23T22:00:00.000Z')",

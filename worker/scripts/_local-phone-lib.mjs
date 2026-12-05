@@ -618,6 +618,25 @@ export function verifyLocalAuditChain(sqlitePath, competitionId = LOCAL_COMPETIT
   };
 }
 
+// The Python scorer refuses an uncertified "final" result (scripts/certification.py). These
+// results are invented and stay in the local rehearsal folder; nothing here certifies anything.
+export function certifySyntheticResults(results) {
+  const certification = {
+    certified_by: "robert",
+    certified_at: "2027-12-23T20:00:00Z",
+    source: "Synthetic local rehearsal (not a real certification)",
+    effective: "2027-12-23",
+    rule_interpretation: null,
+    corrections: [],
+  };
+  return Object.fromEntries(
+    Object.entries(results).map(([id, entry]) => [
+      id,
+      entry.status === "final" ? { ...entry, certification } : entry,
+    ]),
+  );
+}
+
 export function buildSyntheticGl27Scenario(mode) {
   const nowIso = nowIsoUtcMillis();
   const today = nowIso.slice(0, 10);
@@ -751,7 +770,7 @@ export function syncLocalOverlayAndBackups(paths, sqlitePath, options = {}) {
   const phase4ExportPath = path.join(paths.snapshotsDir, "gl27-phase4-public-export.json");
 
   const scenario = buildSyntheticGl27Scenario(mode);
-  fs.writeFileSync(resultsPath, `${JSON.stringify(scenario.results, null, 2)}\n`, "utf8");
+  fs.writeFileSync(resultsPath, `${JSON.stringify(certifySyntheticResults(scenario.results), null, 2)}\n`, "utf8");
   fs.writeFileSync(pricesPath, `${JSON.stringify(scenario.prices, null, 2)}\n`, "utf8");
 
   runWorkerNodeScript("export-scoring-input.mjs", [

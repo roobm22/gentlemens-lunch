@@ -3,8 +3,10 @@
 Data lives in seasons/<ID>/:
   season.json   categories, dates, players
   picks.json    {player_id: {category_id: pick}}
-  results.json  {category_id: {...}}  curated outcomes (status "final", "live",
-                "cancelled" or "postponed"; the last two score nothing, not even interim prices)
+  results.json  {category_id: {...}}  curated outcomes (status "final", "live", "proposed",
+                "cancelled" or "postponed"; the last two score nothing, not even interim prices.
+                A "proposed" entry is read as if it were absent. A "final" entry of a season after
+                GL26 must be certified: certification.py)
   prices.json   auto-fetched market data (latest + start), optional
 
 Scoring types (see CLAUDE.md §4):
@@ -24,6 +26,8 @@ import math
 import re
 import unicodedata
 from pathlib import Path
+
+import certification
 
 ROOT = Path(__file__).resolve().parent.parent
 SEASONS = ROOT / "seasons"
@@ -369,7 +373,8 @@ def score_category(cat: dict, players: list[str], picks: dict, result: dict | No
     """Return dict with status, display result, per-player points and detail."""
     ctype = cat["type"]
     pts_cfg = cat["points"]
-    result = result or {}
+    # A proposed result is not a result: no points, no projected points, nothing shown.
+    result = {} if certification.is_proposed(result) else result or {}
     suspended = suspended_status(cat, result)
     if suspended:
         return {"status": suspended, "points": {p: 0 for p in players}, "detail": {},
@@ -490,7 +495,9 @@ def score_season_data(season: dict, picks: dict | None, results: dict | None,
     """Score a season from in-memory inputs. The site build (score_season), the public archive,
     weekly/monthly/final snapshots and the D1 bridge all use this one function."""
     picks = picks or {}
-    results = results or {}
+    # Every scorer path comes through here, so an uncertified "final" stops all of them.
+    certification.require_certified(season.get("id"), results)
+    results = {k: v for k, v in (results or {}).items() if not certification.is_proposed(v)}
     players = list(season["players"])
 
     cats_out = []

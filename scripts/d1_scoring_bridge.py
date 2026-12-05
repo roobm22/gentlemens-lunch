@@ -23,6 +23,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import certification
 import glcore
 import rule_config
 from make_forms import today_values
@@ -244,6 +245,7 @@ def run_bridge(
 
     raw_results = results_override if results_override is not None else d1_export.get("results")
     raw_prices = prices_override if prices_override is not None else d1_export.get("prices")
+    certification.require_certified(raw_season.get("id"), raw_results)
     clean_results = sanitize_results(raw_results)
     clean_prices = sanitize_prices(raw_prices)
 
@@ -440,6 +442,10 @@ def main(argv: list[str] | None = None) -> int:
         as_of=as_of_dt,
         root=args.root,
     )
+    # An output that can be published takes official results from results.json only.
+    if certification.publishes(args.root, args.out_site_json, args.out_phase4_export):
+        certification.require_canonical(
+            out["competition_id"], out["phase4_export"]["competitions"][0]["results"], args.root)
 
     if args.out_site_json:
         write_strict_json(args.out_site_json, out["site_payload"])
@@ -466,6 +472,6 @@ def main(argv: list[str] | None = None) -> int:
 if __name__ == "__main__":
     try:
         raise SystemExit(main())
-    except (PrivacyViolationError, IntegrityError) as exc:
+    except (PrivacyViolationError, IntegrityError, certification.CertificationError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         raise SystemExit(1)

@@ -13,7 +13,10 @@ Fails (exit 1) without printing any prediction value when:
   * a projections file exists for an unrevealed season or without permission to
     publish derived values, carries raw market data or the provider's name
     without permission, or a probability snapshot is tracked by Git;
-  * the tracked repository contains a private prediction export.
+  * the tracked repository contains a private prediction export;
+  * a season after GL26 has a "final" result without a valid certification, the site shows a
+    question as final or proposed without one, or history.json names a champion for a season
+    whose questions are not all certified or cancelled.
 """
 from __future__ import annotations
 
@@ -25,6 +28,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import certification
 import glcore
 import sources
 from public_archive_lib import (
@@ -207,6 +211,41 @@ def check_projections(site: Path, root: Path, files: list[Path], errors: list[st
                               "permission (data_use.name_attribution)")
 
 
+def check_certification(site: Path, root: Path, errors: list[str]) -> None:
+    """Nothing is official without a certification (certification.py)."""
+    certifiers = certification.load_certifiers()
+    errors.extend(certification.repository_problems(root, certifiers))
+
+    def certified(sid: str) -> set[str]:
+        results = glcore.load_json(root / "seasons" / sid / "results.json") or {}
+        return {q for q, e in results.items() if certification.is_final(e)
+                and not certification.certification_problems(e.get("certification"), certifiers)}
+
+    index = glcore.load_json(root / "seasons" / "index.json") or {}
+    for sid in index.get("seasons") or []:
+        if not certification.needs_certification(sid):
+            continue
+        ruled = certified(sid)
+        for cat in (glcore.load_json(site / "data" / f"{sid}.json") or {}).get("categories") or []:
+            status = str(cat.get("status") or "").strip().lower()
+            if status == "proposed" or (status == "final" and cat.get("id") not in ruled):
+                _fail(errors, f"site/data/{sid}.json shows '{cat.get('id')}' as {status} without a "
+                              "certified result")
+
+    for entry in glcore.load_json(root / "history.json") or []:
+        sid = str(entry.get("season"))
+        if not certification.needs_certification(sid) or not entry.get("champions"):
+            continue
+        season = glcore.load_json(root / "seasons" / sid / "season.json") or {}
+        results = glcore.load_json(root / "seasons" / sid / "results.json") or {}
+        ruled = certified(sid)
+        open_questions = [c["id"] for c in season.get("categories") or []
+                          if c["id"] not in ruled and glcore.suspended_status(c, results.get(c["id"])) != "cancelled"]
+        if open_questions or not season.get("categories"):
+            _fail(errors, f"history.json names a champion for {sid}, but not every question is certified "
+                          f"or cancelled ({len(open_questions)} open)")
+
+
 PRIVATE_EXPORT_MARKERS = (
     re.compile(r'"export_mode"\s*:\s*"private-provisional"'),
     re.compile(r'"public_export_allowed"\s*:\s*false'),
@@ -250,6 +289,7 @@ def run(site: Path, root: Path, check_repo: bool = True) -> dict[str, Any]:
     decisions = check_season_payloads(site, root, errors)
     check_auxiliary_files(site, root, errors)
     check_projections(site, root, files, errors)
+    check_certification(site, root, errors)
     if check_repo:
         check_tracked_repository(root, errors)
     return {
