@@ -120,4 +120,4 @@ Report your overall assessment and severity-ranked findings with evidence and fi
 
 ## I. Reviewer restrictions
 
-Review and test with disposable local data. Code edits, merging, production activation, shared database writes, DNS changes and sending to other contestants require separate explicit authorization. The optional test in section D covers one message to your own address only and requires your explicit preview and send approval. Keep the live Google Form, competition deadlines, historical results and production credentials out of the test workflow.
+Review and test with disposable local data. Code edits, merging, production activation, shared database writes, DNS changes and sending to other contestants require separate explicit authorization. The optional test in section D covers one message to your own address only and requires your explicit preview and send approval. Keep competition deadlines, historical results and production credentials out of the test workflow.

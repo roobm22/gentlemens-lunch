@@ -17,45 +17,19 @@ For a maintainer with the Molina checkout, the implementation can be traced thro
 
 ## Taking GL27 submissions
 
-> **Historical (Google Form plan, superseded).** GL27 picks are taken on the website. Current procedures for intake, deadline, lock, reveal, invitations, release and recovery are in the [operations runbook](operations-runbook.md). The Form steps below are kept only as a record.
+> **Historical (superseded).** GL27 picks are taken on the website. Current procedures for intake, deadline, lock, reveal, invitations, release and recovery are in the [operations runbook](operations-runbook.md). Google Forms was retired on 2026-12-04 by maintainer decision; the website is the sole submission method. Historical Form records and evidence are retained outside the repo and were not reconciled into D1.
 
-1. The season sets eight roster entries, 23 questions, an opening date and one closing timestamp. The preview offers blank worksheets. The Python generator builds the Form script and a title-to-category map, including ranking grid rows. There is no website submission endpoint. [Season](../seasons/GL27/season.json) · [Generator](../scripts/make_forms.py) · [Form map](../forms/GL27/form_map.json)
-2. Running the Apps Script creates a new Form that stores its own responses. All questions, including the name dropdown, are required. The script enables edit links, hides the “respond again” link and attempts to disable login, email collection and one-response limits. Those calls can fail silently. Verify responder link distribution and access to responses privately. [Form builder](../forms/GL27/build_form.gs)
-3. The close handler stops accepting responses for the Form ID saved by the builder. Rebuilding the Form replaces that ID. The site has no timestamp acceptance check, per-question closure or scheduled reveal. The season and generated trigger currently target the wrong minute for GL27.
-4. The cutover importer uses an offline CSV downloaded from the Form and a column map to identify questions and contestants. It is **on hold**: native website submissions are live, and the import waits for both maintainers’ authorization after the Form owner confirms the legacy Form is closed and reports its response count. It refuses ambiguous contestants or timestamps and never replaces a website prediction. Keep the original file and the acceptance decisions private. [Production activation runbook](production-activation-runbook.md#4-safe-google-forms-transition-plan-33)
+Before the website existed, GL27 intake was planned on a separately hosted form, with a generator-built script, an offline response importer and a manual closing trigger. That tooling has been removed from the repository and nothing in this section is a current instruction. The season file stores the approved exclusive cutoff, and the Worker enforces it.
 
 **Publication boundary (historical note; superseded by the [publication gate](publication-and-reveal.md)).** At the November 28 review GL27 has no tracked picks file and all 184 answer slots in its public JSON are null. The scorer reads picks for every indexed season, and the builder writes the category’s full per-player picks, points and scoring detail even in planning or open status. A synthetic answer confirmed this path. Preview mode skips flag reporting and hides the Picks and Standings views. Its Schedule tab can still show named scorers when an answer earns points. A raw export committed to a public branch is already public before Actions runs. The build also copies printable sheets verbatim, preserves other files already in `site/`, and can print invalid picks in non-preview build logs. [Scorer](../scripts/glcore.py) · [Builder](../scripts/build.py) · [Schedule rendering](../site/app.js) · [Current preview payload](../site/data/GL27.json)
 
 ### 2027 launch-readiness checklist
 
-Jack approved submissions through **Tuesday, December 8, 2026 at 11:59 p.m. Eastern**. The exclusive cutoff is Wednesday, December 9 at 00:00:00 Eastern (`2026-12-09T05:00:00Z`). [Season](../seasons/GL27/season.json) · [Generated trigger](../forms/GL27/build_form.gs)
+Jack approved submissions through **Tuesday, December 8, 2026 at 11:59 p.m. Eastern**. The exclusive cutoff is Wednesday, December 9 at 00:00:00 Eastern (`2026-12-09T05:00:00Z`). [Season](../seasons/GL27/season.json)
 
-- [ ] Update the existing live Form description and Supreme Court vacancy help text to match the new date. In the original Apps Script project, sign in as the account that installed `closeForm`. Verify the existing `FORM_ID` and replace only that trigger with one scheduled for `2026-12-09T05:00:00Z`. Verify the existing responder link, active trigger and timezone. Retain the exclusive cutoff when checking timestamps if the trigger runs late. [Google Apps Script trigger guide](https://developers.google.com/apps-script/guides/triggers/installable)
 - [ ] In a synthetic rehearsal accept 11:59:59 p.m. Eastern on December 8 and reject midnight under the general rule. Review any separately authorized earlier question deadlines.
-- [ ] Verify sign-in settings, roster and required fields. Agree how to confirm participant identity, which duplicate or edit counts, and how to handle late changes or withdrawals. Check what timestamps the response export preserves for submissions and edits.
-- [ ] Verify Form ownership, editor access and response summary sharing. Preserve original responses, revisions and acceptance decisions privately with a recoverable copy.
 - [ ] Name the release approver and record the authorized scope and time. Rehearse a synthetic submission through approved release. Check outgoing Git content before committing and inspect site data, build logs and the complete Pages artifact for unreleased answers.
 - [ ] Have **both maintainers** review the final accepted submission counts by player and question, including exclusions, before publishing picks.
-
-#### Reschedule the existing GL27 closing trigger
-
-1. Sign in at [My Triggers](https://script.google.com/home/triggers) as the Google account that installed `closeForm`. Open the original GL27 Apps Script project from that trigger. Confirm its `FORM_ID` points to the existing live form.
-2. Update the deadline and Supreme Court vacancy help text in the existing form. In its Apps Script editor, add this one-time helper and run only `rescheduleGl27Close`.
-
-   ```js
-   function rescheduleGl27Close() {
-     const old = ScriptApp.getProjectTriggers().filter(trigger =>
-       trigger.getHandlerFunction() === 'closeForm' &&
-       trigger.getTriggerSource() === ScriptApp.TriggerSource.CLOCK
-     );
-     if (old.length !== 1) throw new Error('Expected one existing GL27 closing trigger.');
-     ScriptApp.newTrigger('closeForm').timeBased()
-       .at(new Date('2026-12-09T05:00:00Z')).create();
-     ScriptApp.deleteTrigger(old[0]);
-   }
-   ```
-
-3. Confirm exactly one `closeForm` clock trigger remains and the existing responder link still accepts responses. Remove the temporary helper from the script editor. Keep the existing Form and its responses. [Google Apps Script trigger guide](https://developers.google.com/apps-script/guides/triggers/installable)
 
 ## The 2026 record
 
@@ -92,7 +66,7 @@ Lunch records official champions for GL16–GL26. The website shows GL17–GL26 
   - Updated GL27 roster to all **9** approved contestants (added `mike` in [`players.json`](../players.json) and [`seasons/GL27/season.json`](../seasons/GL27/season.json)); verified `~/.config/gentlemens-lunch/gl27-roster.private.json` via offline dry-run with zero email exposure.
   - Preserved `picks_close: "2026-12-04T23:59:00-05:00"` and untouched `forms/GL27/*`; documented the 1-minute Dec 4 cutoff discrepancy (`23:59:00-05:00` vs exclusive `00:00:00-05:00` / `2026-12-05T05:00:00Z`) and MLB `12/1/2026` CBA expiration in [Production Activation Runbook](production-activation-runbook.md).
   - Integrated `GL16`–`GL22` historical archives (plus `GL23`–`GL26` reconciliation notes) into the existing year selector (`site/app.js`, `scripts/build.py`) with `GL21` Cat 15 privacy redaction, `GL18` withdrawn Max handling, `GL20` cancellations, and Issue #19 race protection.
-  - Added [`site/config.js`](../site/config.js) (`apiBaseUrl: null` until maintainer authorization) and [`site/submissions.js`](../site/submissions.js), `worker/scripts/export-scoring-input.mjs`, `scripts/d1_scoring_bridge.py` (`#32`), and `worker/scripts/import-google-forms-csv.mjs` (`#33`), plus `WORKFLOW_REF` fixes in `monthly-public-backup.yml` and `weekly-standings-snapshot.yml` (re-run manually on `main` post-merge).
+  - Added [`site/config.js`](../site/config.js) (`apiBaseUrl: null` until maintainer authorization) and [`site/submissions.js`](../site/submissions.js), `worker/scripts/export-scoring-input.mjs`, `scripts/d1_scoring_bridge.py` (`#32`), and `worker/scripts/import-google-forms-csv.mjs` (`#33`, since removed), plus `WORKFLOW_REF` fixes in `monthly-public-backup.yml` and `weekly-standings-snapshot.yml` (re-run manually on `main` post-merge).
 
 - **Decisions before live production cutover (`#21`, `#22`, `#32`, `#33`, `#2`):** See [Production Activation Runbook](production-activation-runbook.md).
 

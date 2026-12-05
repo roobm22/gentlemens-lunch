@@ -721,13 +721,13 @@ function main() {
       ),
     );
 
-    // 6. Google Forms CSV cutover importer & D1 scoring export boundary checks
-    const csvCompId = "SYNTH-CSV-GL27";
+    // 6. D1 scoring export boundary checks (synthetic website-style predictions)
+    const exportCompId = "SYNTH-EXPORT-GL27";
     runNode("scripts/import-roster.mjs", [
       "--file",
       synthFixturePath,
       "--competition",
-      csvCompId,
+      exportCompId,
       "--season-source",
       "GL27",
       "--sqlite",
@@ -737,143 +737,14 @@ function main() {
       "--ensure-competition",
     ]);
 
-    const formMap = JSON.parse(
-      fs.readFileSync(path.join(REPO_ROOT, "forms/GL27/form_map.json"), "utf8"),
-    );
-    const csvHeaders = ["Timestamp"];
-    for (const [title, mapping] of Object.entries(formMap)) {
-      if (typeof mapping === "string") {
-        csvHeaders.push(title);
-      } else if (mapping && typeof mapping === "object" && Array.isArray(mapping.grid_rows)) {
-        for (const r of mapping.grid_rows) {
-          csvHeaders.push(`${title} [${r}]`);
-        }
-      }
-    }
-    const csvEscape = (v) => {
-      const s = String(v ?? "");
-      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    };
-    const buildCsvRow = (tsStr, playerName, sp500Val, overrides = {}) => {
-      const vals = [tsStr];
-      const byQid = {
-        _player: playerName,
-        cfp: "Ohio State",
-        super_bowl: "Buffalo Bills",
-        sb_coin_flip: "Heads",
-        march_madness: "Duke",
-        masters: "Scottie Scheffler",
-        ucl: "Real Madrid",
-        stanley_cup: "Colorado Avalanche",
-        nba: "Oklahoma City Thunder",
-        wimbledon: "Carlos Alcaraz",
-        ryder_cup: "Europe",
-        world_series: "Los Angeles Dodgers",
-        sp500: sp500Val,
-        gold: "$3,750",
-        oil: "79.50",
-        bitcoin: "$95,000",
-        aapl: "$365.25",
-        spcx: "$145",
-        ant: "$120.50",
-        nvda: "$165",
-        fed_rate: "3.75%",
-        mlb_opening: "3/25/2027",
-        scotus: "No",
-        ...overrides,
-      };
-      const mag7Order = ["AAPL", "NVDA", "MSFT", "GOOG", "AMZN", "TSLA", "META"];
-      for (const [, mapping] of Object.entries(formMap)) {
-        if (typeof mapping === "string") {
-          vals.push(byQid[mapping]);
-        } else if (mapping && typeof mapping.grid_rows === "object") {
-          for (let i = 0; i < mapping.grid_rows.length; i += 1) {
-            vals.push(mag7Order[i]);
-          }
-        }
-      }
-      return vals.map(csvEscape).join(",");
-    };
 
-    const csvPath = path.join(tmpDir, "forms-responses.csv");
-    fs.writeFileSync(
-      csvPath,
-      [
-        csvHeaders.map(csvEscape).join(","),
-        buildCsvRow("11/28/2026 14:00:00", "Mike", "7,400"),
-        buildCsvRow("12/08/2026 23:59:59", "Mike", "7,525"),
-        buildCsvRow("12/09/2026 00:00:00", "Bob", "7,100"),
-      ].join("\n"),
-      { mode: 0o600 },
-    );
-
-    const directCsvPath = path.join(tmpDir, "direct-forms-responses.csv");
-    fs.writeFileSync(directCsvPath, [
-      csvHeaders.map(csvEscape).join(","),
-      buildCsvRow("2026/12/03 12:00:00 am GMT+5:30", "Mike", "7,525"),
-      buildCsvRow("2026/12/02 11:59:59 pm GMT+5:30", "Mike", "7,400"),
-    ].join("\n"), { mode: 0o600 });
-    const directImport = JSON.parse(runNode("scripts/import-google-forms-csv.mjs", [
-      "--csv", directCsvPath,
-      "--competition", csvCompId,
-      "--form-map", path.join(REPO_ROOT, "forms/GL27/form_map.json"),
-      "--sqlite", dbPath,
-    ]));
-    assert.equal(directImport.duplicateRowsCollapsed, 1);
-    assert.equal(directImport.participants[0].acceptedTimestamp, "2026-12-02T18:30:00.000Z");
-
-    const insideRepoCsvErr = runNodeExpectFailure("scripts/import-google-forms-csv.mjs", [
-      "--csv",
-      path.join(REPO_ROOT, "forms/GL27/form_map.json"),
-      "--competition",
-      csvCompId,
-      "--sqlite",
-      dbPath,
-    ]);
-    assert(insideRepoCsvErr.includes("PRIVACY_VIOLATION"));
-
-    const csvImportStdout = runNode("scripts/import-google-forms-csv.mjs", [
-      "--csv",
-      csvPath,
-      "--competition",
-      csvCompId,
-      "--form-map",
-      path.join(REPO_ROOT, "forms/GL27/form_map.json"),
-      "--sqlite",
-      dbPath,
-      "--apply",
-      "--operator",
-      "ops-test",
-    ]);
-    assert(!csvImportStdout.includes("7525"), "CSV importer stdout must never leak picks");
-    const csvImport1 = JSON.parse(csvImportStdout);
-    assert.equal(csvImport1.acceptedParticipantsCount, 1);
-    assert.equal(csvImport1.duplicateRowsCollapsed, 1);
-    assert.equal(csvImport1.skippedPostCutoffCount, 1);
-    assert.equal(csvImport1.mutationsPlanned, 23);
-
-    const csvImport2 = JSON.parse(
-      runNode("scripts/import-google-forms-csv.mjs", [
-        "--csv",
-        csvPath,
-        "--competition",
-        csvCompId,
-        "--form-map",
-        path.join(REPO_ROOT, "forms/GL27/form_map.json"),
-        "--sqlite",
-        dbPath,
-        "--apply",
-        "--operator",
-        "ops-test",
-      ]),
-    );
-    assert.equal(csvImport2.mutationsPlanned, 0);
-    assert.equal(csvImport2.unchangedSkipped, 23);
+    nativeWrite(dbPath, exportCompId, "mike", "sp500", { kind: "number", value: 7525 }, "2026-12-02T18:30:00.000Z");
+    nativeWrite(dbPath, exportCompId, "mike", "mlb_opening", { kind: "date", value: "2027-03-25" }, "2026-12-02T18:31:00.000Z");
 
     // Pre-reveal public export must fail closed; private provisional must fail inside repo
     const hiddenExportErr = runNodeExpectFailure("scripts/export-scoring-input.mjs", [
       "--competition",
-      csvCompId,
+      exportCompId,
       "--mode",
       "public-reveal",
       "--sqlite",
@@ -885,7 +756,7 @@ function main() {
 
     const privInsideRepoErr = runNodeExpectFailure("scripts/export-scoring-input.mjs", [
       "--competition",
-      csvCompId,
+      exportCompId,
       "--mode",
       "private-provisional",
       "--sqlite",
@@ -899,7 +770,7 @@ function main() {
     const privExportMeta = JSON.parse(
       runNode("scripts/export-scoring-input.mjs", [
         "--competition",
-        csvCompId,
+        exportCompId,
         "--mode",
         "private-provisional",
         "--sqlite",
@@ -909,309 +780,11 @@ function main() {
       ]),
     );
     assert.equal(privExportMeta.publicExportAllowed, false);
-    assert.equal(privExportMeta.coverage.active_prediction_count, 23);
+    assert.equal(privExportMeta.coverage.active_prediction_count, 2);
     const privExport = JSON.parse(fs.readFileSync(privExportPath, "utf8"));
     assert.equal(privExport.picks.mike.sp500, 7525);
     assert.equal(privExport.picks.mike.mlb_opening, "2027-03-25");
     assert.equal(privExport.picks.bob.sp500, null);
-
-    // 7. Forms import never overrides website predictions, keeps provenance, and refuses unclear input
-    const formMapPath = path.join(REPO_ROOT, "forms/GL27/form_map.json");
-    const writeCsv = (name, rows) => {
-      const file = path.join(tmpDir, name);
-      fs.writeFileSync(file, [csvHeaders.map(csvEscape).join(","), ...rows].join("\n"), { mode: 0o600 });
-      return file;
-    };
-    const importArgs = (csv, comp, extra) => [
-      "--csv", csv, "--competition", comp, "--form-map", formMapPath, "--sqlite", dbPath, ...extra,
-    ];
-    const applyArgs = ["--apply", "--operator", "ops-test"];
-    const versionCount = (comp, where = "1=1") =>
-      sqliteJson(dbPath, `SELECT count(*) AS n FROM prediction_versions WHERE competition_id = '${comp}' AND ${where};`)[0].n;
-    const auditHead = (comp) =>
-      sqliteJson(dbPath, `SELECT audit_head_seq AS seq, audit_head_hash AS hash FROM competitions WHERE id = '${comp}';`)[0];
-    const ensureComp = (comp) =>
-      runNode("scripts/import-roster.mjs", [
-        "--file", synthFixturePath, "--competition", comp, "--season-source", "GL27",
-        "--sqlite", dbPath, "--apply", "--verify-history", "--ensure-competition",
-      ]);
-
-    const safeComp = "SYNTH-CSV-SAFE";
-    ensureComp(safeComp);
-    nativeWrite(dbPath, safeComp, "mike", "sp500", { kind: "number", value: 7777 }, "2026-12-01T15:00:00.000Z");
-    nativeWrite(dbPath, safeComp, "tony", "sp500", { kind: "number", value: 7400 }, "2026-12-01T15:05:00.000Z");
-
-    // 7a. An older Forms answer vs a website prediction: whole import refused, nothing written
-    const conflictCsv = writeCsv("conflict.csv", [
-      buildCsvRow("11/28/2026 14:00:00", "Mike", "7,400"),
-      buildCsvRow("11/29/2026 10:00:00", "Bob", "7,100"),
-      buildCsvRow("11/28/2026 15:00:00", "Tony", "7,400"),
-    ]);
-    const headBefore = auditHead(safeComp);
-    for (const extra of [[], applyArgs]) {
-      const out = runNodeExpectFailure("scripts/import-google-forms-csv.mjs", importArgs(conflictCsv, safeComp, extra));
-      assert(out.includes("FORMS_IMPORT_CONFLICT"), out);
-      assert(out.includes('"reason": "native_prediction_exists"'), out);
-      assert(out.includes('"participantId": "mike"') && out.includes('"questionId": "sp500"'), out);
-      assert(!out.includes('"participantId": "tony"'), "a matching website answer is not a conflict");
-      assert(!out.includes("7777") && !out.includes("7400") && !out.includes("7100"), "conflict report must not leak picks");
-    }
-    assert.deepEqual(auditHead(safeComp), headBefore);
-    assert.equal(versionCount(safeComp), 2, "refused import must not write any version");
-
-    // 7b. Without the conflicting row the import applies with Forms provenance and original timestamps
-    const cleanCsv = writeCsv("clean.csv", [
-      buildCsvRow("11/29/2026 10:00:00", "Bob", "7,100"),
-      buildCsvRow("11/28/2026 15:00:00", "Tony", "7,400"),
-    ]);
-    const cleanImport = JSON.parse(runNode("scripts/import-google-forms-csv.mjs", importArgs(cleanCsv, safeComp, applyArgs)));
-    assert.equal(cleanImport.mutationsPlanned, 45);
-    assert.equal(cleanImport.unchangedSkipped, 1); // tony/sp500 already matches the website answer
-    assert.equal(cleanImport.provenance.reason, "google_forms_import");
-    assert.equal(cleanImport.provenance.operator, "ops-test");
-    const bobEvents = sqliteJson(
-      dbPath,
-      `SELECT actor_role, identity_assurance, reason, evidence_ref, server_timestamp FROM audit_events
-       WHERE competition_id = '${safeComp}' AND participant_id = 'bob';`,
-    );
-    assert.equal(bobEvents.length, 23);
-    for (const e of bobEvents) {
-      assert.equal(e.identity_assurance, "historical_import");
-      assert.notEqual(e.identity_assurance, "self_selected");
-      assert.equal(e.reason, "google_forms_import");
-      assert.equal(e.server_timestamp, "2026-11-29T15:00:00.000Z");
-      assert(e.evidence_ref.startsWith("google_forms_csv;sha256="), e.evidence_ref);
-      assert(e.evidence_ref.includes(";forms_submitted_at=2026-11-29T15:00:00.000Z;"), e.evidence_ref);
-      assert(/;imported_at=\d{4}-\d{2}-\d{2}T[^;]+Z;operator=ops-test$/.test(e.evidence_ref), e.evidence_ref);
-    }
-    const bobReceipts = sqliteJson(
-      dbPath,
-      `SELECT DISTINCT recorded_at FROM idempotency_records WHERE competition_id = '${safeComp}' AND participant_id = 'bob';`,
-    );
-    assert.equal(bobReceipts.length, 1);
-    assert.notEqual(bobReceipts[0].recorded_at, "2026-11-29T15:00:00.000Z", "receipt records the import time");
-    assert.equal(versionCount(safeComp, "participant_id = 'tony' AND question_id = 'sp500'"), 1);
-    assert.equal(versionCount(safeComp, "participant_id = 'mike'"), 1);
-
-    // 7c. Re-running the same export is idempotent, even after a later website revision
-    nativeWrite(dbPath, safeComp, "bob", "gold", { kind: "number", value: 4000 }, "2026-12-02T12:00:00.000Z");
-    const versionsAfterNative = versionCount(safeComp);
-    for (let i = 0; i < 2; i += 1) {
-      const again = JSON.parse(runNode("scripts/import-google-forms-csv.mjs", importArgs(cleanCsv, safeComp, applyArgs)));
-      assert.equal(again.mutationsPlanned, 0);
-      assert.equal(again.alreadyImportedSkipped, 45);
-    }
-    assert.equal(versionCount(safeComp), versionsAfterNative);
-    const bobGold = sqliteJson(
-      dbPath,
-      `SELECT pv.value_json AS v FROM effective_predictions ep JOIN prediction_versions pv ON pv.id = ep.current_version_id
-       WHERE ep.competition_id = '${safeComp}' AND ep.participant_id = 'bob' AND ep.question_id = 'gold';`,
-    )[0].v;
-    assert.equal(bobGold, canonicalJson({ kind: "number", value: 4000 }), "website revision stays effective");
-
-    // 7d. An older Forms response than the one already imported is a conflict, not a revision
-    const olderOut = runNodeExpectFailure(
-      "scripts/import-google-forms-csv.mjs",
-      importArgs(writeCsv("older.csv", [buildCsvRow("11/28/2026 09:00:00", "Bob", "7,050")]), safeComp, applyArgs),
-    );
-    assert(olderOut.includes('"reason": "older_than_imported_forms_response"'), olderOut);
-    assert.equal(versionCount(safeComp), versionsAfterNative);
-
-    // 7e. A newer Forms response revises imported answers and keeps the earlier version
-    const newerImport = JSON.parse(
-      runNode(
-        "scripts/import-google-forms-csv.mjs",
-        importArgs(writeCsv("newer.csv", [buildCsvRow("12/03/2026 08:00:00", "Tony", "7,400", { oil: "81.25" })]), safeComp, applyArgs),
-      ),
-    );
-    // oil is revised; the 21 other imported answers are reconfirmed at the newer Forms time;
-    // sp500 matches the website answer and is left alone.
-    assert.equal(newerImport.mutationsPlanned, 22);
-    assert.equal(newerImport.participants[0].revisedCount, 1);
-    assert.equal(newerImport.participants[0].reconfirmedCount, 21);
-    assert.equal(newerImport.reconfirmedCount, 21);
-    assert.equal(versionCount(safeComp, "participant_id = 'tony' AND question_id = 'oil'"), 2);
-    assert.equal(versionCount(safeComp, "participant_id = 'tony' AND question_id = 'sp500'"), 1);
-
-    // 7f. Unclear identity or chronology fails before anything is written
-    const ambigComp = "SYNTH-CSV-AMBIG";
-    ensureComp(ambigComp);
-    execFileSync("sqlite3", [dbPath, `UPDATE participants SET display_name = 'mike' WHERE competition_id = '${ambigComp}' AND participant_id = 'bob';`]);
-    const ambigOut = runNodeExpectFailure(
-      "scripts/import-google-forms-csv.mjs",
-      importArgs(writeCsv("ambig.csv", [buildCsvRow("11/28/2026 14:00:00", "Mike", "7,400")]), ambigComp, applyArgs),
-    );
-    assert(ambigOut.includes("is ambiguous (matches bob, mike)"), ambigOut);
-    const sameTsOut = runNodeExpectFailure(
-      "scripts/import-google-forms-csv.mjs",
-      importArgs(
-        writeCsv("same-ts.csv", [
-          buildCsvRow("11/30/2026 10:00:00", "Jack", "7,400"),
-          buildCsvRow("11/30/2026 10:00:00", "Jack", "7,500"),
-        ]),
-        ambigComp,
-        applyArgs,
-      ),
-    );
-    assert(sameTsOut.includes("share timestamp"), sameTsOut);
-    const dstOut = runNodeExpectFailure(
-      "scripts/import-google-forms-csv.mjs",
-      importArgs(writeCsv("dst.csv", [buildCsvRow("11/01/2026 01:30:00", "Jack", "7,400")]), ambigComp, applyArgs),
-    );
-    assert(dstOut.includes("is ambiguous (repeated by a daylight-saving change)"), dstOut);
-    const noOperatorOut = runNodeExpectFailure(
-      "scripts/import-google-forms-csv.mjs",
-      importArgs(writeCsv("no-op.csv", [buildCsvRow("11/30/2026 10:00:00", "Jack", "7,400")]), ambigComp, ["--apply"]),
-    );
-    assert(noOperatorOut.includes("--apply requires --operator"), noOperatorOut);
-    assert.equal(versionCount(ambigComp), 0);
-    const identicalDupes = JSON.parse(
-      runNode(
-        "scripts/import-google-forms-csv.mjs",
-        importArgs(
-          writeCsv("dupes.csv", [
-            buildCsvRow("11/30/2026 10:00:00", "Jack", "7,400"),
-            buildCsvRow("11/30/2026 10:00:00", "Jack", "7,400"),
-          ]),
-          ambigComp,
-          [],
-        ),
-      ),
-    );
-    assert.equal(identicalDupes.duplicateRowsCollapsed, 1);
-
-    // 7h. A stale export never becomes effective: A (Nov 29), then A again (Dec 3), then B (Dec 1)
-    const staleComp = "SYNTH-CSV-STALE";
-    ensureComp(staleComp);
-    const effValue = (comp, pid, qid) =>
-      sqliteJson(
-        dbPath,
-        `SELECT pv.value_json AS v FROM effective_predictions ep JOIN prediction_versions pv ON pv.id = ep.current_version_id
-         WHERE ep.competition_id = '${comp}' AND ep.participant_id = '${pid}' AND ep.question_id = '${qid}';`,
-      )[0]?.v;
-    const exportNov29 = writeCsv("stale-nov29.csv", [buildCsvRow("11/29/2026 10:00:00", "Jack", "7,400")]);
-    const exportDec03 = writeCsv("stale-dec03.csv", [buildCsvRow("12/03/2026 10:00:00", "Jack", "7,400")]);
-    const exportDec01 = writeCsv("stale-dec01.csv", [buildCsvRow("12/01/2026 10:00:00", "Jack", "7,999")]);
-    const firstA = JSON.parse(runNode("scripts/import-google-forms-csv.mjs", importArgs(exportNov29, staleComp, applyArgs)));
-    assert.equal(firstA.mutationsPlanned, 23);
-    const secondA = JSON.parse(runNode("scripts/import-google-forms-csv.mjs", importArgs(exportDec03, staleComp, applyArgs)));
-    assert.equal(secondA.mutationsPlanned, 23, "a newer response with the same answers is recorded");
-    assert.equal(secondA.reconfirmedCount, 23);
-    assert.equal(effValue(staleComp, "jack", "sp500"), canonicalJson({ kind: "number", value: 7400 }));
-    const reconfirmEvents = sqliteJson(
-      dbPath,
-      `SELECT action_type, before_value_json AS b, after_value_json AS a, reason, identity_assurance AS ia
-       FROM audit_events WHERE competition_id = '${staleComp}' AND server_timestamp = '2026-12-03T15:00:00.000Z';`,
-    );
-    assert.equal(reconfirmEvents.length, 23);
-    for (const e of reconfirmEvents) {
-      assert.equal(e.action_type, "prediction.revised");
-      assert.equal(e.b, e.a, "a reconfirmation keeps the answer");
-      assert.equal(e.reason, "google_forms_import");
-      assert.equal(e.ia, "historical_import");
-    }
-    const staleVersions = versionCount(staleComp);
-    for (const csv of [exportDec03, exportNov29]) {
-      const replay = JSON.parse(runNode("scripts/import-google-forms-csv.mjs", importArgs(csv, staleComp, applyArgs)));
-      assert.equal(replay.mutationsPlanned, 0, "replaying an imported export writes nothing");
-      assert.equal(replay.alreadyImportedSkipped, 23);
-    }
-    for (const extra of [[], applyArgs]) {
-      const staleOut = runNodeExpectFailure("scripts/import-google-forms-csv.mjs", importArgs(exportDec01, staleComp, extra));
-      assert(staleOut.includes("FORMS_IMPORT_CONFLICT"), staleOut);
-      assert(staleOut.includes('"reason": "older_than_imported_forms_response"'), staleOut);
-      assert(staleOut.includes('"latestImportedAt": "2026-12-03T15:00:00.000Z"'), staleOut);
-      assert(!staleOut.includes("7999") && !staleOut.includes("7,999"), "conflict report must not leak picks");
-    }
-    assert.equal(versionCount(staleComp), staleVersions);
-    assert.equal(effValue(staleComp, "jack", "sp500"), canonicalJson({ kind: "number", value: 7400 }));
-
-    // 7i. ISO timestamps: real calendar fields, explicit offsets, and --tz (not the host zone) otherwise
-    const isoImport = (name, ts, tz, extra = []) =>
-      importArgs(writeCsv(name, [buildCsvRow(ts, "Jack", "7,400")]), ambigComp, extra);
-    for (const hostTz of ["UTC", "America/New_York"]) {
-      const env = { TZ: hostTz };
-      const run = (name, ts) => JSON.parse(runNode("scripts/import-google-forms-csv.mjs", isoImport(name, ts), env));
-      const fail = (name, ts) => runNodeExpectFailure("scripts/import-google-forms-csv.mjs", isoImport(name, ts), env);
-      const nov31 = fail("iso-nov31.csv", "2026-11-31T10:00:00-05:00");
-      assert(nov31.includes("CSV row 2, Timestamp: TIMESTAMP_INVALID"), nov31);
-      const nov31Utc = fail("iso-nov31z.csv", "2026-11-31T10:00:00Z");
-      assert(nov31Utc.includes("TIMESTAMP_INVALID"), nov31Utc);
-      const badClock = fail("iso-2460.csv", "2026-11-30T24:00:00Z");
-      assert(badClock.includes("TIMESTAMP_INVALID"), badClock);
-      const fallBack = fail("iso-fallback.csv", "2026-11-01T01:30:00");
-      assert(fallBack.includes("TIMESTAMP_AMBIGUOUS_DST") && fallBack.includes("is ambiguous"), fallBack);
-      const springForward = fail("iso-spring.csv", "2026-03-08T02:30:00");
-      assert(springForward.includes("TIMESTAMP_SKIPPED_BY_DST"), springForward);
-      // 00:15 Eastern on Dec 9 is after the midnight-Eastern cutoff, whatever the host zone.
-      const afterCutoff = run("iso-after-cutoff.csv", "2026-12-09T00:15:00");
-      assert.equal(afterCutoff.acceptedParticipantsCount, 0, hostTz);
-      assert.equal(afterCutoff.skippedPostCutoffCount, 1, hostTz);
-      const beforeCutoff = run("iso-before-cutoff.csv", "2026-12-08T23:15:00");
-      assert.equal(beforeCutoff.participants[0].acceptedTimestamp, "2026-12-09T04:15:00.000Z", hostTz);
-      const withOffset = run("iso-offset.csv", "2026-11-30T10:00:00.25+05:30");
-      assert.equal(withOffset.participants[0].acceptedTimestamp, "2026-11-30T04:30:00.250Z", hostTz);
-      const zulu = run("iso-zulu.csv", "2026-11-30T10:00:00Z");
-      assert.equal(zulu.participants[0].acceptedTimestamp, "2026-11-30T10:00:00.000Z", hostTz);
-    }
-    assert.equal(versionCount(ambigComp), 0);
-
-    // 7j. No error or report repeats an answer or another raw CSV cell, in a dry run or an apply
-    const secretCases = [
-      { code: "ANSWER_NOT_A_CHOICE", secret: "Zq Secret Squad 4417", row: () => buildCsvRow("11/30/2026 10:00:00", "Jack", "7,400", { super_bowl: "Zq Secret Squad 4417" }) },
-      { code: "ANSWER_NOT_A_CHOICE", secret: "Maybe-Zq-4418", row: () => buildCsvRow("11/30/2026 10:00:00", "Jack", "7,400", { scotus: "Maybe-Zq-4418" }) },
-      { code: "ANSWER_INVALID_DATE", secret: "Zq-Opening-4419", row: () => buildCsvRow("11/30/2026 10:00:00", "Jack", "7,400", { mlb_opening: "Zq-Opening-4419" }) },
-      { code: "ANSWER_INVALID_DATE", secret: "2/30/2027", row: () => buildCsvRow("11/30/2026 10:00:00", "Jack", "7,400", { mlb_opening: "2/30/2027" }) },
-      { code: "ANSWER_NOT_A_NUMBER", secret: "Zq-Num-4420", row: () => buildCsvRow("11/30/2026 10:00:00", "Jack", "Zq-Num-4420") },
-      { code: "CONTESTANT_UNKNOWN", secret: "Zq Person 4421", row: () => buildCsvRow("11/30/2026 10:00:00", "Zq Person 4421", "7,400") },
-      { code: "TIMESTAMP_UNSUPPORTED", secret: "Zq-Time-4422", row: () => buildCsvRow("Zq-Time-4422", "Jack", "7,400") },
-    ];
-    for (const { code, secret, row } of secretCases) {
-      const csv = writeCsv("secret.csv", [row()]);
-      for (const extra of [[], applyArgs]) {
-        const out = runNodeExpectFailure("scripts/import-google-forms-csv.mjs", importArgs(csv, ambigComp, extra));
-        assert(out.includes(code), out);
-        assert(out.includes("CSV row 2"), out);
-        assert(!out.includes(secret), `importer output repeated a synthetic secret: ${secret}`);
-      }
-    }
-    // A batch the database refuses is reported by its guard code, not by the failing SQL.
-    const lockedComp = "SYNTH-CSV-LOCKED";
-    ensureComp(lockedComp);
-    execFileSync("sqlite3", [dbPath, `UPDATE competitions SET lifecycle_state = 'locked' WHERE id = '${lockedComp}';`]);
-    const lockedOut = runNodeExpectFailure(
-      "scripts/import-google-forms-csv.mjs",
-      importArgs(writeCsv("locked.csv", [buildCsvRow("11/30/2026 10:00:00", "Jack", "7,400", { cfp: "Zq Secret College 4423" })]), lockedComp, applyArgs),
-    );
-    assert(lockedOut.includes("APPLY_FAILED") && lockedOut.includes("COMPETITION_NOT_OPEN"), lockedOut);
-    assert(!lockedOut.includes("Zq Secret College 4423"), "a refused batch must not echo its SQL");
-    assert.equal(versionCount(lockedComp), 0);
-    assert.equal(versionCount(ambigComp), 0);
-
-    // 7g. Imported and website events form one valid audit chain (hashes, provenance pairs, heads)
-    const afterFormsBackup = JSON.parse(
-      runNode(
-        "scripts/pre-migration-backup.mjs",
-        ["--source", "sqlite", "--sqlite", dbPath, "--out-dir", path.join(tmpDir, "backups-after-forms")],
-        backupEnv,
-      ),
-    );
-    assert.equal(afterFormsBackup.restoreVerification.verified, true);
-
-    // 7k. A competition whose chain holds an orphan event (a partial earlier apply) is refused
-    const orphanComp = "SYNTH-CSV-ORPHAN";
-    ensureComp(orphanComp);
-    nativeWrite(dbPath, orphanComp, "jack", "sp500", { kind: "number", value: 7400 }, "2026-11-29T15:00:00.000Z", { orphan: true });
-    const orphanHead = auditHead(orphanComp);
-    const orphanCsv = writeCsv("orphan.csv", [buildCsvRow("11/30/2026 10:00:00", "Jack", "7,400")]);
-    for (const extra of [[], applyArgs]) {
-      const out = runNodeExpectFailure("scripts/import-google-forms-csv.mjs", importArgs(orphanCsv, orphanComp, extra));
-      assert(out.includes("AUDIT_CHAIN_INCONSISTENT"), out);
-      assert(out.includes("Missing prediction_versions row"), out);
-      assert(!out.includes("7400"), "chain report must not leak picks");
-    }
-    assert.deepEqual(auditHead(orphanComp), orphanHead);
-    assert.equal(versionCount(orphanComp), 0);
 
     process.stdout.write(
       JSON.stringify({
@@ -1229,9 +802,7 @@ function main() {
           "tamper_and_wrong_key_detection",
           "health_check_and_retention_pruning",
           "production_time_travel_and_manifest_gate",
-          "google_forms_csv_cutover_import_and_scoring_export",
-          "google_forms_import_native_conflicts_provenance_and_idempotency",
-          "google_forms_import_stale_export_iso_timestamps_privacy_and_chain_guard",
+          "d1_scoring_export_boundary",
         ],
       }) + "\n",
     );

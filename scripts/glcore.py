@@ -249,7 +249,7 @@ DATE_FORMATS = ("%Y-%m-%d", "%m/%d/%Y", "%m/%d/%y", "%B %d, %Y", "%b %d, %Y", "%
 
 
 def to_date(value) -> dt.date | None:
-    """Parse a date pick or result (ISO, M/D/YYYY as Google Forms exports it, or 'March 24, 2027')."""
+    """Parse a date pick or result (ISO, M/D/YYYY, the format of historical records, or 'March 24, 2027')."""
     if value is None:
         return None
     if isinstance(value, dt.datetime):

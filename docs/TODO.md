@@ -14,11 +14,9 @@ Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source 
 
 ## P0 · Verify the submission process
 
-**Status (December 2026).** GL27 intake is native on the website; the deadline is enforced by the Worker. The legacy Google Forms import is on hold and now refuses any conflict with website picks. Remaining: the Form owner confirms the legacy Form is closed and its response count ([runbook](production-activation-runbook.md)). Since 2026-12-04 website picks need the contestant’s private invitation link (no name selection); production needs migration `0006` and a Worker release first ([procedure](operations-runbook.md#enforce-mandatory-invitation-links)). Follow-up needing a schema migration: a distinct `identity_assurance` value (for example `invitation_link`) for link-authenticated writes, which are still stored as `self_selected`. The Google Form steps below are historical.
+**Status (December 2026).** GL27 intake is native on the website; the deadline is enforced by the Worker. Google Forms was retired on 2026-12-04 by maintainer decision; the website is the sole submission method. Historical Form records and evidence are retained outside the repo and were not reconciled into D1. Since 2026-12-04 website picks need the contestant’s private invitation link (no name selection); production needs migration `0006` and a Worker release first ([procedure](operations-runbook.md#enforce-mandatory-invitation-links)). Follow-up needing a schema migration: a distinct `identity_assurance` value (for example `invitation_link`) for link-authenticated writes, which are still stored as `self_selected`.
 
-**Confirmed blocker.** The GL27 season and generated trigger target one minute before the intended exclusive midnight Eastern cutoff. The Form builder requests a self-reported name and allows edits. The repository supplies a column map but no response importer or duplicate policy. [2027 launch-readiness checklist](maintainer-notes.md#2027-launch-readiness-checklist)
-
-**Decision and completion.** Use the checklist to correct the cutoff, verify live settings privately and agree which submission or edit counts. Include ambiguous, late and withdrawn entries in a synthetic rehearsal. Record the verification date and decisions without management links or response data. Both maintainers must review final accepted counts before release.
+**Decision and completion.** In a synthetic rehearsal, cover ambiguous, late and withdrawn entries against the exclusive cutoff. Record the verification date and decisions without response data. Both maintainers must review final accepted counts before release.
 
 ## P0 · Preserve and reconcile the official 2026 record
 
@@ -65,11 +63,11 @@ Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source 
 
 ## P1 · Keep one authoritative question definition
 
-**Evidence.** The generator reads each season’s `season.json` and keys the response map by question wording, with extra row labels for rankings. The offline CSV importer uses that map. Deadline wording also appears in the site. [Generator](../scripts/make_forms.py) · [GL27 map](../forms/GL27/form_map.json) · [Site](../site/app.js)
+**Evidence.** The printable-sheet generator reads each season’s `season.json`, and the Worker takes its question definitions from the same file. Deadline wording also appears in the site. [Generator](../scripts/make_forms.py) · [Site](../site/app.js)
 
-**Completion.** Keep season JSON authoritative. Derive or validate the Google Form, printable sheets, response-column map and public site against the same stable question IDs, wording, answer choices, scoring type and points, deadlines, settlement rules, market symbols and units. Check ranking-grid row order and column choices. Retain the map version used to collect responses. A wording change with the same ID must still map earlier responses correctly or stop import for review. Reject duplicate IDs and missing or ambiguous column mappings before scoring. Use the existing Python and JSON tooling.
+**Completion.** Keep season JSON authoritative. Derive or validate the printable sheets, Worker question definitions and public site against the same stable question IDs, wording, answer choices, scoring type and points, deadlines, settlement rules, market symbols and units. Check ranking row order. Reject duplicate IDs and missing or ambiguous mappings before scoring. Use the existing Python and JSON tooling.
 
-**Decision.** Assign a maintainer to review generated materials and approve any mapping change after responses open.
+**Decision.** Assign a maintainer to review generated materials and approve any change to a question definition after responses open.
 
 ## P1 · Reconcile historical coverage year by year
 

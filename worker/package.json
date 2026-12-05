@@ -27,7 +27,6 @@
     "local-phone:settle": "node scripts/local-phone-ctl.mjs settle",
     "local-phone:backups": "node scripts/local-phone-ctl.mjs backups",
     "import:roster": "node scripts/import-roster.mjs",
-    "import:forms-csv": "node scripts/import-google-forms-csv.mjs",
     "export:scoring": "node scripts/export-scoring-input.mjs",
     "migrate:history": "node scripts/migrate-history.mjs",
     "backup:d1": "node scripts/backup-d1.mjs",
