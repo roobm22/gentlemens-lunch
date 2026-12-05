@@ -44,6 +44,10 @@ for suite in probabilities market_map expected_points projection_publication kal
   python3 -m unittest discover -s scripts/tests -p "test_${suite}.py"
 done
 
+echo "== Event calendar and candidate results (offline, synthetic)"
+python3 scripts/sports_results.py --check
+python3 -m unittest discover -s scripts/tests -p "test_sports_results.py"
+
 echo "== Backups, snapshots and privacy guards"
 python3 -m unittest discover -s scripts/tests -p "test_backups_*.py"
 
