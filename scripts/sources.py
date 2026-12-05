@@ -40,7 +40,16 @@ AUTH_TYPES = ("none", "free_api_key")
 UNITS = ("index_points", "usd", "usd_per_troy_ounce", "usd_per_barrel", "percent")
 REFRESH_TARGETS = ("hourly_during_sessions", "hourly", "daily_and_after_fomc")
 FRESHNESS_BASES = ("trading_hours", "hours", "business_days", "hours_after_expected_completion")
-RESULT_SOURCE_STATUSES = ("manual",)
+# manual: only the due and overdue dates are tracked. candidate_retrieval: sports_results.py may
+# read a listed third-party source for a candidate that a person still has to certify.
+RESULT_SOURCE_STATUSES = ("manual", "candidate_retrieval")
+DATE_STATUSES = ("confirmed", "tentative", "unconfirmed")
+# window: a question open over a period (no single event).
+EVENT_FORMATS = ("single_game", "series", "tournament", "match", "ceremony", "window")
+AUTOMATED_USES = ("permitted", "not_permitted", "unverified")
+# The adapters in sports_providers.py (a test keeps the two lists equal).
+SPORTS_ADAPTERS = ("cfbd_title_game", "cbbd_title_game", "bdl_super_bowl", "bdl_nba_finals",
+                   "bdl_world_series", "bdl_first_game", "football_data_final")
 # season.json category unit -> registry units that can score it
 CATEGORY_UNITS = {"index": ("index_points",), "usd": ("usd", "usd_per_troy_ounce", "usd_per_barrel"),
                   "rate": ("percent",)}
@@ -49,22 +58,26 @@ TOP_FIELDS = ({"schema_version", "seasons", "providers", "instruments", "events"
               {"_comment", "terms_checked_on", "anomaly", "fomc_decision_dates", "backup_research",
                "probability"})
 PROVIDER_FIELDS = ({"name", "url", "authentication", "rate_limit", "terms_summary", "terms_url", "status"},
-                   {"interim_only", "label", "data_use"})
+                   {"interim_only", "label", "data_use", "automated_use", "attribution"})
 INSTRUMENT_FIELDS = ({"symbol", "asset_class", "unit", "sources", "observation", "timezone", "calendar",
                       "refresh_target", "freshness", "settlement"}, {"season_categories", "unresolved", "provider_name"})
 SOURCE_FIELDS = ({"provider", "id", "role", "unit"},
                  {"conversion_note", "settlement_eligible", "compatibility", "note"})
 SETTLEMENT_FIELDS = ({"official_providers", "instant", "interim_only"},
                      {"cross_check_providers", "settlement_eligible"})
-EVENT_FIELDS = ({"season", "category_id", "official_provider", "expected_completion_date",
-                 "result_source_status", "freshness"}, {"unresolved"})
+EVENT_FIELDS = ({"season", "category_id", "official_provider", "official_result_url", "secondary_provider",
+                 "sport", "competition", "competition_season", "event_id", "format", "timezone",
+                 "expected_completion_date", "expected_completion", "date_status", "settlement_ref",
+                 "result_source_status", "freshness"},
+                {"unresolved", "starts_at", "date_source_url", "date_note", "season_date_note", "retrieval"})
+RETRIEVAL_FIELDS = ({"provider", "adapter"}, {"params", "names"})
 FRESHNESS_FIELDS = ({"max_age", "basis"}, set())
 CALENDAR_FIELDS = ({"timezone", "open", "close", "holidays", "source_url", "verified"},
                    {"opens_previous_day", "early_closes", "close_tolerance_minutes"})
 CLOCK = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$|^24:00$")
 DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # Required keys whose value may be null or empty. An empty official source also needs an "unresolved" note.
-NULLABLE = ("symbol", "official_provider", "official_providers")
+NULLABLE = ("symbol", "official_provider", "official_providers", "official_result_url", "secondary_provider")
 
 SECRET_KEY = re.compile(r"key|token|secret|passw|credential|bearer|cookie|^authorization$", re.I)
 ENV_NAME = re.compile(r"^[A-Z][A-Z0-9]*(_[A-Z0-9]+)+$")
@@ -254,6 +267,8 @@ def _check_provider(pid: str, provider: Any, errors: list[str]) -> None:
             errors.append(f"{where}.{field}: must be an https URL")
     if "data_use" in provider:
         _check_data_use(provider, f"{where}.data_use", errors)
+    if "automated_use" in provider:
+        _enum(provider["automated_use"], AUTOMATED_USES, f"{where}.automated_use", errors)
     auth = provider["authentication"]
     if not isinstance(auth, dict):
         errors.append(f"{where}.authentication: expected an object")
@@ -414,7 +429,7 @@ def _check_calendars(calendars: Any, instruments: dict, errors: list[str]) -> No
             errors.append(f"{where}.source_url: must be an https URL")
 
 
-def _check_event(eid: str, event: Any, providers: dict, errors: list[str]) -> None:
+def _check_event(eid: str, event: Any, providers: dict, errors: list[str], market_provider: Any = None) -> None:
     where = f"events.{eid}"
     if not _fields(event, EVENT_FIELDS, where, errors):
         return
@@ -423,11 +438,82 @@ def _check_event(eid: str, event: Any, providers: dict, errors: list[str]) -> No
         _official_ref(event["official_provider"], providers, f"{where}.official_provider", errors)
     elif not unresolved:
         errors.append(f"{where}.official_provider: null, so explain it in 'unresolved'")
-    for field in ("season", "category_id", "expected_completion_date"):
+    if event["secondary_provider"] is not None:
+        _provider_ref(event["secondary_provider"], providers, f"{where}.secondary_provider", errors)
+    for field in ("season", "category_id", "expected_completion_date", "sport", "competition",
+                  "competition_season", "event_id"):
         if not isinstance(event[field], str):
             errors.append(f"{where}.{field}: must be a string")
+    _enum(event["format"], EVENT_FORMATS, f"{where}.format", errors)
+    _enum(event["date_status"], DATE_STATUSES, f"{where}.date_status", errors)
     _enum(event["result_source_status"], RESULT_SOURCE_STATUSES, f"{where}.result_source_status", errors)
     _freshness(event["freshness"], f"{where}.freshness", errors)
+    _check_event_times(event, where, errors)
+    for field in ("date_source_url", "official_result_url"):
+        if event.get(field) is not None and not str(event[field]).startswith("https://"):
+            errors.append(f"{where}.{field}: must be an https URL")
+    if event["date_status"] == "confirmed" and not event.get("date_source_url"):
+        errors.append(f"{where}.date_source_url: a confirmed date needs its source")
+    expected_ref = f"seasons/{event['season']}/season.json#{event['category_id']}.settles"
+    if event["settlement_ref"] != expected_ref:
+        errors.append(f"{where}.settlement_ref: must be {expected_ref}")
+    _check_retrieval(event, providers, where, errors, market_provider)
+
+
+def _check_event_times(event: dict, where: str, errors: list[str]) -> None:
+    """Instants carry the offset their time zone really has, and agree with the date."""
+    try:
+        zone = ZoneInfo(event["timezone"])
+    except (ZoneInfoNotFoundError, ValueError, TypeError):
+        errors.append(f"{where}.timezone: unknown time zone")
+        return
+    for field in ("starts_at", "expected_completion"):
+        if field not in event:
+            continue
+        try:
+            instant = dt.datetime.fromisoformat(str(event[field]))
+        except ValueError:
+            instant = None
+        if instant is None or instant.tzinfo is None:
+            errors.append(f"{where}.{field}: must be an ISO instant with a UTC offset")
+        elif instant.astimezone(zone).utcoffset() != instant.utcoffset():
+            errors.append(f"{where}.{field}: offset does not match {event['timezone']} on that day")
+        elif field == "expected_completion" and instant.date().isoformat() != event["expected_completion_date"]:
+            errors.append(f"{where}.expected_completion: differs from expected_completion_date")
+    if not _is_date(event["expected_completion_date"]):
+        errors.append(f"{where}.expected_completion_date: must be a YYYY-MM-DD date")
+
+
+def _check_retrieval(event: dict, providers: dict, where: str, errors: list[str], market_provider: Any) -> None:
+    """Only a source whose terms permit automated use may be read, and never a prediction market."""
+    entries = event.get("retrieval")
+    wanted = event["result_source_status"] == "candidate_retrieval"
+    if not wanted:
+        if entries:
+            errors.append(f"{where}.retrieval: a manual event reads no source")
+        return
+    if not isinstance(entries, list) or not entries:
+        errors.append(f"{where}.retrieval: candidate_retrieval needs at least one source")
+        return
+    seen = set()
+    for i, entry in enumerate(entries):
+        here = f"{where}.retrieval[{i}]"
+        if not _fields(entry, RETRIEVAL_FIELDS, here, errors):
+            continue
+        pid = entry["provider"]
+        provider = _provider_ref(pid, providers, here, errors)
+        _enum(entry["adapter"], SPORTS_ADAPTERS, f"{here}.adapter", errors)
+        if provider and (provider.get("automated_use") != "permitted"
+                         or provider.get("status") not in ("candidate", "active")):
+            errors.append(f"{here}: provider '{pid}' does not permit automated use")
+        if pid == market_provider or "data_use" in provider:
+            errors.append(f"{here}: a prediction market is not a source of sporting results")
+        if pid in seen:
+            errors.append(f"{here}: duplicate source for this event")
+        seen.add(pid)
+        names = entry.get("names", {})
+        if not (isinstance(names, dict) and all(isinstance(v, str) and v for v in names.values())):
+            errors.append(f"{here}.names: must map a provider's spelling to the pool's name")
 
 
 def _check_seasons(registry: dict, seasons: dict[str, dict], errors: list[str]) -> None:
@@ -456,8 +542,11 @@ def _check_seasons(registry: dict, seasons: dict[str, dict], errors: list[str]) 
             for ref in mapping.get(cat.get("id")) or []:
                 where = f"{sid} category '{cat.get('id')}' -> {ref}"
                 if ref in events:
-                    if events[ref].get("expected_completion_date") != cat.get("date"):
-                        errors.append(f"{where}: expected_completion_date differs from the category date")
+                    # season.json is not edited here: a different official date is kept and explained.
+                    differs = events[ref].get("expected_completion_date") != cat.get("date")
+                    if differs and not events[ref].get("season_date_note"):
+                        errors.append(f"{where}: expected_completion_date differs from the category date; "
+                                      "explain it in season_date_note")
                 else:
                     unit, allowed = instruments[ref].get("unit"), CATEGORY_UNITS.get(cat.get("unit"))
                     if allowed and unit not in allowed:
@@ -493,7 +582,7 @@ def validate(registry: dict[str, Any], seasons: dict[str, dict]) -> list[str]:
             symbols[key] = iid
     categories: dict[tuple, str] = {}
     for eid, event in events.items():
-        _check_event(eid, event, providers, errors)
+        _check_event(eid, event, providers, errors, (registry.get("probability") or {}).get("provider"))
         key = (str(event.get("season")), str(event.get("category_id")))
         if key in categories:
             errors.append(f"events.{eid}: duplicate of {categories[key]} ({key[0]}/{key[1]})")
