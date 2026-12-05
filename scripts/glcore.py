@@ -36,11 +36,15 @@ def load_json(path: Path, default=None):
         return json.load(f)
 
 
+def json_text(data) -> str:
+    """The repository's JSON layout, as save_json writes it."""
+    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+
+
 def save_json(path: Path, data) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
-        f.write("\n")
+        f.write(json_text(data))
 
 
 # ---------------------------------------------------------------- matching
