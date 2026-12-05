@@ -167,6 +167,17 @@ table { width: 100%; border-collapse: collapse; }
 .order { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; padding: 0; list-style: none; counter-reset: o; }
 .order li { counter-increment: o; background: #f3f0e6; border-radius: 8px; padding: 4px 10px; font-weight: 700; font-size: .9rem; }
 .order li::before { content: counter(o) ". "; color: var(--muted); font-weight: 600; }
+.quote, .quotes li { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.quote { margin: 2px 0 8px; color: var(--muted); font-size: .82rem; }
+.quote span:last-child { min-width: 0; flex: 1 1 12em; }
+.quotes { list-style: none; margin: 8px 0; padding: 0; }
+.quotes li { padding: 6px 0; border-top: 1px solid var(--line); }
+.quotes .meta { flex-basis: 100%; font-size: .8rem; }
+.quote-badge { border-radius: 999px; padding: 1px 8px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+.quote-badge.fresh { background: var(--green-soft); color: var(--green); }
+.quote-badge.closed { background: #eeece6; color: var(--muted); }
+.quote-badge.stale { background: var(--gold-soft); color: var(--gold); }
+.quote-badge.unavailable { background: var(--burgundy-soft); color: var(--burgundy); }
 
 /* history & rules */
 .hof li { padding: 10px 0; border-top: 1px solid var(--line); list-style: none; }

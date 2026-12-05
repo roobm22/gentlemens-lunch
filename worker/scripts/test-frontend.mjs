@@ -144,7 +144,70 @@ async function checkPicksRequireInvitation() {
   assert.match(subApi.friendlyErrorMessage(401, "INVITATION_REQUIRED"), /private invitation link/i);
 }
 
+// Markets tab (Phase 6.2): per-instrument source, time and freshness, judged at viewing time.
+// All data here is synthetic.
+async function runMarketsPage(schedule) {
+  const hours = (n) => new Date(Date.now() + n * 3600e3).toISOString();
+  const quote = (extra) => ({ available: true, observed_at: hours(-1), retrieved_at: hours(-1), source: "Synthetic Feed",
+    backup: false, retained: false, stale_after: hours(1), closed_from: null, closed_until: null, ...extra });
+  const closest = (id, market) => ({ id, name: id, group: "Markets", type: "closest", unit: "usd", status: "live",
+    points: [5, 3, 1], result: market.latest === undefined ? {} : { value: market.latest }, picks: {}, points_awarded: {}, detail: {}, market });
+  const season = {
+    generated_at: hours(-1), prices_as_of: hours(-2),
+    prices_refresh: { status: "partial", schedule, retained: ["latest:CCC"] },
+    season: { id: "GL99", year: 2027, status: "active", settlement_date: "2027-12-23", players: [] },
+    players: [], market_caps: { AAA: 2e12 }, today: {},
+    categories: [
+      closest("fresh-one", { latest: 10, observation: quote({}) }),
+      closest("closed-one", { latest: 11, observation: quote({ stale_after: hours(30), closed_from: hours(-1), closed_until: hours(20) }) }),
+      closest("stale-one", { latest: 12, observation: quote({ stale_after: hours(-0.5), retained: true, backup: true, observed_at: null }) }),
+      closest("missing-one", { observation: { available: false } }),
+      { id: "caps", name: "caps", group: "Markets", type: "ranking", status: "live", points: [5, 3, 1], items: ["AAA", "BBB"],
+        result: {}, picks: {}, points_awarded: {}, detail: {},
+        market: { quotes: [{ symbol: "AAA", value: 2e12, ...quote({}) }, { symbol: "BBB", value: null, available: false }] } },
+      { ...closest("rate", { reference_check: { ...quote({}), value: 4, effective_date: "2026-09-17" } }), unit: "rate", status: "pending" },
+    ],
+    standings_current: [], standings_projected: [], champions: [],
+  };
+  const index = { active: "GL99", seasons: [{ id: "GL99", title: "GL99", status: "active", settlement_date: "2027-12-23" }], players: {}, history: [] };
+  const location = { hash: "#markets" };
+  const elements = { "#season": { options: [], addEventListener() {} }, "#tabs": { children: [] }, "#sub": {}, "#foot": {}, "#view": {} };
+  const errors = [];
+  vm.runInNewContext(fs.readFileSync(path.join(SITE_DIR, "app.js"), "utf8"), {
+    location,
+    history: { replaceState: (_state, _title, hash) => { location.hash = hash; } },
+    window: { addEventListener() {} },
+    document: { addEventListener() {}, querySelector: (s) => elements[s] ?? null, body: { classList: { toggle() {} } } },
+    fetch: async (url) => ({ ok: true, json: async () => (url === "data/index.json" ? index : season) }),
+    console: { error: (error) => errors.push(error) },
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(errors, []);
+  return { html: elements["#view"].innerHTML, foot: elements["#foot"].innerHTML };
+}
+
+async function checkMarketsFreshness() {
+  const { html, foot } = await runMarketsPage("hourly");
+  const card = (name) => html.split('<div class="card">').find((part) => part.includes(`<h3>${name}</h3>`));
+  assert.match(card("fresh-one"), /quote-badge fresh">Fresh<.*Quoted .* · Synthetic Feed</);
+  assert.match(card("closed-one"), /quote-badge closed">Market closed</);
+  assert.match(card("stale-one"), /quote-badge stale">Stale<.*quote time unknown · Synthetic Feed \(backup source\) · the latest update missed it/);
+  assert.doesNotMatch(card("fresh-one"), /backup source|missed it/);
+  assert.match(card("missing-one"), /mk-now">—<[\s\S]*quote-badge unavailable">Unavailable<.*No quote yet/);
+  assert.match(card("caps"), /AAA<\/b><span>\$2\.00T<\/span><span class="quote-badge fresh">/);
+  assert.match(card("caps"), /BBB<\/b><span>—<\/span><span class="quote-badge unavailable">/);
+  assert.match(card("rate"), /upper bound of 4% \(since Sep 17, 2026\).*For information only/);
+  assert.match(html, /could not refresh 1 quote/);
+  assert.match(html, /about once an hour; a check can run late or be skipped/);
+  assert.doesNotMatch(html, /update automatically each day/);
+  assert.match(foot, /oldest market price retrieved/);
+  const daily = await runMarketsPage("daily");
+  assert.match(daily.html, /checked once a day, after the US market closes/);
+  assert.doesNotMatch(daily.html, /once an hour/);
+}
+
 async function main() {
+  await checkMarketsFreshness();
   await checkHistoricalNavigation();
   await checkPicksRequireInvitation();
   // 1. Verify production runtime config points to the authorized HTTPS API custom domain.
@@ -537,6 +600,7 @@ async function main() {
           "privacy-and-script-order",
           "historical-navigation",
           "picks-require-invitation",
+          "markets-freshness",
         ],
       },
       null,

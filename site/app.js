@@ -178,7 +178,7 @@
       $("#sub").textContent = `${s.year} season · ${s.status === "final" ? "settled" : "settles"} ${fmtDate(s.settlement_date)}`;
     }
     const parts = [`${nativePicks ? "Site data" : "Data"} last changed ${fmtStamp(state.data.generated_at)}`];
-    if (state.data.prices_as_of && isActive()) parts.push(`market prices as of ${fmtStamp(state.data.prices_as_of)}`);
+    if (state.data.prices_as_of && isActive()) parts.push(`oldest market price retrieved ${fmtStamp(state.data.prices_as_of)}`);
     $("#foot").innerHTML = esc(parts.join(" · ")) + ". Questions? Ask Robert.";
   }
 
@@ -1294,6 +1294,42 @@
   }
 
   // ---------------------------------------------------------------- markets
+  // Interim quote details exist only for a season that is not final. Freshness is judged
+  // here, at viewing time, from the instants the build fixed (scripts/market_hours.py).
+  const QUOTE_STATES = { fresh: "Fresh", closed: "Market closed", stale: "Stale", unavailable: "Unavailable" };
+
+  function quoteState(q) {
+    if (!q || !q.available) return "unavailable";
+    const now = Date.now();
+    if (q.closed_until && now >= Date.parse(q.closed_from) && now < Date.parse(q.closed_until)) return "closed";
+    return q.stale_after && now <= Date.parse(q.stale_after) ? "fresh" : "stale";
+  }
+
+  function quoteBadge(q) {
+    const s = quoteState(q);
+    return `<span class="quote-badge ${s}">${QUOTE_STATES[s]}</span>`;
+  }
+
+  function fmtQuoteTime(iso) {
+    return iso ? new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : "at an unknown time";
+  }
+
+  function quoteDetail(q) {
+    if (!q.available) return "No quote yet";
+    const when = q.observed_at ? `Quoted ${fmtQuoteTime(q.observed_at)}` : `Retrieved ${fmtQuoteTime(q.retrieved_at)}, quote time unknown`;
+    return [when, `${q.source}${q.backup ? " (backup source)" : ""}`, q.retained ? "the latest update missed it, so this is the last value" : ""]
+      .filter(Boolean).join(" · ");
+  }
+
+  const quoteLine = (q) => `<div class="quote">${quoteBadge(q)}<span>${esc(quoteDetail(q))}</span></div>`;
+
+  function referenceLine(q) {
+    const text = q.available
+      ? `federalreserve.gov showed an upper bound of ${q.value}%${q.effective_date ? ` (since ${fmtDate(q.effective_date)})` : ""}, checked ${fmtQuoteTime(q.retrieved_at)}`
+      : "No automated rate check yet";
+    return `<div class="quote">${quoteBadge(q)}<span>${esc(text)}. For information only; the result is entered by hand.</span></div>`;
+  }
+
   function markets() {
     const d = state.data;
     if (isFoundingPartial()) {
@@ -1305,7 +1341,10 @@
     const kept = (refresh.retained || []).length;
     const partial = (refresh.status === "partial" || refresh.status === "failed") && kept
       ? ` The latest update could not refresh ${kept} quote${kept === 1 ? "" : "s"}; ${kept === 1 ? "it shows its" : "they show their"} last known value.` : "";
-    const asOf = d.prices_as_of && isActive() ? `<p class="note">Prices update automatically each day after the market closes (oldest quote: ${esc(fmtStamp(d.prices_as_of))}).${partial} Final numbers are locked in on ${esc(fmtDate(d.season.settlement_date))}.</p>` : "";
+    const cadence = refresh.schedule === "hourly"
+      ? "Prices are checked about once an hour; a check can run late or be skipped."
+      : "Prices are checked once a day, after the US market closes.";
+    const asOf = d.prices_as_of && isActive() ? `<p class="note">${cadence} Each quote shows its own time and can be delayed (oldest retrieval: ${esc(fmtStamp(d.prices_as_of))}).${partial} Final numbers are locked in on ${esc(fmtDate(d.season.settlement_date))}.</p>` : "";
     const startNote = d.prices_start_date ? ` "Start" is the price on ${esc(fmtDate(d.prices_start_date))}, when picks closed.` : "";
     return `<p class="note">${isActive() ? "How close everyone is right now." : "Where everyone finished."}${startNote}</p>${asOf}<div class="grid two" style="margin-top:12px">${cats.map(marketCard).join("")}</div>`;
   }
@@ -1321,11 +1360,13 @@
       }).join("");
       const caps = state.data.market_caps || {};
       const capText = (t) => (caps[t] ? ` <span class="cap">$${(caps[t] / 1e12).toFixed(2)}T</span>` : "");
-      const capsNote = Object.keys(caps).length && state.data.prices_as_of
+      const quotes = (c.market || {}).quotes;
+      const capsNote = !quotes && Object.keys(caps).length && state.data.prices_as_of
         ? `<div class="meta">Market caps as of ${esc(fmtStamp(state.data.prices_as_of))}</div>` : "";
+      const quoteList = quotes ? `<ul class="quotes">${quotes.map((q) => `<li><b>${esc(q.symbol)}</b><span>${q.available ? `$${(q.value / 1e12).toFixed(2)}T` : "—"}</span>${quoteBadge(q)}<span class="meta">${esc(quoteDetail(q))}</span></li>`).join("")}</ul>` : "";
       return `<div class="card"><div class="cat-head"><h3>${esc(c.name)}</h3>${chip(c.status)}</div>
         ${order ? `<div class="meta">${c.status === "final" ? "Final" : "Current"} order by market cap:</div><ol class="order">${order.map((t) => `<li>${esc(t)}${capText(t)}</li>`).join("")}</ol>${capsNote}` : ""}
-        <ul class="rows">${rows}</ul></div>`;
+        ${quoteList}<ul class="rows">${rows}</ul></div>`;
     }
     if (c.type !== "closest") return catCard(c);
     const m = c.market || {};
@@ -1342,9 +1383,12 @@
       const wd = withdrawn.has(p) ? ' <span class="meta">(withdrawn)</span>' : "";
       return `<li class="${c.points_awarded[p] ? "scored" : ""}"><span class="who">${esc(playerName(p))}${wd}</span><span class="pick">${pickText(c, c.picks[p])}${det.distance !== undefined ? `<span class="sub2">off by ${fmtDistance(det.distance, c.unit)}${dir && dir !== "exact" ? " (" + dir + ")" : ""}</span>` : ""}</span>${ptsBadge(c.points_awarded[p])}</li>`;
     }).join("");
+    // Describe the quote only when it is the number shown (not a value curated in results.json).
+    const fromFeed = m.observation && (now === undefined || now === null || now === m.latest);
+    const source = fromFeed ? quoteLine(m.observation) : (m.reference_check && c.status !== "final" ? referenceLine(m.reference_check) : "");
     return `<div class="card"><div class="cat-head"><h3>${esc(c.name)}</h3>${chip(c.status)}</div>
       <div class="mk-top"><span class="mk-now">${fmtValue(now, c.unit)}</span>${change}${m.start ? `<span class="meta">start ${fmtValue(m.start, c.unit)}</span>` : ""}</div>
-      <ul class="rows">${rows}</ul>${c.result_meta && c.result_meta.note ? `<p class="note">${esc(c.result_meta.note)}</p>` : ""}</div>`;
+      ${source}<ul class="rows">${rows}</ul>${c.result_meta && c.result_meta.note ? `<p class="note">${esc(c.result_meta.note)}</p>` : ""}</div>`;
   }
 
   // ---------------------------------------------------------------- history
