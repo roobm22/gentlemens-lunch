@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T02:59+00:00",
+  "generated_at": "2026-12-06T02:34+00:00",
   "season": {
     "id": "GL27",
     "year": 2027,
@@ -764,7 +764,7 @@
       "sheet_settles": "MarketWatch GC00 daily close = COMEX futures settlement, about 1:30 pm ET.",
       "status": "live",
       "result": {
-        "value": 3820.1001
+        "value": 3783.3
       },
       "points_awarded": {
         "robert": 0,
@@ -793,7 +793,7 @@
       "market": {
         "symbol": "GC=F",
         "start": null,
-        "latest": 3820.1001
+        "latest": 3783.3
       }
     },
     {
@@ -817,7 +817,7 @@
       "sheet_settles": "MarketWatch CL00 daily close = NYMEX WTI futures settlement, about 2:30 pm ET.",
       "status": "live",
       "result": {
-        "value": 83.07
+        "value": 83.15
       },
       "points_awarded": {
         "robert": 0,
@@ -846,7 +846,7 @@
       "market": {
         "symbol": "CL=F",
         "start": null,
-        "latest": 83.07
+        "latest": 83.15
       }
     },
     {
@@ -870,7 +870,7 @@
       "sheet_settles": "MarketWatch BTCUSD at 4:00 pm ET (its daily close). Not midnight.",
       "status": "live",
       "result": {
-        "value": 43923.4414
+        "value": 43661.7305
       },
       "points_awarded": {
         "robert": 0,
@@ -899,7 +899,7 @@
       "market": {
         "symbol": "BTC-USD",
         "start": null,
-        "latest": 43923.4414
+        "latest": 43661.7305
       }
     },
     {
@@ -1424,7 +1424,7 @@
   ],
   "tiebreak": null,
   "tiebreak_projected": null,
-  "prices_as_of": "2026-12-05T02:59+00:00",
+  "prices_as_of": "2026-12-06T02:34+00:00",
   "prices_start_date": null,
   "market_caps": {
     "AAPL": 5026245717382,
@@ -1438,9 +1438,9 @@
   "today": {
     "ryder_cup": "Europe won in 2025",
     "sp500": "7,297",
-    "gold": "$3,820",
-    "oil": "$83.07",
-    "bitcoin": "$43,923",
+    "gold": "$3,783",
+    "oil": "$83.15",
+    "bitcoin": "$43,662",
     "aapl": "$345.87",
     "spcx": "$132.01",
     "ant": "$126.00",
@@ -1451,7 +1451,7 @@
     "scotus": "No vacancy now; Thomas is 78, Alito 76"
   },
   "prices_refresh": {
-    "attempted_at": "2026-12-05T02:59+00:00",
+    "attempted_at": "2026-12-06T02:34+00:00",
     "status": "complete",
     "updated": 15,
     "expected": 15,
