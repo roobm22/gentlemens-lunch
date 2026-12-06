@@ -1,0 +1,523 @@
+{
+  "_comment": "Reviewed registry of where market values and results come from. Checked by `python3 scripts/sources.py --check`; fields are described in docs/data-sources.md. Never put a credential here, only the NAME of the secret. Settlement rules stay in seasons/<ID>/season.json. Interim feeds never settle a question. 'unverified' means not confirmed from the provider's own pages.",
+  "schema_version": 1,
+  "terms_checked_on": "2026-12-05",
+  "seasons": ["GL27"],
+
+  "providers": {
+    "yahoo_yfinance": {
+      "name": "Yahoo Finance through the yfinance library",
+      "url": "https://github.com/ranaroussi/yfinance",
+      "authentication": {"type": "none"},
+      "rate_limit": "unverified",
+      "terms_summary": "Unofficial library. Its README says it is not affiliated with or endorsed by Yahoo and that the API is for personal use only. Yahoo's terms prohibit collecting data by automated means without express prior permission. Feed in use today; the terms need maintainer review.",
+      "terms_url": "https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html",
+      "status": "active",
+      "interim_only": true
+    },
+    "fred": {
+      "name": "FRED API, Federal Reserve Bank of St. Louis",
+      "url": "https://api.stlouisfed.org/fred/",
+      "authentication": {"type": "free_api_key", "secret_name": "FRED_API_KEY"},
+      "rate_limit": "Up to 120 requests per minute before HTTP 429 (https://fred.stlouisfed.org/docs/api/fred/errors.html)",
+      "terms_summary": "Requires the notice \"This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.\" and a link to the terms for users of the application. Individual series may carry third-party copyright.",
+      "terms_url": "https://fred.stlouisfed.org/docs/api/terms_of_use.html",
+      "status": "candidate",
+      "interim_only": true
+    },
+    "coinbase": {
+      "name": "Coinbase Exchange public market data",
+      "url": "https://api.exchange.coinbase.com/",
+      "authentication": {"type": "none"},
+      "rate_limit": "Public endpoints: 10 requests per second per IP, bursts up to 15 (https://docs.cdp.coinbase.com/exchange/rest-api/rate-limits)",
+      "terms_summary": "unverified: the market data terms page refused an automated read. Review the terms before any use, including storage and public display.",
+      "terms_url": "https://www.coinbase.com/legal/market_data",
+      "status": "candidate",
+      "interim_only": true
+    },
+    "federal_reserve": {
+      "name": "Board of Governors of the Federal Reserve System",
+      "url": "https://www.federalreserve.gov/monetarypolicy/openmarket.htm",
+      "authentication": {"type": "none"},
+      "rate_limit": "unverified",
+      "terms_summary": "Unless otherwise indicated, information on the Board's website is in the public domain; cite the Board as the source.",
+      "terms_url": "https://www.federalreserve.gov/disclaimer.htm",
+      "status": "manual_reference"
+    },
+    "yahoo_finance_web": {
+      "name": "Yahoo Finance website",
+      "url": "https://finance.yahoo.com/",
+      "authentication": {"type": "none"},
+      "rate_limit": "unverified",
+      "terms_summary": "Read by a person to confirm a settlement value. No automated retrieval.",
+      "terms_url": "https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html",
+      "status": "manual_reference"
+    },
+    "wsj": {
+      "name": "The Wall Street Journal",
+      "url": "https://www.wsj.com/market-data",
+      "authentication": {"type": "none"},
+      "rate_limit": "unverified",
+      "terms_summary": "Dow Jones terms prohibit automated access, scraping or storage without prior written consent. Read by a person only.",
+      "terms_url": "https://www.dowjones.com/terms-of-use/",
+      "status": "manual_reference"
+    },
+    "marketwatch": {
+      "name": "MarketWatch",
+      "url": "https://www.marketwatch.com/",
+      "authentication": {"type": "none"},
+      "rate_limit": "unverified",
+      "terms_summary": "Dow Jones terms prohibit automated access, scraping or storage without prior written consent. Read by a person only.",
+      "terms_url": "https://www.dowjones.com/terms-of-use/",
+      "status": "manual_reference"
+    },
+    "nasdaq": {
+      "name": "Nasdaq.com",
+      "url": "https://www.nasdaq.com/",
+      "authentication": {"type": "none"},
+      "rate_limit": "unverified",
+      "terms_summary": "Nasdaq's legal terms restrict capturing content from the service by automated or manual processes and scraping. Read by a person only.",
+      "terms_url": "https://www.nasdaq.com/legal",
+      "status": "manual_reference"
+    },
+    "companiesmarketcap": {
+      "name": "CompaniesMarketCap",
+      "url": "https://companiesmarketcap.com/",
+      "authentication": {"type": "none"},
+      "rate_limit": "unverified",
+      "terms_summary": "unverified. Read by a person only.",
+      "terms_url": "unverified",
+      "status": "manual_reference"
+    },
+    "kalshi": {
+      "name": "Kalshi trade API (market probabilities)",
+      "url": "https://external-api.kalshi.com/trade-api/v2/",
+      "authentication": {"type": "none"},
+      "rate_limit": "unverified: unauthenticated limits are not published",
+      "terms_summary": "Disabled. Developer Agreement v1.1 restricts storing and redistributing API data and using the Kalshi name without prior written authorization. Gate 0 (confirmed by the maintainer on 2026-12-04, docs/operations-log.md): the written authorization permits hourly read-only retrieval only. Storage, publication and naming are not covered.",
+      "terms_url": "https://kalshi-public-docs.s3.amazonaws.com/Kalshi-Developer-Agreement.pdf",
+      "status": "disabled_pending_authorization"
+    },
+    "cfp": {
+      "name": "College Football Playoff",
+      "url": "https://collegefootballplayoff.com/",
+      "authentication": {"type": "none"},
+      "rate_limit": "unverified",
+      "terms_summary": "unverified. Result read by a person.",
+      "terms_url": "unverified",
+      "status": "manual_reference"
+    },
+    "nfl": {
+      "name": "National Football League",
+      "url": "https://www.nfl.com/",
+      "authentication": {"type": "none"},
+      "rate_limit": "unverified",
+      "terms_summary": "unverified. Result read by a person.",
+      "terms_url": "unverified",
+      "status": "manual_reference"
+    },
+    "ncaa": {
+      "name": "NCAA",
+      "url": "https://www.ncaa.com/",
+      "authentication": {"type": "none"},
+      "rate_limit": "unverified",
+      "terms_summary": "unverified. Result read by a person.",
+      "terms_url": "unverified",
+      "status": "manual_reference"
+    },
+    "masters": {
+      "name": "The Masters",
+      "url": "https://www.masters.com/",
+      "authentication": {"type": "none"},
+      "rate_limit": "unverified",
+      "terms_summary": "unverified. Result read by a person.",
+      "terms_url": "unverified",
+      "status": "manual_reference"
+    },
+    "uefa": {
+      "name": "UEFA",
+      "url": "https://www.uefa.com/uefachampionsleague/",
+      "authentication": {"type": "none"},
+      "rate_limit": "unverified",
+      "terms_summary": "unverified. Result read by a person.",
+      "terms_url": "unverified",
+      "status": "manual_reference"
+    },
+    "nhl": {
+      "name": "National Hockey League",
+      "url": "https://www.nhl.com/",
+      "authentication": {"type": "none"},
+      "rate_limit": "unverified",
+      "terms_summary": "unverified. Result read by a person.",
+      "terms_url": "unverified",
+      "status": "manual_reference"
+    },
+    "nba": {
+      "name": "National Basketball Association",
+      "url": "https://www.nba.com/",
+      "authentication": {"type": "none"},
+      "rate_limit": "unverified",
+      "terms_summary": "unverified. Result read by a person.",
+      "terms_url": "unverified",
+      "status": "manual_reference"
+    },
+    "wimbledon": {
+      "name": "The Championships, Wimbledon",
+      "url": "https://www.wimbledon.com/",
+      "authentication": {"type": "none"},
+      "rate_limit": "unverified",
+      "terms_summary": "unverified. Result read by a person.",
+      "terms_url": "unverified",
+      "status": "manual_reference"
+    },
+    "ryder_cup": {
+      "name": "Ryder Cup",
+      "url": "https://www.rydercup.com/",
+      "authentication": {"type": "none"},
+      "rate_limit": "unverified",
+      "terms_summary": "unverified. Result read by a person.",
+      "terms_url": "unverified",
+      "status": "manual_reference"
+    },
+    "mlb": {
+      "name": "Major League Baseball",
+      "url": "https://www.mlb.com/",
+      "authentication": {"type": "none"},
+      "rate_limit": "unverified",
+      "terms_summary": "unverified. Result read by a person.",
+      "terms_url": "unverified",
+      "status": "manual_reference"
+    }
+  },
+
+  "instruments": {
+    "sp500_index": {
+      "symbol": "^GSPC",
+      "asset_class": "index",
+      "unit": "index_points",
+      "sources": [
+        {"provider": "yahoo_yfinance", "id": "^GSPC", "role": "primary", "unit": "index_points"}
+      ],
+      "observation": "Last value the provider reported at retrieval (may be delayed; delay unverified). After the close it is that session's close.",
+      "timezone": "America/New_York",
+      "calendar": "nyse",
+      "refresh_target": "hourly_during_sessions",
+      "freshness": {"max_age": 2, "basis": "trading_hours"},
+      "settlement": {"official_providers": ["yahoo_finance_web", "wsj"], "instant": "Official close, 4:00 pm ET", "interim_only": true},
+      "unresolved": []
+    },
+    "gold_front_month": {
+      "symbol": "GC=F",
+      "asset_class": "commodity_future",
+      "unit": "usd_per_troy_ounce",
+      "sources": [
+        {"provider": "yahoo_yfinance", "id": "GC=F", "role": "primary", "unit": "usd_per_troy_ounce"}
+      ],
+      "observation": "Front-month continuous future, last price at retrieval (may be delayed). It is not the exchange settlement price.",
+      "timezone": "America/New_York",
+      "calendar": "cme_globex_metals",
+      "refresh_target": "hourly_during_sessions",
+      "freshness": {"max_age": 2, "basis": "trading_hours"},
+      "settlement": {"official_providers": ["marketwatch"], "instant": "MarketWatch GC00 daily close = COMEX settlement, about 1:30 pm ET", "interim_only": true},
+      "unresolved": []
+    },
+    "wti_front_month": {
+      "symbol": "CL=F",
+      "asset_class": "commodity_future",
+      "unit": "usd_per_barrel",
+      "sources": [
+        {"provider": "yahoo_yfinance", "id": "CL=F", "role": "primary", "unit": "usd_per_barrel"}
+      ],
+      "observation": "Front-month continuous future, last price at retrieval (may be delayed). It is not the exchange settlement price.",
+      "timezone": "America/New_York",
+      "calendar": "cme_globex_energy",
+      "refresh_target": "hourly_during_sessions",
+      "freshness": {"max_age": 2, "basis": "trading_hours"},
+      "settlement": {"official_providers": ["marketwatch"], "instant": "MarketWatch CL00 daily close = NYMEX WTI settlement, about 2:30 pm ET", "interim_only": true},
+      "unresolved": []
+    },
+    "bitcoin_usd": {
+      "symbol": "BTC-USD",
+      "asset_class": "crypto",
+      "unit": "usd",
+      "sources": [
+        {"provider": "yahoo_yfinance", "id": "BTC-USD", "role": "primary", "unit": "usd"},
+        {"provider": "coinbase", "id": "BTC-USD", "role": "backup_candidate", "unit": "usd"}
+      ],
+      "observation": "Last price at retrieval; trades around the clock. The provider's daily close is a different instant from 4:00 pm ET.",
+      "timezone": "America/New_York",
+      "calendar": "crypto_24x7",
+      "refresh_target": "hourly",
+      "freshness": {"max_age": 2, "basis": "hours"},
+      "settlement": {"official_providers": ["marketwatch"], "instant": "MarketWatch BTCUSD at 4:00 pm ET (its daily close), not midnight", "interim_only": true},
+      "unresolved": ["season.json names MarketWatch, but the authoritative 4:00 pm ET source awaits Robert's confirmation (open rule interpretation 1)."]
+    },
+    "aapl_price": {
+      "symbol": "AAPL",
+      "asset_class": "equity",
+      "unit": "usd",
+      "sources": [
+        {"provider": "yahoo_yfinance", "id": "AAPL", "role": "primary", "unit": "usd"}
+      ],
+      "observation": "Last trade the provider reported at retrieval (may be delayed). After the close it is that session's close.",
+      "timezone": "America/New_York",
+      "calendar": "nyse",
+      "refresh_target": "hourly_during_sessions",
+      "freshness": {"max_age": 2, "basis": "trading_hours"},
+      "settlement": {"official_providers": ["nasdaq", "yahoo_finance_web"], "instant": "Official Nasdaq close, 4:00 pm ET; after-hours does not count", "interim_only": true},
+      "unresolved": ["Splits, ticker changes and delisting (open rule interpretation 4). No automatic adjustment; flag for Robert."]
+    },
+    "spcx_price": {
+      "symbol": "SPCX",
+      "asset_class": "equity",
+      "unit": "usd",
+      "sources": [
+        {"provider": "yahoo_yfinance", "id": "SPCX", "role": "primary", "unit": "usd"}
+      ],
+      "observation": "Last trade the provider reported at retrieval (may be delayed). After the close it is that session's close.",
+      "timezone": "America/New_York",
+      "calendar": "nyse",
+      "refresh_target": "hourly_during_sessions",
+      "freshness": {"max_age": 2, "basis": "trading_hours"},
+      "settlement": {"official_providers": ["nasdaq", "yahoo_finance_web"], "instant": "Official Nasdaq close, 4:00 pm ET; after-hours does not count", "interim_only": true},
+      "unresolved": [
+        "Corporate actions and listing changes (open rule interpretation 4). No automatic adjustment; flag for Robert.",
+        "That the provider symbol SPCX refers to SpaceX's listed shares is unverified."
+      ]
+    },
+    "ant_price": {
+      "symbol": "ANT",
+      "asset_class": "equity",
+      "unit": "usd",
+      "sources": [
+        {"provider": "yahoo_yfinance", "id": "ANT", "role": "primary", "unit": "usd"}
+      ],
+      "observation": "Last trade the provider reported at retrieval (may be delayed). After the close it is that session's close.",
+      "timezone": "America/New_York",
+      "calendar": "nyse",
+      "refresh_target": "hourly_during_sessions",
+      "freshness": {"max_age": 2, "basis": "trading_hours"},
+      "settlement": {"official_providers": ["nasdaq", "yahoo_finance_web"], "instant": "Official Nasdaq close, 4:00 pm ET; after-hours does not count", "interim_only": true},
+      "unresolved": [
+        "Corporate actions and listing changes (open rule interpretation 4). No automatic adjustment; flag for Robert.",
+        "That the provider symbol ANT refers to Anthropic's listed shares is unverified."
+      ]
+    },
+    "nvda_price": {
+      "symbol": "NVDA",
+      "asset_class": "equity",
+      "unit": "usd",
+      "sources": [
+        {"provider": "yahoo_yfinance", "id": "NVDA", "role": "primary", "unit": "usd"}
+      ],
+      "observation": "Last trade the provider reported at retrieval (may be delayed). After the close it is that session's close.",
+      "timezone": "America/New_York",
+      "calendar": "nyse",
+      "refresh_target": "hourly_during_sessions",
+      "freshness": {"max_age": 2, "basis": "trading_hours"},
+      "settlement": {"official_providers": ["nasdaq", "yahoo_finance_web"], "instant": "Official Nasdaq close, 4:00 pm ET; after-hours does not count", "interim_only": true},
+      "unresolved": ["Splits, ticker changes and delisting (open rule interpretation 4). No automatic adjustment; flag for Robert."]
+    },
+    "aapl_market_cap": {
+      "symbol": "AAPL",
+      "asset_class": "market_cap",
+      "unit": "usd",
+      "sources": [
+        {"provider": "yahoo_yfinance", "id": "AAPL", "role": "primary", "unit": "usd"}
+      ],
+      "observation": "Market capitalization the provider reported at retrieval; its share-count basis is unverified.",
+      "timezone": "America/New_York",
+      "calendar": "nyse",
+      "refresh_target": "hourly_during_sessions",
+      "freshness": {"max_age": 2, "basis": "trading_hours"},
+      "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
+      "unresolved": ["Disagreement between sources (open rule interpretation 7)."]
+    },
+    "amzn_market_cap": {
+      "symbol": "AMZN",
+      "asset_class": "market_cap",
+      "unit": "usd",
+      "sources": [
+        {"provider": "yahoo_yfinance", "id": "AMZN", "role": "primary", "unit": "usd"}
+      ],
+      "observation": "Market capitalization the provider reported at retrieval; its share-count basis is unverified.",
+      "timezone": "America/New_York",
+      "calendar": "nyse",
+      "refresh_target": "hourly_during_sessions",
+      "freshness": {"max_age": 2, "basis": "trading_hours"},
+      "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
+      "unresolved": ["Disagreement between sources (open rule interpretation 7)."]
+    },
+    "goog_market_cap": {
+      "symbol": "GOOG",
+      "asset_class": "market_cap",
+      "unit": "usd",
+      "sources": [
+        {"provider": "yahoo_yfinance", "id": "GOOG", "role": "primary", "unit": "usd"}
+      ],
+      "observation": "Market capitalization the provider reported at retrieval; its share-count basis is unverified.",
+      "timezone": "America/New_York",
+      "calendar": "nyse",
+      "refresh_target": "hourly_during_sessions",
+      "freshness": {"max_age": 2, "basis": "trading_hours"},
+      "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close; Alphabet counts all share classes", "interim_only": true},
+      "unresolved": [
+        "Disagreement between sources (open rule interpretation 7).",
+        "Whether the interim feed's GOOG figure includes all share classes is unverified."
+      ]
+    },
+    "meta_market_cap": {
+      "symbol": "META",
+      "asset_class": "market_cap",
+      "unit": "usd",
+      "sources": [
+        {"provider": "yahoo_yfinance", "id": "META", "role": "primary", "unit": "usd"}
+      ],
+      "observation": "Market capitalization the provider reported at retrieval; its share-count basis is unverified.",
+      "timezone": "America/New_York",
+      "calendar": "nyse",
+      "refresh_target": "hourly_during_sessions",
+      "freshness": {"max_age": 2, "basis": "trading_hours"},
+      "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
+      "unresolved": ["Disagreement between sources (open rule interpretation 7)."]
+    },
+    "msft_market_cap": {
+      "symbol": "MSFT",
+      "asset_class": "market_cap",
+      "unit": "usd",
+      "sources": [
+        {"provider": "yahoo_yfinance", "id": "MSFT", "role": "primary", "unit": "usd"}
+      ],
+      "observation": "Market capitalization the provider reported at retrieval; its share-count basis is unverified.",
+      "timezone": "America/New_York",
+      "calendar": "nyse",
+      "refresh_target": "hourly_during_sessions",
+      "freshness": {"max_age": 2, "basis": "trading_hours"},
+      "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
+      "unresolved": ["Disagreement between sources (open rule interpretation 7)."]
+    },
+    "nvda_market_cap": {
+      "symbol": "NVDA",
+      "asset_class": "market_cap",
+      "unit": "usd",
+      "sources": [
+        {"provider": "yahoo_yfinance", "id": "NVDA", "role": "primary", "unit": "usd"}
+      ],
+      "observation": "Market capitalization the provider reported at retrieval; its share-count basis is unverified.",
+      "timezone": "America/New_York",
+      "calendar": "nyse",
+      "refresh_target": "hourly_during_sessions",
+      "freshness": {"max_age": 2, "basis": "trading_hours"},
+      "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
+      "unresolved": ["Disagreement between sources (open rule interpretation 7)."]
+    },
+    "tsla_market_cap": {
+      "symbol": "TSLA",
+      "asset_class": "market_cap",
+      "unit": "usd",
+      "sources": [
+        {"provider": "yahoo_yfinance", "id": "TSLA", "role": "primary", "unit": "usd"}
+      ],
+      "observation": "Market capitalization the provider reported at retrieval; its share-count basis is unverified.",
+      "timezone": "America/New_York",
+      "calendar": "nyse",
+      "refresh_target": "hourly_during_sessions",
+      "freshness": {"max_age": 2, "basis": "trading_hours"},
+      "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
+      "unresolved": ["Disagreement between sources (open rule interpretation 7)."]
+    },
+    "fed_funds_upper": {
+      "symbol": null,
+      "season_categories": ["GL27/fed_rate"],
+      "asset_class": "policy_rate",
+      "unit": "percent",
+      "sources": [
+        {"provider": "federal_reserve", "id": "openmarket.htm", "role": "primary", "unit": "percent"},
+        {"provider": "fred", "id": "DFEDTARU", "role": "backup_candidate", "unit": "percent"}
+      ],
+      "observation": "Upper bound of the target range in effect. No automated check runs yet; the season file's reference value is maintained by hand.",
+      "timezone": "America/New_York",
+      "calendar": "fomc_publication",
+      "refresh_target": "daily_and_after_fomc",
+      "freshness": {"max_age": 2, "basis": "business_days"},
+      "settlement": {"official_providers": ["federal_reserve"], "instant": "Upper bound in effect at 4:00 pm ET", "interim_only": true},
+      "unresolved": ["Announced-versus-effective timing (open rule interpretation 5)."]
+    }
+  },
+
+  "events": {
+    "gl27_cfp": {
+      "season": "GL27", "category_id": "cfp", "official_provider": "cfp",
+      "expected_completion_date": "2027-01-25", "result_source_status": "manual",
+      "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"}, "unresolved": []
+    },
+    "gl27_super_bowl": {
+      "season": "GL27", "category_id": "super_bowl", "official_provider": "nfl",
+      "expected_completion_date": "2027-02-14", "result_source_status": "manual",
+      "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"}, "unresolved": []
+    },
+    "gl27_sb_coin_flip": {
+      "season": "GL27", "category_id": "sb_coin_flip", "official_provider": "nfl",
+      "expected_completion_date": "2027-02-14", "result_source_status": "manual",
+      "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"},
+      "unresolved": ["Settled from the toss as shown on the broadcast. A Super Bowl without a toss: open rule interpretation 3."]
+    },
+    "gl27_march_madness": {
+      "season": "GL27", "category_id": "march_madness", "official_provider": "ncaa",
+      "expected_completion_date": "2027-04-05", "result_source_status": "manual",
+      "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"}, "unresolved": []
+    },
+    "gl27_masters": {
+      "season": "GL27", "category_id": "masters", "official_provider": "masters",
+      "expected_completion_date": "2027-04-11", "result_source_status": "manual",
+      "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"}, "unresolved": []
+    },
+    "gl27_ucl": {
+      "season": "GL27", "category_id": "ucl", "official_provider": "uefa",
+      "expected_completion_date": "2027-05-29", "result_source_status": "manual",
+      "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"}, "unresolved": []
+    },
+    "gl27_stanley_cup": {
+      "season": "GL27", "category_id": "stanley_cup", "official_provider": "nhl",
+      "expected_completion_date": "2027-06-15", "result_source_status": "manual",
+      "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"}, "unresolved": []
+    },
+    "gl27_nba": {
+      "season": "GL27", "category_id": "nba", "official_provider": "nba",
+      "expected_completion_date": "2027-06-17", "result_source_status": "manual",
+      "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"}, "unresolved": []
+    },
+    "gl27_wimbledon": {
+      "season": "GL27", "category_id": "wimbledon", "official_provider": "wimbledon",
+      "expected_completion_date": "2027-07-11", "result_source_status": "manual",
+      "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"}, "unresolved": []
+    },
+    "gl27_ryder_cup": {
+      "season": "GL27", "category_id": "ryder_cup", "official_provider": "ryder_cup",
+      "expected_completion_date": "2027-09-19", "result_source_status": "manual",
+      "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"},
+      "unresolved": ["A tie (open rule interpretation 2)."]
+    },
+    "gl27_world_series": {
+      "season": "GL27", "category_id": "world_series", "official_provider": "mlb",
+      "expected_completion_date": "2027-10-31", "result_source_status": "manual",
+      "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"}, "unresolved": []
+    },
+    "gl27_mlb_opening": {
+      "season": "GL27", "category_id": "mlb_opening", "official_provider": "mlb",
+      "expected_completion_date": "2027-03-24", "result_source_status": "manual",
+      "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"},
+      "unresolved": ["Overseas opener date and a season not played (open rule interpretations 3 and 6)."]
+    },
+    "gl27_scotus": {
+      "season": "GL27", "category_id": "scotus", "official_provider": null,
+      "expected_completion_date": "2027-12-23", "result_source_status": "manual",
+      "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"},
+      "unresolved": [
+        "season.json names no official source for this question; awaiting Robert.",
+        "Conditional or pre-deadline announcements (open rule interpretation 8).",
+        "Yes can be decided before the expected completion date."
+      ]
+    }
+  }
+}

@@ -80,6 +80,8 @@ The [Pages workflow](../.github/workflows/refresh-and-deploy.yml) has three jobs
 | Maintainer push or merged PR to `main` | Build from committed inputs, check, deploy. No price fetch or write-back. |
 | Daily at 21:30 UTC or manual dispatch | Fetch, build, check, commit refreshed `seasons/*/prices.json` and `site/data`, deploy. Manual dispatch is a publishing operation. |
 
+In `site/data/`, `generated_at` is the time a file’s content last changed, not the time of the last build or deployment. A rebuild of unchanged inputs writes nothing, so a refresh commit contains only the files whose data changed, and the build log lists them. Market retrieval times (`prices_as_of`) are data and change with the prices. To check when the site was deployed, use the workflow run.
+
 A push using the standard `GITHUB_TOKEN` does not start another push workflow. [GitHub token behavior](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-a-workflow)
 
 **Verify a publish.** Identify the run for the intended source commit and confirm all three jobs. For a refresh, check its bot commit and price coverage. Open the deployed index, season payloads and printable sheets. Check GL26 totals and title against the approved record.

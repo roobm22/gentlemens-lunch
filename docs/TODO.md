@@ -77,8 +77,4 @@ Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source 
 
 ## P2 · Reduce repeat maintenance
 
-**Phase 6 (proposed, not approved).** Market and sports data automation, including stable rebuilds (#20) and the remaining market-data criteria (#9): [plan](phase6-data-automation-plan.md).
-
-| Evidence and problem | Completion | Decision |
-| --- | --- | --- |
-| The builder timestamps every season and the index. Routine refresh commits can obscure meaningful changes to final-season output. | Make meaningful award or data changes easy to spot in a review, and demonstrate a refresh of GL27 preserves historical content. | Choose a small semantic comparison or change how build timestamps are written. |
+**Phase 6 (approved for implementation; PRs open for independent verification).** Market and sports data automation in five PRs, including stable rebuilds (#20) and the remaining market-data criteria (#9): [plan](phase6-data-automation-plan.md). PR 6.1 addresses the re-stamping of unchanged seasons (#20): a data file’s `generated_at` changes only with its content.
