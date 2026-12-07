@@ -110,7 +110,7 @@ class TestDeterministicBuild(unittest.TestCase):
         aapl = by_id["aapl"]["observation"]
         self.assertEqual((aapl["available"], aapl["source"], aapl["backup"], aapl["observed_at"]),
                          (True, "Yahoo Finance", False, None))
-        self.assertTrue(aapl["stale_after"])  # judged from retrieval, and fixed by the data alone
+        self.assertIsNone(aapl["stale_after"])  # untimed trading-hours quote reports Age unknown
         self.assertEqual(by_id["gold"]["observation"], {"available": False})
         self.assertEqual([q["symbol"] for q in by_id["mag7"]["quotes"]],
                          ["AAPL", "AMZN", "GOOG", "META", "MSFT", "NVDA", "TSLA"])

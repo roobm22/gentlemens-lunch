@@ -1341,12 +1341,17 @@
     const cats = d.categories.filter((c) => (c.group === "Markets" || c.type === "closest" || c.type === "ranking") && c.unit !== "date" && !isCategoryCancelled(c) && !isCategoryRedacted(c));
     const refresh = d.prices_refresh || {};
     const kept = (refresh.retained || []).length;
-    const partial = (refresh.status === "partial" || refresh.status === "failed") && kept
-      ? ` The latest update could not refresh ${kept} quote${kept === 1 ? "" : "s"}; ${kept === 1 ? "it shows its" : "they show their"} last known value.` : "";
+    const missed = (refresh.missing || []).length;
+    const degraded = refresh.status === "partial" || refresh.status === "failed";
+    const refreshIssues = [];
+    if (degraded && kept) refreshIssues.push(`${kept} quote${kept === 1 ? "" : "s"} ${kept === 1 ? "shows its" : "show their"} last known value`);
+    if (degraded && missed) refreshIssues.push(`${missed} quote${missed === 1 ? " is" : "s are"} unavailable`);
+    const partial = refreshIssues.length ? ` The latest update was incomplete: ${refreshIssues.join("; ")}.` : "";
     const cadence = refresh.schedule === "hourly"
       ? "Prices are checked about once an hour; a check can run late or be skipped."
       : "Prices are checked once a day, after the US market closes.";
-    const asOf = d.prices_as_of && isActive() ? `<p class="note">${cadence} Each quote shows its own time and can be delayed (oldest retrieval: ${esc(fmtStamp(d.prices_as_of))}).${partial} Final numbers are locked in on ${esc(fmtDate(d.season.settlement_date))}.</p>` : "";
+    const oldest = d.prices_as_of ? ` (oldest retrieval: ${esc(fmtStamp(d.prices_as_of))})` : "";
+    const asOf = (d.prices_as_of || partial) && isActive() ? `<p class="note">${cadence} Each quote shows its own time and can be delayed${oldest}.${partial} Final numbers are locked in on ${esc(fmtDate(d.season.settlement_date))}.</p>` : "";
     const startNote = d.prices_start_date ? ` "Start" is the price on ${esc(fmtDate(d.prices_start_date))}, when picks closed.` : "";
     return `<p class="note">${isActive() ? "How close everyone is right now." : "Where everyone finished."}${startNote}</p>${asOf}<div class="grid two" style="margin-top:12px">${cats.map(marketCard).join("")}</div>`;
   }

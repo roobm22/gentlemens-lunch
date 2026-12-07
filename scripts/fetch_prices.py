@@ -40,6 +40,7 @@ from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
 
+import observations
 import providers
 import sources
 from glcore import SEASONS, load_json, save_json
@@ -198,17 +199,21 @@ def collect(registry: dict, wanted: list[tuple[str, str]], since: dt.date, now: 
 
 def merge_observations(previous: dict, symbols: list[str], cap_tickers: list[str],
                        fresh_prices: dict, fresh_caps: dict, now: dt.datetime,
-                       meta: dict | None = None, schedule: str | None = None) -> dict:
+                       meta: dict | None = None, schedule: str | None = None,
+                       skipped: set[tuple[str, str]] | None = None) -> dict:
     """Layer fresh quotes over the last valid ones; never drop a valid observation.
 
     `meta` is {series: {symbol: {"observed_at", "provider", "role"}}} for the fresh quotes.
     A quote observed before the stored one is not newer, so the stored one is kept.
+    Symbols in `skipped` (market closed during an hourly session-only refresh with a valid closing
+    observation) keep their stored value without being counted as failed or retained.
     """
     stamp = _iso(now, "minutes")
     prev_as_of = previous.get("as_of")
     prev_obs = previous.get("retrieved_at") or previous.get("observed_at") or {}
     prev_meta = previous.get("observations") or {}
     meta = meta or {}
+    skipped = skipped or set()
     out = dict(previous)
     out.pop("observed_at", None)
     retained, missing, unknown_age = [], [], []
@@ -231,6 +236,12 @@ def merge_observations(previous: dict, symbols: list[str], cap_tickers: list[str
                     details[sym] = new
                 else:
                     details.pop(sym, None)
+            elif (key, sym) in skipped and _valid(values.get(sym)):
+                if sym not in times and prev_as_of:
+                    times[sym] = prev_as_of
+                if sym not in times:
+                    unknown_age.append(f"{key}:{sym}")
+                updated += 1
             elif _valid(values.get(sym)):
                 if sym not in times and prev_as_of:
                     times[sym] = prev_as_of  # legacy file: all quotes were retrieved at its as_of
@@ -523,12 +534,39 @@ def season_since(season: dict, previous: dict, today: dt.date) -> dt.date:
     return min(dates) if dates else today - dt.timedelta(days=30)
 
 
+def _skip_closed_hourly(registry: dict, previous: dict, wanted: list[tuple[str, str]],
+                        now: dt.datetime, schedule: str | None) -> set[tuple[str, str]]:
+    """In hourly mode, instruments with refresh_target 'hourly_during_sessions' are not polled
+    while their market is closed and they already carry a valid closing observation."""
+    if schedule != "hourly":
+        return set()
+    calendars = registry.get("calendars")
+    prev_obs = previous.get("retrieved_at") or previous.get("observed_at") or {}
+    prev_meta = previous.get("observations") or {}
+    skip: set[tuple[str, str]] = set()
+    for series, symbol in wanted:
+        if not _valid((previous.get(series) or {}).get(symbol)):
+            continue
+        found = instrument_for(registry, series, symbol)
+        instrument = found[1] if found else None
+        if not instrument or instrument.get("refresh_target") != "hourly_during_sessions":
+            continue
+        obs_at = ((prev_meta.get(series) or {}).get(symbol) or {}).get("observed_at")
+        ret_at = (prev_obs.get(series) or {}).get(symbol) or previous.get("as_of")
+        state, _ = observations.freshness_of(instrument, ret_at, now, observed_at=obs_at, calendars=calendars)
+        if state == "closed_market":
+            skip.add((series, symbol))
+    return skip
+
+
 def refresh_data(registry: dict, season: dict, previous: dict, now: dt.datetime, adapters: dict,
                  env: dict, schedule: str | None = None, sleep=time.sleep) -> dict:
     """The new contents of prices.json. Nothing is read from or written to disk."""
     syms, cap_tickers = season_symbols(season)
     wanted = [("latest", s) for s in syms] + [("market_caps", t) for t in cap_tickers]
-    result = collect(registry, wanted, season_since(season, previous, now.date()), now, adapters, env, sleep)
+    skipped = _skip_closed_hourly(registry, previous, wanted, now, schedule)
+    to_fetch = [pair for pair in wanted if pair not in skipped]
+    result = collect(registry, to_fetch, season_since(season, previous, now.date()), now, adapters, env, sleep)
     fresh: dict[str, dict] = {"latest": {}, "market_caps": {}}
     meta: dict[str, dict] = {"latest": {}, "market_caps": {}}
     for (series, symbol), (quote, source) in result["quotes"].items():
@@ -538,11 +576,11 @@ def refresh_data(registry: dict, season: dict, previous: dict, now: dt.datetime,
             "provider": source["provider"], "role": "primary" if source["role"] == "primary" else "backup",
         }
     merged = merge_observations(previous, syms, cap_tickers, fresh["latest"], fresh["market_caps"], now,
-                                meta=meta, schedule=schedule)
+                                meta=meta, schedule=schedule, skipped=skipped)
     checks, rates_checked = check_rates(registry, season, previous, now, adapters, env, sleep)
     if checks:
         merged["rate_checks"] = checks
-    flags = detect_flags(registry, season, previous, merged, wanted, result, rates_checked, now)
+    flags = detect_flags(registry, season, previous, merged, to_fetch, result, rates_checked, now)
     if flags:
         merged["flags"] = flags
     else:

@@ -63,22 +63,24 @@ class TestHourlyGate(unittest.TestCase):
         self.assertIn("if: github.event_name == 'push' && env.HOURLY == 'true'", restore)
         self.assertIn("--restore-only", restore)
 
-    def decide(self, daily: str, new_flags: str) -> str:
+    def decide(self, daily: str, new_flags: str, stale_commit: str = "") -> str:
         script = textwrap.dedent(step("Decide whether this run writes back to main").split("run: |\n", 1)[1])
         with tempfile.TemporaryDirectory() as td:
             output = Path(td) / "out"
             subprocess.run(["bash", "-euo", "pipefail", "-c", script], check=True,
                            env={**os.environ, "DAILY": daily, "NEW_FLAGS": new_flags,
-                                "GITHUB_OUTPUT": str(output)})
+                                "STALE_COMMIT": stale_commit, "GITHUB_OUTPUT": str(output)})
             return output.read_text(encoding="utf-8").strip()
 
     def test_write_back_only_daily_manual_or_newly_flagged(self):
         self.assertEqual(self.decide("true", ""), "writeback=true")
         self.assertEqual(self.decide("false", "true"), "writeback=true")
-        self.assertEqual(self.decide("false", "false"), "writeback=false")
+        self.assertEqual(self.decide("false", "false", "true"), "writeback=true")
+        self.assertEqual(self.decide("false", "false", "false"), "writeback=false")
         self.assertEqual(self.decide("false", ""), "writeback=false")
         self.assertIn(f"DAILY: ${{{{ github.event_name == 'workflow_dispatch' || github.event.schedule == "
                       f"'{DAILY_CRON}' }}}}", BUILD)
+        self.assertIn("STALE_COMMIT: ${{ steps.report.outputs.stale_commit }}", BUILD)
         self.assertIn("needs.build.outputs.writeback == 'true'", COMMIT)
 
 

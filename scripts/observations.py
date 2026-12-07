@@ -77,16 +77,20 @@ def observation(*, value, unit: str, provider: str, identifier: str, role: str,
 
 def freshness_marks(instrument: dict[str, Any], observed_at: str | None, retrieved_at: str | None,
                     calendars: dict[str, Any] | None) -> tuple[dict[str, Any] | None, str | None]:
-    """(marks, note). Age runs from the provider's observation time; when that is unknown it
-    runs from our retrieval, and the note says so. marks is None when nothing can be judged."""
+    """(marks, note). Age runs from the provider's observation time; for wall-clock or business-day
+    checks without an observation time it falls back to retrieval. For trading-hours quotes, an
+    unknown observation time reports unknown freshness rather than treating retrieval as trade time."""
+    limit = instrument.get("freshness") or {}
+    basis = limit.get("basis")
+    if basis not in market_hours.HOURS_PER_UNIT:
+        return None, "no freshness rule for this value"
     observed = _instant(observed_at)
+    if observed is None and basis == "trading_hours":
+        return None, "observation time unknown"
     basis_time = observed or _instant(retrieved_at)
     if basis_time is None:
         return None, "retrieval time unknown"
     note = None if observed else "observation time unknown; age measured from retrieval"
-    limit = instrument.get("freshness") or {}
-    if limit.get("basis") not in market_hours.HOURS_PER_UNIT:
-        return None, "no freshness rule for this value"
     if not calendars:
         return None, "no market calendar"
     found = market_hours.marks(calendars, instrument.get("calendar"), basis_time, limit)

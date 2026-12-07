@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-05T13:53+00:00",
+  "generated_at": "2026-12-07T08:07+00:00",
   "season": {
     "id": "GL27",
     "year": 2027,
@@ -748,9 +748,9 @@
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-07T16:30:00+00:00",
-          "closed_from": "2026-12-05T02:59:00+00:00",
-          "closed_until": "2026-12-07T14:30:00+00:00"
+          "stale_after": null,
+          "closed_from": null,
+          "closed_until": null
         }
       }
     },
@@ -812,9 +812,9 @@
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-07T01:00:00+00:00",
-          "closed_from": "2026-12-05T02:59:00+00:00",
-          "closed_until": "2026-12-06T23:00:00+00:00"
+          "stale_after": null,
+          "closed_from": null,
+          "closed_until": null
         }
       }
     },
@@ -876,9 +876,9 @@
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-07T01:00:00+00:00",
-          "closed_from": "2026-12-05T02:59:00+00:00",
-          "closed_until": "2026-12-06T23:00:00+00:00"
+          "stale_after": null,
+          "closed_from": null,
+          "closed_until": null
         }
       }
     },
@@ -1004,9 +1004,9 @@
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-07T16:30:00+00:00",
-          "closed_from": "2026-12-05T02:59:00+00:00",
-          "closed_until": "2026-12-07T14:30:00+00:00"
+          "stale_after": null,
+          "closed_from": null,
+          "closed_until": null
         }
       }
     },
@@ -1068,9 +1068,9 @@
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-07T16:30:00+00:00",
-          "closed_from": "2026-12-05T02:59:00+00:00",
-          "closed_until": "2026-12-07T14:30:00+00:00"
+          "stale_after": null,
+          "closed_from": null,
+          "closed_until": null
         }
       }
     },
@@ -1132,9 +1132,9 @@
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-07T16:30:00+00:00",
-          "closed_from": "2026-12-05T02:59:00+00:00",
-          "closed_until": "2026-12-07T14:30:00+00:00"
+          "stale_after": null,
+          "closed_from": null,
+          "closed_until": null
         }
       }
     },
@@ -1196,9 +1196,9 @@
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-07T16:30:00+00:00",
-          "closed_from": "2026-12-05T02:59:00+00:00",
-          "closed_until": "2026-12-07T14:30:00+00:00"
+          "stale_after": null,
+          "closed_from": null,
+          "closed_until": null
         }
       }
     },
@@ -1275,9 +1275,9 @@
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": "2026-12-07T16:30:00+00:00",
-            "closed_from": "2026-12-05T02:59:00+00:00",
-            "closed_until": "2026-12-07T14:30:00+00:00"
+            "stale_after": null,
+            "closed_from": null,
+            "closed_until": null
           },
           {
             "symbol": "AMZN",
@@ -1288,9 +1288,9 @@
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": "2026-12-07T16:30:00+00:00",
-            "closed_from": "2026-12-05T02:59:00+00:00",
-            "closed_until": "2026-12-07T14:30:00+00:00"
+            "stale_after": null,
+            "closed_from": null,
+            "closed_until": null
           },
           {
             "symbol": "GOOG",
@@ -1301,9 +1301,9 @@
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": "2026-12-07T16:30:00+00:00",
-            "closed_from": "2026-12-05T02:59:00+00:00",
-            "closed_until": "2026-12-07T14:30:00+00:00"
+            "stale_after": null,
+            "closed_from": null,
+            "closed_until": null
           },
           {
             "symbol": "META",
@@ -1314,9 +1314,9 @@
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": "2026-12-07T16:30:00+00:00",
-            "closed_from": "2026-12-05T02:59:00+00:00",
-            "closed_until": "2026-12-07T14:30:00+00:00"
+            "stale_after": null,
+            "closed_from": null,
+            "closed_until": null
           },
           {
             "symbol": "MSFT",
@@ -1327,9 +1327,9 @@
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": "2026-12-07T16:30:00+00:00",
-            "closed_from": "2026-12-05T02:59:00+00:00",
-            "closed_until": "2026-12-07T14:30:00+00:00"
+            "stale_after": null,
+            "closed_from": null,
+            "closed_until": null
           },
           {
             "symbol": "NVDA",
@@ -1340,9 +1340,9 @@
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": "2026-12-07T16:30:00+00:00",
-            "closed_from": "2026-12-05T02:59:00+00:00",
-            "closed_until": "2026-12-07T14:30:00+00:00"
+            "stale_after": null,
+            "closed_from": null,
+            "closed_until": null
           },
           {
             "symbol": "TSLA",
@@ -1353,9 +1353,9 @@
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": "2026-12-07T16:30:00+00:00",
-            "closed_from": "2026-12-05T02:59:00+00:00",
-            "closed_until": "2026-12-07T14:30:00+00:00"
+            "stale_after": null,
+            "closed_from": null,
+            "closed_until": null
           }
         ]
       }
