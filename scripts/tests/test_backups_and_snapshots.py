@@ -554,8 +554,10 @@ class TestWorkflowConfiguration(unittest.TestCase):
             self.assertIn("cancel-in-progress: false", wf)
             # Never override reserved GITHUB_REF_NAME with github.ref (runtime value is 'main', not 'refs/heads/main')
             self.assertNotIn("GITHUB_REF_NAME:", wf)
-            self.assertIn("WORKFLOW_REF: ${{ github.ref }}", wf)
-            self.assertIn('"$WORKFLOW_REF" != "refs/heads/main"', wf)
+            # Dry-run runs in a separate read-only job; write job is gated on refs/heads/main at job level.
+            self.assertIn("if: github.ref != 'refs/heads/main' || inputs.dry_run == true", wf)
+            self.assertIn("if: github.ref == 'refs/heads/main' && inputs.dry_run != true", wf)
+            self.assertIn("persist-credentials: false", wf)
 
         self.assertIn("--provenance manual", weekly_wf)
         self.assertIn('cron: "0 3 1 * *"', monthly_wf)

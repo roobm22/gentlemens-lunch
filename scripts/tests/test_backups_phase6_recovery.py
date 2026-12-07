@@ -8,6 +8,7 @@ backup alone into a second temporary checkout and rebuilt. No network and nothin
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
 import subprocess
 import sys
@@ -33,7 +34,8 @@ class TestPhase6Recovery(Phase6Case):
     def setUp(self):
         super().setUp()
         self.refresh_from_backup()
-        self.refresh_from_backup(7000.0)  # a large move, so there is a flag to keep
+        # Next trading session move raises an unusual_move flag to carry through backup and restore.
+        self.refresh_from_backup(7000.0, now=dt.datetime(2027, 3, 4, 15, 0, tzinfo=dt.timezone.utc))
         self.check_results()
         self.write("seasons/GL99/results.json", RESULTS)
         self.authorize()
@@ -79,6 +81,13 @@ class TestPhase6Recovery(Phase6Case):
         self.assertFalse([e for e in events.values() if "candidate" in e])
         self.assertEqual(self.read("site/data/prices-GL99.json"), self.read("seasons/GL99/prices.json"))
         self.assertEqual(self.check()["errors"], [])
+
+    def test_rule_amendments_survive_monthly_backup_round_trip(self):
+        amendment = [{"id": "amend-1", "date": "2027-02-01", "summary": "Synthetic clarification"}]
+        self.set_season(rule_amendments=amendment)
+        self.script("monthly_backup.py", "--period", "2027-06", "--force")
+        backup = self.read("archive/monthly-backups/2027/06/backup.json")
+        self.assertEqual(backup["seasons"]["GL99"]["competition"]["rule_amendments"], amendment)
 
     def test_a_restore_does_not_revive_the_proposed_result(self):
         self.assertEqual(list(self.stored["results"]), ["cup"])

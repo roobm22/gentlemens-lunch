@@ -33,19 +33,69 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  monthly-backup-dry-run:
+    name: Validate monthly public backup (dry run)
+    if: github.ref != 'refs/heads/main' || inputs.dry_run == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the current branch tip
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run monthly public backup (dry run)
+        id: backup
+        env:
+          INPUT_PERIOD: ${{ inputs.period || '' }}
+          INPUT_FORCE: ${{ inputs.force || false }}
+        run: |
+          ARGS=(--dry-run)
+          if [ -n "$INPUT_PERIOD" ]; then
+            ARGS+=(--period "$INPUT_PERIOD")
+          fi
+          if [ "$INPUT_FORCE" = "true" ]; then
+            ARGS+=(--force)
+          fi
+          OUT_JSON="$(mktemp)"
+          trap 'rm -f "$OUT_JSON"' EXIT
+          python3 scripts/monthly_backup.py "${ARGS[@]}" | tee "$OUT_JSON"
+          python3 - "$OUT_JSON" >> "$GITHUB_OUTPUT" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1]))
+          print(f"status={data.get('status', 'unknown')}")
+          print(f"period={data.get('backup_period', '')}")
+          print(f"changed={'true' if data.get('changed') else 'false'}")
+          print(f"sha256={(data.get('verification') or {}).get('backup_file_sha256', '')}")
+          PY
+
+      - name: Verify stored monthly backups, final snapshots, and privacy guards
+        run: |
+          python3 scripts/monthly_backup.py --verify
+          python3 -m unittest discover -s scripts/tests -p "test_backups_*.py" -v
+
   monthly-backup:
     name: Export, validate, and commit monthly public backup
+    if: github.ref == 'refs/heads/main' && inputs.dry_run != true
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Checkout the current branch tip
-        # GL-19: generate against the latest commit (not the commit that queued this run),
+      - name: Checkout main
+        # GL-19: generate against the latest commit on main (not the commit that queued this run),
         # with history so a later rebase works. Monthly and weekly writers share the
         # archive-write concurrency group, so they never run at the same time.
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: refs/heads/main
           fetch-depth: 0
 
       - name: Set up Python 3.12
@@ -57,16 +107,11 @@ jobs:
         id: backup
         env:
           INPUT_PERIOD: ${{ inputs.period || '' }}
-          INPUT_DRY_RUN: ${{ inputs.dry_run || false }}
           INPUT_FORCE: ${{ inputs.force || false }}
-          WORKFLOW_REF: ${{ github.ref }}
         run: |
           ARGS=()
           if [ -n "$INPUT_PERIOD" ]; then
             ARGS+=(--period "$INPUT_PERIOD")
-          fi
-          if [ "$INPUT_DRY_RUN" = "true" ] || [ "$WORKFLOW_REF" != "refs/heads/main" ]; then
-            ARGS+=(--dry-run)
           fi
           if [ "$INPUT_FORCE" = "true" ]; then
             ARGS+=(--force)
@@ -89,10 +134,7 @@ jobs:
           python3 -m unittest discover -s scripts/tests -p "test_backups_*.py" -v
 
       - name: Commit and push verified public backup
-        if: >-
-          steps.backup.outputs.changed == 'true' &&
-          github.ref == 'refs/heads/main' &&
-          inputs.dry_run != true
+        if: steps.backup.outputs.changed == 'true' && github.ref == 'refs/heads/main' && inputs.dry_run != true
         env:
           BACKUP_PERIOD: ${{ steps.backup.outputs.period }}
         run: |

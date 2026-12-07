@@ -344,7 +344,7 @@ class TestResolution(Case):
         self.assertEqual(self.row(self.run_projection())["state"], "full")
 
     def test_uncertified_result_awaits_certification(self):
-        self.results = {"cup": {"status": "live", "winner": "Ants"}}
+        self.results = {"cup": {"status": "proposed", "winner": "Ants"}}
         self.assertAwaiting(self.run_projection())
 
     def test_closed_or_settled_markets_await_certification(self):
@@ -360,7 +360,7 @@ class TestResolution(Case):
         self.assertEqual((row["state"], row["unavailable_state"]), ("unavailable", "settled_market"))
 
     def test_cancelled_and_postponed(self):
-        self.results = {"cup": {"status": "cancelled"}, "prop": {"status": "postponed"}}
+        self.results = certify({"cup": {"status": "cancelled"}, "prop": {"status": "postponed"}})
         out = self.run_projection()
         self.assertEqual((self.row(out)["state"], self.row(out)["points"]), ("cancelled", 0))
         self.assertEqual(self.row(out, "p1", "prop")["unavailable_state"], "postponed")

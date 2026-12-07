@@ -184,7 +184,8 @@ def pr_title(proposal: Proposal) -> str:
     return f"Proposed result: {proposal.season['id']} {proposal.category['id']} (Robert certifies)"
 
 
-def pr_body(proposal: Proposal, diff: str, file_text: str, interpretations: str = "") -> str:
+def pr_body(proposal: Proposal, diff: str, file_text: str, interpretations: str = "",
+            attribution: str = "") -> str:
     """The pull request description. Built from public season, registry and candidate data only."""
     season, cat, event, candidate = proposal.season, proposal.category, proposal.event, proposal.candidate
     sid, qid = season["id"], cat["id"]
@@ -204,6 +205,7 @@ def pr_body(proposal: Proposal, diff: str, file_text: str, interpretations: str 
     if not open_items:
         open_items = ["- None recorded for this question."]
     problems = (candidate.get("validation") or {}).get("problems") or []
+    attribution_line = [f"- Source attribution: {_code(attribution)}"] if attribution else []
     body = [
         "**Merging this pull request does not certify the result.** It records a proposal "
         '(`"status": "proposed"`), which scores nothing and is not shown as a result. '
@@ -215,6 +217,7 @@ def pr_body(proposal: Proposal, diff: str, file_text: str, interpretations: str 
         f"- Event date: {_code(candidate.get('date') or 'not reported')}",
         f"- Authoritative source (check this): {_link(event.get('official_result_url'))}",
         f"- Supporting source (third party): {_code(candidate.get('source'))} {_link(candidate.get('source_url'))}",
+        *attribution_line,
         f"- Observed at: {_code(candidate.get('observed_at') or 'the source gave no time')}",
         f"- Retrieved at: {_code(candidate.get('retrieved_at'))}",
         "",
@@ -290,13 +293,14 @@ class Repository:
         return self.api.request("POST", "/pulls", {"head": self._proposal_branch(branch), "base": BOT_BASE,
                                                    "title": title, "body": body})["number"]
 
-    def edit_pull(self, number: int, title: str, body: str) -> None:
-        self.api.request("PATCH", f"/pulls/{number}", {"title": title, "body": body})
+    def edit_pull(self, number: int, title: str, body: str, state: str | None = None) -> None:
+        payload = {"title": title, "body": body, **({"state": state} if state else {})}
+        self.api.request("PATCH", f"/pulls/{number}", payload)
 
 
 # ---------------------------------------------------------------- one proposal
 
-def propose(repo, proposal: Proposal, interpretations: str = "") -> str:
+def propose(repo, proposal: Proposal, interpretations: str = "", attribution: str = "") -> str:
     """Create or update the one pull request of a question. Returns what happened."""
     sid, qid = proposal.season["id"], proposal.category["id"]
     branch, path = branch_name(sid, qid), f"seasons/{sid}/results.json"
@@ -313,7 +317,7 @@ def propose(repo, proposal: Proposal, interpretations: str = "") -> str:
         return "nothing to do: already proposed on main and awaiting certification"
 
     after = results_text(merged_text, qid, entry)
-    body = pr_body(proposal, diff_text(path, merged_text, after), after, interpretations)
+    body = pr_body(proposal, diff_text(path, merged_text, after), after, interpretations, attribution=attribution)
     message = f"Propose the {sid} {qid} result (not certified)"
     pulls = repo.pulls(branch)
     open_pull = next((p for p in pulls if p.get("state") == "open"), None)
@@ -346,23 +350,70 @@ def propose(repo, proposal: Proposal, interpretations: str = "") -> str:
     return f"opened pull request #{repo.open_pull(branch, pr_title(proposal), body)}"
 
 
+def supersede_held(repo, held: Held, entry: dict | None = None) -> str | None:
+    """Close an unmodified open bot proposal PR when its candidate becomes corrected, disputed or held."""
+    branch = branch_name(held.season_id, held.question_id)
+    open_pull = next((p for p in repo.pulls(branch) if p.get("state") == "open"), None)
+    if not open_pull:
+        return None
+    path = f"seasons/{held.season_id}/results.json"
+    marker = MARKER.search(open_pull.get("body") or "")
+    text, _ = repo.read(path, branch)
+    if not (marker and text is not None and sha256(text) == marker.group(2)):
+        return (f"open pull request #{open_pull['number']} was edited by a person — "
+                f"verify against updated report ({held.reason})")
+    state = (entry or {}).get("state") or "held"
+    title = open_pull.get("title") or f"{held.season_id} {held.question_id}"
+    if not title.startswith("[HOLD — SUPERSEDED] "):
+        title = f"[HOLD — SUPERSEDED] {title}"
+    notice = "\n".join([
+        "**HOLD — SUPERSEDED. Do not certify this earlier proposal.**",
+        "",
+        f"- Competition / question: `{held.season_id}` `{held.question_id}`",
+        f"- Current event state: {_code(state)}",
+        f"- Reason held: {_code(held.reason)}",
+        "- Action: check the official source directly before certifying on a fresh branch.",
+        "",
+        marker.group(0),
+        "",
+    ])
+    assert_public_payload_safe({"title": title, "body": notice}, f"supersede:{held.season_id}:{held.question_id}")
+    repo.edit_pull(open_pull["number"], title, notice, state="closed")
+    return f"closed superseded pull request #{open_pull['number']} ({held.reason})"
+
+
 def run(root: Path, repo=None, log=print) -> int:
     """Propose everything that qualifies; with no repo, only say what would be. 1 on any failure."""
     registry, seasons = load_open(root)
     document = root / INTERPRETATIONS
     interpretations = document.read_text(encoding="utf-8") if document.exists() else ""
+    providers = registry.get("providers") or {}
     lines, failed = ["## Result proposals", ""], False
     for season, results, status in seasons:
         ready, held = classify(registry, season, results, status)
+        events_by_q = {ev["category_id"]: (status.get("events") or {}).get(eid)
+                       for eid, ev in event_status.season_events(registry, season["id"]).items()}
         for proposal in ready:
             where = f"{season['id']} {proposal.category['id']}"
+            attribution = (providers.get(proposal.candidate.get("provider")) or {}).get("attribution") or ""
             try:
-                outcome = "would propose" if repo is None else propose(repo, proposal, interpretations)
+                outcome = ("would propose" if repo is None
+                           else propose(repo, proposal, interpretations, attribution=attribution))
             except Exception as e:  # noqa: BLE001 (one failure must not stop the other questions)
                 failed = True
                 outcome = f"failed: {sports_results.describe(e)}"
             lines.append(f"- {where}: {outcome}")
-        lines += [f"- {h.season_id} {h.question_id}: for a person, not proposed: {h.reason}" for h in held]
+        for h in held:
+            suffix = ""
+            if repo is not None:
+                try:
+                    superseded = supersede_held(repo, h, events_by_q.get(h.question_id))
+                    if superseded:
+                        suffix = f"; {superseded}"
+                except Exception as e:  # noqa: BLE001
+                    failed = True
+                    suffix = f"; failed to check open pull request: {sports_results.describe(e)}"
+            lines.append(f"- {h.season_id} {h.question_id}: for a person, not proposed: {h.reason}{suffix}")
     if len(lines) == 2:
         lines.append("Nothing to propose.")
     text = "\n".join(lines) + "\n"

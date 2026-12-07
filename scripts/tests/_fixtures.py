@@ -41,6 +41,7 @@ CERTIFICATION = {"certified_by": "robert", "certified_at": "2027-12-23T20:00:00Z
 
 
 def certify(results: dict) -> dict:
-    """A copy of synthetic results with every "final" entry certified, as seasons after GL26 need."""
-    return {q: ({**e, "certification": dict(CERTIFICATION)} if e.get("status") == "final" else dict(e))
+    """A copy of synthetic results with every official entry (final, cancelled, postponed) certified."""
+    return {q: ({**e, "certification": dict(CERTIFICATION)}
+                if e.get("status") in ("final", "cancelled", "postponed") else dict(e))
             for q, e in results.items()}

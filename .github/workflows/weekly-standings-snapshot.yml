@@ -37,19 +37,83 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  weekly-snapshot-dry-run:
+    name: Validate weekly standings snapshot (dry run)
+    if: github.ref != 'refs/heads/main' || inputs.dry_run == true
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout the current branch tip
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Capture weekly standings snapshot (dry run)
+        id: snapshot
+        env:
+          INPUT_SEASON: ${{ inputs.season || '' }}
+          INPUT_PERIOD_DATE: ${{ inputs.period_date || '' }}
+          INPUT_FORCE: ${{ inputs.force || false }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          ARGS=(--dry-run)
+          if [ -n "$INPUT_SEASON" ]; then
+            ARGS+=(--season "$INPUT_SEASON")
+          fi
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            ARGS+=(--provenance manual)
+            if [ -z "$INPUT_PERIOD_DATE" ]; then
+              INPUT_PERIOD_DATE="$(TZ=America/New_York date +%Y-%m-%d)"
+            fi
+          fi
+          if [ -n "$INPUT_PERIOD_DATE" ]; then
+            ARGS+=(--period-date "$INPUT_PERIOD_DATE")
+          fi
+          if [ "$INPUT_FORCE" = "true" ]; then
+            ARGS+=(--force)
+          fi
+          OUT_JSON="$(mktemp)"
+          trap 'rm -f "$OUT_JSON"' EXIT
+          python3 scripts/weekly_snapshot.py "${ARGS[@]}" | tee "$OUT_JSON"
+          python3 - "$OUT_JSON" >> "$GITHUB_OUTPUT" <<'PY'
+          import json, sys
+          data = json.load(open(sys.argv[1]))
+          print(f"status={data.get('status', 'unknown')}")
+          print(f"season={data.get('season_id', '')}")
+          print(f"period_date={data.get('period_date', '')}")
+          print(f"changed={'true' if data.get('changed') else 'false'}")
+          print(f"freshness={data.get('data_freshness', '')}")
+          print(f"completeness={data.get('completeness', '')}")
+          print(f"sha256={data.get('payload_sha256', '')}")
+          PY
+
+      - name: Verify stored weekly snapshots and privacy guards
+        run: |
+          python3 scripts/weekly_snapshot.py --verify
+          python3 -m unittest discover -s scripts/tests -p "test_backups_*.py" -v
+
   weekly-snapshot:
     name: Capture, validate, and commit weekly standings snapshot
+    if: github.ref == 'refs/heads/main' && inputs.dry_run != true
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
-      - name: Checkout the current branch tip
-        # GL-19: generate against the latest commit (not the commit that queued this run),
+      - name: Checkout main
+        # GL-19: generate against the latest commit on main (not the commit that queued this run),
         # with history so a later rebase works. Monthly and weekly writers share the
         # archive-write concurrency group, so they never run at the same time.
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref }}
+          ref: refs/heads/main
           fetch-depth: 0
 
       - name: Set up Python 3.12
@@ -62,9 +126,7 @@ jobs:
         env:
           INPUT_SEASON: ${{ inputs.season || '' }}
           INPUT_PERIOD_DATE: ${{ inputs.period_date || '' }}
-          INPUT_DRY_RUN: ${{ inputs.dry_run || false }}
           INPUT_FORCE: ${{ inputs.force || false }}
-          WORKFLOW_REF: ${{ github.ref }}
           EVENT_NAME: ${{ github.event_name }}
         run: |
           ARGS=()
@@ -79,9 +141,6 @@ jobs:
           fi
           if [ -n "$INPUT_PERIOD_DATE" ]; then
             ARGS+=(--period-date "$INPUT_PERIOD_DATE")
-          fi
-          if [ "$INPUT_DRY_RUN" = "true" ] || [ "$WORKFLOW_REF" != "refs/heads/main" ]; then
-            ARGS+=(--dry-run)
           fi
           if [ "$INPUT_FORCE" = "true" ]; then
             ARGS+=(--force)
@@ -107,10 +166,7 @@ jobs:
           python3 -m unittest discover -s scripts/tests -p "test_backups_*.py" -v
 
       - name: Commit and push verified weekly snapshot
-        if: >-
-          steps.snapshot.outputs.changed == 'true' &&
-          github.ref == 'refs/heads/main' &&
-          inputs.dry_run != true
+        if: steps.snapshot.outputs.changed == 'true' && github.ref == 'refs/heads/main' && inputs.dry_run != true
         env:
           SNAP_SEASON: ${{ steps.snapshot.outputs.season }}
           SNAP_DATE: ${{ steps.snapshot.outputs.period_date }}

@@ -5,8 +5,14 @@
 # certify is unchanged: the "Result certification" check still needs the certifier's account.
 seasons/*/results.json @roobm22 @jackheaps98
 certifiers.json @roobm22
+history.json @roobm22
 .github/CODEOWNERS @roobm22
-.github/workflows/certification-check.yml @roobm22
+.github/workflows/ @roobm22
 scripts/certification.py @roobm22
 scripts/certification_check.py @roobm22
 scripts/github_api.py @roobm22
+scripts/glcore.py @roobm22
+scripts/check_publication.py @roobm22
+scripts/public_archive_lib.py @roobm22
+scripts/d1_scoring_bridge.py @roobm22
+scripts/release-checks.sh @roobm22

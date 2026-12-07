@@ -98,12 +98,18 @@ class TestOneSeason(Phase6Case):
         used = prices["observations"]["latest"]["^GSPC"]
         self.assertEqual((used["provider"], used["role"]), ("synthetic_backup", "backup"))
 
-        outage = self.refresh_prices(CLOSE + dt.timedelta(minutes=65))
+        # Hourly run after the close with today's closing quote already stored skips the closed market.
+        after_close = Feed()
+        skipped = self.refresh_prices(CLOSE + dt.timedelta(minutes=65), primary=after_close)
+        self.assertEqual((skipped["refresh"]["status"], after_close.calls), ("complete", []))
+
+        # Outage during the next trading session fails and retains the previous closing value.
+        thursday = dt.datetime(2027, 3, 4, tzinfo=UTC)
+        outage = self.refresh_prices(thursday.replace(hour=15))
         self.assertEqual(outage["refresh"]["status"], "failed")
         for key in ("latest", "as_of", "retrieved_at", "observations"):
             self.assertEqual(outage[key], prices[key], key)
 
-        thursday = dt.datetime(2027, 3, 4, tzinfo=UTC)
         for now, expected in ((CLOSE + dt.timedelta(hours=3), "closed_market"),
                               (thursday.replace(hour=15), "fresh"), (thursday.replace(hour=17), "stale")):
             self.assertEqual(self.freshness(outage, now), expected, now)

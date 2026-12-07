@@ -110,9 +110,10 @@ class FakeRepository:
         self.pull_list.append({"number": number, "head": branch, "state": "open", "title": title, "body": body})
         return number
 
-    def edit_pull(self, number, title, body):
-        self.log.append(("edit_pull", number))
-        self.pull_list[number - 1].update(title=title, body=body)
+    def edit_pull(self, number, title, body, state=None):
+        self.log.append(("edit_pull", number) if state is None else ("edit_pull", number, state))
+        updates = {"title": title, "body": body, **({"state": state} if state else {})}
+        self.pull_list[number - 1].update(updates)
 
     def entry(self, ref=BRANCH):
         return json.loads(self.read(PATH, ref)[0])["bowl"]
@@ -211,6 +212,10 @@ class TestTheChange(unittest.TestCase):
         self.assertIn("Winner: `@someone 'x' # big`", body)
         self.assertIn("Evidence: `@team`", body)
         self.assertNotIn("](javascript", pr.pr_body(proposal(source_url="javascript:alert(1)"), "", "{}\n"))
+
+    def test_attribution_is_included_when_present(self):
+        body = pr.pr_body(proposal(), "", "{}\n", attribution="Data provided by Synthetic API")
+        self.assertIn("Source attribution: `Data provided by Synthetic API`", body)
 
     def test_private_data_is_refused(self):
         item = proposal(evidence="write to someone@example.com")
@@ -330,7 +335,7 @@ class FakeGitHub:
             return repo.pulls(query["head"].split(":", 1)[1])
         if path == "/pulls":
             return {"number": repo.open_pull(body["head"], body["title"], body["body"])}
-        repo.edit_pull(int(path.rsplit("/", 1)[1]), body["title"], body["body"])
+        repo.edit_pull(int(path.rsplit("/", 1)[1]), body["title"], body["body"], state=body.get("state"))
         return {}
 
 
@@ -381,7 +386,7 @@ class TestRun(unittest.TestCase):
     def make_root(self, td: str, results=None, entry=None) -> Path:
         root = Path(td)
         season_dir = root / "seasons" / "GL99"
-        season_dir.mkdir(parents=True)
+        season_dir.mkdir(parents=True, exist_ok=True)
         (season_dir / "season.json").write_text(json.dumps(config()), encoding="utf-8")
         (season_dir / "picks.json").write_text('{"p1": {"bowl": "SECRET-PICK"}}', encoding="utf-8")
         if results is not None:
@@ -432,6 +437,31 @@ class TestRun(unittest.TestCase):
             code, text = self.run_in(self.make_root(td), broken)
         self.assertEqual(code, 1)
         self.assertIn("failed: HTTP 403", text)
+
+    def test_superseded_open_proposal_is_closed_when_provider_corrects_or_disputes(self):
+        repo = FakeRepository()
+        with tempfile.TemporaryDirectory() as td:
+            self.run_in(self.make_root(td), repo)
+            self.assertEqual(repo.pull_list[0]["state"], "open")
+            # Provider later corrects/disputes the result: bot closes its unmodified PR with a warning.
+            code, text = self.run_in(self.make_root(td, entry=stored("disputed")), repo)
+        self.assertEqual(code, 0)
+        self.assertIn("closed superseded pull request #1", text)
+        self.assertEqual(repo.pull_list[0]["state"], "closed")
+        self.assertTrue(repo.pull_list[0]["title"].startswith("[HOLD — SUPERSEDED] "))
+        self.assertIn("Do not certify", repo.pull_list[0]["body"])
+
+    def test_human_edited_open_proposal_is_not_closed_on_dispute(self):
+        repo = FakeRepository()
+        with tempfile.TemporaryDirectory() as td:
+            self.run_in(self.make_root(td), repo)
+            _, blob = repo.read(PATH, BRANCH)
+            repo.write(PATH, BRANCH, json.dumps({"bowl": {"status": "proposed", "winner": "Hand Edit"}}),
+                       blob, "Human edit")
+            code, text = self.run_in(self.make_root(td, entry=stored("disputed")), repo)
+        self.assertEqual(code, 0)
+        self.assertIn("edited by a person", text)
+        self.assertEqual(repo.pull_list[0]["state"], "open")
 
     def test_writing_is_refused_off_main(self):
         with mock.patch.dict(pr.os.environ, {"GITHUB_REF": "refs/heads/feature", "GITHUB_TOKEN": "t",

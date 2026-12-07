@@ -63,6 +63,7 @@ ALLOWED_SEASON_FIELDS = frozenset({
     "tiebreak_note",
     "settlement_note",
     "notes",
+    "rule_amendments",
     "settlement",
 })
 ALLOWED_CATEGORY_FIELDS = frozenset({

@@ -357,8 +357,8 @@ class Issues:
     def create(self, body: str) -> dict:
         return self.api.request("POST", "/issues", {"title": TITLE, "body": body})
 
-    def update(self, number: int, body: str, reopen: bool) -> None:
-        self.api.request("PATCH", f"/issues/{number}", {"body": body, **({"state": "open"} if reopen else {})})
+    def update(self, number: int, body: str, state: str | None = None) -> None:
+        self.api.request("PATCH", f"/issues/{number}", {"body": body, **({"state": state} if state else {})})
 
     def pin(self, node_id: str) -> None:
         self.api.pin_issue(node_id)
@@ -377,9 +377,14 @@ def publish(issues, items: list[Item], body: str) -> str:
             return f"opened issue #{created['number']} (pin it by hand)"
         return f"opened and pinned issue #{created['number']}"
     if MARKER.search(found["body"]).group(1) == fingerprint(items):
+        if not needed and found.get("state") == "open":
+            issues.update(found["number"], body, state="closed")
+            return f"closed issue #{found['number']}"
         return f"issue #{found['number']} unchanged"
-    issues.update(found["number"], body, reopen=needed and found.get("state") == "closed")
-    return f"updated issue #{found['number']}"
+    state = ("open" if needed and found.get("state") == "closed"
+             else "closed" if not needed and found.get("state") == "open" else None)
+    issues.update(found["number"], body, state=state)
+    return f"closed issue #{found['number']}" if state == "closed" else f"updated issue #{found['number']}"
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -28,6 +28,8 @@ GRANDFATHERED = frozenset(f"GL{year}" for year in range(16, 27))
 # What a certified entry says happened. Changing any of these later is a correction.
 RESULT_FIELDS = ("status", "winner", "runner_up", "answer", "value", "order", "caps", "date", "score", "source")
 CERTIFICATION_FIELDS = ("certified_by", "certified_at", "source", "effective", "rule_interpretation")
+OFFICIAL_STATUSES = frozenset({"final", "cancelled", "postponed"})
+ALLOWED_POST_GL26_STATUSES = frozenset({"proposed", *OFFICIAL_STATUSES})
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 PUBLICATION_DIRS = ("archive", "site", "seasons")
 
@@ -42,6 +44,10 @@ def status_of(entry: Any) -> str:
 
 def is_final(entry: Any) -> bool:
     return status_of(entry) == "final"
+
+
+def is_official(entry: Any) -> bool:
+    return status_of(entry) in OFFICIAL_STATUSES
 
 
 def is_proposed(entry: Any) -> bool:
@@ -123,23 +129,36 @@ def result_problems(season_id: Any, results: Any, certifiers: dict[str, dict] | 
     if not isinstance(results, dict):
         return [f"{season_id} results: expected an object"]
     certifiers = load_certifiers() if certifiers is None else certifiers
-    return [f"{season_id} {question}: {problem}"
-            for question, entry in results.items() if is_final(entry)
-            for problem in certification_problems(entry.get("certification"), certifiers)]
+    found = []
+    for question, entry in results.items():
+        if not isinstance(entry, dict):
+            found.append(f"{season_id} {question}: expected an object")
+            continue
+        status = status_of(entry)
+        if status not in ALLOWED_POST_GL26_STATUSES:
+            shown = repr(status) if status else "(missing)"
+            found.append(
+                f"{season_id} {question}: status {shown} is not allowed after GL26 "
+                "(use proposed, final, cancelled or postponed)")
+            continue
+        if status in OFFICIAL_STATUSES:
+            found += [f"{season_id} {question}: {problem}"
+                      for problem in certification_problems(entry.get("certification"), certifiers)]
+    return found
 
 
 def require_certified(season_id: Any, results: Any, certifiers: dict[str, dict] | None = None) -> None:
     found = result_problems(season_id, results, certifiers)
     if found:
         raise CertificationError(
-            "UNCERTIFIED_RESULT: a result marked final is not certified, so nothing is scored or "
+            "UNCERTIFIED_RESULT: a post-GL26 result is invalid or not certified, so nothing is scored or "
             "published (docs/candidate-results.md). " + "; ".join(found[:6]))
 
 
 def correction_problems(before: Any, after: Any) -> list[str]:
     """Why a change to a certified entry is a silent overwrite. `before` is the entry as merged."""
     old = (before or {}).get("certification") if isinstance(before, dict) else None
-    if not is_final(before) and not isinstance(old, dict):
+    if not is_official(before) and not isinstance(old, dict):
         return []
     if after == before:
         return []
@@ -185,8 +204,8 @@ def require_canonical(season_id: str, results: dict | None, root: Path) -> None:
         return
     path = root / "seasons" / str(season_id) / "results.json"
     canonical = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    ours = {q: _official(e) for q, e in canonical.items() if is_final(e)}
-    theirs = {q: _official(e) for q, e in (results or {}).items() if is_final(e)}
+    ours = {q: _official(e) for q, e in canonical.items() if isinstance(e, dict) and not is_proposed(e)}
+    theirs = {q: _official(e) for q, e in (results or {}).items() if isinstance(e, dict) and not is_proposed(e)}
     differ = sorted(q for q in set(ours) | set(theirs) if ours.get(q) != theirs.get(q))
     if differ:
         raise CertificationError(

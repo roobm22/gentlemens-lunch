@@ -140,9 +140,11 @@ class Phase6Case(ProjectionCase):
         self.write("seasons/GL99/prices.json", prices)
         return prices
 
-    def refresh_from_backup(self, value: float = 5000.0) -> dict:
-        """The primary fails; the registered substitute answers with the closing value."""
-        return self.refresh_prices(CLOSE + dt.timedelta(minutes=5), backup=Feed(default=Quote(value, CLOSE, "USD")))
+    def refresh_from_backup(self, value: float = 5000.0, now: dt.datetime | None = None) -> dict:
+        """The primary fails; the registered substitute answers with the closing or session value."""
+        when = CLOSE if now is None else now
+        return self.refresh_prices(now or (CLOSE + dt.timedelta(minutes=5)),
+                                   backup=Feed(default=Quote(value, when, "USD")))
 
     def check_results(self, now: dt.datetime = AFTER_EVENT) -> dict:
         """One result check with a synthetic response: Ants 31, Bees 24."""

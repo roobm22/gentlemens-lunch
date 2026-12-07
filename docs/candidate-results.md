@@ -13,7 +13,7 @@ For Robert, and for whoever reviews a proposal. The short version: **the site ca
 
 A review is not certification, and merging a proposal is not certification.
 
-**The certification rule.** In every season after GL26 (starting with GL27), a `"final"` result must carry a valid `certification` block naming a certifier listed in [`certifiers.json`](../certifiers.json). Without it the build, the release checks, the weekly snapshot, the monthly backup, the final snapshot and the D1 bridge all stop with `UNCERTIFIED_RESULT`. GL16–GL26 keep their records as they are. `certifiers.json` lists `robert` as GitHub account `roobm22`; **that account is assumed to be Robert’s and a maintainer must confirm it.**
+**The certification rule.** In every season after GL26 (starting with GL27), every official ruling in `results.json` (`"final"`, `"cancelled"` or `"postponed"`) must carry a valid `certification` block naming a certifier listed in [`certifiers.json`](../certifiers.json). Only `"proposed"` may appear without one; `"live"`, omitted or unknown statuses are refused. Without valid certification, the build, the release checks, the weekly snapshot, the monthly backup, the final snapshot and the D1 bridge all stop with `UNCERTIFIED_RESULT`. GL16–GL26 keep their records as they are. `certifiers.json` lists `robert` as GitHub account `roobm22`; **that account is assumed to be Robert’s and a maintainer must confirm it.**
 
 ## When a result is due
 
@@ -37,9 +37,10 @@ What the job does later:
 
 - Same evidence: nothing.
 - Changed evidence: the same branch and pull request are updated. If a person has edited `results.json` on the branch, it is left alone.
+- Corrected, disputed or retracted report: if an unmodified bot pull request is still open, the job marks its title `[HOLD — SUPERSEDED]` and closes it so an outdated proposal is not certified by mistake. If a person already edited the branch, the pull request is left open and flagged for review.
 - Delete the branch after merging or closing (or turn on **Settings → General → Automatically delete head branches**). A leftover branch is never reset; the run says to delete it.
 - Two open proposals can conflict with each other once one merges. Close the conflicted one, delete its branch and run the job again.
-- **Checks do not start by themselves** on a pull request opened by GitHub Actions: GitHub does not run workflows for events made with `GITHUB_TOKEN`. They run as soon as a person pushes to the branch.
+- **Checks do not start by themselves** on a pull request opened by GitHub Actions: GitHub does not run workflows for events made with `GITHUB_TOKEN`. Certifying directly on the proposal branch (recommended) triggers all checks on Robert’s push; if you want to merge an unedited proposal PR while required checks are enforced, close and reopen the PR (or push an empty commit) so CI runs.
 
 ## How Robert certifies
 
@@ -82,7 +83,7 @@ Do this yourself, signed in as the account in `certifiers.json`.
 5. Wait for **Worker & D1 CI** and **Result certification** to pass, then merge. The deployment rebuilds the site; the question shows “Official result” and its points, and any expected points for it disappear.
 6. Settle a rule question in `season.json` as well if the ruling changes wording ([rule drift](publication-and-reveal.md#rule-configuration-drift)).
 
-Cancelled or postponed questions use `"status": "cancelled"` or `"postponed"` and score nothing; they need no certification block.
+Cancelled or postponed questions use `"status": "cancelled"` or `"postponed"` and score nothing; after GL26 they also require a `certification` block (so no one can cancel or postpone a question without Robert’s certification).
 
 ## Correcting a certified result
 
@@ -112,7 +113,7 @@ The pull request check enforces these; a direct push is not checked for them. A 
 
 Prevented now, whatever the settings:
 
-- A `"final"` result without a well-formed certification being scored, deployed, snapshotted or backed up. After a bad direct push the deployment fails and the previous site stays up.
+- A `"final"`, `"cancelled"` or `"postponed"` result without a well-formed certification — or an unallowed post-GL26 status such as `"live"` — being scored, deployed, snapshotted or backed up. After a bad direct push the deployment fails and the previous site stays up.
 - A `"proposed"` entry being scored or shown.
 - The automation certifying, merging or writing a result to `main`.
 - D1 data or a `--results` file adding or changing an official result in anything written to `archive/`, `site/` or `seasons/`. A local rehearsal writing elsewhere still needs the certification block.
@@ -122,30 +123,27 @@ Prevented now, whatever the settings:
 - Anyone with write access, or any tool or token acting for them, typing `"certified_by": "robert"` and pushing it to `main`, or merging over a failed check. **The block is a record, not a signature.**
 - Editing `certifiers.json`, the check or its workflow directly on `main`.
 - Overwriting a certified value by direct push without a correction.
-- Jack pushing a commit to a pull request Robert opened: the check passes because Robert is the author.
 
-**Code owners** ([`CODEOWNERS`](../.github/CODEOWNERS)). `seasons/*/results.json` has two, `@roobm22` and `@jackheaps98`, because nobody can approve their own pull request: without the second owner a certification Robert opens could never get code-owner review. `certifiers.json`, `CODEOWNERS`, the certification check, its scripts and its workflow stay with `@roobm22` alone. Being a code owner does not let anyone certify: [`certification_check.py`](../scripts/certification_check.py) reads only `certifiers.json`, and still needs Robert’s account to have opened the pull request or approved its latest commit.
+**Code owners** ([`CODEOWNERS`](../.github/CODEOWNERS)). `seasons/*/results.json` has two, `@roobm22` and `@jackheaps98`, because nobody can approve their own pull request: without the second owner a certification Robert opens could never get code-owner review. `certifiers.json`, `history.json`, `CODEOWNERS`, `.github/workflows/`, the certification check, its scripts, `scripts/glcore.py`, `scripts/check_publication.py`, `scripts/public_archive_lib.py`, `scripts/d1_scoring_bridge.py` and `scripts/release-checks.sh` stay with `@roobm22` alone. Being a code owner does not let anyone certify: [`certification_check.py`](../scripts/certification_check.py) reads only `certifiers.json`, and requires Robert’s account to have either approved the latest commit or opened the pull request with every commit authored by Robert (or verified GitHub `web-flow` authored by Robert).
 
 To make it binding, the repository owner adds a rule for `main` (**Settings → Rules → Rulesets**):
 
 1. Require a pull request before merging, with one approval, **Dismiss stale approvals** and **Require review from Code Owners**.
-2. Require the status checks **Result certification**, **Validate Python scoring, public backups & weekly snapshots** and **Validate Worker, D1 tests & local migrations**. **Result certification** is essential: with two code owners on `results.json`, code-owner review alone no longer means Robert saw the change.
+2. Require the status checks **Result certification** (pinned to GitHub Actions), **Validate Python scoring, public backups & weekly snapshots** and **Validate Worker, D1 tests & local migrations**. **Result certification** is essential: with two code owners on `results.json`, code-owner review alone no longer means Robert saw the change.
 3. Block force pushes and deletion, and leave the bypass list as small as possible.
-4. Optional: **Require approval of the most recent reviewable push**, so whoever pushed last cannot also be the approver. It stops the pushed-commit case above. On a proposal branch where Robert made the last commit, Jack would then approve for the rule and Robert still approves for the check.
+4. **Required:** **Require approval of the most recent reviewable push**, so whoever pushed last cannot also be the approver. Alongside `certification_check.py` verifying PR commit authorship, this closes the pushed-commit loophole. On a proposal branch where Robert made the last commit, Jack approves for the rule and Robert still approves for the check.
 
-With this rule, a change to the gate itself (`certifiers.json`, `CODEOWNERS`, the check, its scripts or workflow) must be **opened by someone else and approved by Robert**. If Robert opens it, no code owner can approve it.
+With this rule, a change to the gate itself (`certifiers.json`, `CODEOWNERS`, workflows, scoring/publication scripts or `history.json`) must be **opened by someone else and approved by Robert**. If Robert opens it, no code owner can approve it.
 
 Even then:
 
-- The refresh, snapshot and backup workflows push to `main`. They need a bypass for GitHub Actions, which also covers any other workflow given `contents: write`.
-- A pull request runs its own copy of the workflow files, and could add another job with the same check name. Requiring code-owner review of all of `.github/workflows/` closes this; today CODEOWNERS covers only the certification workflow.
-- A pull request opened by the certifier passes even if someone else pushed commits to it.
+- The refresh, snapshot and backup workflows push to `main`. GitHub Rulesets do **not** allow the built-in `GITHUB_TOKEN` as a pull-request bypass actor; once `#13` is enabled, automated `main` writers need a dedicated GitHub App (installed on this repo and added to the Ruleset bypass list) whose credentials are scoped to a `main`-only GitHub Environment. Keep feature-branch dry runs on read-only jobs (`contents: read`, `persist-credentials: false`).
 - “Allow GitHub Actions to create and approve pull requests” (needed for proposals) lets a workflow’s approval count toward the required approval. It never satisfies the certification check.
 - `@jackheaps98` needs write access for the second-owner line to count (confirmed November 28, 2026). None of this ruleset behavior has been tried on this repository.
 - A failed check from before your approval may need **Re-run jobs**. Not verified.
 - The owner can change or remove the rule.
 
-**D1.** The Worker’s `historical_results`, `historical_standings` and `historical_champions` tables are written only by the history import (GL16–GL26). The Worker would serve whatever they hold for a `final` competition at `/api/competitions/<ID>/results`; the website does not call it. Adding native rows would take manual SQL on production, which no script here does and which this gate cannot see. The scoring export reads `historical_results`, and anything it carries is subject to the rules above.
+**D1.** The Worker’s `historical_results`, `historical_standings` and `historical_champions` tables are written only by the history import (GL16–GL26). The Worker would serve whatever they hold for a `final` competition at `/api/competitions/<ID>/results` (and `worker/scripts/export-scoring-input.mjs` exports `historical_results`); the website does not call that endpoint today, and guarding it for post-GL26 seasons requires a separate authorized Worker deployment before GL27 finalization. Adding native rows would take manual SQL on production, which no script here does and which this gate cannot see. Anything a D1 export carries into the Python pipeline is subject to the certification rules above.
 
 ## Before the first event
 

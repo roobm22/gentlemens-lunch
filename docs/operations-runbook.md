@@ -234,7 +234,7 @@ Checked on GitHub’s documentation on 2026-12-05. **GitHub cron is best effort:
 | --- | --- | --- |
 | Actions minutes | Standard hosted runners are free for public repositories. (Private repositories on the Free plan would draw on included usage.) | [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) |
 | Delayed or dropped runs | Scheduled runs can be delayed under load, notably at the start of an hour, and some queued jobs dropped | [`schedule` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) |
-| Inactivity | In a public repository, schedules are disabled after 60 days without repository activity. Whether the bot’s commits count is unverified | same page |
+| Inactivity | In a public repository, schedules are disabled after 60 days without repository activity. During low-activity stretches (for example July–September 2027, when no GL27 sports event settles between Wimbledon and the Ryder Cup) verify under **Actions** that scheduled workflows remain active | same page |
 | Default branch only; shortest interval | 5 minutes | same page |
 | Concurrent jobs | 20 on the Free plan | [Actions limits](https://docs.github.com/en/actions/reference/limits) |
 | Pages deployments | The soft limit of 10 builds per hour does not apply to a custom Actions workflow; other rate limits “may apply” and are not published | [Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) |
@@ -307,8 +307,8 @@ The [certification check](candidate-results.md#what-the-gate-does-and-does-not-p
 [`ops_status.py`](../scripts/ops_status.py) writes one report to the run summary and keeps **one issue titled “Operations status”**. Run it by hand with `python3 scripts/ops_status.py` (data only, no network).
 
 - **Action needed:** a person has something to do. **For information:** routine state, such as values stale between daily runs, a partial refresh, a result due within 24 hours, disabled integrations and repository size.
-- The issue is opened the first time something needs action and **rewritten only when the set of actions changes**, so its date is the last change, not the last run. If it is closed, a new action reopens it. Pinning is attempted once; pin it by hand if the run says so.
-- GitHub notifies watchers when the issue is opened, not when its text changes. Check it, or watch the workflow, as part of the routine; #15 still has no named responder.
+- The issue is opened the first time something needs action, **rewritten only when the set of actions changes**, and **automatically closed once all actions clear** so the next incident reopens it and sends a fresh GitHub notification to watchers. Pinning is attempted once; pin it by hand if the run says so.
+- GitHub notifies watchers when the issue is opened or reopened, not when its body text is edited while open. Check it, or watch the workflow, as part of the routine; #15 still has no named responder.
 - No email is sent and no contestant is contacted.
 
 | Action | Do |

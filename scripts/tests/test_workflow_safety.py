@@ -78,12 +78,8 @@ class TestWorkflowSafety(unittest.TestCase):
         for name, _, job_id, job in self.jobs():
             if (name, job_id) not in WRITES:
                 continue
-            if MAIN in str(job.get("if", "")):
-                continue
-            writing = [s for s in job["steps"] if WRITING_STEP.search(f"{s.get('run', '')} {s.get('uses', '')}")]
-            self.assertTrue(writing, f"{name} {job_id}: write permission without an identifiable writing step")
-            for step in writing:
-                self.assertIn(MAIN, str(step.get("if", "")), f"{name} {job_id}: {step.get('name')}")
+            self.assertIn(MAIN, str(job.get("if", "")),
+                          f"{name} {job_id}: every job with write permission must be gated on main")
 
     def test_only_jobs_with_write_permission_push_or_publish(self):
         for name, _, job_id, job in self.jobs():
@@ -141,6 +137,12 @@ class TestWorkflowSafety(unittest.TestCase):
                     if str(step.get("uses", "")).startswith("actions/checkout@"):
                         self.assertIs(step["with"]["persist-credentials"], False, name)
                     self.assertNotIn("upload-artifact", str(step.get("uses", "")), name)
+        for name, job_id in (("monthly-public-backup.yml", "monthly-backup-dry-run"),
+                             ("weekly-standings-snapshot.yml", "weekly-snapshot-dry-run")):
+            job = self.parsed[name]["jobs"][job_id]
+            self.assertEqual(writes(job.get("permissions")), set(), f"{name} {job_id}")
+            checkout = next(s for s in job["steps"] if str(s.get("uses", "")).startswith("actions/checkout@"))
+            self.assertIs(checkout["with"]["persist-credentials"], False, f"{name} {job_id}")
 
     def test_release_checks_and_ci_run_every_phase_6_5_suite(self):
         release = (WORKFLOWS.parents[1] / "scripts" / "release-checks.sh").read_text(encoding="utf-8")

@@ -29,14 +29,33 @@ CERTIFIERS_FILE = "certifiers.json"
 VERDICTS = ("APPROVED", "CHANGES_REQUESTED", "DISMISSED")
 
 
-def backed_by(login: str, author: str, reviews: list[dict], head_sha: str) -> bool:
-    """The account opened the pull request, or its latest verdict approves the latest commit."""
-    login = login.casefold()
-    if str(author).casefold() == login:
+def _commit_by(commit: Any, login: str) -> bool:
+    """True when one PR commit was authored and committed by `login` (or verified GitHub web-flow)."""
+    if not isinstance(commit, dict):
+        return False
+    author = str((commit.get("author") or {}).get("login") or "").casefold()
+    if author != login:
+        return False
+    committer = str((commit.get("committer") or {}).get("login") or "").casefold()
+    if committer == login:
         return True
+    verified = ((commit.get("commit") or {}).get("verification") or {}).get("verified") is True
+    return committer == "web-flow" and verified
+
+
+def backed_by(login: str, author: str, reviews: list[dict], head_sha: str,
+              commits: list[dict] | None = None) -> bool:
+    """The account approved the latest commit, or opened the pull request and authored all its commits."""
+    login = login.casefold()
     mine = [r for r in reviews
             if str((r.get("user") or {}).get("login")).casefold() == login and r.get("state") in VERDICTS]
-    return bool(mine) and mine[-1]["state"] == "APPROVED" and mine[-1].get("commit_id") == head_sha
+    if bool(mine) and mine[-1]["state"] == "APPROVED" and mine[-1].get("commit_id") == head_sha:
+        return True
+    if str(author).casefold() != login:
+        return False
+    if commits is None:
+        return True
+    return bool(commits) and all(_commit_by(c, login) for c in commits)
 
 
 def _entries(text: str | None) -> dict:
@@ -47,17 +66,21 @@ def _entries(text: str | None) -> dict:
 
 
 def _guarded(entry: Any) -> bool:
-    return certification.is_final(entry) or (isinstance(entry, dict) and "certification" in entry)
+    if entry is None:
+        return False
+    if not certification.is_proposed(entry):
+        return True
+    return isinstance(entry, dict) and "certification" in entry
 
 
 def evaluate(files: dict[str, tuple[str | None, str | None]], author: str, reviews: list[dict],
-             head_sha: str, certifiers: dict[str, dict]) -> list[str]:
+             head_sha: str, certifiers: dict[str, dict], commits: list[dict] | None = None) -> list[str]:
     """Why the pull request may not change what it changes. `files` maps each changed results.json
     or certifiers.json path to (text before, text after); None when the file is absent."""
     errors: list[str] = []
 
     def backed(infos) -> bool:
-        return any(backed_by(i["github"], author, reviews, head_sha) for i in infos)
+        return any(backed_by(i["github"], author, reviews, head_sha, commits) for i in infos)
 
     accounts = ", ".join(sorted(i["github"] for i in certifiers.values())) or "none configured"
     for path, (before, after) in sorted(files.items()):
@@ -80,22 +103,21 @@ def evaluate(files: dict[str, tuple[str | None, str | None]], author: str, revie
             if was == now or not (_guarded(was) or _guarded(now)):
                 continue
             where = f"{season} {question}"
-            if certification.is_final(now):
-                errors += [f"{where}: {p}" for p in
-                           certification.certification_problems(now.get("certification"), certifiers)]
+            if now is not None and not certification.is_proposed(now):
+                errors += certification.result_problems(season, {question: now}, certifiers)
             errors += [f"{where}: {p}" for p in certification.correction_problems(was, now)]
             block = (now or {}).get("certification") if isinstance(now, dict) else None
             named = certifiers.get(str((block or {}).get("certified_by")))
             if not backed([named] if named else certifiers.values()):
                 who = named["github"] if named else accounts
                 errors.append(f"{where}: an official result changes, so GitHub account {who} must open "
-                              "this pull request or approve its latest commit")
+                              "this pull request (with all commits authored by them) or approve its latest commit")
     return errors
 
 
 # ---------------------------------------------------------------- GitHub (read only)
 
-ALLOWED = (("GET", r"/pulls/\d+"), ("GET", r"/pulls/\d+/(files|reviews)"),
+ALLOWED = (("GET", r"/pulls/\d+"), ("GET", r"/pulls/\d+/(files|reviews|commits)"),
            ("GET", r"/compare/[0-9a-f]+\.\.\.[0-9a-f]+"),
            ("GET", r"/contents/(certifiers\.json|seasons/[^/]+/results\.json)"))
 
@@ -135,7 +157,8 @@ def check_pull(reader, number: int) -> tuple[list[str], list[str]]:
         files.pop(CERTIFIERS_FILE, None)
     certifiers = certification.parse_certifiers(json.loads(trusted))
     reviews = reader.pages(f"/pulls/{number}/reviews")
-    return evaluate(files, (pull.get("user") or {}).get("login"), reviews, head, certifiers), relevant
+    commits = reader.pages(f"/pulls/{number}/commits")
+    return evaluate(files, (pull.get("user") or {}).get("login"), reviews, head, certifiers, commits), relevant
 
 
 def main() -> int:

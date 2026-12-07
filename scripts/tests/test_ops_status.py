@@ -288,7 +288,12 @@ class TestRollingIssue(unittest.TestCase):
                                       ops.info("t", "j", "news")), "issue #1 unchanged")
         self.assertEqual(len(self.writes()), count)
         self.assertEqual(self.publish(one, ops.action("t", "failed:y", "y failed")), "updated issue #1")
-        self.assertEqual(self.publish(), "updated issue #1")
+        # Once all actions clear, the issue closes so the next incident reopens and notifies watchers.
+        self.assertEqual(self.publish(), "closed issue #1")
+        self.assertEqual(self.github.issues[0]["state"], "closed")
+        self.assertEqual(self.publish(), "issue #1 unchanged")
+        self.assertEqual(self.publish(ops.action("t", "overdue:z", "z is overdue")), "updated issue #1")
+        self.assertEqual(self.github.issues[0]["state"], "open")
         self.assertIn("report", self.github.issues[0]["body"])
         self.assertEqual(len(self.github.issues), 1)
 

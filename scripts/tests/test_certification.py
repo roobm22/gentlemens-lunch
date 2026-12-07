@@ -102,10 +102,32 @@ class TestDataRule(unittest.TestCase):
         # reviewed. Who may certify, and the gate itself, stay with the certifier alone.
         results = rules.pop("seasons/*/results.json")
         self.assertEqual(results, accounts | {"@jackheaps98"})
-        self.assertGreaterEqual(set(rules), {"certifiers.json", ".github/CODEOWNERS",
-                                             "scripts/certification.py", "scripts/certification_check.py"})
+        self.assertGreaterEqual(set(rules), {
+            "certifiers.json", "history.json", ".github/CODEOWNERS", ".github/workflows/",
+            "scripts/certification.py", "scripts/certification_check.py", "scripts/github_api.py",
+            "scripts/glcore.py", "scripts/check_publication.py", "scripts/public_archive_lib.py",
+            "scripts/d1_scoring_bridge.py", "scripts/release-checks.sh",
+        })
         for path, owned_by in rules.items():
             self.assertEqual(owned_by, accounts, path)
+
+    def test_post_gl26_non_final_statuses_are_strictly_gated(self):
+        # Cancelled and postponed rulings require certification after GL26.
+        for status in ("cancelled", "postponed"):
+            with self.subTest(uncertified=status):
+                with self.assertRaisesRegex(certification.CertificationError, "has no certification block"):
+                    self.score({"cup": {"status": status}})
+            with self.subTest(certified=status):
+                scored = self.score({"cup": {"status": status, "certification": CERTIFICATION}})
+                self.assertEqual(scored["current"], {"p1": 0, "p2": 0, "p3": 0})
+        # Live, omitted, or unknown statuses are refused after GL26.
+        for bad in ({"status": "live", "winner": "Cats"}, {"winner": "Cats"}, {"status": "unofficial"}):
+            with self.subTest(bad=bad):
+                with self.assertRaisesRegex(certification.CertificationError, "not allowed after GL26"):
+                    self.score({"cup": bad})
+        # Silent removal of a certified cancelled ruling is also refused.
+        cancelled = {"status": "cancelled", "certification": CERTIFICATION}
+        self.assertTrue(certification.correction_problems(cancelled, None))
 
     def test_checked_in_results_pass(self):
         self.assertEqual(certification.repository_problems(REPO), [])
@@ -279,6 +301,11 @@ class TestEveryPathIsGated(PathCase):
         self.build()
         self.assertRefused("history.json names a champion for GL99")
         self.put({"cup": certify(FINAL)["cup"], "prop": {"status": "cancelled"}}, status="final")
+        with self.assertRaises(certification.CertificationError):
+            glcore.score_season_data(self.read("seasons/GL99/season.json"), picks(),
+                                     self.read("seasons/GL99/results.json"), None)
+        self.put({"cup": certify(FINAL)["cup"], "prop": {"status": "cancelled", "certification": CERTIFICATION}},
+                 status="final")
         self.build()
         self.assertFalse(any("history.json" in e for e in self.check()["errors"]))
 
@@ -397,18 +424,57 @@ def review(login, state="APPROVED", sha=HEAD):
     return {"user": {"login": login}, "state": state, "commit_id": sha}
 
 
+def commit(author, committer=None, verified=False):
+    return {
+        "author": {"login": author} if author else None,
+        "committer": {"login": committer or author} if (committer or author) else None,
+        "commit": {"verification": {"verified": verified}},
+    }
+
+
 class TestPullRequestCheck(unittest.TestCase):
-    def run_check(self, before, after, author="someone-else", reviews=(), certifiers=CERTIFIERS, path=PATH):
-        return check.evaluate({path: (before, after)}, author, list(reviews), HEAD, certifiers)
+    def run_check(self, before, after, author="someone-else", reviews=(), certifiers=CERTIFIERS, path=PATH,
+                  commits=None):
+        return check.evaluate({path: (before, after)}, author, list(reviews), HEAD, certifiers, commits=commits)
 
     def certification_added(self, **kwargs):
         return self.run_check(text({}), text({"cup": certify(FINAL)["cup"]}), **kwargs)
 
     def test_the_certifier_as_author_or_approver_passes(self):
         self.assertEqual(self.certification_added(author="Certifier-Account"), [])
+        self.assertEqual(self.certification_added(
+            author="Certifier-Account", commits=[commit("certifier-account")]), [])
+        self.assertEqual(self.certification_added(
+            author="Certifier-Account", commits=[commit("certifier-account", "web-flow", verified=True)]), [])
         self.assertEqual(self.certification_added(reviews=[review("certifier-account")]), [])
         self.assertEqual(self.certification_added(
             reviews=[review("certifier-account"), review("certifier-account", "COMMENTED")]), [])
+
+    def test_collaborator_commit_on_certifier_pr_requires_explicit_approval(self):
+        mixed = [commit("certifier-account"), commit("jackheaps98")]
+        errors = self.certification_added(author="certifier-account", commits=mixed)
+        self.assertTrue(any("must open this pull request" in e for e in errors), errors)
+        # Unverified web-flow or mismatched committer is also refused without explicit approval.
+        spoofed = [commit("certifier-account", "jackheaps98")]
+        self.assertTrue(self.certification_added(author="certifier-account", commits=spoofed))
+        unverified_web = [commit("certifier-account", "web-flow", verified=False)]
+        self.assertTrue(self.certification_added(author="certifier-account", commits=unverified_web))
+        # Explicit approval on HEAD by the certifier satisfies the check.
+        self.assertEqual(self.certification_added(
+            author="certifier-account", commits=mixed, reviews=[review("certifier-account")]), [])
+
+    def test_uncertified_cancelled_postponed_or_live_fails_pr_check(self):
+        for entry in ({"status": "cancelled"}, {"status": "postponed"},
+                      {"status": "live", "winner": "Cats"}, {"winner": "Cats"}):
+            with self.subTest(entry=entry):
+                errors = self.run_check(text({}), text({"cup": entry}), author="someone-else")
+                self.assertTrue(errors, entry)
+                self.assertTrue(any("must open this pull request" in e for e in errors), errors)
+        # Certified cancelled ruling by the certifier passes.
+        certified_cancel = {"status": "cancelled", "certification": CERTIFICATION}
+        self.assertEqual(self.run_check(text({}), text({"cup": certified_cancel}),
+                                        author="certifier-account",
+                                        commits=[commit("certifier-account")]), [])
 
     def test_the_second_code_owner_cannot_certify(self):
         configured = certification.load_certifiers()
@@ -427,7 +493,7 @@ class TestPullRequestCheck(unittest.TestCase):
                         [review("certifier-account", "DISMISSED")], [review("certifier-account", "COMMENTED")]):
             with self.subTest(reviews=reviews):
                 errors = self.certification_added(reviews=reviews)
-                self.assertTrue(any("must open this pull request or approve" in e for e in errors), errors)
+                self.assertTrue(any("must open this pull request" in e and "approve" in e for e in errors), errors)
 
     def test_an_uncertified_or_unlisted_final_fails_even_for_the_certifier(self):
         errors = self.run_check(text({}), text(FINAL), author="certifier-account")
@@ -458,8 +524,9 @@ class TestPullRequestCheck(unittest.TestCase):
 
 
 class FakeReader:
-    def __init__(self, files, changed, author="someone-else", reviews=()):
+    def __init__(self, files, changed, author="someone-else", reviews=(), commits=None):
         self.files, self.changed, self.author, self.reviews = files, changed, author, list(reviews)
+        self.commits = [commit(author)] if commits is None else list(commits)
 
     def get(self, path, **params):
         if path.startswith("/compare/"):
@@ -467,7 +534,11 @@ class FakeReader:
         return {"head": {"sha": HEAD}, "base": {"sha": "tip"}, "user": {"login": self.author}}
 
     def pages(self, path):
-        return self.reviews if path.endswith("/reviews") else self.changed
+        if path.endswith("/reviews"):
+            return self.reviews
+        if path.endswith("/commits"):
+            return self.commits
+        return self.changed
 
     def text(self, path, ref):
         return self.files.get((path, ref))
@@ -518,6 +589,8 @@ class TestPullRequestReading(unittest.TestCase):
                 answer = [{"filename": "seasons/GL27/results.json", "status": "modified"}]
             elif path == "/pulls/7/reviews":
                 answer = [review("certifier-account", sha=head)]
+            elif path == "/pulls/7/commits":
+                answer = [commit("someone")]
             elif path.startswith("/compare/"):
                 answer = {"merge_base_commit": {"sha": "c" * 40}}
             elif path.endswith("certifiers.json"):
@@ -529,7 +602,7 @@ class TestPullRequestReading(unittest.TestCase):
         errors, checked = check.check_pull(check.Reader("o/r", "t", opener=opener), 7)
         self.assertEqual((errors, checked), ([], ["seasons/GL27/results.json"]))
         self.assertEqual({method for method, _ in asked}, {"GET"})
-        self.assertEqual(len(asked), 7)
+        self.assertEqual(len(asked), 8)
 
     def test_the_reader_only_gets(self):
         seen = []
