@@ -187,7 +187,9 @@ table { width: 100%; border-collapse: collapse; }
 .proj-table th, .proj-table td { padding-inline: 5px; }
 .proj-table .name { overflow-wrap: anywhere; }
 .proj-player { align-self: start; }
-.proj-player summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; min-height: 32px; align-items: center; cursor: pointer; font-weight: 700; }
+.proj-player summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; min-height: 44px; align-items: center; cursor: pointer; font-weight: 700; }
+.proj-player summary::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 4px; border-right: 1.8px solid var(--muted); border-bottom: 1.8px solid var(--muted); transform: translateY(-2px) rotate(45deg); flex: none; }
+.proj-player[open] summary::after { transform: translateY(1px) rotate(-135deg); }
 .proj-pts { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 @media (max-width: 480px) { .proj-table th { letter-spacing: 0; font-size: .7rem; } }
 

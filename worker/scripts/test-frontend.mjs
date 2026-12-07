@@ -278,8 +278,12 @@ async function checkProjectionsView() {
   assert.match(html, /No estimate: buy and sell prices too far apart/);
   assert.match(html, /Oldest price used: /);
   assert.match(html, /Some prices are stale\./);
+  assert.doesNotMatch(html, /The prices behind these projections are stale\./, "do not duplicate stale warning");
   assert.match(html, /Not in the totals[\s\S]*Waiting Cup[\s\S]*awaiting the official result/);
   assert.doesNotMatch(html, /kalshi|Source:/i, "no provider is named without permission");
+
+  const uncovered = await runProjectionsPage({ extra: { covered_questions: [], ranked: false } });
+  assert.match(uncovered.html, /Synthetic One<\/td>\s*<td class="num">3<\/td>\s*<td class="num">—<\/td>\s*<td class="num big">—<\/td>/);
 
   const attributed = await runProjectionsPage({ extra: { source_label: "Synthetic Exchange" } });
   assert.match(attributed.html, /Source: Synthetic Exchange/);

@@ -137,6 +137,13 @@ class _Priced:
             failed = [e for e in self.finalists if not e.usable]
             if failed:  # the runner-up sources stand or fall together
                 self.runner_up_failure = (failed[0].state, f"runner-up markets: {failed[0].reason}")
+            else:
+                # Every quote across winner and finalist events must come from one observation window.
+                all_times = [p.retrieved_at for e in (self.top, *self.finalists)
+                             for p in e.own.values() if p.retrieved_at is not None]
+                if len(all_times) >= 2 and not prob._same_window(all_times, settings):
+                    self.runner_up_failure = (
+                        prob.INCONSISTENT, "winner and finalist quotes come from different observation windows")
 
     def runner_up(self, cat: dict, answer: str, win: prob.Probability) -> prob.Probability:
         if self.runner_up_failure:
@@ -220,6 +227,7 @@ def project(season: dict[str, Any], picks: dict | None, results: dict | None, ma
     withdrawn = set(season.get("withdrawn_dnp_players") or [])
 
     questions, rows, observed = [], {p: [] for p in players}, {p: [] for p in players}
+    observed_by_q: dict[str, dict[str, list[dt.datetime]]] = {p: {} for p in players}
     for cat, official in zip(season["categories"], scored["categories"]):
         cid = cat["id"]
         status, reason = _question_status(cat, results.get(cid), event_states.get(cid), now)
@@ -242,7 +250,10 @@ def project(season: dict[str, Any], picks: dict | None, results: dict | None, ma
             else:
                 row = _row(UNAVAILABLE, reason, unavailable_state=status)
             rows[player].append({"id": cid, **row})
-            observed[player] += [p.observed_at for p in used]
+            times = [p.observed_at for p in used]
+            observed[player] += times
+            if times:
+                observed_by_q[player][cid] = times
         questions.append({"id": cid, "name": cat.get("name", cid), "status": status, "reason": reason})
 
     # The comparable set: unresolved questions every contestant has full (or certain-zero) data for.
@@ -301,7 +312,11 @@ def project(season: dict[str, Any], picks: dict | None, results: dict | None, ma
             tied = i and entry["projected_total"] == entries[i - 1]["projected_total"]
             entry["rank"] = entries[i - 1]["rank"] if tied else i + 1
 
-    everyone = [t for p in players for t in observed[p]]
+    # Top-level freshness reflects the covered questions that drive totals (falling back to all
+    # used observations only when no question is covered), so an aging partial market cannot
+    # expire fresh covered standings.
+    covered_times = [t for p in players for qid in covered for t in observed_by_q[p].get(qid, ())]
+    everyone = covered_times or [t for p in players for t in observed[p]]
     oldest = min(everyone, default=None)
     return {
         "season": season.get("id"),
