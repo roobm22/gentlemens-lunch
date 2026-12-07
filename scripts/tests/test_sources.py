@@ -380,13 +380,21 @@ class TestObservations(RegistryCase):
         self.assertEqual(got["cap"]["value"], 1000)
 
     def test_market_hours_follow_the_calendar(self):
-        # Tue 2027-03-02: retrieved 09:00 ET, before the 09:30 open; judged at 10:00 ET.
-        aaa = self.derive(self.prices())["aaa"]
+        # Tue 2027-03-02: observed 09:00 ET, before the 09:30 open; judged at 10:00 ET.
+        prices = self.prices(observations={"latest": {"AAA": {"observed_at": "2027-03-02T14:00+00:00",
+                                                              "provider": FEED, "role": "primary"}}})
+        aaa = self.derive(prices)["aaa"]
         self.assertEqual(aaa["freshness"], "fresh")
+        # Without an observation time, trading-hours freshness stays unknown instead of guessing from retrieval.
+        untimed = self.derive(self.prices())["aaa"]
+        self.assertEqual(untimed["freshness"], "unknown")
+        self.assertIn("observation time unknown", untimed["reason"])
 
     def test_dates_outside_the_calendar_are_unknown(self):
         self.reg["calendars"]["coverage"] = {"from": "2028-01-01", "to": "2028-12-31"}
-        aaa = self.derive(self.prices())["aaa"]
+        prices = self.prices(observations={"latest": {"AAA": {"observed_at": "2027-03-02T14:00+00:00",
+                                                              "provider": FEED, "role": "primary"}}})
+        aaa = self.derive(prices)["aaa"]
         self.assertEqual(aaa["freshness"], "unknown")
         self.assertIn("calendar", aaa["reason"])
 

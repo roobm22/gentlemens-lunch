@@ -70,13 +70,14 @@ jobs:
         continue-on-error: true
         run: python scripts/market_report.py
       - name: Decide whether this run writes back to main
-        # Daily and manual runs do. An hourly run does only when it raised a new flag.
+        # Daily and manual runs do. An hourly run does when it raised a new flag or main missed a daily commit.
         id: writeback
         env:
           DAILY: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '30 21 * * *' }}
           NEW_FLAGS: ${{ steps.report.outputs.new_flags }}
+          STALE_COMMIT: ${{ steps.report.outputs.stale_commit }}
         run: |
-          if [ "$DAILY" = "true" ] || [ "$NEW_FLAGS" = "true" ]; then writeback=true; else writeback=false; fi
+          if [ "$DAILY" = "true" ] || [ "$NEW_FLAGS" = "true" ] || [ "$STALE_COMMIT" = "true" ]; then writeback=true; else writeback=false; fi
           echo "writeback=$writeback" >> "$GITHUB_OUTPUT"
       - name: Build site data
         run: python scripts/build.py
