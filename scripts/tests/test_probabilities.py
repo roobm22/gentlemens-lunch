@@ -339,6 +339,12 @@ class TestRunnerUp(unittest.TestCase):
         self.assertEqual(self.derive(0.2, 0.5, minutes_ago=100).state, "inconsistent")
         self.assertEqual(self.derive(0.2, 0.5, minutes_ago=60, updated_time=at(300)).state, "stale")
 
+    def test_eliminated_finalist_with_open_positive_win_is_inconsistent(self):
+        w = P.market_probability([quote("W", 0.015, bid=0.01, ask=0.02)], SETTINGS, NOW)
+        f = P.market_probability([quote("F", 0.01, status="settled", result="no")], SETTINGS, NOW)
+        result = P.derive_runner_up(w, f, SETTINGS)
+        self.assertEqual((result.state, result.value), ("inconsistent", None))
+
 
 class TestSettings(unittest.TestCase):
     def test_defaults_load(self):

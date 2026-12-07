@@ -194,9 +194,27 @@ def assess(kind: str, games: list[sp.Game], event: dict) -> dict:
 
 # ---------------------------------------------------------------- candidates
 
-def canonical_name(raw: Any, cat: dict, table: dict | None = None) -> tuple[str | None, str | None]:
+def known_ballot_options(root: Path, season_id: str) -> dict[str, list[str]]:
+    """Public ballot option lists from site/data/<ID>-inputs.json, if present. Reads no picks."""
+    data = glcore.load_json(root / "site" / "data" / f"{season_id}-inputs.json")
+    if not isinstance(data, dict):
+        return {}
+    out: dict[str, list[str]] = {}
+    for cid, spec in data.items():
+        if not isinstance(spec, dict) or not isinstance(spec.get("options"), list):
+            continue
+        names = [o["name"] if isinstance(o, dict) and isinstance(o.get("name"), str) else o
+                 for o in spec["options"]]
+        names = [n.strip() for n in names if isinstance(n, str) and n.strip()]
+        if names:
+            out[cid] = names
+    return out
+
+
+def canonical_name(raw: Any, cat: dict, table: dict | None = None,
+                   options: list[str] | None = None) -> tuple[str | None, str | None]:
     """(the pool's spelling, problem). Exact matches only: the reviewed name table, the question's
-    choices and the alias files, ignoring case and accents. Nothing is guessed."""
+    choices (or public ballot options) and the alias files, ignoring case and accents. Nothing is guessed."""
     text = str(raw or "").strip()
     if not text:
         return None, "no name reported"
@@ -205,7 +223,7 @@ def canonical_name(raw: Any, cat: dict, table: dict | None = None) -> tuple[str 
     if len(mapped) > 1:
         return None, f"'{text}' maps to more than one name"
     name = mapped.pop() if mapped else text
-    choices = cat.get("choices")
+    choices = cat.get("choices") or options
     if not choices:
         return glcore.canon(name, cat), None
     matches = [c for c in choices if glcore.same(name, c, cat)]
@@ -215,7 +233,7 @@ def canonical_name(raw: Any, cat: dict, table: dict | None = None) -> tuple[str 
 
 
 def build_candidate(season_id: str, cat: dict, event: dict, source: dict, seen: dict,
-                    now: dt.datetime) -> dict:
+                    now: dt.datetime, options: list[str] | None = None) -> dict:
     """A proposed result with its validation. `source` is {"provider", "label", "url", "names",
     "market"}; `seen` is a final observation. Nothing is scored and no pick is involved."""
     invalid, review = [], []
@@ -230,7 +248,7 @@ def build_candidate(season_id: str, cat: dict, event: dict, source: dict, seen: 
         if raw in (None, "", []):
             invalid.append(f"no {label} reported")
             return None
-        found, problem = canonical_name(raw, cat, source.get("names"))
+        found, problem = canonical_name(raw, cat, source.get("names"), options)
         if problem:
             review.append(problem)
             return str(raw)  # kept as reported, for the person who reviews it
@@ -271,14 +289,19 @@ def build_candidate(season_id: str, cat: dict, event: dict, source: dict, seen: 
         invalid.append("dated far from the expected date: another season or event?")
     if seen.get("awarded"):
         review.append("the result was awarded rather than played")
+    free_text_reminder = None
     if cat.get("type") in ("winner_runnerup", "exact") and not cat.get("choices"):
-        notes.append("Free-text question: check the pool's spelling of these names before certifying.")
+        free_text_reminder = "Free-text question: check the pool's spelling of these names before certifying."
+        if not options:
+            notes.append(free_text_reminder)
     notes += event.get("unresolved") or []
 
     status = "invalid" if invalid else "needs_review" if review else "valid"
     out["validation"] = {"status": status, "problems": invalid + review}
-    out["ambiguities"] = notes
+    # When ballot options verified every reported name, keep the free-text spelling reminder in
+    # ambiguities for the reviewer without blocking a draft proposal PR on its own.
     out["requires_manual_review"] = bool(invalid or review or notes)
+    out["ambiguities"] = notes + ([free_text_reminder] if free_text_reminder and options else [])
     return out
 
 
@@ -426,7 +449,7 @@ def describe(error: Exception) -> str:
 
 
 def read_source(registry: dict, season_id: str, cat: dict, event: dict, spec: dict, key: str,
-                now: dt.datetime, get, sleep) -> Report:
+                now: dt.datetime, get, sleep, options: list[str] | None = None) -> Report:
     pid = spec["provider"]
     adapter = sp.ADAPTERS[spec["adapter"]]
     try:
@@ -439,7 +462,7 @@ def read_source(registry: dict, season_id: str, cat: dict, event: dict, spec: di
             market = (pid == (registry.get("probability") or {}).get("provider")) or "data_use" in provider
             source = {"provider": pid, "label": provider.get("label") or provider["name"],
                       "url": provider["url"], "names": spec.get("names"), "market": market}
-            candidate = build_candidate(season_id, cat, event, source, seen, now)
+            candidate = build_candidate(season_id, cat, event, source, seen, now, options=options)
         return Report(pid, seen, candidate, None)
     except Exception as e:  # noqa: BLE001 (one source's failure must not stop the others)
         return Report(pid, None, None, describe(e))
@@ -457,11 +480,12 @@ def ready_sources(registry: dict, event: dict, env: dict) -> list[tuple[dict, st
 
 
 def refresh(registry: dict, season: dict, results: dict, status: dict, now: dt.datetime, env: dict,
-            get=sp.get_json, sleep=time.sleep) -> dict:
+            get=sp.get_json, sleep=time.sleep, known_options: dict[str, list[str]] | None = None) -> dict:
     """The new status for one season. Nothing is read from or written to disk; `results` is only
     consulted, to leave certified, cancelled and postponed questions alone."""
     sid = season["id"]
     categories = {c["id"]: c for c in season["categories"]}
+    known_options = known_options or {}
     out = copy.deepcopy(status)
     for eid, event in event_status.season_events(registry, sid).items():
         cat = categories[event["category_id"]]
@@ -474,7 +498,9 @@ def refresh(registry: dict, season: dict, results: dict, status: dict, now: dt.d
         entry = copy.deepcopy(previous)
         ready = ready_sources(registry, event, env)
         if ready and due_to_check(event, entry, now):
-            reports = [read_source(registry, sid, cat, event, spec, key, now, get, sleep) for spec, key in ready]
+            options = known_options.get(cat["id"])
+            reports = [read_source(registry, sid, cat, event, spec, key, now, get, sleep, options=options)
+                       for spec, key in ready]
             entry = merge(entry, reports, now)
         entry = apply_calendar(entry, event, now)
         entry["flags"] = flags_for(entry, event, now)
@@ -559,7 +585,8 @@ def run(root: Path, now: dt.datetime, env: dict, get=sp.get_json, sleep=time.sle
         # An unusable stored file stops the run before anything is overwritten.
         status = event_status.load(season_dir, sid, registry)
         results = glcore.load_json(season_dir / "results.json", {}) or {}
-        new = refresh(registry, season, results, status, now, env, get, sleep)
+        new = refresh(registry, season, results, status, now, env, get, sleep,
+                      known_options=known_ballot_options(root, sid))
         found = event_status.problems(new, sid, registry)
         if found:
             raise ValueError("; ".join(found))

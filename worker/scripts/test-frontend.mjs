@@ -146,7 +146,7 @@ async function checkPicksRequireInvitation() {
 
 // Markets tab (Phase 6.2): per-instrument source, time and freshness, judged at viewing time.
 // All data here is synthetic.
-async function runMarketsPage(schedule) {
+async function runMarketsPage(schedule, extra = {}) {
   const hours = (n) => new Date(Date.now() + n * 3600e3).toISOString();
   const quote = (extra) => ({ available: true, observed_at: hours(-1), retrieved_at: hours(-1), source: "Synthetic Feed",
     backup: false, retained: false, stale_after: hours(1), closed_from: null, closed_until: null, ...extra });
@@ -154,7 +154,7 @@ async function runMarketsPage(schedule) {
     points: [5, 3, 1], result: market.latest === undefined ? {} : { value: market.latest }, picks: {}, points_awarded: {}, detail: {}, market });
   const season = {
     generated_at: hours(-1), prices_as_of: hours(-2),
-    prices_refresh: { status: "partial", schedule, retained: ["latest:CCC"] },
+    prices_refresh: { status: "partial", schedule, retained: ["latest:CCC"], missing: ["latest:DDD"] },
     season: { id: "GL99", year: 2027, status: "active", settlement_date: "2027-12-23", players: [] },
     players: [], market_caps: { AAA: 2e12 }, today: {},
     categories: [
@@ -168,7 +168,7 @@ async function runMarketsPage(schedule) {
         market: { quotes: [{ symbol: "AAA", value: 2e12, ...quote({}) }, { symbol: "BBB", value: null, available: false }] } },
       { ...closest("rate", { reference_check: { ...quote({}), value: 4, effective_date: "2026-09-17" } }), unit: "rate", status: "pending" },
     ],
-    standings_current: [], standings_projected: [], champions: [],
+    standings_current: [], standings_projected: [], champions: [], ...extra,
   };
   const index = { active: "GL99", seasons: [{ id: "GL99", title: "GL99", status: "active", settlement_date: "2027-12-23" }], players: {}, history: [] };
   const location = { hash: "#markets" };
@@ -199,10 +199,15 @@ async function checkMarketsFreshness() {
   assert.match(card("caps"), /AAA<\/b><span>\$2\.00T<\/span><span class="quote-badge fresh">/);
   assert.match(card("caps"), /BBB<\/b><span>—<\/span><span class="quote-badge unavailable">/);
   assert.match(card("rate"), /upper bound of 4% \(since Sep 17, 2026\).*For information only/);
-  assert.match(html, /could not refresh 1 quote/);
+  assert.match(html, /The latest update was incomplete: 1 quote shows its last known value; 1 quote is unavailable\./);
   assert.match(html, /about once an hour; a check can run late or be skipped/);
   assert.doesNotMatch(html, /update automatically each day/);
   assert.match(foot, /oldest market price retrieved/);
+  const failedNoAsOf = await runMarketsPage("daily", {
+    prices_as_of: null,
+    prices_refresh: { status: "failed", schedule: "daily", retained: [], missing: ["latest:AAA", "latest:BBB"] },
+  });
+  assert.match(failedNoAsOf.html, /The latest update was incomplete: 2 quotes are unavailable\./);
   const daily = await runMarketsPage("daily");
   assert.match(daily.html, /checked once a day, after the US market closes/);
   assert.doesNotMatch(daily.html, /once an hour/);
@@ -273,8 +278,12 @@ async function checkProjectionsView() {
   assert.match(html, /No estimate: buy and sell prices too far apart/);
   assert.match(html, /Oldest price used: /);
   assert.match(html, /Some prices are stale\./);
+  assert.doesNotMatch(html, /The prices behind these projections are stale\./, "do not duplicate stale warning");
   assert.match(html, /Not in the totals[\s\S]*Waiting Cup[\s\S]*awaiting the official result/);
   assert.doesNotMatch(html, /kalshi|Source:/i, "no provider is named without permission");
+
+  const uncovered = await runProjectionsPage({ extra: { covered_questions: [], ranked: false } });
+  assert.match(uncovered.html, /Synthetic One<\/td>\s*<td class="num">3<\/td>\s*<td class="num">—<\/td>\s*<td class="num big">—<\/td>/);
 
   const attributed = await runProjectionsPage({ extra: { source_label: "Synthetic Exchange" } });
   assert.match(attributed.html, /Source: Synthetic Exchange/);

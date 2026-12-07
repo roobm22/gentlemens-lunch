@@ -120,9 +120,12 @@ def projection_states(registry: dict | None, season_id: str, status: dict, now: 
     out = {}
     for eid, event in season_events(registry, season_id).items():
         entry = (status.get("events") or {}).get(eid)
+        finish = instant(event.get("expected_completion"))
         if not entry:
+            if finish is not None:
+                out[event["category_id"]] = "scheduled" if now < finish else "completed"
             continue
-        state, finish = entry.get("state"), instant(event.get("expected_completion"))
+        state = entry.get("state")
         if state in OVER_STATES or entry.get("candidate"):
             mapped = "completed"
         elif state == "postponed":

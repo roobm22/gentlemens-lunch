@@ -89,15 +89,16 @@ jobs:
           FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
         run: python scripts/sports_results.py
       - name: Decide whether this run writes back to main
-        # Daily and manual runs do. An hourly run does only when it raised a new flag or an
-        # event's reported state, candidate or flags changed.
+        # Daily and manual runs do. An hourly run does when it raised a new flag, main missed a
+        # daily commit, or an event's reported state, candidate or flags changed.
         id: writeback
         env:
           DAILY: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '30 21 * * *' }}
           NEW_FLAGS: ${{ steps.report.outputs.new_flags }}
+          STALE_COMMIT: ${{ steps.report.outputs.stale_commit }}
           EVENTS_CHANGED: ${{ steps.sports.outputs.changed }}
         run: |
-          if [ "$DAILY" = "true" ] || [ "$NEW_FLAGS" = "true" ] || [ "$EVENTS_CHANGED" = "true" ]; then writeback=true; else writeback=false; fi
+          if [ "$DAILY" = "true" ] || [ "$NEW_FLAGS" = "true" ] || [ "$STALE_COMMIT" = "true" ] || [ "$EVENTS_CHANGED" = "true" ]; then writeback=true; else writeback=false; fi
           echo "writeback=$writeback" >> "$GITHUB_OUTPUT"
       - name: Build site data
         run: python scripts/build.py

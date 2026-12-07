@@ -1418,12 +1418,17 @@
     const cats = d.categories.filter((c) => (c.group === "Markets" || c.type === "closest" || c.type === "ranking") && c.unit !== "date" && !isCategoryCancelled(c) && !isCategoryRedacted(c));
     const refresh = d.prices_refresh || {};
     const kept = (refresh.retained || []).length;
-    const partial = (refresh.status === "partial" || refresh.status === "failed") && kept
-      ? ` The latest update could not refresh ${kept} quote${kept === 1 ? "" : "s"}; ${kept === 1 ? "it shows its" : "they show their"} last known value.` : "";
+    const missed = (refresh.missing || []).length;
+    const degraded = refresh.status === "partial" || refresh.status === "failed";
+    const refreshIssues = [];
+    if (degraded && kept) refreshIssues.push(`${kept} quote${kept === 1 ? "" : "s"} ${kept === 1 ? "shows its" : "show their"} last known value`);
+    if (degraded && missed) refreshIssues.push(`${missed} quote${missed === 1 ? " is" : "s are"} unavailable`);
+    const partial = refreshIssues.length ? ` The latest update was incomplete: ${refreshIssues.join("; ")}.` : "";
     const cadence = refresh.schedule === "hourly"
       ? "Prices are checked about once an hour; a check can run late or be skipped."
       : "Prices are checked once a day, after the US market closes.";
-    const asOf = d.prices_as_of && isActive() ? `<p class="note">${cadence} Each quote shows its own time and can be delayed (oldest retrieval: ${esc(fmtStamp(d.prices_as_of))}).${partial} Final numbers are locked in on ${esc(fmtDate(d.season.settlement_date))}.</p>` : "";
+    const oldest = d.prices_as_of ? ` (oldest retrieval: ${esc(fmtStamp(d.prices_as_of))})` : "";
+    const asOf = (d.prices_as_of || partial) && isActive() ? `<p class="note">${cadence} Each quote shows its own time and can be delayed${oldest}.${partial} Final numbers are locked in on ${esc(fmtDate(d.season.settlement_date))}.</p>` : "";
     const startNote = d.prices_start_date ? ` "Start" is the price on ${esc(fmtDate(d.prices_start_date))}, when picks closed.` : "";
     return `<p class="note">${isActive() ? "How close everyone is right now." : "Where everyone finished."}${startNote}</p>${asOf}<div class="grid two" style="margin-top:12px">${cats.map(marketCard).join("")}</div>`;
   }
@@ -1522,10 +1527,12 @@
     const covered = new Set(p.covered_questions);
     const cats = Object.fromEntries(d.categories.map((c) => [c.id, c]));
     const coverage = (e) => `${e.covered_questions} of ${e.unsettled_questions} unsettled questions`;
+    const serverWarnings = expired ? [] : p.warnings || [];
+    const hasStaleWarning = serverWarnings.some((w) => /stale/i.test(w));
     const warnings = [
       expired ? "These projections are out of date, so estimates are hidden." : "",
-      stale ? "The prices behind these projections are stale." : "",
-      ...(expired ? [] : p.warnings || []),
+      stale && !hasStaleWarning ? "The prices behind these projections are stale." : "",
+      ...serverWarnings,
     ].filter(Boolean);
     const intro = `<div class="card" style="margin-top:12px"><h3>Expected points</h3>
       <p class="proj-disclaimer"><b>${PROJECTION_DISCLAIMER}</b></p>
@@ -1535,12 +1542,13 @@
       ${warnings.map((w) => `<p class="proj-warn">${esc(w)}</p>`).join("")}</div>`;
 
     const ranked = p.ranked && !expired;
+    const hideTotals = expired || !p.covered_questions.length;
     const body = p.players.map((e) => `<tr>
         ${ranked ? `<td class="rank">${e.rank}</td>` : ""}
         <td class="name">${esc(playerName(e.player))}</td>
         <td class="num">${e.actual}</td>
-        <td class="num">${expired ? "—" : expectedPts(e.expected_remaining)}</td>
-        <td class="num big">${expired ? "—" : expectedPts(e.projected_total)}</td></tr>`).join("");
+        <td class="num">${hideTotals ? "—" : expectedPts(e.expected_remaining)}</td>
+        <td class="num big">${hideTotals ? "—" : expectedPts(e.projected_total)}</td></tr>`).join("");
     const table = `<div class="card" style="margin-top:12px"><table class="standings proj-table"><thead><tr>${ranked ? "<th>#</th>" : ""}
       <th>Player</th><th class="num">Actual</th><th class="num">Expected</th><th class="num">Projected</th></tr></thead><tbody>${body}</tbody></table>
       <p class="note"><b>Actual</b> is certified points. <b>Expected</b> is what the covered questions are worth on average. <b>Projected</b> adds the two.</p></div>`;

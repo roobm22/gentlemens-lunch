@@ -17,7 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _fixtures import certify  # noqa: E402
 from _probability_fixtures import (  # noqa: E402
-    NOW, SETTINGS, TEAMS, at, category, change, entry, mapping, picks, quotes, season, settle, without,
+    FINAL, NOW, SETTINGS, TEAMS, WIN, YESNO, at, category, change, entry, mapping, market_id, picks, quote,
+    quotes, season, settle, without,
 )
 import expected_points as ep  # noqa: E402
 import glcore  # noqa: E402
@@ -462,6 +463,36 @@ class TestMarketSettlement(Case):
         row = self.row(out, "p2")
         self.assertEqual((row["state"], row["unavailable_state"]), ("unavailable", "closed_market"))
         self.assertNoEstimate(row)
+
+    def test_aging_partial_question_does_not_poison_covered_freshness(self):
+        # cup is covered with fresh quotes (T - 10m); add a winner_only question (mm) 20h old.
+        mm_cat = {"id": "mm", "name": "MM", "type": "winner_runnerup", "points": [5, 3],
+                  "choices": list(WIN), "date": "2027-06-01"}
+        self.season["categories"].append(mm_cat)
+        for pid, team in (("p1", "Ants"), ("p2", "Bees"), ("p3", "Cats")):
+            self.picks[pid]["mm"] = team
+        self.map["questions"]["mm"] = {
+            "coverage": "winner_only", "verified": True, "outcome_definition_match": "synthetic",
+            "winner": {"event_id": "MM-27", "outcome": "wins_championship",
+                       "markets": {a: f"MM-{a}" for a in WIN}},
+        }
+        old_mm = [quote(f"MM-{a}", mid, minutes_ago=20 * 60) for a, mid in WIN.items()]
+        out = ep.project(self.season, self.picks, {}, self.map, self.quotes + old_mm, self.settings, now=NOW)
+        self.assertEqual(out["covered_questions"], ["cup", "prop"])
+        # Top-level oldest_observation comes from covered questions (10m old), not the 20h-old partial mm.
+        self.assertEqual(out["oldest_observation"], (NOW - dt.timedelta(minutes=10)).isoformat(timespec="seconds"))
+
+    def test_cross_event_observation_window_is_enforced(self):
+        # WIN retrieved at T - 50m, FINAL retrieved at T - 115m -> 65m span > 60m window.
+        rows = [
+            *(quote(market_id("WIN", a), mid, minutes_ago=50) for a, mid in WIN.items()),
+            *(quote(market_id("FINAL", a), mid, minutes_ago=115) for a, mid in FINAL.items()),
+            *(quote(market_id("PROP", a), mid, minutes_ago=10) for a, mid in YESNO.items()),
+        ]
+        out = ep.project(self.season, self.picks, {}, self.map, rows, self.settings, now=NOW)
+        # Winner-only lower bound still works, but runner-up fails window check -> partial, not full.
+        self.assertEqual(self.row(out, "p1", "cup")["state"], "partial")
+        self.assertEqual(out["covered_questions"], ["prop"])
 
 
 class TestPrivacyGate(Case):

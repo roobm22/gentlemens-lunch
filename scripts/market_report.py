@@ -27,8 +27,27 @@ def committed_prices(sid: str) -> dict:
 
 
 def new_flags(current: dict, committed: dict) -> list[dict]:
-    known = {fetch_prices.flag_key(f) for f in committed.get("flags") or []}
-    return [f for f in current.get("flags") or [] if fetch_prices.flag_key(f) not in known]
+    known = {fetch_prices.flag_key(f): f.get("raised_at") for f in committed.get("flags") or []}
+    out = []
+    for flag in current.get("flags") or []:
+        key = fetch_prices.flag_key(flag)
+        if key not in known:
+            out.append(flag)
+        else:
+            prev_at = observations._instant(known[key])
+            curr_at = observations._instant(flag.get("raised_at"))
+            if curr_at and (prev_at is None or curr_at > prev_at):
+                out.append(flag)
+    return out
+
+
+STALE_COMMIT_HOURS = 23
+
+
+def commit_is_stale(committed: dict, now: dt.datetime) -> bool:
+    """True when main's committed prices.json has missed its daily write-back (>23 hours old)."""
+    last = observations._instant((committed.get("refresh") or {}).get("attempted_at"))
+    return last is None or (now - last) >= dt.timedelta(hours=STALE_COMMIT_HOURS)
 
 
 def report(registry: dict, season: dict, prices: dict, committed: dict,
@@ -62,16 +81,18 @@ def report(registry: dict, season: dict, prices: dict, committed: dict,
 
 def main() -> None:
     registry = sources.load_registry()
-    summary, any_new = [], False
+    now = dt.datetime.now(dt.timezone.utc)
+    summary, any_new, any_stale_commit = [], False, False
     for sid in fetch_prices.default_seasons():
         season = load_json(SEASONS / sid / "season.json")
         prices = load_json(SEASONS / sid / "prices.json")
         if prices is None:
             continue
-        lines, warnings, is_new = report(registry, season, prices, committed_prices(sid),
-                                         dt.datetime.now(dt.timezone.utc))
+        committed = committed_prices(sid)
+        lines, warnings, is_new = report(registry, season, prices, committed, now)
         summary += lines + [""]
         any_new = any_new or is_new
+        any_stale_commit = any_stale_commit or commit_is_stale(committed, now)
         for warning in warnings:
             print("::warning::" + warning.replace("\n", " "))
     text = "\n".join(summary) + "\n"
@@ -83,6 +104,7 @@ def main() -> None:
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
             fh.write(f"new_flags={'true' if any_new else 'false'}\n")
+            fh.write(f"stale_commit={'true' if any_stale_commit else 'false'}\n")
 
 
 if __name__ == "__main__":
