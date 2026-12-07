@@ -317,6 +317,8 @@ def derive_runner_up(win: Probability, finalist: Probability, settings: Settings
             return unavailable(source.state, source.reason or "source probability unavailable")
     if not _same_window([win.retrieved_at, finalist.retrieved_at], settings):
         return unavailable(INCONSISTENT, "winner and finalist quotes come from different observation windows")
+    if finalist.state == ELIMINATED and win.state != ELIMINATED and win.value > EPS:
+        return unavailable(INCONSISTENT, "eliminated from final while winner market is still open")
     difference = finalist.value - win.value
     if difference < -settings.runner_up_tolerance - EPS:
         return unavailable(INCONSISTENT, "reaching the final is priced below winning it")

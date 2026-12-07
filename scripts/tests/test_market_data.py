@@ -505,6 +505,57 @@ class TestScoringUnaffected(Case):
         cat = {"type": "ranking", "items": ["AAA", "BBB"], "live": {"kind": "rank_by_market_cap"}}
         self.assertIsNone(glcore.live_value(cat, {"market_caps": {"AAA": 1}}))
 
+    def test_hourly_during_sessions_skips_closed_market_with_closing_quote(self):
+        # Saturday noon ET: NYSE is closed with Friday's 16:00 close; hourly_during_sessions skips it.
+        sat = dt.datetime(2027, 3, 6, 17, 0, tzinfo=dt.timezone.utc)
+        fri_close = dt.datetime(2027, 3, 5, 21, 0, tzinfo=dt.timezone.utc).isoformat()
+        self.reg["instruments"]["aaa"]["refresh_target"] = "hourly_during_sessions"
+        self.reg["instruments"]["bbb"]["refresh_target"] = "hourly"
+        self.reg["instruments"]["bbb"]["calendar"] = "crypto_24x7"
+        self.reg["instruments"]["bbb"]["freshness"] = {"max_age": 2, "basis": "hours"}
+        self.reg["instruments"]["cap"]["refresh_target"] = "hourly_during_sessions"
+        prev = {
+            "as_of": fri_close,
+            "latest": {"AAA": 100.0, "BBB": 200.0},
+            "market_caps": {"AAA": 1000.0},
+            "retrieved_at": {"latest": {"AAA": fri_close, "BBB": fri_close}, "market_caps": {"AAA": fri_close}},
+            "observations": {
+                "latest": {
+                    "AAA": {"observed_at": fri_close, "provider": "yahoo_yfinance", "role": "primary"},
+                    "BBB": {"observed_at": fri_close, "provider": "yahoo_yfinance", "role": "primary"},
+                },
+                "market_caps": {
+                    "AAA": {"observed_at": fri_close, "provider": "yahoo_yfinance", "role": "primary"},
+                },
+            },
+        }
+        feed = Feed({("latest", "BBB"): providers.Quote(205.0, sat - dt.timedelta(minutes=5))})
+        out = self.refresh(prev, sat, feed=feed)
+        self.assertEqual(feed.calls, [("latest", "BBB")])
+        self.assertEqual(out["latest"]["AAA"], 100.0)
+        self.assertEqual(out["latest"]["BBB"], 205.0)
+        self.assertEqual(out["refresh"]["status"], "complete")
+        self.assertEqual(out["refresh"]["retained"], [])
+
+    def test_repeated_unusual_move_triggers_new_flags_and_stale_commit_check(self):
+        t1 = dt.datetime(2027, 3, 2, 15, 0, tzinfo=dt.timezone.utc)
+        t2 = t1 + dt.timedelta(hours=12)
+        committed = {
+            "refresh": {"attempted_at": t1.isoformat()},
+            "flags": [{"type": "unusual_move", "series": "latest", "symbol": "AAA",
+                       "detail": "moved +20%", "raised_at": t1.isoformat()}],
+        }
+        updated = {
+            "refresh": {"attempted_at": t2.isoformat()},
+            "flags": [{"type": "unusual_move", "series": "latest", "symbol": "AAA",
+                       "detail": "moved +25%", "raised_at": t2.isoformat()}],
+        }
+        self.assertEqual(len(market_report.new_flags(updated, committed)), 1)
+        self.assertEqual(market_report.new_flags(committed, committed), [])
+        self.assertFalse(market_report.commit_is_stale(committed, t2))
+        self.assertTrue(market_report.commit_is_stale(committed, t1 + dt.timedelta(hours=24)))
+        self.assertTrue(market_report.commit_is_stale({}, t1))
+
 
 if __name__ == "__main__":
     unittest.main()

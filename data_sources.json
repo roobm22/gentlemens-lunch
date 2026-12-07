@@ -49,9 +49,9 @@
     "eia": {
       "name": "U.S. Energy Information Administration",
       "url": "https://www.eia.gov/",
-      "authentication": {"type": "none"},
+      "authentication": {"type": "free_api_key", "secret_name": "EIA_API_KEY"},
       "rate_limit": "unverified",
-      "terms_summary": "U.S. government publications are in the public domain and may be used and distributed with an acknowledgment. Daily spot prices only for current dates: EIA says NYMEX futures prices after April 5, 2024 are not available. Not wired up.",
+      "terms_summary": "U.S. government publications are in the public domain and may be used and distributed with an acknowledgment. Open Data API v2 requires a free API key. Daily spot prices only for current dates: EIA says NYMEX futures prices after April 5, 2024 are not available. Not wired up.",
       "terms_url": "https://www.eia.gov/about/copyrights_reuse.php",
       "status": "candidate",
       "interim_only": true,
@@ -311,33 +311,47 @@
   },
 
   "calendars": {
-    "coverage": {"from": "2026-01-01", "to": "2027-12-31"},
+    "coverage": {"from": "2026-01-01", "to": "2028-01-31"},
     "nyse": {
       "timezone": "America/New_York", "open": "09:30", "close": "16:00",
       "close_tolerance_minutes": 5,
       "holidays": ["2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19",
                    "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25",
                    "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18",
-                   "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"],
+                   "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24", "2028-01-17"],
       "early_closes": {"2026-11-27": "13:00", "2026-12-24": "13:00", "2027-11-26": "13:00"},
       "source_url": "https://www.nyse.com/trade/hours-calendars",
-      "verified": "2026-12-05 from NYSE. Applied to Nasdaq listings too; Nasdaq's own page was not checked."
+      "verified": "2026-12-05 from NYSE (extended through Jan 2028 for year-end 2027 quotes). Applied to Nasdaq listings too; Nasdaq's own page was not checked."
     },
     "cme_globex_energy": {
       "timezone": "America/New_York", "open": "18:00", "opens_previous_day": true, "close": "17:00",
       "close_tolerance_minutes": 5,
       "holidays": ["2026-01-01", "2026-04-03", "2026-12-25", "2027-01-01", "2027-03-26", "2027-12-24"],
-      "early_closes": {},
+      "early_closes": {
+        "2026-01-19": "14:30", "2026-02-16": "14:30", "2026-05-25": "14:30", "2026-06-19": "14:30",
+        "2026-07-03": "14:30", "2026-09-07": "14:30", "2026-11-26": "14:30", "2026-11-27": "14:45",
+        "2026-12-24": "13:45",
+        "2027-01-18": "14:30", "2027-02-15": "14:30", "2027-05-31": "14:30", "2027-06-18": "14:30",
+        "2027-07-05": "14:30", "2027-09-06": "14:30", "2027-11-25": "14:30", "2027-11-26": "14:45",
+        "2028-01-17": "14:30"
+      },
       "source_url": "https://www.cmegroup.com/trading-hours.html",
-      "verified": "unverified: cmegroup.com refused an automated read. Hours and full closures come from secondary sources. Holiday early halts are left out, so a value can show Stale during one."
+      "verified": "unverified: cmegroup.com refused an automated read. Hours, full closures and standard US holiday early halts (14:30 / 14:45 / 13:45 ET) come from secondary sources."
     },
     "cme_globex_metals": {
       "timezone": "America/New_York", "open": "18:00", "opens_previous_day": true, "close": "17:00",
       "close_tolerance_minutes": 5,
       "holidays": ["2026-01-01", "2026-04-03", "2026-12-25", "2027-01-01", "2027-03-26", "2027-12-24"],
-      "early_closes": {},
+      "early_closes": {
+        "2026-01-19": "14:30", "2026-02-16": "14:30", "2026-05-25": "14:30", "2026-06-19": "14:30",
+        "2026-07-03": "14:30", "2026-09-07": "14:30", "2026-11-26": "14:30", "2026-11-27": "14:45",
+        "2026-12-24": "13:45",
+        "2027-01-18": "14:30", "2027-02-15": "14:30", "2027-05-31": "14:30", "2027-06-18": "14:30",
+        "2027-07-05": "14:30", "2027-09-06": "14:30", "2027-11-25": "14:30", "2027-11-26": "14:45",
+        "2028-01-17": "14:30"
+      },
       "source_url": "https://www.cmegroup.com/trading-hours.html",
-      "verified": "unverified: cmegroup.com refused an automated read. Hours and full closures come from secondary sources. Holiday early halts are left out, so a value can show Stale during one."
+      "verified": "unverified: cmegroup.com refused an automated read. Hours, full closures and standard US holiday early halts (14:30 / 14:45 / 13:45 ET) come from secondary sources."
     },
     "crypto_24x7": {"always_open": true, "verified": "Trades around the clock."},
     "fomc_publication": {
@@ -345,7 +359,8 @@
       "holidays": ["2026-01-01", "2026-01-19", "2026-02-16", "2026-05-25", "2026-06-19", "2026-07-03",
                    "2026-09-07", "2026-10-12", "2026-11-11", "2026-11-26", "2026-12-25",
                    "2027-01-01", "2027-01-18", "2027-02-15", "2027-05-31", "2027-06-18", "2027-07-05",
-                   "2027-09-06", "2027-10-11", "2027-11-11", "2027-11-25", "2027-12-24", "2027-12-31"],
+                   "2027-09-06", "2027-10-11", "2027-11-11", "2027-11-25", "2027-12-24", "2027-12-31",
+                   "2028-01-17"],
       "early_closes": {},
       "source_url": "https://www.federalreserve.gov/aboutthefed/k8.htm",
       "verified": "2026-12-05 from the Federal Reserve K.8 holiday table."

@@ -100,6 +100,11 @@ class TestFutures(FreshnessCase):
         self.assertStates("2027-03-25T17:00", {"2027-03-26T12:00": "closed_market",
                                                "2027-03-28T19:00": "fresh"})
 
+    def test_christmas_eve_early_close(self):
+        # Christmas Eve 2026-12-24 halts at 13:45 ET.
+        self.assertStates("2026-12-24T13:45", {"2026-12-24T15:00": "closed_market",
+                                               "2026-12-25T12:00": "closed_market"})
+
 
 class TestBitcoin(FreshnessCase):
     instrument = "bitcoin_usd"
@@ -127,6 +132,24 @@ class TestFedFunds(FreshnessCase):
         # Columbus Day 2027-10-11: the Fed is closed although stocks trade.
         self.assertEqual(self.check("2027-10-08T17:00", "2027-10-12T17:30"), "fresh")
         self.assertEqual(self.check("2027-10-08T17:00", "2027-10-13T17:01"), "stale")
+
+
+    def test_year_end_2027_calendar_coverage(self):
+        # Calendar extends into Jan 2028 so year-end 2027 quotes and Fed checks do not report unknown.
+        self.assertEqual(self.check("2027-12-29T09:00", "2027-12-30T12:00"), "fresh")
+        self.assertEqual(
+            observations.freshness_of(
+                REGISTRY["instruments"]["aapl_price"], retrieved_at=None, now=et("2027-12-31T20:00"),
+                observed_at=et("2027-12-31T16:00").isoformat(), calendars=REGISTRY["calendars"])[0],
+            "closed_market",
+        )
+
+    def test_untimed_trading_hours_quote_is_unknown(self):
+        state, note = observations.freshness_of(
+            REGISTRY["instruments"]["aapl_price"], retrieved_at=et("2027-03-05T21:00").isoformat(),
+            now=et("2027-03-06T12:00"), observed_at=None, calendars=REGISTRY["calendars"])
+        self.assertEqual(state, "unknown")
+        self.assertIn("observation time unknown", note)
 
 
 class TestMeaningOfFreshness(unittest.TestCase):
