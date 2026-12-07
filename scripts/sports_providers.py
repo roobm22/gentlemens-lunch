@@ -110,11 +110,12 @@ def parse_cfbd(payload: Any) -> list[Game]:
 
 
 def cbbd_url(event: dict, params: dict) -> str:
-    # A window around the title game only: the semifinals two days earlier stay out of it.
-    days = _days_around(event, 1, 2)
+    # Starts after Saturday's Final Four and extends a week to cover postponements.
+    days = _days_around(event, 1, 7)
     return _query("https://api.collegebasketballdata.com/games",
                   [("season", event["competition_season"]), ("seasonType", "postseason"),
-                   ("startDateRange", f"{days[0]}T12:00:00Z"), ("endDateRange", f"{days[-1]}T00:00:00Z")])
+                   ("tournament", "NCAA"),
+                   ("startDateRange", f"{days[0]}T12:00:00Z"), ("endDateRange", f"{days[-1]}T12:00:00Z")])
 
 
 def parse_cbbd(payload: Any) -> list[Game]:
@@ -155,8 +156,14 @@ def _bdl_rows(payload: Any) -> list[dict]:
 def _bdl_game(row: dict, home: str, away: str, name: str, scores: tuple) -> Game:
     teams = tuple(_name((row.get(side) or {}).get(name)) for side in (home, away))
     date = str(row.get("date") or "")
-    start = _instant(row.get("datetime")) or (_instant(date) if "T" in date else None)
-    return Game(str(row.get("season")), start, _day(date), teams, scores,
+    # BALLDONTLIE NFL/MLB serialize date-only values as midnight UTC (T00:00:00(.000)Z);
+    # converting midnight UTC to America/New_York would shift US games back by one day.
+    midnight_utc = date.endswith(("T00:00:00Z", "T00:00:00.000Z", "T00:00:00+00:00"))
+    start = _instant(row.get("datetime"))
+    if start is None and "T" in date and not midnight_utc:
+        start = _instant(date)
+    day = _day(date[:10]) if midnight_utc else _day(date)
+    return Game(str(row.get("season")), start, day, teams, scores,
                 BDL_STATES.get(row.get("status_state"), UNKNOWN), updated_at=_instant(row.get("updated_at")))
 
 
@@ -235,14 +242,27 @@ def parse_football_final(payload: Any) -> list[Game]:
             continue
         score = row.get("score") or {}
         full = score.get("fullTime") or {}
+        duration = score.get("duration")
         note = [{"PENALTY_SHOOTOUT": "after penalties", "EXTRA_TIME": "after extra time"}
-                .get(score.get("duration"), "")]
+                .get(duration, "")]
+        match_scores = (_score(full.get("home")), _score(full.get("away")))
+        if duration == "PENALTY_SHOOTOUT":
+            pens = score.get("penalties") or {}
+            reg = score.get("regularTime") or {}
+            extra = score.get("extraTime") or {}
+            p_home, p_away = _score(pens.get("home")), _score(pens.get("away"))
+            r_home, r_away = _score(reg.get("home")), _score(reg.get("away"))
+            e_home, e_away = _score(extra.get("home")), _score(extra.get("away"))
+            if p_home is not None and p_away is not None:
+                if r_home is not None and r_away is not None:
+                    match_scores = (r_home + (e_home or 0), r_away + (e_away or 0))
+                note[0] = f"{p_home}-{p_away} on penalties"
         if row.get("status") == "AWARDED":
             note.append("awarded")
         games.append(Game(
             str((row.get("season") or {}).get("startDate") or "")[:4], _instant(row.get("utcDate")), None,
             (_name((row.get("homeTeam") or {}).get("name")), _name((row.get("awayTeam") or {}).get("name"))),
-            (_score(full.get("home")), _score(full.get("away"))), states.get(row.get("status"), UNKNOWN),
+            match_scores, states.get(row.get("status"), UNKNOWN),
             {"HOME_TEAM": 0, "AWAY_TEAM": 1}.get(score.get("winner")),
             ", ".join(filter(None, note)), _instant(row.get("lastUpdated"))))
     return games

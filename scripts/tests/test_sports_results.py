@@ -656,7 +656,8 @@ class TestProjectionsAndBuild(unittest.TestCase):
         import expected_points
         from _probability_fixtures import mapping, picks, quotes, season as synthetic, SETTINGS
         cfg = synthetic()
-        reg = registry({"gl99_cup": event("cup")})
+        reg = registry({"gl99_cup": event("cup", expected_completion_date="2027-06-01",
+                                          expected_completion="2027-06-01T23:00:00-04:00")})
         states = event_status.projection_states(reg, "GL99", status, now)
         return states, expected_points.project(cfg, picks(), {}, mapping(cfg), quotes(now=now), SETTINGS,
                                                now=now, event_states=states)
@@ -741,6 +742,76 @@ class TestRealRegistryAdapters(unittest.TestCase):
 
     def test_the_stored_status_files_are_valid(self):
         self.assertEqual(sr.check(REPO), [])
+
+    def test_cfp_canonical_mapping_and_ballot_options(self):
+        import glcore
+        reg = sources.load_registry()
+        cfg = json.loads((REPO / "seasons" / "GL27" / "season.json").read_text(encoding="utf-8"))
+        options = sr.known_ballot_options(REPO, "GL27")
+        payload = [{"season": 2026, "startDate": "2027-01-26T00:30:00Z", "completed": True,
+                    "homeTeam": "Miami", "awayTeam": "Ohio State", "homePoints": 27, "awayPoints": 24,
+                    "playoff": {"round": "championship"}}]
+        out = sr.refresh(reg, cfg, {}, event_status.empty("GL27"), AFTER, {"CFBD_API_KEY": KEY},
+                         get=lambda url, hdr: payload, sleep=lambda _: None, known_options=options)
+        cand = out["events"]["gl27_cfp"]["candidate"]
+        self.assertEqual((cand["winner"], cand["runner_up"]), ("Miami (FL)", "Ohio State"))
+        self.assertTrue(glcore.same("Miami (FL)", cand["winner"]))
+        self.assertEqual(cand["validation"]["status"], "valid")
+        self.assertFalse(cand["requires_manual_review"])
+        self.assertTrue(any("Free-text" in n for n in cand["ambiguities"]))
+        # An unrecognized school name fails canonical ballot-option validation and requires review.
+        bad_payload = [{**payload[0], "homeTeam": "Unlisted College"}]
+        bad = sr.refresh(reg, cfg, {}, event_status.empty("GL27"), AFTER, {"CFBD_API_KEY": KEY},
+                         get=lambda url, hdr: bad_payload, sleep=lambda _: None, known_options=options)
+        bad_cand = bad["events"]["gl27_cfp"]["candidate"]
+        self.assertEqual(bad_cand["validation"]["status"], "needs_review")
+        self.assertTrue(bad_cand["requires_manual_review"])
+
+    def test_bdl_midnight_utc_does_not_shift_us_date_back(self):
+        sb_payload = {"data": [{"season": 2026, "postseason": True, "date": "2027-02-14T00:00:00.000Z",
+                                "status_state": "final", "home_team": {"full_name": "Buffalo Bills"},
+                                "visitor_team": {"full_name": "Detroit Lions"},
+                                "home_team_score": 28, "visitor_team_score": 24}]}
+        reg = sources.load_registry()
+        games = sp.parse_super_bowl(sb_payload)
+        seen = sr.assess("title_game", games, reg["events"]["gl27_super_bowl"])
+        self.assertEqual(seen["date"], "2027-02-14")
+        self.assertEqual(seen["ambiguities"], [])
+        mlb_payload = {"data": [{"season": 2027, "season_type": "regular", "date": "2027-03-24T00:00:00.000Z",
+                                 "status_state": "final", "home_team": {"display_name": "Los Angeles Dodgers"},
+                                 "away_team": {"display_name": "Chicago Cubs"},
+                                 "home_team_data": {"runs": 4}, "away_team_data": {"runs": 2}}]}
+        mlb_seen = sr.assess("first_game", sp.parse_first_game(mlb_payload), reg["events"]["gl27_mlb_opening"])
+        self.assertEqual(mlb_seen["value"], "2027-03-24")
+
+    def test_cbbd_window_covers_postponement_and_tournament_filter(self):
+        reg = sources.load_registry()
+        url = sp.cbbd_url(reg["events"]["gl27_march_madness"], {})
+        self.assertIn("tournament=NCAA", url)
+        self.assertIn("endDateRange=2027-04-12T12%3A00%3A00Z", url)
+
+    def test_football_data_penalty_shootout_score_not_summed_into_match_goals(self):
+        payload = {"matches": [{"stage": "FINAL", "status": "FINISHED", "utcDate": "2027-06-05T16:00:00Z",
+                                "season": {"startDate": "2026-09-15"},
+                                "homeTeam": {"name": "Arsenal FC"}, "awayTeam": {"name": "Real Madrid CF"},
+                                "score": {"winner": "HOME_TEAM", "duration": "PENALTY_SHOOTOUT",
+                                          "fullTime": {"home": 6, "away": 5},
+                                          "regularTime": {"home": 1, "away": 1},
+                                          "extraTime": {"home": 0, "away": 0},
+                                          "penalties": {"home": 5, "away": 4}}}]}
+        game = sp.parse_football_final(payload)[0]
+        self.assertEqual(game.scores, (1, 1))
+        self.assertEqual(game.note, "5-4 on penalties")
+
+    def test_projection_states_uses_registry_completion_when_status_entry_absent(self):
+        reg = sources.load_registry()
+        empty = event_status.empty("GL27")
+        # 2027-05-31 is after season.json's May 29 UCL date but 5 days before UEFA's June 5 final.
+        states_may = event_status.projection_states(reg, "GL27", empty, at("2027-05-31T12:00:00Z"))
+        self.assertEqual(states_may["ucl"], "scheduled")
+        # 45 minutes after Super Bowl expected_completion (22:30-05:00) -> completed.
+        states_sb = event_status.projection_states(reg, "GL27", empty, at("2027-02-14T23:15:00-05:00"))
+        self.assertEqual(states_sb["super_bowl"], "completed")
 
 
 if __name__ == "__main__":

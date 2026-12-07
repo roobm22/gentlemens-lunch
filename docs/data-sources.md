@@ -233,19 +233,19 @@ A failed read keeps the last state, candidate and last successful check.
 
 **A candidate is `valid` only if** the game is reported final (never from a live or partial score); it belongs to the registered season and competition stage and is dated within 45 days of the expected date; a series has four wins between exactly two teams; the winner and runner-up (or the date) the question type needs are present and differ; and each name resolves exactly, through the registry’s `names` table, the question’s `choices` or the alias files, ignoring case and accents. Nothing is matched approximately. A prediction-market provider is never accepted. Otherwise it is `needs_review` (an unrecognized name, an awarded match) or `invalid`.
 
-**`requires_manual_review`** is also set for: a free-text question (check the spelling), players tied for 2nd, a date that differs from the registry, a correction or conflict, and every `unresolved` note on the event, including open rule interpretations. A tied game produces no winner at all.
+**`requires_manual_review`** is also set for: a free-text question whose reported team name is not in the public ballot options (`site/data/<ID>-inputs.json`) — when both teams match known ballot options, a spelling reminder is kept in `ambiguities` without blocking candidate proposal — players tied for 2nd, a date that differs from the registry, a correction or conflict, and every `unresolved` note on the event, including open rule interpretations. A tied game produces no winner at all.
 
 **Flags:** `awaiting_certification`, `manual_review`, `result_due` (expected finish passed, no usable candidate), `overdue` (24 hours after it), `postponed`, `cancelled`, `corrected`, `disputed`.
 
 **How often a source is read:** not until 3 days before the expected finish (14 for a series or tournament); then about daily; from the expected finish on every refresh run until a candidate is valid; daily afterwards to catch corrections, and daily again if nothing is final a week later. Each request has a 15-second limit and is tried at most three times.
 
-**Projections.** The build turns the stored state into the projection’s event-state map: a finished or reported event counts as `completed`, so its prices are no longer shown as a forecast and it reads “awaiting official result”. A “not over yet” report is believed only until the expected finish. Points still come only from certified results.
+**Projections.** The build turns the stored state into the projection’s event-state map: a finished or reported event counts as `completed`, so its prices are no longer shown as a forecast and it reads “awaiting official result”. When `event_status.json` has no entry yet for a registered event, `projection_states()` uses the event’s `expected_completion` timestamp (`scheduled` before it, `completed` at or after it) so registry date updates prevent premature forecast cutoffs. A “not over yet” report is believed only until the expected finish. Points still come only from certified results.
 
 ### What is not verified
 
 - No response from CollegeFootballData, CollegeBasketballData, BALLDONTLIE or football-data.org has been seen: no key is registered. Parsers and fixtures follow their published schemas.
 - The values `tournament` contains for the NCAA tournament; BALLDONTLIE’s season labels (assumed to be the starting year) and its conference and league values; whether its `dates[]` filter means local or UTC dates; football-data.org’s team names for UEFA clubs.
-- The `names` tables are nearly empty. Expect the first candidate for a choice question to need a check.
+- The `names` tables for `gl27_cfp` and `gl27_ucl` are pre-seeded from documented CFBD/UEFA spellings against `GL27-inputs.json`, while other choice questions (`march_madness`, `super_bowl`, `stanley_cup`, `nba`, `mlb_opening`) are mostly empty or rely on aliases. Expect the first live candidate for an unmapped team to need a check.
 
 ## `prices.json`
 

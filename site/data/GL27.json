@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-07T08:13+00:00",
+  "generated_at": "2026-12-07T08:15+00:00",
   "season": {
     "id": "GL27",
     "year": 2027,
@@ -413,7 +413,7 @@
       "event": {
         "date": "2027-06-05",
         "date_status": "confirmed",
-        "completes_at": "2027-06-05T21:00:00+02:00",
+        "completes_at": "2027-06-05T21:30:00+02:00",
         "state": "scheduled",
         "checked_at": null,
         "source_url": "https://www.uefa.com/uefachampionsleague/news/02a6-20d57cfcd03e-407c22a7f465-1000--2026-27-champions-league-teams-dates-draws-format-final/"
