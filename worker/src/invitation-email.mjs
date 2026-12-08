@@ -22,7 +22,13 @@ const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => (
   { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]
 ));
 
-export function createInvitationEmail({ name, link, cutoff, year, localTest = false }) {
+export const INVITATION_WORDINGS = Object.freeze(["invitation", "reminder"]);
+
+export function createInvitationEmail({ name, link, cutoff, year, localTest = false, wording = "invitation" }) {
+  if (!INVITATION_WORDINGS.includes(wording) || (localTest && wording !== "invitation")) {
+    throw new Error("Invalid invitation wording.");
+  }
+  const reminder = wording === "reminder";
   const date = new Date(cutoff);
   const clock = new Intl.DateTimeFormat("en-GB", {
     timeZone: "America/New_York", timeStyle: "medium", hourCycle: "h23",
@@ -37,16 +43,25 @@ export function createInvitationEmail({ name, link, cutoff, year, localTest = fa
     : `${day.format(date)} at ${new Intl.DateTimeFormat("en-US", {
       timeZone: "America/New_York", hour: "numeric", minute: "2-digit",
     }).format(date)} ${eastern}`;
-  const subject = `${localTest ? "[Local test] " : ""}Gentlemen’s Lunch — Your ${year} invitation`;
+  const subject = reminder
+    ? `Gentlemen’s Lunch — Reminder: submit your ${year} picks`
+    : `${localTest ? "[Local test] " : ""}Gentlemen’s Lunch — Your ${year} invitation`;
   const invitation = localTest
     ? "Try the Gentlemen’s Lunch ballot with sample data. This test uses a simulated deadline."
-    : `You’re invited to make your picks for the ${year} Gentlemen’s Lunch.`;
-  const revision = "You can return to this link to review and revise your predictions before the deadline.";
-  const privacy = "This link is personal to you. Please don’t forward it.";
+    : reminder
+      ? `This is a reminder to submit your picks for the ${year} Gentlemen’s Lunch using the link below.`
+      : `You’re invited to make your picks for the ${year} Gentlemen’s Lunch.`;
+  const due = reminder ? "Picks close at" : "Submit before";
+  const revision = reminder
+    ? "Any picks you’ve already saved are still there. You can return to this link to finish or revise them before the deadline."
+    : "You can return to this link to review and revise your predictions before the deadline.";
+  const privacy = reminder
+    ? "This is a new personal link and replaces the one in your earlier invitation. Please don’t forward it."
+    : "This link is personal to you. Please don’t forward it.";
   const replies = "This sending address is unmonitored.";
   return {
     subject,
-    text: `Gentlemen’s Lunch\n\nDear ${name},\n\n${invitation}\n\nPlease submit before ${deadline}.\n\nMake Your Picks\n${link}\n\n${revision}\n${privacy}\n\nThe Commissioner\n\n${replies}\n`,
+    text: `Gentlemen’s Lunch\n\nDear ${name},\n\n${invitation}\n\n${reminder ? "Picks close at" : "Please submit before"} ${deadline}.\n\nMake Your Picks\n${link}\n\n${revision}\n${privacy}\n\nThe Commissioner\n\n${replies}\n`,
     html: `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -62,7 +77,7 @@ export function createInvitationEmail({ name, link, cutoff, year, localTest = fa
 <tr><td bgcolor="#ffffff" style="padding:22px 24px 26px">
 <p style="margin:0 0 12px">Dear ${escapeHtml(name)},</p>
 <p style="margin:0 0 14px">${escapeHtml(invitation)}</p>
-<p style="margin:0 0 20px;color:#7b1e30"><strong>Submit before ${escapeHtml(deadline)}.</strong></p>
+<p style="margin:0 0 20px;color:#7b1e30"><strong>${due} ${escapeHtml(deadline)}.</strong></p>
 <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>
 <td bgcolor="#0f4d2e" style="border-radius:4px">
 <a href="${escapeHtml(link)}" rel="noreferrer" style="display:inline-block;border:1px solid #0f4d2e;padding:12px 20px;color:#ffffff;text-decoration:none;font:700 16px/1.4 Arial,sans-serif">Make Your Picks</a>

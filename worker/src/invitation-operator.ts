@@ -1,6 +1,8 @@
 import { sha256Hex } from "./canonical-hash.js";
 import { listEligibleCommunicationRecipients } from "./communications.js";
-import { buildResendPayload, createInvitationEmail, InvitationDeliveryError, sendResendInvitation } from "./invitation-email.mjs";
+import {
+  buildResendPayload, createInvitationEmail, INVITATION_WORDINGS, InvitationDeliveryError, sendResendInvitation,
+} from "./invitation-email.mjs";
 import { digestInvitationToken } from "./invitations.js";
 import type { AuditedPredictionService } from "./prediction-service.js";
 import type { Env } from "./types.js";
@@ -62,6 +64,13 @@ export async function runInvitationOperator(
   }
   const competitionId = validateScopedId(command.competitionId, "competitionId");
   const participantId = validateScopedId(command.participantId, "participantId");
+  // The reminder wording is only for a reissue (and the preview that approves it); a
+  // first invitation always uses the standard wording. The wording is part of the
+  // previewed payload, so an approval and a retry are bound to it.
+  const wording = INVITATION_WORDINGS.find((value) => value === (command.wording ?? "invitation"));
+  if (!wording || (wording !== "invitation" && action !== "preview" && action !== "reissue")) {
+    return error(400, "The reminder wording is only available for preview and reissue.");
+  }
   let replacesId = "";
   let reason = "";
   if (action === "reissue") {
@@ -129,7 +138,7 @@ export async function runInvitationOperator(
     return error(404, "No eligible delivery recipient.");
   }
   const recipientName = recipient.displayName;
-  const preview = createInvitationEmail({ name: recipientName, cutoff, year,
+  const preview = createInvitationEmail({ name: recipientName, cutoff, year, wording,
     link: `https://example.invalid/#invite/${competitionId}/preview-only` });
   let previewPayload: string;
   try {
@@ -149,7 +158,8 @@ export async function runInvitationOperator(
     const reissue = replaces === null ? null
       : { replaces, approvedReissue: await approve("gentlemens-lunch.approved-reissue.v1", replaces) };
     return { status: 200, body: {
-      cutoff, approvedPreview, email: preview, currentInvitationId: current?.invitation_id ?? null, reissue,
+      cutoff, wording, approvedPreview: wording === "invitation" ? approvedPreview : null,
+      email: preview, currentInvitationId: current?.invitation_id ?? null, reissue,
     } };
   }
 
@@ -177,7 +187,7 @@ export async function runInvitationOperator(
     const scope = JSON.stringify([competitionId, participantId]);
     const signature = await sign(tokenSecret, `gentlemens-lunch.mail-invitation.v1:${scope}:${invitationId}`);
     const token = btoa(String.fromCharCode(...signature)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
-    const email = createInvitationEmail({ name: recipientName, cutoff, year,
+    const email = createInvitationEmail({ name: recipientName, cutoff, year, wording,
       link: `${SITE_ORIGIN}/#invite/${competitionId}/${token}` });
     const payload = buildResendPayload(email, recipient);
     return { invitationId, tokenDigest: await digestInvitationToken(token), payload, payloadDigest: await sha256Hex(payload) };
