@@ -70,6 +70,7 @@ npm run invitations:operator -- reissue --competition GL27 --player CONTESTANT_I
   --replaces CURRENT_INVITATION_ID --reason "Contestant reported a forwarded link" --confirm
 ```
 
+- **Reminder wording.** Add `--reminder` to the preview (`preview --competition GL27 --player CONTESTANT_ID --reminder`) to preview the reissue with reminder wording: subject “Gentlemen’s Lunch — Reminder: submit your <year> picks”, a reminder to submit using the link, a note that saved picks are still there, and that the new link replaces the earlier one. The reissue then sends whichever wording was previewed; the approval and any retry are bound to it. The reminder wording is only for a reissue, so a first `send` always uses the standard invitation. Using a reissue as a deadline reminder needs explicit maintainer authorization, like any reissue, and uses one of the contestant’s three reissues.
 - `--replaces` must name the current invitation shown by that preview, and the reissue must use the approval from it. A stale ID, an older approval or a send approval is refused, so two operators cannot both replace the same invitation.
 - The reason is stored privately in D1 with the reissue record. Keep it to one line of 4–280 characters, with no addresses or private evidence.
 - The current invitation must have a Resend receipt. Without one, reconcile it first as described above. At most three reissues are allowed per contestant and competition. Reissue stops at the submission cutoff.

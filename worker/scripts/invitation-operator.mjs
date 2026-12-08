@@ -21,6 +21,11 @@ async function main() {
   const participantId = validateScopedId(flags.get("player"), "contestant ID");
   const replaces = action === "reissue" ? validateScopedId(flags.get("replaces"), "replaced invitation ID") : null;
   const reason = flags.get("reason");
+  // --reminder previews the reminder wording; the reissue then uses whatever wording was previewed.
+  const reminder = flags.get("reminder") === "true";
+  if (reminder && action !== "preview") {
+    throw new Error("Use --reminder with preview; the reissue uses the wording you previewed.");
+  }
   if (action === "reissue" && (typeof reason !== "string" || reason === "true")) {
     throw new Error("Reissue requires --reason with a short description (no addresses).");
   }
@@ -30,16 +35,21 @@ async function main() {
   const directory = path.join(CONFIG, "invitation-previews", competitionId, participantId);
   const summaryFile = path.join(directory, "approval.json");
   const body = { action, competitionId, participantId };
+  if (action === "preview" && reminder) body.wording = "reminder";
   if (action === "send") {
-    const { cutoff, approvedPreview } = JSON.parse(readPrivateFile(summaryFile, "preview approval"));
+    const { cutoff, approvedPreview, wording } = JSON.parse(readPrivateFile(summaryFile, "preview approval"));
+    if ((wording ?? "invitation") !== "invitation" || !approvedPreview) {
+      throw new Error("A first invitation uses the standard wording. Preview again without --reminder.");
+    }
     Object.assign(body, { expectedCutoff: cutoff, approvedPreview });
   } else if (action === "reissue") {
-    const { cutoff, reissue } = JSON.parse(readPrivateFile(summaryFile, "preview approval"));
+    const { cutoff, reissue, wording } = JSON.parse(readPrivateFile(summaryFile, "preview approval"));
     if (reissue?.replaces !== replaces) {
       throw new Error("The approved preview does not name that invitation. Preview again and review it.");
     }
     Object.assign(body, {
       expectedCutoff: cutoff, approvedPreview: reissue.approvedReissue, replacesInvitationId: replaces, reason,
+      wording: wording ?? "invitation",
     });
   }
   const response = await fetch(ENDPOINT, {
@@ -64,7 +74,8 @@ async function main() {
       const stagedSummary = path.join(staging, "approval.json");
       fs.writeFileSync(stagedHtml, result.email.html, { mode: 0o600 });
       fs.writeFileSync(stagedSummary, JSON.stringify({
-        cutoff: result.cutoff, approvedPreview: result.approvedPreview, reissue: result.reissue ?? null,
+        cutoff: result.cutoff, wording: result.wording ?? "invitation",
+        approvedPreview: result.approvedPreview, reissue: result.reissue ?? null,
       }), { mode: 0o600 });
       fs.renameSync(stagedHtml, previewFile);
       fs.renameSync(stagedSummary, summaryFile);
@@ -72,6 +83,7 @@ async function main() {
       fs.rmSync(staging, { recursive: true, force: true });
     }
     console.log(`Invitation preview: ${previewFile}\nExclusive cutoff (UTC): ${result.cutoff}`);
+    console.log(`Wording: ${result.wording ?? "invitation"}`);
     console.log(`Current invitation: ${result.currentInvitationId ?? "none issued"}`);
     if (result.reissue) console.log(`A reissue may name: --replaces ${result.reissue.replaces}`);
   } else if (action === "reissue") {
