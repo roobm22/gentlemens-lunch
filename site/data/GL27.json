@@ -123,7 +123,15 @@
         "mike": "Miami Hurricanes"
       },
       "result_meta": {},
-      "market": {}
+      "market": {},
+      "event": {
+        "date": "2027-01-25",
+        "date_status": "confirmed",
+        "completes_at": "2027-01-25T23:30:00-05:00",
+        "state": "scheduled",
+        "checked_at": null,
+        "source_url": "https://collegefootballplayoff.com/news/2026/4/7/lv-april-newsconf"
+      }
     },
     {
       "id": "super_bowl",
@@ -201,7 +209,15 @@
         "mike": "Buffalo Bills"
       },
       "result_meta": {},
-      "market": {}
+      "market": {},
+      "event": {
+        "date": "2027-02-14",
+        "date_status": "confirmed",
+        "completes_at": "2027-02-14T22:30:00-05:00",
+        "state": "scheduled",
+        "checked_at": null,
+        "source_url": "https://www.nfl.com/news/nfl-unveils-official-lineup-of-super-bowl-lxi-events-across-los-angeles"
+      }
     },
     {
       "id": "sb_coin_flip",
@@ -245,7 +261,15 @@
         "mike": "Tails"
       },
       "result_meta": {},
-      "market": {}
+      "market": {},
+      "event": {
+        "date": "2027-02-14",
+        "date_status": "confirmed",
+        "completes_at": "2027-02-14T22:30:00-05:00",
+        "state": "scheduled",
+        "checked_at": null,
+        "source_url": "https://www.nfl.com/news/nfl-unveils-official-lineup-of-super-bowl-lxi-events-across-los-angeles"
+      }
     },
     {
       "id": "march_madness",
@@ -289,7 +313,15 @@
         "mike": "Illinois Fighting Illini"
       },
       "result_meta": {},
-      "market": {}
+      "market": {},
+      "event": {
+        "date": "2027-04-05",
+        "date_status": "confirmed",
+        "completes_at": "2027-04-05T23:30:00-04:00",
+        "state": "scheduled",
+        "checked_at": null,
+        "source_url": "https://www.ncaa.com/mens-final-four/future-info"
+      }
     },
     {
       "id": "masters",
@@ -333,7 +365,15 @@
         "mike": "Bryson DeChambeau"
       },
       "result_meta": {},
-      "market": {}
+      "market": {},
+      "event": {
+        "date": "2027-04-11",
+        "date_status": "confirmed",
+        "completes_at": "2027-04-11T19:30:00-04:00",
+        "state": "scheduled",
+        "checked_at": null,
+        "source_url": "https://www.randa.org/en/articles/qualification-criteria-joint-announcement-by-augusta-national-golf-club-and-the-r-a"
+      }
     },
     {
       "id": "ucl",
@@ -377,7 +417,15 @@
         "mike": "Bayern Munich"
       },
       "result_meta": {},
-      "market": {}
+      "market": {},
+      "event": {
+        "date": "2027-06-05",
+        "date_status": "confirmed",
+        "completes_at": "2027-06-05T21:30:00+02:00",
+        "state": "scheduled",
+        "checked_at": null,
+        "source_url": "https://www.uefa.com/uefachampionsleague/news/02a6-20d57cfcd03e-407c22a7f465-1000--2026-27-champions-league-teams-dates-draws-format-final/"
+      }
     },
     {
       "id": "stanley_cup",
@@ -455,7 +503,15 @@
         "mike": "Minnesota Wild"
       },
       "result_meta": {},
-      "market": {}
+      "market": {},
+      "event": {
+        "date": "2027-06-19",
+        "date_status": "tentative",
+        "completes_at": "2027-06-19T23:30:00-04:00",
+        "state": "scheduled",
+        "checked_at": null,
+        "source_url": "https://media.nhl.com/site/vasset/public/attachments/2026/09/20001/Dates%20of%20Interest%202026-27.pdf"
+      }
     },
     {
       "id": "nba",
@@ -531,7 +587,15 @@
         "mike": "San Antonio Spurs"
       },
       "result_meta": {},
-      "market": {}
+      "market": {},
+      "event": {
+        "date": "2027-06-17",
+        "date_status": "unconfirmed",
+        "completes_at": "2027-06-17T23:30:00-04:00",
+        "state": "scheduled",
+        "checked_at": null,
+        "source_url": "https://www.nba.com/news/key-dates"
+      }
     },
     {
       "id": "wimbledon",
@@ -575,7 +639,15 @@
         "mike": "Carlos Alcaraz"
       },
       "result_meta": {},
-      "market": {}
+      "market": {},
+      "event": {
+        "date": "2027-07-11",
+        "date_status": "confirmed",
+        "completes_at": "2027-07-11T21:00:00+01:00",
+        "state": "scheduled",
+        "checked_at": null,
+        "source_url": "https://www.wimbledon.com/en_GB/the_championships/dates"
+      }
     },
     {
       "id": "ryder_cup",
@@ -620,7 +692,15 @@
         "mike": "Europe"
       },
       "result_meta": {},
-      "market": {}
+      "market": {},
+      "event": {
+        "date": "2027-09-19",
+        "date_status": "confirmed",
+        "completes_at": "2027-09-19T18:00:00+01:00",
+        "state": "scheduled",
+        "checked_at": null,
+        "source_url": "https://www.rydercup.com/news-media/dates-announced-for-the-2027-ryder-cup"
+      }
     },
     {
       "id": "world_series",
@@ -696,7 +776,15 @@
         "mike": "Baltimore Orioles"
       },
       "result_meta": {},
-      "market": {}
+      "market": {},
+      "event": {
+        "date": "2027-10-31",
+        "date_status": "unconfirmed",
+        "completes_at": "2027-10-31T23:59:00-04:00",
+        "state": "scheduled",
+        "checked_at": null,
+        "source_url": "https://www.mlb.com/news/mlb-2027-schedule-released"
+      }
     },
     {
       "id": "sp500",
@@ -1717,7 +1805,15 @@
         "mike": "2027-07-04"
       },
       "result_meta": {},
-      "market": {}
+      "market": {},
+      "event": {
+        "date": "2027-03-24",
+        "date_status": "confirmed",
+        "completes_at": "2027-03-24T23:59:00-04:00",
+        "state": "scheduled",
+        "checked_at": null,
+        "source_url": "https://www.mlb.com/news/mlb-2027-schedule-released"
+      }
     },
     {
       "id": "scotus",
@@ -1762,7 +1858,15 @@
         "mike": "Yes"
       },
       "result_meta": {},
-      "market": {}
+      "market": {},
+      "event": {
+        "date": "2027-12-23",
+        "date_status": "confirmed",
+        "completes_at": "2027-12-23T23:59:00-05:00",
+        "state": "scheduled",
+        "checked_at": null,
+        "source_url": "https://github.com/roobm22/gentlemens-lunch/blob/main/seasons/GL27/season.json"
+      }
     }
   ],
   "standings_current": [

@@ -63,12 +63,12 @@ class TestHourlyGate(unittest.TestCase):
         self.assertIn("if: github.event_name == 'push' && env.HOURLY == 'true'", restore)
         self.assertIn("--restore-only", restore)
 
-    def decide(self, daily: str, new_flags: str, stale_commit: str = "") -> str:
+    def decide(self, daily: str, new_flags: str, events: str = "", stale_commit: str = "") -> str:
         script = textwrap.dedent(step("Decide whether this run writes back to main").split("run: |\n", 1)[1])
         with tempfile.TemporaryDirectory() as td:
             output = Path(td) / "out"
             subprocess.run(["bash", "-euo", "pipefail", "-c", script], check=True,
-                           env={**os.environ, "DAILY": daily, "NEW_FLAGS": new_flags,
+                           env={**os.environ, "DAILY": daily, "NEW_FLAGS": new_flags, "EVENTS_CHANGED": events,
                                 "STALE_COMMIT": stale_commit, "GITHUB_OUTPUT": str(output)})
             return output.read_text(encoding="utf-8").strip()
 
@@ -76,12 +76,59 @@ class TestHourlyGate(unittest.TestCase):
         self.assertEqual(self.decide("true", ""), "writeback=true")
         self.assertEqual(self.decide("false", "true"), "writeback=true")
         self.assertEqual(self.decide("false", "false", "true"), "writeback=true")
-        self.assertEqual(self.decide("false", "false", "false"), "writeback=false")
+        self.assertEqual(self.decide("false", "false", "false", "true"), "writeback=true")
+        self.assertEqual(self.decide("false", "false", "false", "false"), "writeback=false")
         self.assertEqual(self.decide("false", ""), "writeback=false")
         self.assertIn(f"DAILY: ${{{{ github.event_name == 'workflow_dispatch' || github.event.schedule == "
                       f"'{DAILY_CRON}' }}}}", BUILD)
         self.assertIn("STALE_COMMIT: ${{ steps.report.outputs.stale_commit }}", BUILD)
+        self.assertIn("EVENTS_CHANGED: ${{ steps.sports.outputs.changed }}", BUILD)
         self.assertIn("needs.build.outputs.writeback == 'true'", COMMIT)
+
+
+class TestSportsResultsGate(unittest.TestCase):
+    NAME = "Check sports and event results (candidates only)"
+
+    def test_off_until_the_variable_is_set(self):
+        body = step(self.NAME)
+        self.assertIn("vars.PHASE6_SPORTS_RESULTS == 'true' &&\n", body)
+        self.assertIn("(github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')", body)
+        self.assertIn("continue-on-error: true", body)
+        self.assertEqual(WORKFLOW.count("scripts/sports_results.py"), 1)
+        self.assertIn("scripts/sports_results.py", body)
+        self.assertNotIn("PHASE6_SPORTS_RESULTS", section("\nconcurrency:\n", "\njobs:"))  # no new runs
+
+    def test_keys_are_given_to_that_step_only(self):
+        body = step(self.NAME)
+        for secret in ("CFBD_API_KEY", "BALLDONTLIE_API_KEY", "FOOTBALL_DATA_API_KEY"):
+            self.assertEqual(WORKFLOW.count(f"secrets.{secret}"), 1, secret)
+            self.assertIn(f"{secret}: ${{{{ secrets.{secret} }}}}", body)
+
+    def test_write_back_never_includes_results_or_picks(self):
+        pattern = re.search(r'allowed = re\.compile\(r"([^"]+)"', WORKFLOW).group(1) % "GL27"
+        for path in ("seasons/GL27/event_status.json", "seasons/GL27/prices.json", "site/data/GL27.json"):
+            self.assertRegex(path, pattern)
+        for path in ("seasons/GL27/results.json", "seasons/GL27/picks.json", "seasons/GL27/season.json"):
+            self.assertNotRegex(path, pattern)
+
+    def test_an_event_change_is_saved_by_an_hourly_run(self):
+        self.assertIn("EVENTS_CHANGED: ${{ steps.sports.outputs.changed }}", BUILD)
+        decide = TestHourlyGate("test_write_back_only_daily_manual_or_newly_flagged").decide
+        self.assertEqual(decide("false", "false", "true"), "writeback=true")
+        self.assertEqual(decide("false", "false", "false"), "writeback=false")
+
+    def test_results_are_checked_before_the_build(self):
+        self.assertLess(BUILD.index("scripts/sports_results.py"), BUILD.index("scripts/build.py"))
+
+
+class TestWorkflowSyntax(unittest.TestCase):
+    def test_no_colon_space_inside_an_unquoted_expression(self):
+        # YAML reads ": " in a plain scalar as a new mapping, which breaks the whole workflow.
+        for path in sorted((Path(__file__).resolve().parents[2] / ".github" / "workflows").glob("*.yml")):
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                value = re.match(r"\s*(?:- )?[\w-]+: (\$\{\{.*)$", line)
+                if value:
+                    self.assertNotRegex(value.group(1), r": | #", f"{path.name}:{number}")
 
 
 class TestPublicationGuards(unittest.TestCase):

@@ -225,6 +225,49 @@ One run at a time: the `pages` concurrency group keeps at most one run waiting, 
 
 **Alternative considered, not built: Cloudflare Worker Cron.** The Free plan allows 5 cron triggers per account, 10 ms of CPU per invocation and 100,000 requests a day ([limits](https://developers.cloudflare.com/workers/platform/limits/)). A Worker cannot run the Python fetcher, so it would need a second implementation, or only trigger this workflow with a GitHub token stored in Cloudflare: a new credential with write access to Actions, tied to the Worker that takes submissions. Cron changes there take up to 15 minutes to apply; its punctuality was not compared. Revisit only if missed GitHub runs prove to matter.
 
+## Sports and event results
+
+[Candidate and certified results](candidate-results.md) · [Calendar, sources and states](data-sources.md#sports-events)
+
+A step in the refresh workflow reads candidate results and flags what is due. **It is off until a maintainer sets `PHASE6_SPORTS_RESULTS`.** The calendar on the Schedule tab works without it.
+
+### Enable
+
+A maintainer decision, taken outside the PR that added the code.
+
+1. Review the [terms verdicts](data-sources.md#result-sources-and-terms). Registering a key accepts that provider’s terms.
+2. Register the free keys you want and add each under **Settings → Secrets and variables → Actions → Secrets**: `CFBD_API_KEY`, `BALLDONTLIE_API_KEY`, `FOOTBALL_DATA_API_KEY`. An event whose key is missing stays manual. Never commit a key.
+3. Under **Variables**, add `PHASE6_SPORTS_RESULTS` with the value `true`. Record it in the [operations log](operations-log.md).
+4. Dispatch the workflow from `main` and read the run summary, “Sports and event results”. Events far from their date are not read yet.
+5. At the first real read of each provider (CFP: January 2027), compare the candidate with the official result and check the run for `last read failed` warnings: [the response handling is unverified](data-sources.md#what-is-not-verified).
+
+The step runs as often as the refresh does: daily at 21:30 UTC, or also hourly if `PHASE6_HOURLY_PRICES` is on. A late-night final is therefore normally picked up the next afternoon unless hourly mode is on. An hourly run commits only when an event’s state, candidate or flags changed.
+
+The step writes `seasons/<ID>/event_status.json` and nothing else. The workflow’s write-back refuses any change to `results.json` or `picks.json`. A failed step does not block the deployment.
+
+### What a flag means and what to do
+
+| Flag | Do |
+| --- | --- |
+| `result_due` | The event should be over. Read the official source |
+| `overdue` | 24 hours on with no usable candidate. Read the official source; if the event moved, update the registry date in a reviewed PR |
+| `awaiting_certification` | Robert checks the candidate against the official source and, if right, records the result |
+| `manual_review` | Read the detail before certifying: a spelling, a tie, a moved date or an open interpretation |
+| `postponed`, `cancelled` | Confirm with the organizer. Robert decides whether `results.json` records `"status": "postponed"` or `"cancelled"` ([open interpretation 3](open-rule-interpretations.md)) |
+| `corrected`, `disputed` | Check the official source; certify only what it shows |
+
+Flags appear as warnings and in the run summary. No issue or message is created: nobody is notified unless they read the run (alerting is Phase 6.5, #15).
+
+### Read failures
+
+`last_error` and a warning name the provider and the failure; the last good observation stays. Check the key, the provider’s status and quota. Settlement never depends on the job.
+
+### Disable
+
+1. Delete `PHASE6_SPORTS_RESULTS` or set any other value. No source is read from the next run.
+2. To remove a wrong candidate from the site, replace that event’s entry in `event_status.json` (or set `"events": {}`) in a reviewed PR. While the job is on, the next read would restore what the source says.
+3. To drop a provider, also delete its secret and its `retrieval` entries. For football-data.org, remove its candidates from the site as its terms require.
+
 ## Expected points (disabled)
 
 No season shows projections and nothing retrieves market probabilities. The code is described in [market probabilities](data-sources.md#market-probabilities).
@@ -251,7 +294,7 @@ Raw probabilities have no display code; `publish_raw` alone shows nothing. The p
 
 ## Settle and score
 
-1. Enter each outcome in `seasons/<ID>/results.json` with `status`, `date` and `source` after checking the official source. Cancelled or postponed questions use `"status": "cancelled"` / `"postponed"` and score zero everywhere.
+1. Enter each outcome in `seasons/<ID>/results.json` with `status`, `date` and `source` after checking the official source. A [candidate](candidate-results.md) is a starting point, never the source. Cancelled or postponed questions use `"status": "cancelled"` / `"postponed"` and score zero everywhere.
 2. Resolve any [open rule interpretation](open-rule-interpretations.md) with Robert before its question settles. Rule changes need a recorded `rule_amendments` entry.
 3. Run `python3 scripts/build.py` from the repository root. Robert rules on every “FLAGS for Robert” line; add an alias only after his ruling.
 4. Run `bash scripts/release-checks.sh`, review the diff and merge.

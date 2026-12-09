@@ -72,7 +72,12 @@ def registry():
         "events": {
             "final_game": {
                 "season": "GL99", "category_id": "game", "official_provider": "exchange",
-                "expected_completion_date": "2027-02-01", "result_source_status": "manual",
+                "official_result_url": "https://example.test/", "secondary_provider": None,
+                "sport": "synthetic", "competition": "Synthetic League", "competition_season": "2026",
+                "event_id": "synthetic-final-2027", "format": "single_game", "timezone": "America/New_York",
+                "expected_completion_date": "2027-02-01", "expected_completion": "2027-02-01T23:00:00-05:00",
+                "date_status": "confirmed", "date_source_url": "https://example.test/dates",
+                "settlement_ref": "seasons/GL99/season.json#game.settles", "result_source_status": "manual",
                 "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"}, "unresolved": [],
             },
         },
@@ -123,6 +128,25 @@ class TestRealRegistry(unittest.TestCase):
         self.assertEqual(problems, [])
         self.assertEqual(set(mapping), {c["id"] for c in gl27["categories"]})
         self.assertTrue(all(mapping.values()))
+
+    def test_every_gl27_event_question_has_a_calendar_entry(self):
+        gl27 = glcore.load_json(glcore.SEASONS / "GL27" / "season.json")
+        wanted = {c["id"] for c in gl27["categories"] if c["group"] in ("Sports", "Props")}
+        found = {e["category_id"]: e for e in self.reg["events"].values() if e["season"] == "GL27"}
+        self.assertEqual(set(found), wanted)
+        for cid, event in found.items():
+            if event["date_status"] == "confirmed":
+                self.assertTrue(event["date_source_url"].startswith("https://"), cid)
+        self.assertEqual({cid for cid, e in found.items() if e["date_status"] != "confirmed"},
+                         {"stanley_cup", "nba", "world_series"})
+
+    def test_automated_sources_are_exactly_the_permitted_third_parties(self):
+        read = {s["provider"] for e in self.reg["events"].values() for s in e.get("retrieval") or []}
+        self.assertEqual(read, {"college_football_data", "college_basketball_data", "balldontlie",
+                                "football_data_org"})
+        for pid in read:
+            provider = self.reg["providers"][pid]
+            self.assertEqual((provider["automated_use"], provider["interim_only"]), ("permitted", True), pid)
 
     def test_open_questions_stay_open(self):
         self.assertTrue(self.reg["instruments"]["bitcoin_usd"]["unresolved"])
@@ -315,6 +339,72 @@ class TestRejections(RegistryCase):
         self.reg["instruments"]["cap"]["sources"][0]["provider"] = {"id": FEED}
         self.reg["events"]["final_game"]["category_id"] = ["game"]
         self.assertTrue(self.errors())
+
+
+class TestEventRules(RegistryCase):
+    def event(self):
+        return self.reg["events"]["final_game"]
+
+    def with_retrieval(self, **provider):
+        self.reg["providers"]["scores"] = _provider(**{"interim_only": True, "automated_use": "permitted",
+                                                       "status": "candidate", **provider})
+        self.event().update(result_source_status="candidate_retrieval",
+                            retrieval=[{"provider": "scores", "adapter": "cfbd_title_game"}])
+
+    def test_a_permitted_source_is_valid(self):
+        self.with_retrieval()
+        self.assertEqual(self.errors(), [])
+
+    def test_only_permitted_sources_may_be_read(self):
+        for change in ({"automated_use": "not_permitted"}, {"automated_use": "unverified"},
+                       {"status": "manual_reference"}):
+            self.reg = registry()
+            self.with_retrieval(**change)
+            with self.subTest(change=change):
+                self.assertRejected("does not permit automated use")
+
+    def test_a_prediction_market_is_never_a_result_source(self):
+        flags = {use: False for use in sources.DATA_USES}
+        self.with_retrieval(data_use={**flags, "reference": "Synthetic."})
+        self.assertRejected("not a source of sporting results")
+
+    def test_a_third_party_cannot_be_the_official_source(self):
+        self.with_retrieval()
+        self.event()["official_provider"] = "scores"
+        self.assertRejected("interim-only feed")
+
+    def test_retrieval_and_status_agree(self):
+        self.event()["retrieval"] = [{"provider": FEED, "adapter": "cfbd_title_game"}]
+        self.assertRejected("a manual event reads no source")
+        self.reg = registry()
+        self.event()["result_source_status"] = "candidate_retrieval"
+        self.assertRejected("needs at least one source")
+
+    def test_confirmed_date_needs_a_source(self):
+        del self.event()["date_source_url"]
+        self.assertRejected("a confirmed date needs its source")
+        self.event()["date_status"] = "unconfirmed"
+        self.assertEqual(self.errors(), [])
+
+    def test_enums_and_instants(self):
+        for field, value, message in (
+                ("date_status", "probably", "is not one of"), ("format", "regatta", "is not one of"),
+                ("timezone", "Mars/Base", "unknown time zone"),
+                ("expected_completion", "2027-02-01T23:00:00", "with a UTC offset"),
+                ("expected_completion", "2027-02-01T23:00:00-04:00", "offset does not match"),
+                ("expected_completion", "2027-02-02T23:00:00-05:00", "differs from expected_completion_date"),
+                ("settlement_ref", "somewhere", "settlement_ref: must be")):
+            self.reg = registry()
+            self.event()[field] = value
+            with self.subTest(field=field, value=value):
+                self.assertRejected(message)
+
+    def test_a_different_official_date_is_explained(self):
+        self.event().update(expected_completion_date="2027-02-08",
+                            expected_completion="2027-02-08T23:00:00-05:00")
+        self.assertRejected("explain it in season_date_note")
+        self.event()["season_date_note"] = "Synthetic: the organizer moved it."
+        self.assertEqual(self.errors(), [])
 
 
 class TestBackupAndCalendarRules(RegistryCase):
