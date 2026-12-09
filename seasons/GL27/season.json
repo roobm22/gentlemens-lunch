@@ -97,6 +97,7 @@
       "group": "Sports",
       "type": "exact",
       "points": 1,
+      "fixed_probability": 0.5,
       "date": "2027-02-14",
       "choices": [
         "Heads",
@@ -268,8 +269,9 @@
         "Europe"
       ],
       "reference_text": "Europe won in 2025",
-      "settles": "The team that wins the 2027 Ryder Cup at Adare Manor (Sept 2027), per the official result at rydercup.com.",
-      "sheet_settles": "Adare Manor, Ireland, Sept 2027. Official result at rydercup.com."
+      "tie_winner": "Europe",
+      "settles": "The team that wins the 2027 Ryder Cup at Adare Manor (Sept 2027), per the official result at rydercup.com. A 14-14 tie settles as Europe, because Europe holds the Cup (Robert, 2026-12-09).",
+      "sheet_settles": "Adare Manor, Ireland, Sept 2027. Official result at rydercup.com. A 14-14 tie settles as Europe (holder retains the Cup)."
     },
     {
       "id": "world_series",
@@ -551,6 +553,7 @@
         "Yes",
         "No"
       ],
+      "interim_answer": "No",
       "reference_text": "No vacancy now; Thomas is 78, Alito 76",
       "settles": "Yes if any Supreme Court justice dies, leaves the Court, or publicly announces a retirement or resignation after picks close (midnight Eastern at the end of Dec 8, 2026) and by 12/23/2027. An announcement counts even if it takes effect later.",
       "sheet_settles": "Yes = a justice dies, leaves, or announces a retirement or resignation after picks close and by 12/23/2027."
@@ -560,6 +563,17 @@
     "Event dates are estimates until confirmed; Claude refines them during monthly runs.",
     "Starting prices = values when the form locks (2026-12-08 close).",
     "Round 3 (Robert, 2026-11-27): NKE and AMD replaced by ANT and NVDA; Anthropic $2T over/under dropped; MLB Opening Day date and Supreme Court vacancy added; every category has explicit settlement text."
+  ],
+  "rule_amendments": [
+    {
+      "question_id": "ryder_cup",
+      "field": "settles",
+      "approved_by": "Robert",
+      "approved_at": "2026-12-09T00:00:00Z",
+      "reason": "Commissioner ruling (Robert, 2026-12-09): a 14-14 tie settles as Europe because Europe holds the Cup.",
+      "season_value": "The team that wins the 2027 Ryder Cup at Adare Manor (Sept 2027), per the official result at rydercup.com. A 14-14 tie settles as Europe, because Europe holds the Cup (Robert, 2026-12-09).",
+      "d1_value": "The team that wins the 2027 Ryder Cup at Adare Manor (Sept 2027), per the official result at rydercup.com."
+    }
   ],
   "settlement": {
     "Sports": "Official result from the league or event organizer, confirmed with a second source. Runner-up = the losing finalist (golf: 2nd place).",

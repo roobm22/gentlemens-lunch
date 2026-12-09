@@ -32,6 +32,7 @@ def reset_season_to_prereveal(root: Path, season_id: str = "GL27") -> None:
         for row in payload.get(key) or []:
             row["points"], row["rank"] = 0, 1
     payload["tiebreak"] = payload["tiebreak_projected"] = None
+    payload.pop("projection_fallback", None)
     site_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 

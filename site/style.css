@@ -131,6 +131,15 @@ table { width: 100%; border-collapse: collapse; }
 .rows li .pick { overflow-wrap: anywhere; }
 .rows li.scored .pick { font-weight: 700; color: var(--green); }
 .rows.byplayer li { grid-template-columns: minmax(7em, 10em) 1fr auto; }
+.rows-head {
+  display: grid; grid-template-columns: 6.2em 1fr auto; gap: 8px; align-items: end;
+  padding: 6px 0 4px; margin-top: 6px; border-bottom: 1px solid var(--line);
+  font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700;
+}
+.rows-head.byplayer { grid-template-columns: minmax(7em, 10em) 1fr auto; }
+.rows-head .num { text-align: right; white-space: nowrap; }
+.rows-head + .rows { margin-top: 0; }
+.th-sub { display: block; font-size: .68rem; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--muted); }
 .rows li .sub2 { display: block; color: var(--muted); font-size: .82rem; font-weight: 400; }
 
 /* player chips */
@@ -261,7 +270,7 @@ table { width: 100%; border-collapse: collapse; }
 
 @media (max-width: 420px) {
   .top h1 { font-size: 1.25rem; }
-  .rows li { grid-template-columns: 5.2em 1fr auto; }
+  .rows li, .rows-head { grid-template-columns: 5.2em 1fr auto; }
 }
 
 @media print {
@@ -706,5 +715,6 @@ body:has(.team-dialog[open]) { overflow: hidden; }
   font-weight: 700; font-size: .78rem; font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .proj-chip.is-partial { background: transparent; border-style: dashed; }
+.proj-chip.is-zero { background: #f3f0e6; color: var(--muted); border-color: #dfd9c9; }
 .proj-chip.is-muted { background: #eeece6; color: var(--muted); border-color: transparent; }
 .proj-grid-total td { background: var(--gold-soft) !important; color: var(--gold); }

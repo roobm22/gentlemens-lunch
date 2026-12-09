@@ -84,3 +84,7 @@ Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source 
 **Phase 6 (approved for implementation; PRs open for independent verification).** Market and sports data automation in five PRs, including stable rebuilds (#20) and the remaining market-data criteria (#9): [plan](phase6-data-automation-plan.md). PR 6.1 addresses the re-stamping of unchanged seasons (#20): a data file’s `generated_at` changes only with its content.
 
 **Proposed follow-up (not yet an issue).** Certification does not cover the D1 `historical_*` rows served by the Worker results API; see the [known limit](phase6-data-automation-plan.md#known-limit-and-proposed-follow-up).
+
+**GL27 Kalshi runner-up market upgrades (follow-up).**
+- **World Series (`world_series`):** Kalshi currently lists only 2026 pennant events (`KXMLBAL-26` / `KXMLBNL-26`); 2027 pennant events do not exist yet, so `world_series` uses the 4-round `knockout_rounds` estimate for now. When `KXMLBAL-27` and `KXMLBNL-27` list, switch `world_series` `runner_up` in `seasons/GL27/market_map.json` to two `wins_conference` sources using $P(\text{win pennant}) - P(\text{win World Series})$, matching `super_bowl`, `nba`, and `stanley_cup`.
+- **Masters and Wimbledon (`masters`, `wimbledon`):** If Kalshi lists a 2027 top-2 market for the Masters or a finalist market for men’s Wimbledon (and quotes pass normalization), replace the `equal_to_win` / `knockout_rounds` runner-up estimates with direct market odds.

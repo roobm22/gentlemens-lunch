@@ -26,9 +26,14 @@ COVERAGE = ("full", "winner_only", "not_yet", "blocked", "excluded")
 MAPPABLE = ("full", "winner_only")
 TOP_TIER = {"winner_runnerup": "winner", "exact": "answer"}
 TOP_OUTCOME = {"winner_runnerup": "wins_event", "exact": "is_answer"}
-# A runner-up source: how many of the two finalist places it fills, and how many such sources are needed.
-FINALIST_SOURCES = {"reaches_final": (2, 1), "wins_conference": (1, 2)}
+# A runner-up source: how many places it fills, and how many such sources are needed.
+FINALIST_SOURCES = {"reaches_final": (2, 1), "wins_conference": (1, 2), "reaches_final_four": (4, 1)}
 RUNNER_UP_RULE = "loses_final"  # the only rule that P(final) - P(win) can express
+RUNNER_UP_STROKE_PLAY_RULE = "second_place_with_ties"
+RUNNER_UP_MODELS = {
+    "knockout_rounds": RUNNER_UP_RULE,
+    "equal_to_win": RUNNER_UP_STROKE_PLAY_RULE,
+}
 
 TOP_FIELDS = {"schema_version", "season", "questions"}
 ENTRY_FIELDS = {"coverage", "verified", "reason", "event", "settles", "winner", "answer", "runner_up"}
@@ -69,8 +74,23 @@ def load(path: Path) -> dict[str, Any] | None:
 
 
 def markets_of(tier: dict[str, Any]) -> dict[str, str]:
-    """answer -> market id for a tier that passed validation."""
+    """answer -> market id for a tier that passed validation (includes folded outcomes)."""
     return {row["answer"]: row["market_id"] for row in tier["markets"]}
+
+
+def primary_answers(tier: dict[str, Any]) -> list[str]:
+    """The primary (non-folded) answers in a tier."""
+    return [row["answer"] for row in tier["markets"] if "folds_into" not in row]
+
+
+def folded_into(tier: dict[str, Any]) -> dict[str, list[str]]:
+    """Map primary answer -> list of outcome keys that fold into it (e.g. {'Europe': ['Tie']})."""
+    out: dict[str, list[str]] = {}
+    for row in tier["markets"]:
+        target = row.get("folds_into")
+        if target:
+            out.setdefault(target, []).append(row["answer"])
+    return out
 
 
 def matching_answers(cat: dict, value: Any, answers) -> list[str]:
@@ -178,21 +198,32 @@ def _check_tier(cid: str, tier_name: str, tier: Any, outcome: str | None, event:
     if tier["event"] != event:
         add(cid, tier_name, bad, "its event differs from the question's event")
     answers: list[str] = []
+    primary: list[str] = []
+    folded_rows: list[tuple[str, str]] = []
     for row in tier["markets"]:
-        if not (isinstance(row, dict) and set(row) == {"answer", "market_id"}
+        allowed = {"answer", "market_id"} | ({"folds_into"} if tier_name == "answer" else set())
+        if not (isinstance(row, dict) and {"answer", "market_id"} <= set(row) <= allowed
                 and all(isinstance(v, str) and v for v in row.values())):
             add(cid, tier_name, ambiguous, "every market row needs an answer and a market_id")
             continue
         answer = row["answer"]
+        target = row.get("folds_into")
         if matching_answers(cat, answer, answers):
             add(cid, tier_name, ambiguous, f"'{answer}' is mapped to two markets")
-        elif cat.get("choices") and len(matching_answers(cat, answer, cat["choices"])) != 1:
-            add(cid, tier_name, ambiguous, f"'{answer}' is not one of the question's choices")
+        elif target is not None:
+            folded_rows.append((answer, target))
+        else:
+            if cat.get("choices") and len(matching_answers(cat, answer, cat["choices"])) != 1:
+                add(cid, tier_name, ambiguous, f"'{answer}' is not one of the question's choices")
+            primary.append(answer)
         answers.append(answer)
         used.setdefault(row["market_id"], []).append((cid, tier_name))
-    if not answers:
+    for answer, target in folded_rows:
+        if glcore.same(answer, target, cat) or len(matching_answers(cat, target, primary)) != 1:
+            add(cid, tier_name, bad, f"'{answer}' folds_into '{target}', which is not a primary mapped answer")
+    if not primary:
         add(cid, tier_name, probabilities.MISSING_MARKET, "no markets")
-    return answers
+    return primary
 
 
 def _check_runner_up(cid: str, node: Any, winners: list[str], event: dict, cat: dict, used: dict, add) -> None:
@@ -201,16 +232,39 @@ def _check_runner_up(cid: str, node: Any, winners: list[str], event: dict, cat: 
         if winners:
             add(cid, "runner_up", probabilities.MISSING_MARKET, "full coverage needs a runner_up tier")
         return
-    if not (isinstance(node, dict) and set(node) == {"rule", "sources"}
+    if not isinstance(node, dict):
+        add(cid, "runner_up", bad, "needs 'rule' and either 'sources' or 'method'")
+        return
+    if "method" in node:
+        method = node.get("method")
+        if method not in RUNNER_UP_MODELS:
+            add(cid, "runner_up", bad, f"runner_up method must be one of {', '.join(RUNNER_UP_MODELS)}")
+            return
+        expected_rule = RUNNER_UP_MODELS[method]
+        if node.get("rule") != expected_rule:
+            add(cid, "runner_up", bad, f"runner_up method '{method}' requires rule '{expected_rule}'")
+        allowed = {"rule", "method", "note"} | ({"rounds"} if method == "knockout_rounds" else set())
+        if set(node) - allowed:
+            add(cid, "runner_up", bad, f"unknown runner_up field(s) for '{method}': {', '.join(sorted(set(node) - allowed))}")
+            return
+        if method == "knockout_rounds":
+            rounds = node.get("rounds")
+            if isinstance(rounds, bool) or not isinstance(rounds, int) or rounds < 2:
+                add(cid, "runner_up", bad, "knockout_rounds needs an integer 'rounds' of 2 or more")
+        if "note" in node and not (isinstance(node["note"], str) and node["note"].strip()):
+            add(cid, "runner_up", bad, "runner_up 'note' must be a non-empty string")
+        return
+    if node.get("rule") != RUNNER_UP_RULE:
+        add(cid, "runner_up", bad, f"only the '{RUNNER_UP_RULE}' rule can be derived from finalist markets")
+    if not (set(node) <= {"rule", "sources", "note"} and "sources" in node
             and isinstance(node["sources"], list) and node["sources"]):
         add(cid, "runner_up", bad, "needs 'rule' and 'sources'")
         return
-    if node["rule"] != RUNNER_UP_RULE:
-        add(cid, "runner_up", bad, f"only the '{RUNNER_UP_RULE}' rule can be derived from finalist markets")
     kinds = [s.get("outcome") if isinstance(s, dict) else None for s in node["sources"]]
     kind = kinds[0]
     if not isinstance(kind, str) or kind not in FINALIST_SOURCES or kinds != [kind] * FINALIST_SOURCES[kind][1]:
-        add(cid, "runner_up", bad, "sources must be one 'reaches_final' set or two 'wins_conference' sets")
+        add(cid, "runner_up", bad,
+            "sources must be one 'reaches_final' set, two 'wins_conference' sets, or one 'reaches_final_four' set")
         return
     covered: list[str] = []
     for source in node["sources"]:

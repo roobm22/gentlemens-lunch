@@ -104,6 +104,8 @@ def _season_exposes_predictions(payload: dict[str, Any]) -> list[str]:
     for key in ("tiebreak", "tiebreak_projected"):
         if payload.get(key):
             leaks.append(key)
+    if payload.get("projection_fallback") is not None:
+        leaks.append("projection_fallback")
     return leaks
 
 
@@ -203,6 +205,17 @@ def check_projections(site: Path, root: Path, files: list[Path], errors: list[st
         expected = f"data/{sid}-projections.json" if sid in present else None
         if advertised != expected:
             _fail(errors, f"site/data/{sid}.json projections_file does not match the files present")
+        fallback = payload.get("projection_fallback")
+        if fallback is not None:
+            if _all_keys(fallback) & RAW_MARKET_KEYS:
+                _fail(errors, f"site/data/{sid}.json projection_fallback contains raw market data")
+            has_market = isinstance(fallback, dict) and any(
+                isinstance(row, dict) and row.get("source") == "market_odds"
+                for entry in (fallback.get("players") or []) if isinstance(entry, dict)
+                for row in (entry.get("questions") or [])
+            )
+            if has_market:
+                _fail(errors, f"site/data/{sid}.json projection_fallback must not contain market_odds rows")
 
     for pid, entry in (registry.get("providers") or {}).items():
         if "data_use" not in entry or sources.data_use(registry, pid)["name_attribution"]:

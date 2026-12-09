@@ -448,6 +448,10 @@ def main():
             out["prices_refresh"] = scored["prices"]["refresh"]
         if sid in reconciliation_by_season:
             out["historical_reconciliation"] = reconciliation_by_season[sid]
+        if reveal["eligible"] and season.get("status") != "final":
+            out["projection_fallback"] = expected_points.site_fallback_projection(
+                SEASONS / sid, raw_season, registry, dt.datetime.now(dt.timezone.utc)
+            )
         projections = write_projection(sid, raw_season, registry, reveal["eligible"], now)
         if projections:
             out["projections_file"] = projections

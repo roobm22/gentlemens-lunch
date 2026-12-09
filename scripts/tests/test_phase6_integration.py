@@ -143,14 +143,18 @@ class TestOneSeason(Phase6Case):
         self.set_season()  # revealed, with picks
         self.build()
         projection = self.projection()
-        self.assertEqual(projection["covered_questions"], ["cup", "prop"])
-        self.assertFalse(projection["ranked"])  # two comparable questions, below the minimum of three
+        self.assertEqual(projection["covered_questions"], ["cup", "prop", "index"])
+        self.assertTrue(projection["ranked"])
         self.assertEqual({e["id"]: e["states"] for e in projection["excluded_questions"]},
-                         {"shield": ["partial"], "index": ["unsupported"]})
+                         {"shield": ["partial"]})
         first = next(e for e in projection["players"] if e["player"] == "p1")
         shield = self.row("p1", "shield")
         self.assertEqual((shield["state"], shield["lower_bound"]), ("partial", 1.5))  # 5 points x 0.30
-        self.assertEqual(first["projected_total"], 2.17)  # cup 1.57 + prop 0.60, no lower bound
+        index_row = self.row("p1", "index")
+        self.assertEqual((index_row["state"], index_row["source"], index_row["expected"]),
+                         ("full", "todays_value", 5.0))
+        self.assertAlmostEqual(first["projected_total"], 7.17)  # cup 1.57 + prop 0.60 + index 5.0, no lower bound
+        self.assertEqual(first["projected_rounded"], 7)
         self.assertNotRegex(self.artifact.read_text(encoding="utf-8"), r'(?i)kalshi|SYN-|"(bid|ask|midpoint)"')
         self.assertEqual(self.check()["errors"], [])
 

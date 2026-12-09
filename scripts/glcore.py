@@ -405,8 +405,10 @@ def score_category(cat: dict, players: list[str], picks: dict, result: dict | No
             if lv is not None:
                 answer, status = lv, "live"
         if answer is not None:
+            tie_winner = cat.get("tie_winner")
+            resolved = tie_winner if (tie_winner and match_key(answer) in ("tie", "draw")) else answer
             for p in players:
-                if same(pick_of(p), answer, cat):
+                if same(pick_of(p), resolved, cat):
                     out["points"][p] = pts_cfg if isinstance(pts_cfg, int) else pts_cfg[0]
         out["result"] = {"answer": answer}
 

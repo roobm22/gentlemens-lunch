@@ -1335,7 +1335,7 @@
       }
     },
     "march_madness": {
-      "coverage": "winner_only",
+      "coverage": "full",
       "verified": true,
       "event": {
         "id": "march_madness_2027",
@@ -1654,10 +1654,16 @@
             "market_id": "KXMARMAD-27-XAV"
           }
         ]
+      },
+      "runner_up": {
+        "rule": "loses_final",
+        "method": "knockout_rounds",
+        "rounds": 6,
+        "note": "runner-up estimated from championship odds (6-round NCAA tournament model)"
       }
     },
     "world_series": {
-      "coverage": "winner_only",
+      "coverage": "full",
       "verified": true,
       "event": {
         "id": "world_series_2027",
@@ -1792,10 +1798,16 @@
             "market_id": "KXMLB-27-WSH"
           }
         ]
+      },
+      "runner_up": {
+        "rule": "loses_final",
+        "method": "knockout_rounds",
+        "rounds": 4,
+        "note": "runner-up estimated from championship odds (4-round postseason model; 2027 AL/NL pennant markets not listed yet)"
       }
     },
     "ucl": {
-      "coverage": "winner_only",
+      "coverage": "full",
       "verified": true,
       "event": {
         "id": "ucl_2027",
@@ -1954,37 +1966,414 @@
             "market_id": "KXUCL-27-VIL"
           }
         ]
+      },
+      "runner_up": {
+        "rule": "loses_final",
+        "method": "knockout_rounds",
+        "rounds": 4,
+        "note": "runner-up estimated from championship odds (4-round knockout model: R16, QF, SF, Final)"
       }
     },
     "masters": {
-      "coverage": "not_yet",
-      "verified": false,
-      "reason": "No 2027 Masters market listed yet, and ties for second all count."
+      "coverage": "full",
+      "verified": true,
+      "event": {
+        "id": "masters_2027",
+        "year": 2027
+      },
+      "settles": "Winner of the 2027 Masters, including any playoff. Runner-up = 2nd place; if players tie for 2nd, they all count.",
+      "winner": {
+        "outcome": "wins_event",
+        "event": {
+          "id": "masters_2027",
+          "year": 2027
+        },
+        "markets": [
+          {
+            "answer": "Aaron Rai",
+            "market_id": "KXPGATOUR-MAST27-ARAI"
+          },
+          {
+            "answer": "Adam Scott",
+            "market_id": "KXPGATOUR-MAST27-ASCO"
+          },
+          {
+            "answer": "Akshay Bhatia",
+            "market_id": "KXPGATOUR-MAST27-ABHA"
+          },
+          {
+            "answer": "Alex Fitzpatrick",
+            "market_id": "KXPGATOUR-MAST27-AFIT"
+          },
+          {
+            "answer": "Alex Noren",
+            "market_id": "KXPGATOUR-MAST27-ANOR"
+          },
+          {
+            "answer": "Alex Smalley",
+            "market_id": "KXPGATOUR-MAST27-ASMA"
+          },
+          {
+            "answer": "Ben Griffin",
+            "market_id": "KXPGATOUR-MAST27-BGRI"
+          },
+          {
+            "answer": "Bryson DeChambeau",
+            "market_id": "KXPGATOUR-MAST27-BDEC"
+          },
+          {
+            "answer": "Bud Cauley",
+            "market_id": "KXPGATOUR-MAST27-BCAU"
+          },
+          {
+            "answer": "Cameron Young",
+            "market_id": "KXPGATOUR-MAST27-CYOU"
+          },
+          {
+            "answer": "Chris Gotterup",
+            "market_id": "KXPGATOUR-MAST27-CGOT"
+          },
+          {
+            "answer": "Collin Morikawa",
+            "market_id": "KXPGATOUR-MAST27-CMOR"
+          },
+          {
+            "answer": "Hideki Matsuyama",
+            "market_id": "KXPGATOUR-MAST27-HMAT"
+          },
+          {
+            "answer": "J.J. Spaun",
+            "market_id": "KXPGATOUR-MAST27-JSPA"
+          },
+          {
+            "answer": "Jackson Koivun",
+            "market_id": "KXPGATOUR-MAST27-JKOI"
+          },
+          {
+            "answer": "Jacob Bridgeman",
+            "market_id": "KXPGATOUR-MAST27-JBRI"
+          },
+          {
+            "answer": "Jake Knapp",
+            "market_id": "KXPGATOUR-MAST27-JKNA"
+          },
+          {
+            "answer": "Joaquin Niemann",
+            "market_id": "KXPGATOUR-MAST27-JNIE"
+          },
+          {
+            "answer": "Jon Rahm",
+            "market_id": "KXPGATOUR-MAST27-JRAH"
+          },
+          {
+            "answer": "Jordan Spieth",
+            "market_id": "KXPGATOUR-MAST27-JSPI"
+          },
+          {
+            "answer": "Justin Rose",
+            "market_id": "KXPGATOUR-MAST27-JROS"
+          },
+          {
+            "answer": "Justin Thomas",
+            "market_id": "KXPGATOUR-MAST27-JTHO"
+          },
+          {
+            "answer": "Keegan Bradley",
+            "market_id": "KXPGATOUR-MAST27-KBRA"
+          },
+          {
+            "answer": "Keith Mitchell",
+            "market_id": "KXPGATOUR-MAST27-KMIT"
+          },
+          {
+            "answer": "Kristoffer Reitan",
+            "market_id": "KXPGATOUR-MAST27-KREI"
+          },
+          {
+            "answer": "Kurt Kitayama",
+            "market_id": "KXPGATOUR-MAST27-KKIT"
+          },
+          {
+            "answer": "Lucas Herbert",
+            "market_id": "KXPGATOUR-MAST27-LHER"
+          },
+          {
+            "answer": "Ludvig Aberg",
+            "market_id": "KXPGATOUR-MAST27-LABE"
+          },
+          {
+            "answer": "Matt Fitzpatrick",
+            "market_id": "KXPGATOUR-MAST27-MFIT"
+          },
+          {
+            "answer": "Matt Wallace",
+            "market_id": "KXPGATOUR-MAST27-MWAL"
+          },
+          {
+            "answer": "Maverick McNealy",
+            "market_id": "KXPGATOUR-MAST27-MMCN"
+          },
+          {
+            "answer": "Michael Brennan",
+            "market_id": "KXPGATOUR-MAST27-MBRE"
+          },
+          {
+            "answer": "Michael Thorbjornsen",
+            "market_id": "KXPGATOUR-MAST27-MTHO"
+          },
+          {
+            "answer": "Min Woo Lee",
+            "market_id": "KXPGATOUR-MAST27-MWLE"
+          },
+          {
+            "answer": "Patrick Cantlay",
+            "market_id": "KXPGATOUR-MAST27-PCAN"
+          },
+          {
+            "answer": "Patrick Reed",
+            "market_id": "KXPGATOUR-MAST27-PREE"
+          },
+          {
+            "answer": "Rickie Fowler",
+            "market_id": "KXPGATOUR-MAST27-RFOW"
+          },
+          {
+            "answer": "Robert MacIntyre",
+            "market_id": "KXPGATOUR-MAST27-RMAC"
+          },
+          {
+            "answer": "Rory McIlroy",
+            "market_id": "KXPGATOUR-MAST27-RMCI"
+          },
+          {
+            "answer": "Russell Henley",
+            "market_id": "KXPGATOUR-MAST27-RHEN"
+          },
+          {
+            "answer": "Ryan Gerard",
+            "market_id": "KXPGATOUR-MAST27-RGER"
+          },
+          {
+            "answer": "Sam Burns",
+            "market_id": "KXPGATOUR-MAST27-SBUR"
+          },
+          {
+            "answer": "Scottie Scheffler",
+            "market_id": "KXPGATOUR-MAST27-SSCH"
+          },
+          {
+            "answer": "Shane Lowry",
+            "market_id": "KXPGATOUR-MAST27-SLOW"
+          },
+          {
+            "answer": "Si Woo Kim",
+            "market_id": "KXPGATOUR-MAST27-SKIM"
+          },
+          {
+            "answer": "Sungjae Im",
+            "market_id": "KXPGATOUR-MAST27-SJIM"
+          },
+          {
+            "answer": "Tiger Woods",
+            "market_id": "KXPGATOUR-MAST27-TWOO"
+          },
+          {
+            "answer": "Tom Kim",
+            "market_id": "KXPGATOUR-MAST27-TKIM"
+          },
+          {
+            "answer": "Tommy Fleetwood",
+            "market_id": "KXPGATOUR-MAST27-TFLE"
+          },
+          {
+            "answer": "Viktor Hovland",
+            "market_id": "KXPGATOUR-MAST27-VHOV"
+          },
+          {
+            "answer": "Wyndham Clark",
+            "market_id": "KXPGATOUR-MAST27-WCLA"
+          },
+          {
+            "answer": "Xander Schauffele",
+            "market_id": "KXPGATOUR-MAST27-XSCH"
+          }
+        ]
+      },
+      "runner_up": {
+        "rule": "second_place_with_ties",
+        "method": "equal_to_win",
+        "note": "runner-up estimated from winner odds"
+      }
     },
     "wimbledon": {
-      "coverage": "not_yet",
-      "verified": false,
-      "reason": "No 2027 Wimbledon Men's Singles market listed yet."
+      "coverage": "full",
+      "verified": true,
+      "event": {
+        "id": "wimbledon_2027",
+        "year": 2027
+      },
+      "settles": "Winner of the 2027 Wimbledon men's singles final. Runner-up = the losing finalist (even if he retires hurt).",
+      "winner": {
+        "outcome": "wins_event",
+        "event": {
+          "id": "wimbledon_2027",
+          "year": 2027
+        },
+        "markets": [
+          {
+            "answer": "Alex de Minaur",
+            "market_id": "KXATP-27WIM-DE"
+          },
+          {
+            "answer": "Alexander Bublik",
+            "market_id": "KXATP-27WIM-BUB"
+          },
+          {
+            "answer": "Alexander Zverev",
+            "market_id": "KXATP-27WIM-ZVE"
+          },
+          {
+            "answer": "Andrey Rublev",
+            "market_id": "KXATP-27WIM-RUB"
+          },
+          {
+            "answer": "Arthur Fils",
+            "market_id": "KXATP-27WIM-FIL"
+          },
+          {
+            "answer": "Ben Shelton",
+            "market_id": "KXATP-27WIM-SHE"
+          },
+          {
+            "answer": "Brandon Nakashima",
+            "market_id": "KXATP-27WIM-NAK"
+          },
+          {
+            "answer": "Carlos Alcaraz",
+            "market_id": "KXATP-27WIM-ALC"
+          },
+          {
+            "answer": "Casper Ruud",
+            "market_id": "KXATP-27WIM-RUU"
+          },
+          {
+            "answer": "Daniil Medvedev",
+            "market_id": "KXATP-27WIM-MED"
+          },
+          {
+            "answer": "Felix Auger-Aliassime",
+            "market_id": "KXATP-27WIM-AUG"
+          },
+          {
+            "answer": "Flavio Cobolli",
+            "market_id": "KXATP-27WIM-COB"
+          },
+          {
+            "answer": "Frances Tiafoe",
+            "market_id": "KXATP-27WIM-TIA"
+          },
+          {
+            "answer": "Francisco Cerundolo",
+            "market_id": "KXATP-27WIM-CER"
+          },
+          {
+            "answer": "Jakub Mensik",
+            "market_id": "KXATP-27WIM-MEN"
+          },
+          {
+            "answer": "Jannik Sinner",
+            "market_id": "KXATP-27WIM-SIN"
+          },
+          {
+            "answer": "Jiri Lehecka",
+            "market_id": "KXATP-27WIM-LEH"
+          },
+          {
+            "answer": "Learner Tien",
+            "market_id": "KXATP-27WIM-TIE"
+          },
+          {
+            "answer": "Lorenzo Musetti",
+            "market_id": "KXATP-27WIM-MUS"
+          },
+          {
+            "answer": "Luciano Darderi",
+            "market_id": "KXATP-27WIM-DAR"
+          },
+          {
+            "answer": "Novak Djokovic",
+            "market_id": "KXATP-27WIM-DJO"
+          },
+          {
+            "answer": "Rafael Jodar",
+            "market_id": "KXATP-27WIM-JOD"
+          },
+          {
+            "answer": "Taylor Fritz",
+            "market_id": "KXATP-27WIM-FRI"
+          },
+          {
+            "answer": "Tommy Paul",
+            "market_id": "KXATP-27WIM-PAU"
+          },
+          {
+            "answer": "Valentin Vacherot",
+            "market_id": "KXATP-27WIM-VAC"
+          }
+        ]
+      },
+      "runner_up": {
+        "rule": "loses_final",
+        "method": "knockout_rounds",
+        "rounds": 7,
+        "note": "runner-up estimated from championship odds (7-round Grand Slam model)"
+      }
     },
     "ryder_cup": {
-      "coverage": "blocked",
-      "verified": false,
-      "reason": "Waits for Robert's tie ruling (open rule interpretation 2); Kalshi KXPGARYDER-RC27 lists USA, Europe, and Tie."
+      "coverage": "full",
+      "verified": true,
+      "event": {
+        "id": "ryder_cup_2027",
+        "year": 2027
+      },
+      "settles": "The team that wins the 2027 Ryder Cup at Adare Manor (Sept 2027), per the official result at rydercup.com. A 14-14 tie settles as Europe, because Europe holds the Cup (Robert, 2026-12-09).",
+      "answer": {
+        "outcome": "is_answer",
+        "event": {
+          "id": "ryder_cup_2027",
+          "year": 2027
+        },
+        "markets": [
+          {
+            "answer": "USA",
+            "market_id": "KXPGARYDER-RC27-USA"
+          },
+          {
+            "answer": "Europe",
+            "market_id": "KXPGARYDER-RC27-EUR"
+          },
+          {
+            "answer": "Tie",
+            "market_id": "KXPGARYDER-RC27-TIE",
+            "folds_into": "Europe"
+          }
+        ]
+      }
     },
     "sb_coin_flip": {
       "coverage": "excluded",
       "verified": false,
-      "reason": "Not a market question."
+      "reason": "Fair 50/50 coin toss (expected points = 0.5 x points without a market)."
     },
     "scotus": {
       "coverage": "excluded",
       "verified": false,
-      "reason": "No matching market."
+      "reason": "No Kalshi market matches any justice dying, leaving, or announcing retirement through 2027-12-23; uses as-if-today value (No = 3 pts)."
     },
     "mlb_opening": {
       "coverage": "excluded",
       "verified": false,
-      "reason": "A closest-date question with no expected-points rule."
+      "reason": "Closest-date question; uses scheduled date 2027-03-24 as interim reference."
     }
   }
 }

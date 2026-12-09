@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T07:46+00:00",
+  "generated_at": "2026-12-09T09:00+00:00",
   "active": "GL27",
   "seasons": [
     {
@@ -245,7 +245,7 @@
       {
         "name": "Ryder Cup",
         "group": "Sports",
-        "settles": "The team that wins the 2027 Ryder Cup at Adare Manor (Sept 2027), per the official result at rydercup.com."
+        "settles": "The team that wins the 2027 Ryder Cup at Adare Manor (Sept 2027), per the official result at rydercup.com. A 14-14 tie settles as Europe, because Europe holds the Cup (Robert, 2026-12-09)."
       },
       {
         "name": "World Series",

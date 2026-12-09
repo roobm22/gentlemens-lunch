@@ -158,7 +158,7 @@ class TestBuild(ProjectionCase):
         self.snapshot_quotes()
         self.build()
         projected = self.read("site/data/GL99.json")
-        for key in ("standings_current", "standings_projected", "categories", "champions"):
+        for key in ("standings_current", "standings_projected", "projection_fallback", "categories", "champions"):
             self.assertEqual(projected[key], plain[key], key)
 
     def test_withdrawn_permission_removes_the_projection(self):
@@ -194,6 +194,21 @@ class TestBuild(ProjectionCase):
         self.assertEqual(self.check()["errors"], [])
         self.authorize(name_attribution=False)
         self.assertRefused("names a provider")
+
+    def test_committed_site_json_contains_nothing_kalshi_derived(self):
+        self.build()
+        gl27 = self.read("site/data/GL27.json")  # reset to pre-reveal in setUp
+        self.assertNotIn("projections_file", gl27)
+        self.assertNotIn("projection_fallback", gl27)
+        text = (self.root / "site" / "data" / "GL27.json").read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"(?i)kalshi|market_odds|runner_up_note|runner_up_estimated")
+        # Revealed non-final season (GL99) carries build-time projection_fallback with zero market data.
+        gl99 = self.read("site/data/GL99.json")
+        self.assertIn("projection_fallback", gl99)
+        gl99_text = (self.root / "site" / "data" / "GL99.json").read_text(encoding="utf-8")
+        self.assertNotRegex(gl99_text, r"(?i)kalshi|market_odds|runner_up_note|runner_up_estimated")
+        # Final seasons (GL26) do not carry projection_fallback.
+        self.assertNotIn("projection_fallback", self.read("site/data/GL26.json"))
 
 
 class TestReleaseCheckRefuses(ProjectionCase):
@@ -239,6 +254,17 @@ class TestReleaseCheckRefuses(ProjectionCase):
         payload["projections_file"] = "data/GL99-projections.json"
         self.write("site/data/GL99.json", payload)
         self.assertRefused("projections_file does not match")
+
+    def test_projection_fallback_cannot_carry_market_data(self):
+        payload = self.read("site/data/GL99.json")
+        payload["projection_fallback"]["players"][0]["questions"][0]["source"] = "market_odds"
+        self.write("site/data/GL99.json", payload)
+        self.assertRefused("must not contain market_odds rows")
+        payload = self.read("site/data/GL99.json")
+        payload["projection_fallback"]["players"][0]["questions"][0]["source"] = "no_odds"
+        payload["projection_fallback"]["players"][0]["questions"][0]["midpoint"] = 0.25
+        self.write("site/data/GL99.json", payload)
+        self.assertRefused("projection_fallback contains raw market data")
 
     def test_tracked_provider_data(self):
         self.snapshot_quotes()

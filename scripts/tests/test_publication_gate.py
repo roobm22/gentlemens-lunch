@@ -195,6 +195,12 @@ class TestArtifactCheck(unittest.TestCase):
             res = check_publication.run(site, root, check_repo=False)
             self.assertTrue(any("tiebreak" in e for e in res["errors"]), res)
 
+            leaked_fb = copy.deepcopy(payload)
+            leaked_fb["projection_fallback"] = {"tiebreak": None, "covered_questions": [], "players": []}
+            payload_path.write_text(json.dumps(leaked_fb), encoding="utf-8")
+            res = check_publication.run(site, root, check_repo=False)
+            self.assertTrue(any("projection_fallback" in e for e in res["errors"]), res)
+
             mismatched = copy.deepcopy(payload)
             mismatched["season"]["status"] = "revealed"
             payload_path.write_text(json.dumps(mismatched), encoding="utf-8")

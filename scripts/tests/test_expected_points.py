@@ -31,6 +31,7 @@ class Case(unittest.TestCase):
         self.season = season()
         self.picks = picks()
         self.results: dict = {}
+        self.prices: dict | None = None
         self.map = mapping(self.season)
         self.quotes = quotes()
         self.settings = SETTINGS
@@ -39,7 +40,7 @@ class Case(unittest.TestCase):
 
     def run_projection(self):
         return ep.project(self.season, self.picks, self.results, self.map, self.quotes, self.settings,
-                          now=self.now, event_states=self.states)
+                          now=self.now, event_states=self.states, prices=self.prices)
 
     def player(self, out, pid="p1"):
         return next(e for e in out["players"] if e["player"] == pid)
@@ -74,15 +75,29 @@ class TestRules(Case):
         self.assertAlmostEqual(self.row(out)["expected"], 10 * 0.23 + 4 * 0.14)
         self.assertAlmostEqual(self.row(out, "p1", "prop")["expected"], 7 * 0.20)
 
-    def test_unsupported_types_are_excluded_with_a_reason(self):
-        self.season["categories"].append(category("price", "closest", [5, 3, 1], unit="usd"))
-        self.picks["p1"]["price"] = "10"
+    def test_closest_without_live_price_is_unavailable_and_with_live_price_uses_glcore(self):
+        self.season["categories"].append(category("price", "closest", [5, 3, 1], unit="usd",
+                                                  live={"kind": "price", "symbol": "SYN"}))
+        self.picks["p1"]["price"] = 10
+        self.picks["p2"]["price"] = 12
+        self.picks["p3"]["price"] = 15
         out = self.run_projection()
         row = self.row(out, "p1", "price")
-        self.assertEqual((row["state"], row["unavailable_state"]), ("unavailable", "unsupported"))
-        self.assertIn("no expected-points rule", self.excluded(out)["price"])
+        self.assertEqual((row["state"], row["unavailable_state"], row["source"]),
+                         ("unavailable", "missing_market", "no_odds"))
         self.assertEqual(out["covered_questions"], ["cup", "prop"])
         self.assertEqual(self.player(out)["unsettled_questions"], 3)
+
+        # With a live price, expected points equal glcore's interim awards.
+        self.prices = {"latest": {"SYN": 10.5}}
+        out_live = self.run_projection()
+        interim = glcore.score_season_data(self.season, self.picks, self.results, self.prices)
+        price_cat = next(c for c in interim["categories"] if c["id"] == "price")
+        for pid in self.season["players"]:
+            r = self.row(out_live, pid, "price")
+            self.assertEqual((r["state"], r["source"]), ("full", "todays_value"))
+            self.assertEqual(r["expected"], float(price_cat["points_awarded"][pid]))
+        self.assertEqual(out_live["covered_questions"], ["cup", "prop", "price"])
 
     def test_inputs_are_not_changed(self):
         self.results = certify({"prop": {"status": "final", "answer": "Yes"}})
@@ -104,7 +119,7 @@ class TestCoverage(Case):
         self.assertNotIn("expected", row)
         self.assertEqual(out["covered_questions"], ["prop"])
         self.assertAlmostEqual(self.player(out)["expected_remaining"], 0.60)
-        self.assertIn("(missing_market)", self.excluded(out)["cup"])
+        self.assertIn("no runner-up market is mapped", self.excluded(out)["cup"])
         self.assertEqual(out["excluded_questions"][0]["states"], ["partial"])
         self.assertTrue(any("lower bounds are not in any total" in w for w in out["warnings"]))
 
@@ -127,7 +142,10 @@ class TestCoverage(Case):
         row = self.row(out)
         self.assertEqual((row["state"], row["unavailable_state"]), ("partial", "inconsistent"))
         self.assertEqual(self.row(out, "p2")["state"], "full")
-        self.assertNotIn("cup", out["covered_questions"])
+        # Dropping all-contestant gating: p2's full estimate stays in p2's total while p1 gets 0 on cup.
+        self.assertIn("cup", out["covered_questions"])
+        self.assertAlmostEqual(self.player(out, "p1")["expected_remaining"], 0.60)
+        self.assertAlmostEqual(self.player(out, "p2")["expected_remaining"], 5 * 0.40 + 3 * 0.50 + 2.40)
 
     def test_minor_negative_runner_up_is_clipped_and_labelled(self):
         self.quotes = quotes(win={"Ants": 0.23, "Bees": 0.40, "Cats": 0.18, "Dogs": 0.19},
@@ -178,8 +196,7 @@ class TestCoverage(Case):
                 row = self.row(out)
                 self.assertEqual((row["state"], row["unavailable_state"]), ("unavailable", state))
                 self.assertNoEstimate(row)
-                self.assertEqual(out["covered_questions"], ["prop"])
-                self.assertIn(state, self.excluded(out)["cup"])
+                self.assertIn("cup", self.excluded(out))
                 self.assertAlmostEqual(self.player(out)["expected_remaining"], 0.60)
 
     def test_stale_prices_are_used_and_flagged(self):
@@ -255,37 +272,36 @@ class TestCoverage(Case):
         row = self.row(out)
         self.assertEqual((row["state"], row["unavailable_state"]), ("unavailable", "ambiguous_mapping"))
         self.assertNotIn("Ant", json.dumps(out["excluded_questions"]))  # no pick text in the reasons
-        self.assertNotIn("cup", out["covered_questions"])
+        self.assertIn("cup", self.excluded(out))
+        self.assertAlmostEqual(self.player(out, "p1")["expected_remaining"], 0.60)
         self.picks["p1"]["cup"] = "  ANTS "
         self.assertAlmostEqual(self.row(self.run_projection())["expected"], 1.57)
 
 
 class TestComparableSet(Case):
-    def test_common_set_and_ranking(self):
+    def test_unified_totals_and_rounded_ranking(self):
         out = self.run_projection()
         self.assertEqual(out["covered_questions"], ["cup", "prop"])
         self.assertTrue(out["ranked"])
-        # p1 2.17, p2 3.50 + 2.40 = 5.90, p3 2.19 + 2.40 = 4.59
-        self.assertEqual([(e["player"], e["projected_total"], e["rank"]) for e in out["players"]],
-                         [("p2", 5.9, 1), ("p3", 4.59, 2), ("p1", 2.17, 3)])
+        # p1 2.17 -> 2, p2 5.90 -> 6, p3 4.59 -> 5
+        self.assertEqual([(e["player"], e["projected_total"], e["projected_rounded"], e["rank"]) for e in out["players"]],
+                         [("p2", 5.9, 6, 1), ("p3", 4.59, 5, 2), ("p1", 2.17, 2, 3)])
 
-    def test_rank_is_suppressed_below_the_minimum(self):
-        self.settings = probabilities.Settings(**{**vars(SETTINGS), "min_comparable_questions": 3})
+    def test_ranking_is_enabled_even_below_legacy_minimum(self):
+        self.settings = probabilities.Settings(**{**vars(SETTINGS), "min_comparable_questions": 5})
         out = self.run_projection()
-        self.assertFalse(out["ranked"])
-        self.assertEqual([e["rank"] for e in out["players"]], [None, None, None])
-        self.assertEqual([e["player"] for e in out["players"]], self.season["players"])
-        self.assertIn("No ranking", out["rank_note"])
-        self.assertIn("below the minimum of 3", out["rank_note"])
+        self.assertTrue(out["ranked"])
+        self.assertEqual([e["rank"] for e in out["players"]], [1, 2, 3])
 
-    def test_one_contestants_gap_removes_the_question_for_all(self):
+    def test_one_contestants_gap_does_not_drop_other_contestants(self):
         self.season["categories"][0].pop("choices")
         self.map = mapping(self.season)
         self.picks["p3"]["cup"] = "Eels"
         out = self.run_projection()
         self.assertEqual(self.row(out, "p1")["state"], "full")
-        self.assertEqual(out["covered_questions"], ["prop"])
-        self.assertAlmostEqual(self.player(out, "p1")["expected_remaining"], 0.60)
+        self.assertEqual(self.row(out, "p3")["state"], "unavailable")
+        self.assertAlmostEqual(self.player(out, "p1")["expected_remaining"], 2.17)
+        self.assertAlmostEqual(self.player(out, "p3")["expected_remaining"], 2.40)
 
     def test_ties_share_a_rank(self):
         self.picks["p3"] = dict(self.picks["p2"])
@@ -452,7 +468,8 @@ class TestMarketSettlement(Case):
                 self.assertNoEstimate(row)
                 for pid, cid in (("p2", "cup"), ("p3", "cup"), ("p1", "prop")):
                     self.assertEqual(self.row(out, pid, cid)["state"], "full")
-                self.assertEqual(out["covered_questions"], ["prop"])
+                self.assertIn("cup", self.excluded(out))
+                self.assertAlmostEqual(self.player(out, "p1")["expected_remaining"], 0.60)
 
     def test_closed_but_unsettled_is_neither_zero_nor_one(self):
         self.quotes = change(self.quotes, "WIN", "Dogs", status="closed")
@@ -493,6 +510,268 @@ class TestMarketSettlement(Case):
         # Winner-only lower bound still works, but runner-up fails window check -> partial, not full.
         self.assertEqual(self.row(out, "p1", "cup")["state"], "partial")
         self.assertEqual(out["covered_questions"], ["prop"])
+
+
+class TestUnifiedMethods(Case):
+    def test_coin_flip_is_half_point_for_each_picker(self):
+        self.season["categories"].append(
+            category("sb_coin_flip", "exact", 1, choices=["Heads", "Tails"]))
+        self.picks["p1"]["sb_coin_flip"] = "Heads"
+        self.picks["p2"]["sb_coin_flip"] = "Tails"
+        # p3 has no pick -> 0.0
+        out = self.run_projection()
+        for pid in ("p1", "p2"):
+            r = self.row(out, pid, "sb_coin_flip")
+            self.assertEqual((r["state"], r["source"], r["expected"]), ("full", "fixed_odds", 0.5))
+        r3 = self.row(out, "p3", "sb_coin_flip")
+        self.assertEqual((r3["state"], r3["expected"]), ("no_pick", 0.0))
+
+    def test_closest_reference_date_ranking_and_scotus_as_if_today(self):
+        self.season["categories"].extend([
+            category("fed_rate", "closest", [5, 3, 1], unit="rate", reference=4.0),
+            category("mlb_opening", "closest", [5, 3, 1], date="2027-03-24", unit="date"),
+            category("mag7", "ranking", [5, 3, 1], items=["AAA", "BBB", "CCC"],
+                     live={"kind": "rank_by_market_cap"}),
+            category("scotus", "exact", 3, choices=["Yes", "No"], interim_answer="No"),
+        ])
+        self.picks["p1"].update({"fed_rate": 4.0, "mlb_opening": "2027-03-25", "mag7": "AAA,BBB,CCC", "scotus": "No"})
+        self.picks["p2"].update({"fed_rate": 4.25, "mlb_opening": "2027-04-01", "mag7": "BBB,AAA,CCC", "scotus": "Yes"})
+        self.picks["p3"].update({"fed_rate": 4.5, "mlb_opening": "2027-05-01", "mag7": "CCC,BBB,AAA", "scotus": "No"})
+        self.prices = {"market_caps": {"AAA": 3e12, "BBB": 2e12, "CCC": 1e12}}
+        out = self.run_projection()
+        self.assertEqual(self.row(out, "p1", "fed_rate")["expected"], 5.0)
+        self.assertEqual(self.row(out, "p2", "fed_rate")["expected"], 3.0)
+        self.assertEqual(self.row(out, "p3", "fed_rate")["expected"], 1.0)
+        self.assertEqual(self.row(out, "p1", "mlb_opening")["expected"], 5.0)
+        self.assertEqual(self.row(out, "p2", "mlb_opening")["expected"], 3.0)
+        self.assertEqual(self.row(out, "p3", "mlb_opening")["expected"], 1.0)
+        self.assertEqual(self.row(out, "p1", "mag7")["expected"], 5.0)
+        self.assertEqual(self.row(out, "p2", "mag7")["expected"], 3.0)
+        self.assertEqual(self.row(out, "p3", "mag7")["expected"], 1.0)
+        self.assertEqual(self.row(out, "p1", "scotus")["expected"], 3.0)
+        self.assertEqual(self.row(out, "p2", "scotus")["expected"], 0.0)
+        self.assertEqual(self.row(out, "p3", "scotus")["expected"], 3.0)
+        for cid in ("fed_rate", "mlb_opening", "mag7", "scotus"):
+            self.assertEqual(self.row(out, "p1", cid)["source"], "todays_value")
+
+    def test_world_series_runner_up_from_al_nl_pennant_odds(self):
+        al = ["Yankees", "Red Sox"]
+        nl = ["Dodgers", "Padres"]
+        ws_cat = category("world_series", "winner_runnerup", [5, 3], choices=al + nl)
+        self.season["categories"] = [ws_cat]
+        self.picks = {"p1": {"world_series": "Dodgers"}, "p2": {"world_series": "Yankees"},
+                      "p3": {"world_series": "Red Sox"}}
+        ev = {"id": "ws_2027", "year": 2027}
+        self.map = {
+            "schema_version": 1, "season": "GL99",
+            "questions": {
+                "world_series": {
+                    "coverage": "full", "verified": True, "event": ev, "settles": ws_cat["settles"],
+                    "winner": {"outcome": "wins_event", "event": ev,
+                               "markets": [{"answer": t, "market_id": f"KXMLB-27-{t}"} for t in al + nl]},
+                    "runner_up": {"rule": "loses_final", "sources": [
+                        {"outcome": "wins_conference", "event": ev,
+                         "markets": [{"answer": t, "market_id": f"KXMLBAL-27-{t}"} for t in al]},
+                        {"outcome": "wins_conference", "event": ev,
+                         "markets": [{"answer": t, "market_id": f"KXMLBNL-27-{t}"} for t in nl]},
+                    ]},
+                }
+            },
+        }
+        # Dodgers win 0.30, NL pennant 0.60 -> runner-up = 0.30 -> E = 5*0.30 + 3*0.30 = 2.40
+        # Yankees win 0.35, AL pennant 0.70 -> runner-up = 0.35 -> E = 5*0.35 + 3*0.35 = 2.80
+        self.quotes = [
+            quote("KXMLB-27-Dodgers", 0.30), quote("KXMLB-27-Padres", 0.20),
+            quote("KXMLB-27-Yankees", 0.35), quote("KXMLB-27-Red Sox", 0.15),
+            quote("KXMLBNL-27-Dodgers", 0.60), quote("KXMLBNL-27-Padres", 0.40),
+            quote("KXMLBAL-27-Yankees", 0.70), quote("KXMLBAL-27-Red Sox", 0.30),
+        ]
+        out = self.run_projection()
+        self.assertAlmostEqual(self.row(out, "p1", "world_series")["expected"], 2.40)
+        self.assertAlmostEqual(self.row(out, "p2", "world_series")["expected"], 2.80)
+        self.assertNotIn("runner_up_note", self.row(out, "p1", "world_series"))
+
+    def test_march_madness_final_four_and_ucl_knockout_rounds_fallbacks(self):
+        # 1. March Madness Final Four: P(final) = sqrt(P(title) * P(region))
+        ev = self.map["questions"]["cup"]["event"]
+        self.map["questions"]["cup"]["runner_up"] = {
+            "rule": "loses_final",
+            "sources": [{"outcome": "reaches_final_four", "event": ev,
+                         "markets": [{"answer": a, "market_id": f"SYN-F4-{a.upper()}"} for a in TEAMS]}],
+        }
+        # Ants: P(win)=0.25, P(F4)=0.64 -> P(final)=sqrt(0.16)=0.40 -> runner-up=0.15 -> E = 5*0.25 + 3*0.15 = 1.70
+        # Sums: win=1.0, F4=4.0 (0.64+1.16? Wait: keep each <= 1.0, e.g. 0.64, 0.90, 0.80, 0.66? Need 4 places -> sum=4.0 -> wait 4 teams all reach F4=1.0! Use 5 teams!)
+        teams5 = ("Ants", "Bees", "Cats", "Dogs", "Elks")
+        self.season["categories"][0]["choices"] = list(teams5)
+        self.map["questions"]["cup"]["winner"]["markets"] = [{"answer": a, "market_id": f"SYN-WIN-{a.upper()}"} for a in teams5]
+        self.map["questions"]["cup"]["runner_up"]["sources"][0]["markets"] = [
+            {"answer": a, "market_id": f"SYN-F4-{a.upper()}"} for a in teams5]
+        win5 = {"Ants": 0.25, "Bees": 0.30, "Cats": 0.20, "Dogs": 0.15, "Elks": 0.10}
+        f4_5 = {"Ants": 0.64, "Bees": 0.90, "Cats": 0.86, "Dogs": 0.80, "Elks": 0.80}
+        self.quotes = ([quote(f"SYN-WIN-{a.upper()}", m) for a, m in win5.items()]
+                       + [quote(f"SYN-F4-{a.upper()}", m) for a, m in f4_5.items()]
+                       + [quote(market_id("PROP", a), m) for a, m in YESNO.items()])
+        out = self.run_projection()
+        r = self.row(out, "p1", "cup")
+        self.assertEqual(r["state"], "full")
+        self.assertAlmostEqual(r["expected"], 5 * 0.25 + 3 * (0.40 - 0.25))
+        self.assertIn("Final Four", r["runner_up_note"])
+        self.assertIn("runner_up_estimated", r["flags"])
+
+        # 2. UCL knockout rounds (k=4): P(final) = P(title)^(3/4)
+        self.map["questions"]["cup"]["runner_up"] = {
+            "rule": "loses_final", "method": "knockout_rounds", "rounds": 4,
+            "note": "runner-up estimated from championship odds (4-round model)",
+        }
+        out_k = self.run_projection()
+        rk = self.row(out_k, "p1", "cup")
+        expected_k = 5 * 0.25 + 3 * (0.25 ** 0.75 - 0.25)
+        self.assertAlmostEqual(rk["expected"], expected_k, places=6)
+        self.assertEqual(rk["runner_up_note"], "runner-up estimated from championship odds (4-round model)")
+
+    def test_ryder_cup_tie_folds_into_europe_and_settled_tie_awaits_certification(self):
+        rc_cat = category("ryder_cup", "exact", 3, choices=["USA", "Europe"])
+        self.season["categories"] = [rc_cat]
+        self.picks = {"p1": {"ryder_cup": "Europe"}, "p2": {"ryder_cup": "USA"}, "p3": {"ryder_cup": "Europe"}}
+        ev = {"id": "ryder_cup_2027", "year": 2027}
+        self.map = {
+            "schema_version": 1, "season": "GL99",
+            "questions": {
+                "ryder_cup": {
+                    "coverage": "full", "verified": True, "event": ev, "settles": rc_cat["settles"],
+                    "answer": {"outcome": "is_answer", "event": ev, "markets": [
+                        {"answer": "USA", "market_id": "SYN-RC-USA"},
+                        {"answer": "Europe", "market_id": "SYN-RC-EUR"},
+                        {"answer": "Tie", "market_id": "SYN-RC-TIE", "folds_into": "Europe"},
+                    ]},
+                }
+            },
+        }
+        self.quotes = [quote("SYN-RC-USA", 0.42), quote("SYN-RC-EUR", 0.51), quote("SYN-RC-TIE", 0.07)]
+        out = self.run_projection()
+        self.assertAlmostEqual(self.row(out, "p1", "ryder_cup")["expected"], 3 * (0.51 + 0.07))
+        self.assertAlmostEqual(self.row(out, "p2", "ryder_cup")["expected"], 3 * 0.42)
+        # If Tie settles yes, question awaits certification.
+        self.quotes = [quote("SYN-RC-USA", 0.42, status="settled", result="no", bid=None, ask=None),
+                       quote("SYN-RC-EUR", 0.51, status="settled", result="no", bid=None, ask=None),
+                       quote("SYN-RC-TIE", 0.07, status="settled", result="yes", bid=None, ask=None)]
+        out_tie = self.run_projection()
+        self.assertEqual(self.row(out_tie, "p1", "ryder_cup")["state"], "awaiting_certification")
+
+    def test_rounded_tie_uses_defending_champion_tiebreak(self):
+        # p1: 5*0.23 + 3*0.14 + 3*0.20 = 2.17; add actual=3 -> 5.17 -> rounds to 5
+        # p3: 5*0.27 + 3*0.28 + 3*0.80 = 4.59 -> rounds to 5
+        # Make p1 defending_champion and set p2 lower so p1 & p3 tie for 1st at rounded 5!
+        self.season["defending_champion"] = "p1"
+        self.picks["p2"] = {"cup": "Dogs", "prop": "Yes"}  # 0.74 + 0.60 = 1.34 -> 1
+        self.season["categories"].append(category("done", "exact", 3, choices=["Yes", "No"]))
+        self.picks["p1"]["done"] = "Yes"
+        self.picks["p2"]["done"] = "No"
+        self.picks["p3"]["done"] = "No"
+        self.results = certify({"done": {"status": "final", "answer": "Yes"}})
+        out = self.run_projection()
+        self.assertEqual([(e["player"], e["projected_rounded"], e["rank"]) for e in out["players"]],
+                         [("p1", 5, 1), ("p3", 5, 2), ("p2", 1, 3)])
+        self.assertEqual(out["tiebreak"], {"rule": "defending_champion", "holder": "p1", "tied": ["p1", "p3"], "points": 5})
+
+    def test_stroke_play_equal_to_win_runner_up_counts_in_totals(self):
+        self.map["questions"]["cup"]["runner_up"] = {
+            "rule": "second_place_with_ties", "method": "equal_to_win",
+            "note": "runner-up estimated from winner odds",
+        }
+        out = self.run_projection()
+        r = self.row(out, "p1", "cup")
+        # Ants P(win) = 0.23 -> P(runner-up) = 0.23 -> E = (5 + 3) * 0.23 = 1.84
+        self.assertEqual(r["state"], "full")
+        self.assertEqual(r["source"], "market_odds")
+        self.assertAlmostEqual(r["expected"], 8 * 0.23)
+        self.assertIn("runner_up_estimated", r["flags"])
+        self.assertEqual(r["runner_up_note"], "runner-up estimated from winner odds")
+        self.assertIn("cup", out["covered_questions"])
+        self.assertAlmostEqual(self.player(out, "p1")["projected_total"], 8 * 0.23 + 3 * 0.20)
+
+    def test_fallback_projection_matches_unified_minus_market_rows_and_tiebreak(self):
+        # Mix settled, market-mapped, closest (live + reference + date), ranking, fixed_probability, interim_answer.
+        self.season["defending_champion"] = "p1"
+        self.season["categories"].extend([
+            category("done", "exact", 3, choices=["Yes", "No"]),
+            category("sp500", "closest", [5, 3, 1], unit="index", live={"kind": "price", "symbol": "SPX"}),
+            category("fed_rate", "closest", [5, 3, 1], unit="rate", reference=4.0),
+            category("mlb_opening", "closest", [5, 3, 1], date="2027-03-24", unit="date"),
+            category("mag7", "ranking", [5, 3, 1], items=["AAA", "BBB", "CCC"],
+                     live={"kind": "rank_by_market_cap"}),
+            category("sb_coin_flip", "exact", 1, choices=["Heads", "Tails"], fixed_probability=0.5),
+            category("scotus", "exact", 3, choices=["Yes", "No"], interim_answer="No"),
+        ])
+        self.picks["p1"].update({
+            "done": "Yes", "sp500": 7000, "fed_rate": 4.25, "mlb_opening": "2027-04-01",
+            "mag7": "BBB,AAA,CCC", "sb_coin_flip": "Heads", "scotus": "No",
+        })
+        self.picks["p2"].update({
+            "done": "Yes", "sp500": 7500, "fed_rate": 4.0, "mlb_opening": "2027-03-24",
+            "mag7": "AAA,BBB,CCC", "sb_coin_flip": "Tails", "scotus": "Yes",
+        })
+        self.picks["p3"].update({
+            "done": "No", "sp500": 8000, "fed_rate": 4.5, "mlb_opening": "2027-05-01",
+            "mag7": "CCC,BBB,AAA", "sb_coin_flip": "Heads", "scotus": "Yes",
+        })
+        self.results = certify({"done": {"status": "final", "answer": "Yes"}})
+        self.prices = {"latest": {"SPX": 7000}, "market_caps": {"AAA": 3e12, "BBB": 2e12, "CCC": 1e12}}
+
+        unified = self.run_projection()
+        fallback = ep.fallback_projection(
+            self.season, self.picks, self.results, now=self.now, event_states=self.states, prices=self.prices
+        )
+
+        # No market_odds rows exist in fallback.
+        for pe in fallback["players"]:
+            for q in pe["questions"]:
+                self.assertNotEqual(q.get("source"), ep.SOURCE_MARKET)
+
+        # Fallback totals equal unified totals minus the market_odds rows, and non-market rows match verbatim.
+        fb_by_p = {e["player"]: e for e in fallback["players"]}
+        for ue in unified["players"]:
+            pid = ue["player"]
+            market_sum = sum(r["expected"] for r in ue["questions"]
+                             if r["state"] == ep.FULL and r.get("source") == ep.SOURCE_MARKET)
+            expected_fb_total = round(ue["projected_total"] - market_sum, 6)
+            fe = fb_by_p[pid]
+            self.assertAlmostEqual(fe["projected_total"], expected_fb_total, places=6)
+            self.assertEqual(fe["projected_rounded"], ep.round_half_up(expected_fb_total))
+            self.assertEqual(fe["actual"], ue["actual"])
+            fb_qs = {q["id"]: q for q in fe["questions"]}
+            for uq in ue["questions"]:
+                if uq.get("source") in (ep.SOURCE_TODAY, ep.SOURCE_FIXED):
+                    self.assertEqual(fb_qs[uq["id"]],
+                                     {"id": uq["id"], "state": uq["state"],
+                                      "expected": uq["expected"], "source": uq["source"]})
+
+        # p1 non-market: actual 3 + sp500 5 + fed 3 + mlb 3 + mag7 3 + coin 0.5 + scotus 3 = 20.5 -> 21
+        # p2 non-market: actual 3 + sp500 3 + fed 5 + mlb 5 + mag7 5 + coin 0.5 + scotus 0 = 21.5 -> 22
+        # Adjust p2 fed_rate to tie p1 at 20.5 -> 21 and verify defending-champion tiebreak matches glcore!
+        self.picks["p2"]["fed_rate"] = 4.25  # ties p1 at 4.25 (both get 5? no, p3 is 4.5 -> both get 5 -> p1=22.5, p2=21.5)
+        self.picks["p2"]["sp500"] = 8000     # p1: 5, p2/p3: 3 -> p1: 3+5+5+3+3+0.5+3=22.5->23; p2: 3+3+5+5+5+0.5+0=21.5->22
+        self.picks["p1"]["fed_rate"] = 4.5   # p2: 5, p1/p3: 3 -> p1: 3+5+3+3+3+0.5+3=20.5->21; p2: 3+3+5+5+5+0.5+0=21.5->22
+        self.picks["p2"]["mag7"] = "BBB,AAA,CCC"  # p1/p2 tie at 5 -> p1: 3+5+3+3+5+0.5+3=22.5->23; p2: 3+3+5+5+5+0.5+0=21.5->22
+        self.picks["p1"]["sp500"] = 7500     # p1/p2: p1=5, p2=3 -> let's make exact 21.5 tie:
+        self.picks["p1"]["mlb_opening"] = "2027-05-01"  # p2: 5, p1/p3: 3 -> p1: 3+5+3+3+5+0.5+3=22.5
+        self.picks["p1"]["fed_rate"] = 5.0   # p2: 5, p3: 3, p1: 1 -> p1: 3+5+1+3+5+0.5+3=20.5
+        self.picks["p2"]["sp500"] = 8500     # p1: 5, p3: 3, p2: 1 -> p2: 3+1+5+5+5+0.5+0=19.5
+        self.picks["p2"]["scotus"] = "No"    # p2: 3+1+5+5+5+0.5+3=22.5
+        self.picks["p1"]["fed_rate"] = 4.5   # p2: 5, p1/p3: 3 -> p1: 3+5+3+3+5+0.5+3=22.5 -> BOTH 22.5 -> 23!
+        fb_tied = ep.fallback_projection(
+            self.season, self.picks, self.results, now=self.now, event_states=self.states, prices=self.prices
+        )
+        self.assertEqual([(e["player"], e["projected_total"], e["projected_rounded"], e["rank"]) for e in fb_tied["players"]],
+                         [("p1", 22.5, 23, 1), ("p2", 22.5, 23, 2), ("p3", 12.5, 13, 3)])
+        self.assertEqual(fb_tied["tiebreak"],
+                         {"rule": "defending_champion", "holder": "p1", "tied": ["p1", "p2"], "points": 23})
+
+        # Unrevealed season is refused by fallback_projection too.
+        locked = copy.deepcopy(self.season)
+        locked["status"] = "locked"
+        with self.assertRaises(PrivacyViolationError):
+            ep.fallback_projection(locked, self.picks, self.results, now=self.now, prices=self.prices)
 
 
 class TestPrivacyGate(Case):
