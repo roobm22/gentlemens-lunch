@@ -608,8 +608,10 @@ function main() {
     assert.equal(preMigOut.restoreVerification.counts.predictionVersions, 1);
 
     // Ensure checkpoint JSONL leaks zero prediction values or emails
+    // Strip 64-char hex digests (SHA-256 / HMAC) so random hex never collides with "6450".
     const checkpointText = fs.readFileSync(path.join(backupDir, "checkpoints.jsonl"), "utf8");
-    assert(!checkpointText.includes("6450"));
+    const checkpointWithoutHashes = checkpointText.replace(/[0-9a-f]{64}/gi, "<hash>");
+    assert(!checkpointWithoutHashes.includes("6450"));
     assert(!checkpointText.includes("@gl-synth.example"));
 
     // Wrong decryption key must fail restore verification
