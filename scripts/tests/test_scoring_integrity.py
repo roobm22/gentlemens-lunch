@@ -4,7 +4,8 @@ Run: python3 -m unittest discover -s scripts/tests -p "test_scoring_integrity.py
 
 Covers unit-aware numeric canonicalization (GL27 fed_rate), result validation, cancelled and
 postponed questions in the shared scorer (site build vs archive parity), Unicode/alias matching
-with question-scoped aliases, and the commissioner review flags in the build report.
+with question-scoped aliases, the commissioner review flags in the build report, and malformed
+scalar inputs (infinity, NaN, booleans, dates with trailing text) that must never score or reach JSON.
 """
 from __future__ import annotations
 
@@ -354,6 +355,121 @@ class CollegePickLabelTests(unittest.TestCase):
 
         gl26 = glcore.load_json(glcore.ROOT / "site" / "data" / "GL26.json")
         self.assertFalse(any("pick_labels" in c for c in gl26["categories"]))
+
+
+REPO = Path(__file__).resolve().parent.parent.parent
+INF, NAN = float("inf"), float("nan")
+# Values that must never count as a number: non-finite floats and their spellings, booleans, junk.
+BAD_NUMBERS = [INF, -INF, NAN, "inf", "-Infinity", "NaN", "nan%", "$inf", "1e999", True, False, "", "abc"]
+# Values that must never count as a date: an ISO date with trailing text, timestamps, junk, booleans.
+BAD_DATES = ["2027-03-26garbage", "2027-03-26 extra", "2027-03-26T13:05:00Z", "2027-03-26T00:00:00",
+             "2027-02-30", "26/03/2027", "NaN", True, False, INF, ""]
+
+
+def _strict_json(text: str):
+    """Decode as a browser would: NaN, Infinity and -Infinity are not JSON."""
+    def reject(token):
+        raise ValueError(f"non-standard JSON constant {token}")
+    return json.loads(text, parse_constant=reject)
+
+
+def _final(cat_id: str, **entry) -> dict:
+    return certify({cat_id: {"status": "final", **entry}})[cat_id]
+
+
+class MalformedScalarInputs(unittest.TestCase):
+    """#6 (from #18): malformed values never earn points, never move a valid pick's tier, block a
+    final result, and cannot be written as non-standard JSON."""
+
+    def test_numbers_reject_non_finite_boolean_and_junk_values(self):
+        for unit in (None, "usd", "index", "pct", "rate"):
+            for bad in BAD_NUMBERS:
+                self.assertIsNone(glcore.closest_number(bad, unit), (unit, bad))
+        self.assertEqual(glcore.closest_number("$1,234.50", "usd"), 1234.5)
+        self.assertEqual(glcore.closest_number(7400, "index"), 7400.0)
+        self.assertEqual(glcore.closest_number("-3.5", None), -3.5)
+        self.assertEqual(glcore.closest_number("4.25%", "rate"), 4.25)
+        self.assertEqual(glcore.closest_number("12%", "pct"), 0.12)
+
+    def test_dates_require_a_complete_supported_format(self):
+        for bad in BAD_DATES:
+            self.assertIsNone(glcore.to_date(bad), bad)
+            self.assertIsNone(glcore.closest_number(bad, "date"), bad)
+        want = glcore.dt.date(2027, 3, 26)
+        for good in ("2027-03-26", " 2027-03-26 ", "3/26/2027", "3/26/27", "March 26, 2027", "Mar 26 2027",
+                     glcore.dt.date(2027, 3, 26), glcore.dt.datetime(2027, 3, 26, 13, 5)):
+            self.assertEqual(glcore.to_date(good), want, good)
+
+    def _closest(self, unit, picks, value):
+        cat = {"id": "q", "type": "closest", "points": [5, 3, 1], "unit": unit}
+        players = sorted(picks)
+        return glcore.score_category(cat, players, {p: {"q": v} for p, v in picks.items()},
+                                     _final("q", value=value), None)
+
+    def test_invalid_picks_earn_nothing_and_leave_valid_tiers_alone(self):
+        valid = {"a": 101, "b": 98, "c": 104, "d": 110}  # distances 1, 2, 4, 10 from 100
+        baseline = self._closest("usd", valid, 100)
+        self.assertEqual(baseline["points"], {"a": 5, "b": 3, "c": 1, "d": 0})
+        bad = {f"x{i}": v for i, v in enumerate(BAD_NUMBERS)}
+        scored = self._closest("usd", {**valid, **bad}, 100)
+        for p in bad:
+            self.assertEqual(scored["points"][p], 0, bad[p])
+            self.assertNotIn(p, scored["detail"], bad[p])
+        self.assertEqual({p: scored["points"][p] for p in valid}, baseline["points"])
+        self.assertEqual({p: scored["detail"][p] for p in valid}, baseline["detail"])
+        _strict_json(glcore.json_text(scored))
+
+    def test_invalid_date_picks_earn_nothing_and_leave_valid_tiers_alone(self):
+        valid = {"a": "2027-03-26", "b": "2027-03-25", "c": "3/30/2027"}  # 0, 1 and 4 days off
+        baseline = self._closest("date", valid, "2027-03-26")
+        self.assertEqual(baseline["points"], {"a": 5, "b": 3, "c": 1})
+        bad = {f"x{i}": v for i, v in enumerate(BAD_DATES)}
+        scored = self._closest("date", {**valid, **bad}, "2027-03-26")
+        self.assertEqual(scored["points"], {**baseline["points"], **{p: 0 for p in bad}})
+        self.assertEqual(set(scored["detail"]), set(valid))
+        self.assertEqual(scored["result"], {"value": "2027-03-26"})
+
+    def test_invalid_ranking_picks_earn_nothing_and_leave_valid_tiers_alone(self):
+        cat = {"id": "r", "type": "ranking", "points": [5, 3, 1], "items": ["AA", "BB", "CC"]}
+        valid = {"a": "AA, BB, CC", "b": ["BB", "AA", "CC"], "c": "CC, BB, AA"}
+        bad = {"x0": True, "x1": NAN, "x2": "AA, BB", "x3": "AA, AA, BB"}
+        result = _final("r", order=["AA", "BB", "CC"])
+        run = lambda picks: glcore.score_category(cat, sorted(picks), {p: {"r": v} for p, v in picks.items()},
+                                                  result, None)
+        baseline, scored = run(valid), run({**valid, **bad})
+        self.assertEqual(baseline["points"], {"a": 5, "b": 3, "c": 1})
+        self.assertEqual(scored["points"], {**baseline["points"], **{p: 0 for p in bad}})
+
+    def test_malformed_final_results_block_scoring(self):
+        cases = [("usd", v) for v in BAD_NUMBERS if v != ""] + [("rate", v) for v in (INF, "NaN", True)]
+        cases += [("date", v) for v in BAD_DATES if v != ""]
+        for unit, value in cases:
+            with self.subTest(unit=unit, value=value), self.assertRaises(glcore.ResultValidationError):
+                self._closest(unit, {"a": 1}, value)
+
+    def test_build_flags_malformed_picks_for_review(self):
+        scored = {"season": {"id": "GLX"}, "categories": [
+            {"id": "q", "type": "closest", "unit": "date", "status": "final", "detail": {}, "result": {},
+             "picks": {"a": "2027-03-26junk", "b": "2027-03-26"}},
+            {"id": "n", "type": "closest", "unit": "usd", "status": "final", "detail": {}, "result": {},
+             "picks": {"a": "Infinity", "b": 5}}]}
+        flags = build.flags_for(scored, {"a": {"name": "Al"}, "b": {"name": "Bo"}})
+        self.assertEqual(flags, ["GLX q: Al's pick '2027-03-26junk' is not a date",
+                                 "GLX n: Al's pick 'Infinity' is not a number"])
+
+    def test_non_finite_values_cannot_be_serialized(self):
+        for bad in (INF, -INF, NAN):
+            with self.assertRaises(ValueError):
+                glcore.json_text({"value": bad})
+            with tempfile.TemporaryDirectory() as td, self.assertRaises(ValueError):
+                build.write_site_data(Path(td) / "GLX.json", {"generated_at": "x", "value": bad})
+
+    def test_checked_in_and_generated_json_is_strict(self):
+        paths = sorted(REPO.glob("seasons/**/*.json")) + sorted(REPO.glob("site/data/*.json"))
+        self.assertTrue(any(p.parent.name == "data" for p in paths))
+        for path in paths:
+            with self.subTest(path=str(path.relative_to(REPO))):
+                _strict_json(path.read_text(encoding="utf-8"))
 
 
 if __name__ == "__main__":

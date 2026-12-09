@@ -41,8 +41,9 @@ def load_json(path: Path, default=None):
 
 
 def json_text(data) -> str:
-    """The repository's JSON layout, as save_json writes it."""
-    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    """The repository's JSON layout, as save_json writes it. NaN and Infinity are not JSON (a browser
+    cannot parse them), so a non-finite number raises ValueError instead of reaching a file."""
+    return json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
 
 
 def save_json(path: Path, data) -> None:
@@ -257,8 +258,9 @@ DATE_FORMATS = ("%Y-%m-%d", "%m/%d/%Y", "%m/%d/%y", "%B %d, %Y", "%b %d, %Y", "%
 
 
 def to_date(value) -> dt.date | None:
-    """Parse a date pick or result (ISO, M/D/YYYY, the format of historical records, or 'March 24, 2027')."""
-    if value is None:
+    """Parse a date pick or result (ISO, M/D/YYYY, the format of historical records, or 'March 24, 2027').
+    The whole value must match one format: '2027-03-24' with trailing text or a time is not a date."""
+    if value is None or isinstance(value, bool):
         return None
     if isinstance(value, dt.datetime):
         return value.date()
@@ -267,7 +269,7 @@ def to_date(value) -> dt.date | None:
     s = str(value).strip()
     for f in DATE_FORMATS:
         try:
-            return dt.datetime.strptime(s[:10] if f == "%Y-%m-%d" else s, f).date()
+            return dt.datetime.strptime(s, f).date()
         except ValueError:
             continue
     return None
