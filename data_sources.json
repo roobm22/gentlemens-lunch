@@ -824,7 +824,6 @@
       "date_status": "confirmed",
       "date_source_url": "https://www.uefa.com/uefachampionsleague/news/02a6-20d57cfcd03e-407c22a7f465-1000--2026-27-champions-league-teams-dates-draws-format-final/",
       "date_note": "UEFA: Saturday 5 June 2027, Madrid (18:00 CEST kickoff); dates subject to change. The finish time allows for extra time and penalties.",
-      "season_date_note": "UEFA gives 2027-06-05; season.json says 2027-05-29. For Robert to confirm. season.json is unchanged.",
       "settlement_ref": "seasons/GL27/season.json#ucl.settles",
       "result_source_status": "candidate_retrieval",
       "retrieval": [{"provider": "football_data_org", "adapter": "football_data_final", "params": {"competition": "CL"}, "names": {
@@ -869,7 +868,6 @@
       "date_status": "tentative",
       "date_source_url": "https://media.nhl.com/site/vasset/public/attachments/2026/09/20001/Dates%20of%20Interest%202026-27.pdf",
       "date_note": "The NHL gives 19 June as the last possible day of the Final; the series can end earlier.",
-      "season_date_note": "The NHL's last possible day is 2027-06-19; season.json estimates 2027-06-15.",
       "settlement_ref": "seasons/GL27/season.json#stanley_cup.settles",
       "result_source_status": "manual",
       "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"},
