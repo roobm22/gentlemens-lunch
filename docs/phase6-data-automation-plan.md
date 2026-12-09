@@ -348,7 +348,7 @@ After each merge; the last five apply once the matching part is in.
 - [ ] `https://molinagentlemen.us/` loads on a phone and a computer, with no console errors.
 - [ ] GL26 standings and title unchanged (Bob 45, Pablo 45; Bob holds the title). Hall of Champions unchanged.
 - [ ] Before the GL27 reveal, no pick is public. This prints a count only, and must print `0`: `curl -s https://molinagentlemen.us/data/GL27.json | python3 -c "import json,sys; print(sum(v not in (None,'') for c in json.load(sys.stdin)['categories'] for v in c['picks'].values()))"`
-- [ ] `curl -s -o /dev/null -w '%{http_code}' https://molinagentlemen.us/data/GL27-projections.json` prints `404`, and there is no Projections tab.
+- [ ] `curl -s -o /dev/null -w '%{http_code}' https://molinagentlemen.us/data/GL27-projections.json` prints `404`, and no Market odds button, sheet or Picks chips appear.
 - [ ] `curl -s https://api.molinagentlemen.us/health` is healthy. Before the cutoff, one contestant’s own link still opens their ballot (submit nothing for the test).
 - [ ] Markets tab: each quote shows source, time and a freshness badge.
 - [ ] Schedule tab: event dates and states, and nothing marked “Official result”.
