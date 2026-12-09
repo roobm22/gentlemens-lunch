@@ -348,3 +348,62 @@ describe("authorized invitation reissue", () => {
     expect((await resolve(tokens[0]!)).status).toBe(401);
   });
 });
+
+describe("reminder wording for a reissue", () => {
+  const sentBodies = () => accept.mock.calls.map(([, init]) =>
+    JSON.parse(String(init.body)) as { subject: string; text: string; html: string });
+
+  async function reminderArgs() {
+    const { body } = await call("preview", { wording: "reminder" });
+    expect(body.wording).toBe("reminder");
+    expect(body.approvedPreview).toBeNull();
+    return { expectedCutoff: body.cutoff, approvedPreview: body.reissue.approvedReissue,
+      replacesInvitationId: body.reissue.replaces, reason: REASON, wording: "reminder" };
+  }
+
+  it("previews and sends the reminder wording with a working new link and keeps saved picks", async () => {
+    const firstId = await sendFirst();
+    expect((await write(tokens[0]!, "saved-before-reminder", "Yes")).status).toBe(201);
+
+    const { body } = await call("preview", { wording: "reminder" });
+    expect(body.email.subject).toBe("Gentlemen’s Lunch — Reminder: submit your 2027 picks");
+    expect(body.email.text).toContain("This is a reminder to submit your picks");
+    expect(body.email.text).toContain("replaces the one in your earlier invitation");
+    expect(body.email.html).toContain("Picks close at");
+
+    const reissued = await call("reissue", await reminderArgs());
+    expect(reissued.status).toBe(200);
+    const [first, reminder] = sentBodies();
+    expect(first!.subject).toBe("Gentlemen’s Lunch — Your 2027 invitation");
+    expect(reminder!.subject).toBe("Gentlemen’s Lunch — Reminder: submit your 2027 picks");
+    expect(reminder!.text).toContain("Any picks you’ve already saved are still there.");
+    expect(reissued.body.invitationId).not.toBe(firstId);
+
+    expect((await resolve(tokens[0]!)).status).toBe(401);
+    const fresh = await resolve(tokens[1]!);
+    expect(fresh.status).toBe(200);
+    const resolved = await fresh.json<{ predictions: { questionId: string; answer: { value: string } }[] }>();
+    expect(resolved.predictions).toEqual([{ questionId: "q1", answer: { kind: "text", value: "Yes" } }]);
+  });
+
+  it("binds the approval to the wording that was previewed", async () => {
+    await sendFirst();
+    const standard = await reissueArgs();
+    // A standard-wording approval cannot send the reminder, and vice versa.
+    expect((await call("reissue", { ...standard, wording: "reminder" })).status).toBe(409);
+    const reminder = await reminderArgs();
+    expect((await call("reissue", { ...reminder, wording: "invitation" })).status).toBe(409);
+    expect(accept).toHaveBeenCalledTimes(1);
+    expect(await count("invitation_reissues")).toBe(0);
+    expect((await call("reissue", reminder)).status).toBe(200);
+  });
+
+  it("keeps first invitations on the standard wording and rejects unknown wording", async () => {
+    const { body } = await call("preview", { wording: "reminder" });
+    expect((await call("send", { expectedCutoff: body.cutoff, approvedPreview: "x", wording: "reminder" })).status)
+      .toBe(400);
+    expect((await call("preview", { wording: "urgent" })).status).toBe(400);
+    expect((await call("revoke", { wording: "reminder" })).status).toBe(400);
+    expect(accept).not.toHaveBeenCalled();
+  });
+});

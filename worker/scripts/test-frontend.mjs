@@ -42,7 +42,7 @@ async function checkHistoricalNavigation() {
 
   assert.deepEqual(errors, []);
   assert.equal(location.hash, "#history");
-  assert.equal(season.value, "GL26");
+  assert.equal(season.value, "GL27");
   assert.doesNotMatch(season.innerHTML, /GL16/);
   assert.match(season.innerHTML, /GL17/);
   assert.match(view.innerHTML, /Hall of Champions/);
@@ -53,8 +53,74 @@ async function checkHistoricalNavigation() {
   location.hash = "#standings/GL16";
   await listeners.hashchange();
   assert.equal(location.hash, "#standings");
+  assert.equal(season.value, "GL27");
+  assert.deepEqual(requests, ["data/index.json", "data/GL27.json"]);
+}
+
+// GL27 is the active, revealed season: every public tab must render it from the real built data
+// (no fixture overrides), and GL26 must stay reachable through the season selector.
+async function checkActiveRevealedSeason() {
+  const location = { hash: "" };
+  const season = { options: [], addEventListener() {} };
+  const view = {};
+  const elements = { "#season": season, "#tabs": { children: [] }, "#sub": {}, "#foot": {}, "#view": view };
+  const listeners = {};
+  const errors = [];
+  const requests = [];
+  vm.runInNewContext(fs.readFileSync(path.join(SITE_DIR, "app.js"), "utf8"), {
+    location,
+    history: { replaceState: (_state, _title, hash) => { location.hash = hash; } },
+    window: { addEventListener: (event, listener) => { listeners[event] = listener; } },
+    document: {
+      addEventListener() {},
+      querySelector: (selector) => elements[selector] ?? null,
+      body: { classList: { toggle() {} } },
+    },
+    fetch: async (url) => {
+      requests.push(url);
+      return { ok: true, json: async () => JSON.parse(fs.readFileSync(path.join(SITE_DIR, url), "utf8")) };
+    },
+    console: { error: (error) => errors.push(error) },
+  });
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(errors, []);
+  assert.equal(season.value, "GL27");
+  assert.match(season.innerHTML, /GL27 \(current\)/);
+  for (const id of ["GL26", "GL25", "GL24", "GL23", "GL17"]) assert.match(season.innerHTML, new RegExp(`value="${id}"`));
+  assert.match(elements["#sub"].textContent, /2027 season · settles/);
+
+  const gl27 = JSON.parse(fs.readFileSync(path.join(SITE_DIR, "data", "GL27.json"), "utf8"));
+  assert.equal(gl27.season.status, "revealed");
+  assert.equal(gl27.categories.length, 23);
+  for (const category of gl27.categories) {
+    assert.equal(Object.keys(category.picks).length, 9, `${category.id} has a pick from all 9 players`);
+  }
+  assert(gl27.standings_current.every((row) => row.points === 0), "no category has settled yet");
+
+  assert.match(view.innerHTML, /Leading \(projected\)/);
+  assert.match(view.innerHTML, /Locked in/);
+  assert.doesNotMatch(view.innerHTML, /picks due|under construction/i);
+
+  for (const tab of ["picks", "schedule", "markets"]) {
+    location.hash = `#${tab}`;
+    await listeners.hashchange();
+    assert.equal(location.hash, `#${tab}`);
+    assert.equal(season.value, "GL27");
+    assert.notEqual(view.innerHTML, "");
+    assert.doesNotMatch(view.innerHTML, /Online picks unavailable|Private invitation|picks due/);
+  }
+  assert.match(view.innerHTML, /S&amp;P 500|S&P 500/);
+  location.hash = "#picks";
+  await listeners.hashchange();
+  assert.match(view.innerHTML, /Super Bowl/);
+  assert.match(view.innerHTML, /Mike/);
+
+  location.hash = "#standings/GL26";
+  await listeners.hashchange();
+  assert.equal(location.hash, "#standings/GL26");
   assert.equal(season.value, "GL26");
-  assert.deepEqual(requests, ["data/index.json", "data/GL26.json"]);
+  assert.match(view.innerHTML, /Champion/);
+  assert.deepEqual(requests, ["data/index.json", "data/GL27.json", "data/GL26.json"]);
 }
 
 const INVITE_TOKEN = "T".repeat(43);
@@ -92,7 +158,14 @@ async function runPicksPage(hash) {
     fetch: async (url, init = {}) => {
       calls.push({ url: String(url), headers: init.headers ?? {}, method: init.method ?? "GET" });
       if (String(url).startsWith("data/")) {
-        return json(200, JSON.parse(fs.readFileSync(path.join(SITE_DIR, String(url)), "utf8")));
+        const data = JSON.parse(fs.readFileSync(path.join(SITE_DIR, String(url)), "utf8"));
+        // GL27 is now revealed in the real site data. These ballot checks exercise the pre-reveal
+        // ballot, so serve GL27 in its picks_open lifecycle state with no picks (fixture only).
+        if (String(url) === "data/GL27.json") {
+          data.season.status = "picks_open";
+          for (const category of data.categories) category.picks = {};
+        }
+        return json(200, data);
       }
       if (String(url).endsWith("/api/invitations/resolve")) {
         return init.headers?.["X-GL-Invitation"] === INVITE_TOKEN
@@ -126,7 +199,7 @@ async function checkPicksRequireInvitation() {
   assert(!noLink.calls.some((c) => c.method === "POST"), "no write or resolve request without an invitation");
 
   const linked = await runPicksPage(`#invite/GL27/${INVITE_TOKEN}`);
-  assert.equal(linked.location.hash, "#picks/GL27", "the token leaves the address bar");
+  assert.equal(linked.location.hash, "#picks", "the token leaves the address bar (GL27 is the active season, so no season suffix)");
   const resolveCall = linked.calls.find((c) => c.url.endsWith("/api/invitations/resolve"));
   assert.equal(resolveCall?.headers["X-GL-Invitation"], INVITE_TOKEN);
   assert.match(linked.html, /Private invitation/);
@@ -305,6 +378,7 @@ async function main() {
   await checkProjectionsView();
   await checkMarketsFreshness();
   await checkHistoricalNavigation();
+  await checkActiveRevealedSeason();
   await checkPicksRequireInvitation();
   // 1. Verify production runtime config points to the authorized HTTPS API custom domain.
   const cfgSrc = fs.readFileSync(path.join(SITE_DIR, "config.js"), "utf8");
@@ -695,6 +769,7 @@ async function main() {
           "error-mapping",
           "privacy-and-script-order",
           "historical-navigation",
+    "active-revealed-season",
           "picks-require-invitation",
           "markets-freshness",
           "projections-view",

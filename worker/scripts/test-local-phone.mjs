@@ -139,6 +139,11 @@ async function main() {
 
   const tempStateDir = fs.mkdtempSync(path.join(os.tmpdir(), "gl-local-phone-test-"));
   let devProc = null;
+  // The simulation must never write the tracked season file; snapshot it to compare later.
+  // (Its contents depend on the real season state, e.g. GL27 is revealed since 2026-12-09.)
+  const trackedGl27Path = path.join(REPO_ROOT, "site", "data", "GL27.json");
+  const trackedGl27Before = fs.readFileSync(trackedGl27Path, "utf8");
+  const trackedGl27Status = JSON.parse(trackedGl27Before).season.status;
 
   try {
     // 3. CLI guards: refuse production/staging and refuse reset without --confirm
@@ -467,10 +472,7 @@ async function main() {
     assert(overlaySeasonJson.standings_projected.length === 9);
 
     // Verify tracked site/data/GL27.json remained completely untouched
-    const trackedGl27 = JSON.parse(
-      fs.readFileSync(path.join(REPO_ROOT, "site", "data", "GL27.json"), "utf8"),
-    );
-    assert.equal(trackedGl27.season.status, "planning");
+    assert.equal(fs.readFileSync(trackedGl27Path, "utf8"), trackedGl27Before);
 
     // 11. Simulate final settlement + weekly snapshot + monthly backup verification
     const settleOut = JSON.parse(runCtl(["settle", "--final", "--json"], tempStateDir));
@@ -482,7 +484,7 @@ async function main() {
     // 12. Reopen window -> overlay cleared & submissions accepted again
     runCtl(["open", "--json"], tempStateDir);
     const reopenedRes = await fetch(`${siteBase}/data/GL27.json`);
-    assert.equal((await reopenedRes.json()).season.status, "planning");
+    assert.equal((await reopenedRes.json()).season.status, trackedGl27Status);
 
     // 13. Stop cleanly and run confirmed reset -> back to 0 active picks
     runCtl(["stop", "--json"], tempStateDir);

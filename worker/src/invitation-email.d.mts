@@ -11,12 +11,17 @@ export interface EmailRecipient {
   readonly email: string;
 }
 
+export type InvitationWording = "invitation" | "reminder";
+
+export const INVITATION_WORDINGS: readonly InvitationWording[];
+
 export function createInvitationEmail(params: {
   name: string;
   link: string;
   cutoff: string;
   year: number;
   localTest?: boolean;
+  wording?: InvitationWording;
 }): InvitationEmail;
 
 export function formatRecipientMailbox(recipient: EmailRecipient): string;
