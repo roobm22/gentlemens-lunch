@@ -1,14 +1,14 @@
-"""DISABLED SCAFFOLDING: turn one Kalshi-shaped market object into a neutral Quote.
+"""Read-only Kalshi market adapter: turn one Kalshi v2 market object into a neutral Quote.
 
-A pure function. There is deliberately no HTTP client here or anywhere else in the
-repository, nothing schedules or imports this module outside its tests, and the provider is
-"disabled_pending_authorization" with every data_use flag off in data_sources.json.
+A pure function with no HTTP client and no access to picks or results. Called by
+fetch_probabilities.py (GET /markets only) when data_sources.json grants
+kalshi.data_use.retrieval == true.
 
-The field names, status values and result values below follow the provider's public
-documentation as recalled at design time and have NOT been confirmed against a live or recorded
-response: confirm them before any use. A missing or unreadable field becomes None. For
-probabilities.py a missing bid counts as 0 and a missing ask leaves the market without a price,
-so an unreadable bid also drops the ask. Tests use hand-written objects only.
+Field names (yes_bid_dollars, yes_ask_dollars, last_price_dollars, volume_fp,
+open_interest_fp, updated_time, status, result, yes_sub_title) were verified against
+Kalshi's live v2 markets endpoint on 2026-12-09. A missing or unreadable
+field becomes None. For probabilities.py a missing bid counts as 0 and a missing ask
+leaves the market without a price, so an unreadable bid also drops the ask.
 """
 from __future__ import annotations
 
@@ -42,7 +42,8 @@ def to_quote(market: dict[str, Any], retrieved_at: str) -> Quote:
         raise ValueError("a market object needs a ticker")
     volume = market.get("volume_fp", market.get("volume"))
     interest = market.get("open_interest_fp", market.get("open_interest"))
-    updated = market.get("updated_time")
+    # Kalshi's /markets `updated_time` is when market metadata changed, not when the live order book
+    # was quoted. Leaving updated_time=None tells probabilities.py the live book was observed at retrieved_at.
     bid = _number(market.get("yes_bid_dollars"))  # 0 is a real bid: nobody is buying
     ask = _number(market.get("yes_ask_dollars"))
     if ask == 1.0 or (bid is None and market.get("yes_bid_dollars") is not None):
@@ -57,7 +58,7 @@ def to_quote(market: dict[str, Any], retrieved_at: str) -> Quote:
         volume=_number(volume),
         open_interest=_number(interest),
         status=STATUS.get(str(market.get("status") or "").lower(), "inactive"),
-        updated_time=updated if isinstance(updated, str) else None,
+        updated_time=None,
         retrieved_at=retrieved_at,
         result=result if result in RESULT else None,
     )

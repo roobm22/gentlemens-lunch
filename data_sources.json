@@ -134,19 +134,20 @@
     },
     "kalshi": {
       "name": "Kalshi trade API (market probabilities)",
-      "url": "https://external-api.kalshi.com/trade-api/v2/",
+      "url": "https://api.elections.kalshi.com/trade-api/v2/",
       "authentication": {"type": "none"},
-      "rate_limit": "unverified: unauthenticated limits are not published",
-      "terms_summary": "Disabled. Developer Agreement v1.1 restricts storing and redistributing API data and using the Kalshi name without prior written authorization. Gate 0 (confirmed by the maintainer on 2026-12-04, docs/operations-log.md): the written authorization permits hourly read-only retrieval only. Storage, publication and naming are not covered.",
+      "rate_limit": "unverified: unauthenticated public read endpoint; client paces requests at 0.25s with 429 backoff",
+      "terms_summary": "Read-only public market data API. Maintainer confirmed written authorization from Kalshi on 2026-12-09 (docs/operations-log.md) covering automated read-only retrieval, derived expected points and projected standings display, and Kalshi attribution. Raw odds and historical probability snapshots are not committed to Git.",
       "terms_url": "https://kalshi-public-docs.s3.amazonaws.com/Kalshi-Developer-Agreement.pdf",
-      "status": "disabled_pending_authorization",
+      "status": "active",
+      "label": "Kalshi",
       "data_use": {
-        "retrieval": false,
+        "retrieval": true,
         "store_history": false,
-        "publish_derived": false,
+        "publish_derived": true,
         "publish_raw": false,
-        "name_attribution": false,
-        "reference": "docs/operations-log.md, 2026-12-04 Phase 6 Gate 0: written permission covers hourly read-only retrieval only. retrieval stays false because nothing is wired to use it; the other uses are not covered."
+        "name_attribution": true,
+        "reference": "docs/operations-log.md, 2026-12-09: maintainer confirmed written Kalshi authorization covering read-only retrieval, derived expected points publication, and Kalshi attribution; raw odds and history are not stored in Git."
       }
     },
     "cfp": {

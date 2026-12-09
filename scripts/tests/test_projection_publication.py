@@ -51,7 +51,17 @@ class ProjectionCase(unittest.TestCase):
         index = self.read("seasons/index.json")
         index["seasons"].append("GL99")
         self.write("seasons/index.json", index)
+        self.disable_kalshi()
         self.set_season()
+
+    def disable_kalshi(self):
+        """Start synthetic publication tests with Kalshi disabled so each test explicitly enables what it checks."""
+        registry = self.read("data_sources.json")
+        provider = registry["providers"]["kalshi"]
+        provider["status"] = "disabled_pending_authorization"
+        for use in ("retrieval", "store_history", "publish_derived", "publish_raw", "name_attribution"):
+            provider["data_use"][use] = False
+        self.write("data_sources.json", registry)
 
     # -- helpers
     def read(self, rel):

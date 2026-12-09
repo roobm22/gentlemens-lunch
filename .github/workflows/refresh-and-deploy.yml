@@ -148,6 +148,14 @@ jobs:
           name: refreshed-inputs
           path: refreshed/
           retention-days: 3
+      - name: Fetch read-only Kalshi probabilities for Pages artifact (ephemeral, never committed)
+        # Runs after the write-back manifest so ephemeral snapshots and projections
+        # are never committed to Git; check_publication.py verifies the complete Pages artifact below.
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          python scripts/fetch_probabilities.py
+          python scripts/build.py
       - name: Version assets by content and re-check the artifact
         # Runs after the write-back manifest, so the stamped index.html is never committed.
         run: |

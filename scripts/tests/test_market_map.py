@@ -171,12 +171,15 @@ class TestGL27Draft(unittest.TestCase):
         }
         self.assertEqual({k: sorted(c for c, v in got.items() if v == k) for k in expected}, expected)
 
-    def test_nothing_is_verified_and_no_market_is_named(self):
+    def test_gl27_mapped_questions_are_verified_and_unmapped_stay_unverified(self):
+        mapped = {"cfp", "super_bowl", "nba", "stanley_cup", "march_madness", "world_series", "ucl"}
         for cid, row in self.map["questions"].items():
-            self.assertIs(row["verified"], False, cid)
-            self.assertEqual(set(row), {"coverage", "verified", "reason"}, cid)
-        text = json.dumps(self.map)
-        self.assertNotRegex(text, r"KX[A-Z]{2,}|market_id")
+            if cid in mapped:
+                self.assertIs(row["verified"], True, cid)
+                self.assertIn("winner", row, cid)
+            else:
+                self.assertIs(row["verified"], False, cid)
+                self.assertEqual(set(row), {"coverage", "verified", "reason"}, cid)
 
 
 if __name__ == "__main__":

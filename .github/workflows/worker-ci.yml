@@ -143,10 +143,10 @@ jobs:
           python3 -m unittest discover -s scripts/tests -p "test_refresh_workflow.py" -v
           python3 -m unittest discover -s scripts/tests -p "test_deterministic_build.py" -v
 
-      - name: Expected points (synthetic) and disabled Kalshi integration
+      - name: Expected points (synthetic) and read-only Kalshi integration
         run: |
           python3 scripts/market_map.py --check
-          for suite in probabilities market_map expected_points projection_publication kalshi_disabled; do
+          for suite in probabilities market_map expected_points projection_publication kalshi_disabled fetch_probabilities; do
             python3 -m unittest discover -s scripts/tests -p "test_${suite}.py" -v
           done
 
