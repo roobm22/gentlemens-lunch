@@ -38,6 +38,7 @@ import {
 import { MutationError, type MutationErrorCode } from "./errors.js";
 import {
   type AdminRepairPredictionCommand,
+  type AdminSubmitPredictionCommand,
   AuditedPredictionService,
   type AuditedPredictionServiceOptions,
   effectiveQuestionCutoff,
@@ -141,6 +142,7 @@ export {
 export type {
   ActorRole,
   AdminRepairPredictionCommand,
+  AdminSubmitPredictionCommand,
   AuditActionType,
   AuditChainVerificationResult,
   AuditEventHashInput,
