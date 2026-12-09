@@ -97,14 +97,14 @@ The [editorial workflow](EDITORIAL_WORKFLOW.md#sources-of-truth) lists the autho
 
 ## Length
 
-Starting points, not limits. Cut anything that would not be missed.
+Short. These pieces are read on a phone by people who already know the competition. Cut anything that would not be missed; when in doubt, cut more.
 
 | Piece | Words |
 | --- | --- |
-| Annual preview | 900 to 1,400 |
-| Monthly recap | 400 to 700 |
-| Midyear review | 900 to 1,300 |
-| Championship announcement | 500 to 900 |
+| Annual preview | 250 to 350 |
+| Monthly recap | 100 to 200 |
+| Midyear review | 250 to 400 |
+| Championship announcement | 150 to 300 |
 | Notices (deadlines, reminders, corrections) | As short as possible; skip the voice when clarity matters more |
 
 ## What we took from the writing references

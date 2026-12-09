@@ -151,7 +151,7 @@ Corrections after sending follow the same five stages at the scale of the correc
 
 ## Piece types
 
-**Annual preview** (after the reveal). A tour of the whole sheet: every question group in turn, where the table agrees and splits, and a comparable look at each contestant’s picks, with the history that applies this year and the first dates that matter. No single pick or contestant frames the piece. Never written before the reveal.
+**Annual preview** (after the reveal). A short tour of the whole sheet: where the table agrees and splits, one line on each contestant’s picks, the history that applies this year and the first date that matters. No single pick or contestant frames the piece. Never written before the reveal.
 
 **Monthly recap.** What settled, who moved, what is next. Short. Skip a month with nothing to say rather than padding it.
 
