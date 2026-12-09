@@ -283,13 +283,13 @@ Retrieval time is not observation time: fetching an old quote today does not mak
 
 | Flag | Allows | Kalshi today | Enforced by |
 | --- | --- | --- | --- |
-| `retrieval` | automated read-only retrieval | **off**. Permitted hourly, but nothing is built to use it | there is no HTTP client; tests fail on a provider API URL or any wiring |
-| `store_history` | keeping observations | off (not covered) | no table, migration or job exists; tracked snapshot files fail the publication check |
-| `publish_derived` | showing expected points and projected standings | off (not covered) | the build writes no projections file; the publication check refuses one |
-| `publish_raw` | showing probabilities or prices | off (not covered) | no code emits them; the check refuses raw-market keys in a projections file |
-| `name_attribution` | naming the provider on the site | off (not covered) | no `source_label` is written; the check refuses the name in any `site/` text file |
+| `retrieval` | automated read-only retrieval | **on** (authorized 2026-12-09) | [`fetch_probabilities.py`](../scripts/fetch_probabilities.py) enforces GET-only `api.elections.kalshi.com/trade-api/v2/markets` and refuses trading endpoints |
+| `store_history` | keeping observations | **off** (ephemeral runner snapshot only) | no table, migration or Git commit exists; tracked snapshot files fail the publication check |
+| `publish_derived` | showing expected points and projected standings | **on** (authorized 2026-12-09) | built ephemerally into the Pages deploy artifact after the write-back manifest; never committed to Git |
+| `publish_raw` | showing probabilities or prices | **off** | no code emits them; the check refuses raw-market keys in a projections file |
+| `name_attribution` | naming the provider on the site | **on** (authorized 2026-12-09) | `source_label: "Kalshi"` is written to the ephemeral projections payload |
 
-The Kalshi reference is the [operations log](operations-log.md) entry of 2026-12-04. A test pins all five to `false`, so turning one on takes a reviewed edit to the registry **and** to that test.
+The Kalshi authorization reference is the [operations log](operations-log.md) entry of 2026-12-09. Tests pin `store_history` and `publish_raw` to `false` and enforce GET-only market reads with zero trading or picks access.
 
 ## Market probabilities
 

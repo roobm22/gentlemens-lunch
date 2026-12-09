@@ -104,6 +104,7 @@ class Phase6Case(ProjectionCase):
         patcher.start()
         self.addCleanup(patcher.stop)
         self.set_registry()
+        self.disable_kalshi()
         self.set_season()
 
     def set_season(self, picks_data=None, **changes):

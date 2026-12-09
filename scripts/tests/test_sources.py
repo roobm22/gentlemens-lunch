@@ -151,15 +151,20 @@ class TestRealRegistry(unittest.TestCase):
     def test_open_questions_stay_open(self):
         self.assertTrue(self.reg["instruments"]["bitcoin_usd"]["unresolved"])
         self.assertIsNone(self.reg["events"]["gl27_scotus"]["official_provider"])
-        self.assertEqual(self.reg["providers"]["kalshi"]["status"], "disabled_pending_authorization")
+        self.assertEqual(self.reg["providers"]["kalshi"]["status"], "active")
 
-    def test_every_kalshi_use_is_off(self):
-        # Turning one on needs new written permission, a maintainer's decision and an edit here.
+    def test_kalshi_authorized_uses_match_policy(self):
+        # Authorized uses (2026-12-09): read-only retrieval, derived expected points, and Kalshi attribution.
+        # Raw market data and historical storage remain strictly off and require separate authorization.
         provider = self.reg["providers"]["kalshi"]
-        for use in ("retrieval", "store_history", "publish_derived", "publish_raw", "name_attribution"):
+        for use in ("retrieval", "publish_derived", "name_attribution"):
+            self.assertIs(provider["data_use"][use], True, use)
+        for use in ("store_history", "publish_raw"):
             self.assertIs(provider["data_use"][use], False, use)
-        self.assertIn("operations-log.md, 2026-12-04", provider["data_use"]["reference"])
-        self.assertFalse(any(sources.data_use(self.reg, "kalshi").values()))
+        self.assertIn("operations-log.md, 2026-12-09", provider["data_use"]["reference"])
+        uses = sources.data_use(self.reg, "kalshi")
+        self.assertEqual(uses, {"retrieval": True, "store_history": False, "publish_derived": True,
+                                "publish_raw": False, "name_attribution": True})
         self.assertEqual(self.reg["probability"]["provider"], "kalshi")
 
 

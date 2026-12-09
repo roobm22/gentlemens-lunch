@@ -128,16 +128,15 @@ class TestMarkets(unittest.TestCase):
         self.assertIn("flag:GL27:stock_split:latest:AAPL:", keys(self.items(flagged)))
         self.assertEqual(keys(self.items({})), {"prices-missing:GL27"})
 
-    def test_probabilities_are_reported_as_disabled_without_naming_the_provider(self):
+    def test_probabilities_report_active_authorized_uses_without_naming_provider(self):
         items = ops.probability_items(self.registry, REPO, self.season)
         text = " ".join(i.text for i in items)
-        self.assertEqual(keys(items), set())
-        self.assertIn("disabled_pending_authorization", text)
-        self.assertIn("not authorized", text)
+        self.assertIn("active", text)
+        self.assertIn("name_attribution, publish_derived, retrieval", text)
         self.assertNotRegex(text, "(?i)kalshi")
-        permitted = copy.deepcopy(self.registry)
-        permitted["providers"]["kalshi"]["data_use"]["publish_derived"] = True
-        self.assertIn("provider-inconsistent", keys(ops.probability_items(permitted, REPO, self.season)))
+        inconsistent = copy.deepcopy(self.registry)
+        inconsistent["providers"]["kalshi"]["status"] = "disabled_pending_authorization"
+        self.assertIn("provider-inconsistent", keys(ops.probability_items(inconsistent, REPO, self.season)))
 
 
 def run_record(conclusion, created="2027-01-26T00:00:00Z", n=1):

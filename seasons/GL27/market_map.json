@@ -1,57 +1,1975 @@
 {
-  "_comment": "DRAFT, unreviewed: coverage classes only (docs/phase6-data-automation-plan.md 6.3). No choice-to-market rows exist because they need market data that may not be used yet. Format: docs/data-sources.md#market-mapping. Checked by scripts/market_map.py --check.",
+  "_comment": "Reviewed GL27 Kalshi question-to-market mapping (docs/data-sources.md#market-mapping). Checked by scripts/market_map.py --check.",
   "schema_version": 1,
   "season": "GL27",
   "questions": {
     "cfp": {
       "coverage": "full",
-      "verified": false,
-      "reason": "Winner and finalist markets of the same championship. Picks are free text, so every outcome of the event must be listed from the provider's market set, never from picks."
+      "verified": true,
+      "event": {
+        "id": "cfp_2027",
+        "year": 2027
+      },
+      "settles": "Winner of the CFP National Championship game (Jan 2027). Runner-up = the team that loses that game.",
+      "winner": {
+        "outcome": "wins_event",
+        "event": {
+          "id": "cfp_2027",
+          "year": 2027
+        },
+        "markets": [
+          {
+            "answer": "Alabama",
+            "market_id": "KXNCAAF-27-ALA"
+          },
+          {
+            "answer": "Arizona",
+            "market_id": "KXNCAAF-27-ARIZ"
+          },
+          {
+            "answer": "Arizona St.",
+            "market_id": "KXNCAAF-27-ASU"
+          },
+          {
+            "answer": "Arkansas",
+            "market_id": "KXNCAAF-27-ARK"
+          },
+          {
+            "answer": "Auburn",
+            "market_id": "KXNCAAF-27-AUB"
+          },
+          {
+            "answer": "BYU",
+            "market_id": "KXNCAAF-27-BYU"
+          },
+          {
+            "answer": "Baylor",
+            "market_id": "KXNCAAF-27-BAY"
+          },
+          {
+            "answer": "Boise St.",
+            "market_id": "KXNCAAF-27-BSU"
+          },
+          {
+            "answer": "California",
+            "market_id": "KXNCAAF-27-CAL"
+          },
+          {
+            "answer": "Clemson",
+            "market_id": "KXNCAAF-27-CLEM"
+          },
+          {
+            "answer": "Florida",
+            "market_id": "KXNCAAF-27-FLA"
+          },
+          {
+            "answer": "Florida St.",
+            "market_id": "KXNCAAF-27-FSU"
+          },
+          {
+            "answer": "Georgia",
+            "market_id": "KXNCAAF-27-UGA"
+          },
+          {
+            "answer": "Georgia Tech",
+            "market_id": "KXNCAAF-27-GT"
+          },
+          {
+            "answer": "Houston",
+            "market_id": "KXNCAAF-27-HOU"
+          },
+          {
+            "answer": "Illinois",
+            "market_id": "KXNCAAF-27-ILL"
+          },
+          {
+            "answer": "Indiana",
+            "market_id": "KXNCAAF-27-IND"
+          },
+          {
+            "answer": "Iowa",
+            "market_id": "KXNCAAF-27-IOWA"
+          },
+          {
+            "answer": "James Madison",
+            "market_id": "KXNCAAF-27-JMU"
+          },
+          {
+            "answer": "Kansas St.",
+            "market_id": "KXNCAAF-27-KSU"
+          },
+          {
+            "answer": "Kentucky",
+            "market_id": "KXNCAAF-27-UK"
+          },
+          {
+            "answer": "LSU",
+            "market_id": "KXNCAAF-27-LSU"
+          },
+          {
+            "answer": "Louisville",
+            "market_id": "KXNCAAF-27-LOU"
+          },
+          {
+            "answer": "Miami (FL)",
+            "market_id": "KXNCAAF-27-MIA"
+          },
+          {
+            "answer": "Miami (OH)",
+            "market_id": "KXNCAAF-27-MOH"
+          },
+          {
+            "answer": "Michigan",
+            "market_id": "KXNCAAF-27-MICH"
+          },
+          {
+            "answer": "Missouri",
+            "market_id": "KXNCAAF-27-MIZZ"
+          },
+          {
+            "answer": "North Carolina St.",
+            "market_id": "KXNCAAF-27-NCST"
+          },
+          {
+            "answer": "North Texas",
+            "market_id": "KXNCAAF-27-UNT"
+          },
+          {
+            "answer": "Notre Dame",
+            "market_id": "KXNCAAF-27-ND"
+          },
+          {
+            "answer": "Ohio St.",
+            "market_id": "KXNCAAF-27-OSU"
+          },
+          {
+            "answer": "Oklahoma",
+            "market_id": "KXNCAAF-27-OKLA"
+          },
+          {
+            "answer": "Oklahoma St.",
+            "market_id": "KXNCAAF-27-OKST"
+          },
+          {
+            "answer": "Ole Miss",
+            "market_id": "KXNCAAF-27-MISS"
+          },
+          {
+            "answer": "Oregon",
+            "market_id": "KXNCAAF-27-ORE"
+          },
+          {
+            "answer": "Penn St.",
+            "market_id": "KXNCAAF-27-PSU"
+          },
+          {
+            "answer": "Pittsburgh",
+            "market_id": "KXNCAAF-27-PITT"
+          },
+          {
+            "answer": "SMU",
+            "market_id": "KXNCAAF-27-SMU"
+          },
+          {
+            "answer": "South Carolina",
+            "market_id": "KXNCAAF-27-SCAR"
+          },
+          {
+            "answer": "TCU",
+            "market_id": "KXNCAAF-27-TCU"
+          },
+          {
+            "answer": "Tennessee",
+            "market_id": "KXNCAAF-27-TENN"
+          },
+          {
+            "answer": "Texas",
+            "market_id": "KXNCAAF-27-TEX"
+          },
+          {
+            "answer": "Texas A&M",
+            "market_id": "KXNCAAF-27-TXAM"
+          },
+          {
+            "answer": "Texas Tech",
+            "market_id": "KXNCAAF-27-TTU"
+          },
+          {
+            "answer": "Tulane",
+            "market_id": "KXNCAAF-27-TULN"
+          },
+          {
+            "answer": "UCLA",
+            "market_id": "KXNCAAF-27-UCLA"
+          },
+          {
+            "answer": "USC",
+            "market_id": "KXNCAAF-27-USC"
+          },
+          {
+            "answer": "Utah",
+            "market_id": "KXNCAAF-27-UTAH"
+          },
+          {
+            "answer": "Vanderbilt",
+            "market_id": "KXNCAAF-27-VAN"
+          },
+          {
+            "answer": "Virginia",
+            "market_id": "KXNCAAF-27-UVA"
+          },
+          {
+            "answer": "Virginia Tech",
+            "market_id": "KXNCAAF-27-VT"
+          },
+          {
+            "answer": "Wake Forest",
+            "market_id": "KXNCAAF-27-WAKE"
+          },
+          {
+            "answer": "Washington",
+            "market_id": "KXNCAAF-27-WASH"
+          }
+        ]
+      },
+      "runner_up": {
+        "rule": "loses_final",
+        "sources": [
+          {
+            "outcome": "reaches_final",
+            "event": {
+              "id": "cfp_2027",
+              "year": 2027
+            },
+            "markets": [
+              {
+                "answer": "Alabama",
+                "market_id": "KXNCAAFFINALIST-27-ALA"
+              },
+              {
+                "answer": "Arizona",
+                "market_id": "KXNCAAFFINALIST-27-ARIZ"
+              },
+              {
+                "answer": "Arizona St.",
+                "market_id": "KXNCAAFFINALIST-27-ASU"
+              },
+              {
+                "answer": "Arkansas",
+                "market_id": "KXNCAAFFINALIST-27-ARK"
+              },
+              {
+                "answer": "Auburn",
+                "market_id": "KXNCAAFFINALIST-27-AUB"
+              },
+              {
+                "answer": "BYU",
+                "market_id": "KXNCAAFFINALIST-27-BYU"
+              },
+              {
+                "answer": "Baylor",
+                "market_id": "KXNCAAFFINALIST-27-BAY"
+              },
+              {
+                "answer": "Boise St.",
+                "market_id": "KXNCAAFFINALIST-27-BSU"
+              },
+              {
+                "answer": "California",
+                "market_id": "KXNCAAFFINALIST-27-CAL"
+              },
+              {
+                "answer": "Clemson",
+                "market_id": "KXNCAAFFINALIST-27-CLEM"
+              },
+              {
+                "answer": "Florida",
+                "market_id": "KXNCAAFFINALIST-27-FLA"
+              },
+              {
+                "answer": "Florida St.",
+                "market_id": "KXNCAAFFINALIST-27-FSU"
+              },
+              {
+                "answer": "Georgia",
+                "market_id": "KXNCAAFFINALIST-27-UGA"
+              },
+              {
+                "answer": "Georgia Tech",
+                "market_id": "KXNCAAFFINALIST-27-GT"
+              },
+              {
+                "answer": "Houston",
+                "market_id": "KXNCAAFFINALIST-27-HOU"
+              },
+              {
+                "answer": "Illinois",
+                "market_id": "KXNCAAFFINALIST-27-ILL"
+              },
+              {
+                "answer": "Indiana",
+                "market_id": "KXNCAAFFINALIST-27-IND"
+              },
+              {
+                "answer": "Iowa",
+                "market_id": "KXNCAAFFINALIST-27-IOWA"
+              },
+              {
+                "answer": "James Madison",
+                "market_id": "KXNCAAFFINALIST-27-JMU"
+              },
+              {
+                "answer": "Kansas St.",
+                "market_id": "KXNCAAFFINALIST-27-KSU"
+              },
+              {
+                "answer": "Kentucky",
+                "market_id": "KXNCAAFFINALIST-27-UK"
+              },
+              {
+                "answer": "LSU",
+                "market_id": "KXNCAAFFINALIST-27-LSU"
+              },
+              {
+                "answer": "Louisville",
+                "market_id": "KXNCAAFFINALIST-27-LOU"
+              },
+              {
+                "answer": "Miami (FL)",
+                "market_id": "KXNCAAFFINALIST-27-MIA"
+              },
+              {
+                "answer": "Miami (OH)",
+                "market_id": "KXNCAAFFINALIST-27-MOH"
+              },
+              {
+                "answer": "Michigan",
+                "market_id": "KXNCAAFFINALIST-27-MICH"
+              },
+              {
+                "answer": "Missouri",
+                "market_id": "KXNCAAFFINALIST-27-MIZZ"
+              },
+              {
+                "answer": "North Carolina St.",
+                "market_id": "KXNCAAFFINALIST-27-NCST"
+              },
+              {
+                "answer": "North Texas",
+                "market_id": "KXNCAAFFINALIST-27-UNT"
+              },
+              {
+                "answer": "Notre Dame",
+                "market_id": "KXNCAAFFINALIST-27-ND"
+              },
+              {
+                "answer": "Ohio St.",
+                "market_id": "KXNCAAFFINALIST-27-OSU"
+              },
+              {
+                "answer": "Oklahoma",
+                "market_id": "KXNCAAFFINALIST-27-OKLA"
+              },
+              {
+                "answer": "Oklahoma St.",
+                "market_id": "KXNCAAFFINALIST-27-OKST"
+              },
+              {
+                "answer": "Ole Miss",
+                "market_id": "KXNCAAFFINALIST-27-MISS"
+              },
+              {
+                "answer": "Oregon",
+                "market_id": "KXNCAAFFINALIST-27-ORE"
+              },
+              {
+                "answer": "Penn St.",
+                "market_id": "KXNCAAFFINALIST-27-PSU"
+              },
+              {
+                "answer": "Pittsburgh",
+                "market_id": "KXNCAAFFINALIST-27-PITT"
+              },
+              {
+                "answer": "SMU",
+                "market_id": "KXNCAAFFINALIST-27-SMU"
+              },
+              {
+                "answer": "South Carolina",
+                "market_id": "KXNCAAFFINALIST-27-SCAR"
+              },
+              {
+                "answer": "TCU",
+                "market_id": "KXNCAAFFINALIST-27-TCU"
+              },
+              {
+                "answer": "Tennessee",
+                "market_id": "KXNCAAFFINALIST-27-TENN"
+              },
+              {
+                "answer": "Texas",
+                "market_id": "KXNCAAFFINALIST-27-TEX"
+              },
+              {
+                "answer": "Texas A&M",
+                "market_id": "KXNCAAFFINALIST-27-TXAM"
+              },
+              {
+                "answer": "Texas Tech",
+                "market_id": "KXNCAAFFINALIST-27-TTU"
+              },
+              {
+                "answer": "Tulane",
+                "market_id": "KXNCAAFFINALIST-27-TULN"
+              },
+              {
+                "answer": "UCLA",
+                "market_id": "KXNCAAFFINALIST-27-UCLA"
+              },
+              {
+                "answer": "USC",
+                "market_id": "KXNCAAFFINALIST-27-USC"
+              },
+              {
+                "answer": "Utah",
+                "market_id": "KXNCAAFFINALIST-27-UTAH"
+              },
+              {
+                "answer": "Vanderbilt",
+                "market_id": "KXNCAAFFINALIST-27-VAN"
+              },
+              {
+                "answer": "Virginia",
+                "market_id": "KXNCAAFFINALIST-27-UVA"
+              },
+              {
+                "answer": "Virginia Tech",
+                "market_id": "KXNCAAFFINALIST-27-VT"
+              },
+              {
+                "answer": "Wake Forest",
+                "market_id": "KXNCAAFFINALIST-27-WAKE"
+              },
+              {
+                "answer": "Washington",
+                "market_id": "KXNCAAFFINALIST-27-WASH"
+              }
+            ]
+          }
+        ]
+      }
     },
     "super_bowl": {
       "coverage": "full",
-      "verified": false,
-      "reason": "Winner market; runner-up from the two conference championship markets."
+      "verified": true,
+      "event": {
+        "id": "super_bowl_lxi",
+        "year": 2027
+      },
+      "settles": "Winner of Super Bowl LXI (Feb 2027). Runner-up = the team that loses the game.",
+      "winner": {
+        "outcome": "wins_event",
+        "event": {
+          "id": "super_bowl_lxi",
+          "year": 2027
+        },
+        "markets": [
+          {
+            "answer": "Arizona Cardinals",
+            "market_id": "KXSB-27-ARI"
+          },
+          {
+            "answer": "Atlanta Falcons",
+            "market_id": "KXSB-27-ATL"
+          },
+          {
+            "answer": "Baltimore Ravens",
+            "market_id": "KXSB-27-BAL"
+          },
+          {
+            "answer": "Buffalo Bills",
+            "market_id": "KXSB-27-BUF"
+          },
+          {
+            "answer": "Carolina Panthers",
+            "market_id": "KXSB-27-CAR"
+          },
+          {
+            "answer": "Chicago Bears",
+            "market_id": "KXSB-27-CHI"
+          },
+          {
+            "answer": "Cincinnati Bengals",
+            "market_id": "KXSB-27-CIN"
+          },
+          {
+            "answer": "Cleveland Browns",
+            "market_id": "KXSB-27-CLE"
+          },
+          {
+            "answer": "Dallas Cowboys",
+            "market_id": "KXSB-27-DAL"
+          },
+          {
+            "answer": "Denver Broncos",
+            "market_id": "KXSB-27-DEN"
+          },
+          {
+            "answer": "Detroit Lions",
+            "market_id": "KXSB-27-DET"
+          },
+          {
+            "answer": "Green Bay Packers",
+            "market_id": "KXSB-27-GB"
+          },
+          {
+            "answer": "Houston Texans",
+            "market_id": "KXSB-27-HOU"
+          },
+          {
+            "answer": "Indianapolis Colts",
+            "market_id": "KXSB-27-IND"
+          },
+          {
+            "answer": "Jacksonville Jaguars",
+            "market_id": "KXSB-27-JAC"
+          },
+          {
+            "answer": "Kansas City Chiefs",
+            "market_id": "KXSB-27-KC"
+          },
+          {
+            "answer": "Las Vegas Raiders",
+            "market_id": "KXSB-27-LV"
+          },
+          {
+            "answer": "Los Angeles Chargers",
+            "market_id": "KXSB-27-LAC"
+          },
+          {
+            "answer": "Los Angeles Rams",
+            "market_id": "KXSB-27-LAR"
+          },
+          {
+            "answer": "Miami Dolphins",
+            "market_id": "KXSB-27-MIA"
+          },
+          {
+            "answer": "Minnesota Vikings",
+            "market_id": "KXSB-27-MIN"
+          },
+          {
+            "answer": "New England Patriots",
+            "market_id": "KXSB-27-NE"
+          },
+          {
+            "answer": "New Orleans Saints",
+            "market_id": "KXSB-27-NO"
+          },
+          {
+            "answer": "New York Giants",
+            "market_id": "KXSB-27-NYG"
+          },
+          {
+            "answer": "New York Jets",
+            "market_id": "KXSB-27-NYJ"
+          },
+          {
+            "answer": "Philadelphia Eagles",
+            "market_id": "KXSB-27-PHI"
+          },
+          {
+            "answer": "Pittsburgh Steelers",
+            "market_id": "KXSB-27-PIT"
+          },
+          {
+            "answer": "San Francisco 49ers",
+            "market_id": "KXSB-27-SF"
+          },
+          {
+            "answer": "Seattle Seahawks",
+            "market_id": "KXSB-27-SEA"
+          },
+          {
+            "answer": "Tampa Bay Buccaneers",
+            "market_id": "KXSB-27-TB"
+          },
+          {
+            "answer": "Tennessee Titans",
+            "market_id": "KXSB-27-TEN"
+          },
+          {
+            "answer": "Washington Commanders",
+            "market_id": "KXSB-27-WAS"
+          }
+        ]
+      },
+      "runner_up": {
+        "rule": "loses_final",
+        "sources": [
+          {
+            "outcome": "wins_conference",
+            "event": {
+              "id": "super_bowl_lxi",
+              "year": 2027
+            },
+            "markets": [
+              {
+                "answer": "Baltimore Ravens",
+                "market_id": "KXNFLAFCCHAMP-27-BAL"
+              },
+              {
+                "answer": "Buffalo Bills",
+                "market_id": "KXNFLAFCCHAMP-27-BUF"
+              },
+              {
+                "answer": "Cincinnati Bengals",
+                "market_id": "KXNFLAFCCHAMP-27-CIN"
+              },
+              {
+                "answer": "Cleveland Browns",
+                "market_id": "KXNFLAFCCHAMP-27-CLE"
+              },
+              {
+                "answer": "Denver Broncos",
+                "market_id": "KXNFLAFCCHAMP-27-DEN"
+              },
+              {
+                "answer": "Houston Texans",
+                "market_id": "KXNFLAFCCHAMP-27-HOU"
+              },
+              {
+                "answer": "Indianapolis Colts",
+                "market_id": "KXNFLAFCCHAMP-27-IND"
+              },
+              {
+                "answer": "Jacksonville Jaguars",
+                "market_id": "KXNFLAFCCHAMP-27-JAC"
+              },
+              {
+                "answer": "Kansas City Chiefs",
+                "market_id": "KXNFLAFCCHAMP-27-KC"
+              },
+              {
+                "answer": "Las Vegas Raiders",
+                "market_id": "KXNFLAFCCHAMP-27-LV"
+              },
+              {
+                "answer": "Los Angeles Chargers",
+                "market_id": "KXNFLAFCCHAMP-27-LAC"
+              },
+              {
+                "answer": "Miami Dolphins",
+                "market_id": "KXNFLAFCCHAMP-27-MIA"
+              },
+              {
+                "answer": "New England Patriots",
+                "market_id": "KXNFLAFCCHAMP-27-NE"
+              },
+              {
+                "answer": "New York Jets",
+                "market_id": "KXNFLAFCCHAMP-27-NYJ"
+              },
+              {
+                "answer": "Pittsburgh Steelers",
+                "market_id": "KXNFLAFCCHAMP-27-PIT"
+              },
+              {
+                "answer": "Tennessee Titans",
+                "market_id": "KXNFLAFCCHAMP-27-TEN"
+              }
+            ]
+          },
+          {
+            "outcome": "wins_conference",
+            "event": {
+              "id": "super_bowl_lxi",
+              "year": 2027
+            },
+            "markets": [
+              {
+                "answer": "Arizona Cardinals",
+                "market_id": "KXNFLNFCCHAMP-27-ARI"
+              },
+              {
+                "answer": "Atlanta Falcons",
+                "market_id": "KXNFLNFCCHAMP-27-ATL"
+              },
+              {
+                "answer": "Carolina Panthers",
+                "market_id": "KXNFLNFCCHAMP-27-CAR"
+              },
+              {
+                "answer": "Chicago Bears",
+                "market_id": "KXNFLNFCCHAMP-27-CHI"
+              },
+              {
+                "answer": "Dallas Cowboys",
+                "market_id": "KXNFLNFCCHAMP-27-DAL"
+              },
+              {
+                "answer": "Detroit Lions",
+                "market_id": "KXNFLNFCCHAMP-27-DET"
+              },
+              {
+                "answer": "Green Bay Packers",
+                "market_id": "KXNFLNFCCHAMP-27-GB"
+              },
+              {
+                "answer": "Los Angeles Rams",
+                "market_id": "KXNFLNFCCHAMP-27-LAR"
+              },
+              {
+                "answer": "Minnesota Vikings",
+                "market_id": "KXNFLNFCCHAMP-27-MIN"
+              },
+              {
+                "answer": "New Orleans Saints",
+                "market_id": "KXNFLNFCCHAMP-27-NO"
+              },
+              {
+                "answer": "New York Giants",
+                "market_id": "KXNFLNFCCHAMP-27-NYG"
+              },
+              {
+                "answer": "Philadelphia Eagles",
+                "market_id": "KXNFLNFCCHAMP-27-PHI"
+              },
+              {
+                "answer": "San Francisco 49ers",
+                "market_id": "KXNFLNFCCHAMP-27-SF"
+              },
+              {
+                "answer": "Seattle Seahawks",
+                "market_id": "KXNFLNFCCHAMP-27-SEA"
+              },
+              {
+                "answer": "Tampa Bay Buccaneers",
+                "market_id": "KXNFLNFCCHAMP-27-TB"
+              },
+              {
+                "answer": "Washington Commanders",
+                "market_id": "KXNFLNFCCHAMP-27-WAS"
+              }
+            ]
+          }
+        ]
+      }
     },
     "nba": {
       "coverage": "full",
-      "verified": false,
-      "reason": "Winner market; runner-up from the two conference championship markets."
+      "verified": true,
+      "event": {
+        "id": "nba_finals_2027",
+        "year": 2027
+      },
+      "settles": "Winner of the 2027 NBA Finals. Runner-up = the team that loses the Finals.",
+      "winner": {
+        "outcome": "wins_event",
+        "event": {
+          "id": "nba_finals_2027",
+          "year": 2027
+        },
+        "markets": [
+          {
+            "answer": "Atlanta Hawks",
+            "market_id": "KXNBA-27-ATL"
+          },
+          {
+            "answer": "Boston Celtics",
+            "market_id": "KXNBA-27-BOS"
+          },
+          {
+            "answer": "Brooklyn Nets",
+            "market_id": "KXNBA-27-BKN"
+          },
+          {
+            "answer": "Charlotte Hornets",
+            "market_id": "KXNBA-27-CHA"
+          },
+          {
+            "answer": "Chicago Bulls",
+            "market_id": "KXNBA-27-CHI"
+          },
+          {
+            "answer": "Cleveland Cavaliers",
+            "market_id": "KXNBA-27-CLE"
+          },
+          {
+            "answer": "Dallas Mavericks",
+            "market_id": "KXNBA-27-DAL"
+          },
+          {
+            "answer": "Denver Nuggets",
+            "market_id": "KXNBA-27-DEN"
+          },
+          {
+            "answer": "Detroit Pistons",
+            "market_id": "KXNBA-27-DET"
+          },
+          {
+            "answer": "Golden State Warriors",
+            "market_id": "KXNBA-27-GSW"
+          },
+          {
+            "answer": "Houston Rockets",
+            "market_id": "KXNBA-27-HOU"
+          },
+          {
+            "answer": "Indiana Pacers",
+            "market_id": "KXNBA-27-IND"
+          },
+          {
+            "answer": "LA Clippers",
+            "market_id": "KXNBA-27-LAC"
+          },
+          {
+            "answer": "Los Angeles Lakers",
+            "market_id": "KXNBA-27-LAL"
+          },
+          {
+            "answer": "Memphis Grizzlies",
+            "market_id": "KXNBA-27-MEM"
+          },
+          {
+            "answer": "Miami Heat",
+            "market_id": "KXNBA-27-MIA"
+          },
+          {
+            "answer": "Milwaukee Bucks",
+            "market_id": "KXNBA-27-MIL"
+          },
+          {
+            "answer": "Minnesota Timberwolves",
+            "market_id": "KXNBA-27-MIN"
+          },
+          {
+            "answer": "New Orleans Pelicans",
+            "market_id": "KXNBA-27-NOP"
+          },
+          {
+            "answer": "New York Knicks",
+            "market_id": "KXNBA-27-NYK"
+          },
+          {
+            "answer": "Oklahoma City Thunder",
+            "market_id": "KXNBA-27-OKC"
+          },
+          {
+            "answer": "Orlando Magic",
+            "market_id": "KXNBA-27-ORL"
+          },
+          {
+            "answer": "Philadelphia 76ers",
+            "market_id": "KXNBA-27-PHI"
+          },
+          {
+            "answer": "Phoenix Suns",
+            "market_id": "KXNBA-27-PHX"
+          },
+          {
+            "answer": "Portland Trail Blazers",
+            "market_id": "KXNBA-27-POR"
+          },
+          {
+            "answer": "Sacramento Kings",
+            "market_id": "KXNBA-27-SAC"
+          },
+          {
+            "answer": "San Antonio Spurs",
+            "market_id": "KXNBA-27-SAS"
+          },
+          {
+            "answer": "Toronto Raptors",
+            "market_id": "KXNBA-27-TOR"
+          },
+          {
+            "answer": "Utah Jazz",
+            "market_id": "KXNBA-27-UTA"
+          },
+          {
+            "answer": "Washington Wizards",
+            "market_id": "KXNBA-27-WAS"
+          }
+        ]
+      },
+      "runner_up": {
+        "rule": "loses_final",
+        "sources": [
+          {
+            "outcome": "wins_conference",
+            "event": {
+              "id": "nba_finals_2027",
+              "year": 2027
+            },
+            "markets": [
+              {
+                "answer": "Atlanta Hawks",
+                "market_id": "KXNBAEAST-27-ATL"
+              },
+              {
+                "answer": "Boston Celtics",
+                "market_id": "KXNBAEAST-27-BOS"
+              },
+              {
+                "answer": "Brooklyn Nets",
+                "market_id": "KXNBAEAST-27-BKN"
+              },
+              {
+                "answer": "Charlotte Hornets",
+                "market_id": "KXNBAEAST-27-CHA"
+              },
+              {
+                "answer": "Chicago Bulls",
+                "market_id": "KXNBAEAST-27-CHI"
+              },
+              {
+                "answer": "Cleveland Cavaliers",
+                "market_id": "KXNBAEAST-27-CLE"
+              },
+              {
+                "answer": "Detroit Pistons",
+                "market_id": "KXNBAEAST-27-DET"
+              },
+              {
+                "answer": "Indiana Pacers",
+                "market_id": "KXNBAEAST-27-IND"
+              },
+              {
+                "answer": "Miami Heat",
+                "market_id": "KXNBAEAST-27-MIA"
+              },
+              {
+                "answer": "Milwaukee Bucks",
+                "market_id": "KXNBAEAST-27-MIL"
+              },
+              {
+                "answer": "New York Knicks",
+                "market_id": "KXNBAEAST-27-NYK"
+              },
+              {
+                "answer": "Orlando Magic",
+                "market_id": "KXNBAEAST-27-ORL"
+              },
+              {
+                "answer": "Philadelphia 76ers",
+                "market_id": "KXNBAEAST-27-PHI"
+              },
+              {
+                "answer": "Toronto Raptors",
+                "market_id": "KXNBAEAST-27-TOR"
+              },
+              {
+                "answer": "Washington Wizards",
+                "market_id": "KXNBAEAST-27-WAS"
+              }
+            ]
+          },
+          {
+            "outcome": "wins_conference",
+            "event": {
+              "id": "nba_finals_2027",
+              "year": 2027
+            },
+            "markets": [
+              {
+                "answer": "Dallas Mavericks",
+                "market_id": "KXNBAWEST-27-DAL"
+              },
+              {
+                "answer": "Denver Nuggets",
+                "market_id": "KXNBAWEST-27-DEN"
+              },
+              {
+                "answer": "Golden State Warriors",
+                "market_id": "KXNBAWEST-27-GSW"
+              },
+              {
+                "answer": "Houston Rockets",
+                "market_id": "KXNBAWEST-27-HOU"
+              },
+              {
+                "answer": "LA Clippers",
+                "market_id": "KXNBAWEST-27-LAC"
+              },
+              {
+                "answer": "Los Angeles Lakers",
+                "market_id": "KXNBAWEST-27-LAL"
+              },
+              {
+                "answer": "Memphis Grizzlies",
+                "market_id": "KXNBAWEST-27-MEM"
+              },
+              {
+                "answer": "Minnesota Timberwolves",
+                "market_id": "KXNBAWEST-27-MIN"
+              },
+              {
+                "answer": "New Orleans Pelicans",
+                "market_id": "KXNBAWEST-27-NOP"
+              },
+              {
+                "answer": "Oklahoma City Thunder",
+                "market_id": "KXNBAWEST-27-OKC"
+              },
+              {
+                "answer": "Phoenix Suns",
+                "market_id": "KXNBAWEST-27-PHX"
+              },
+              {
+                "answer": "Portland Trail Blazers",
+                "market_id": "KXNBAWEST-27-POR"
+              },
+              {
+                "answer": "Sacramento Kings",
+                "market_id": "KXNBAWEST-27-SAC"
+              },
+              {
+                "answer": "San Antonio Spurs",
+                "market_id": "KXNBAWEST-27-SAS"
+              },
+              {
+                "answer": "Utah Jazz",
+                "market_id": "KXNBAWEST-27-UTA"
+              }
+            ]
+          }
+        ]
+      }
     },
     "stanley_cup": {
       "coverage": "full",
-      "verified": false,
-      "reason": "Winner market; runner-up from the two conference championship markets."
+      "verified": true,
+      "event": {
+        "id": "stanley_cup_2027",
+        "year": 2027
+      },
+      "settles": "Winner of the 2027 Stanley Cup Final. Runner-up = the team that loses the Final.",
+      "winner": {
+        "outcome": "wins_event",
+        "event": {
+          "id": "stanley_cup_2027",
+          "year": 2027
+        },
+        "markets": [
+          {
+            "answer": "Anaheim Ducks",
+            "market_id": "KXNHL-27-ANA"
+          },
+          {
+            "answer": "Boston Bruins",
+            "market_id": "KXNHL-27-BOS"
+          },
+          {
+            "answer": "Buffalo Sabres",
+            "market_id": "KXNHL-27-BUF"
+          },
+          {
+            "answer": "Calgary Flames",
+            "market_id": "KXNHL-27-CGY"
+          },
+          {
+            "answer": "Carolina Hurricanes",
+            "market_id": "KXNHL-27-CAR"
+          },
+          {
+            "answer": "Chicago Blackhawks",
+            "market_id": "KXNHL-27-CHI"
+          },
+          {
+            "answer": "Colorado Avalanche",
+            "market_id": "KXNHL-27-COL"
+          },
+          {
+            "answer": "Columbus Blue Jackets",
+            "market_id": "KXNHL-27-CBJ"
+          },
+          {
+            "answer": "Dallas Stars",
+            "market_id": "KXNHL-27-DAL"
+          },
+          {
+            "answer": "Detroit Red Wings",
+            "market_id": "KXNHL-27-DET"
+          },
+          {
+            "answer": "Edmonton Oilers",
+            "market_id": "KXNHL-27-EDM"
+          },
+          {
+            "answer": "Florida Panthers",
+            "market_id": "KXNHL-27-FLA"
+          },
+          {
+            "answer": "Los Angeles Kings",
+            "market_id": "KXNHL-27-LA"
+          },
+          {
+            "answer": "Minnesota Wild",
+            "market_id": "KXNHL-27-MIN"
+          },
+          {
+            "answer": "Montréal Canadiens",
+            "market_id": "KXNHL-27-MTL"
+          },
+          {
+            "answer": "Nashville Predators",
+            "market_id": "KXNHL-27-NSH"
+          },
+          {
+            "answer": "New Jersey Devils",
+            "market_id": "KXNHL-27-NJ"
+          },
+          {
+            "answer": "New York Islanders",
+            "market_id": "KXNHL-27-NYI"
+          },
+          {
+            "answer": "New York Rangers",
+            "market_id": "KXNHL-27-NYR"
+          },
+          {
+            "answer": "Ottawa Senators",
+            "market_id": "KXNHL-27-OTT"
+          },
+          {
+            "answer": "Philadelphia Flyers",
+            "market_id": "KXNHL-27-PHI"
+          },
+          {
+            "answer": "Pittsburgh Penguins",
+            "market_id": "KXNHL-27-PIT"
+          },
+          {
+            "answer": "San Jose Sharks",
+            "market_id": "KXNHL-27-SJ"
+          },
+          {
+            "answer": "Seattle Kraken",
+            "market_id": "KXNHL-27-SEA"
+          },
+          {
+            "answer": "St. Louis Blues",
+            "market_id": "KXNHL-27-STL"
+          },
+          {
+            "answer": "Tampa Bay Lightning",
+            "market_id": "KXNHL-27-TB"
+          },
+          {
+            "answer": "Toronto Maple Leafs",
+            "market_id": "KXNHL-27-TOR"
+          },
+          {
+            "answer": "Utah Mammoth",
+            "market_id": "KXNHL-27-UTA"
+          },
+          {
+            "answer": "Vancouver Canucks",
+            "market_id": "KXNHL-27-VAN"
+          },
+          {
+            "answer": "Vegas Golden Knights",
+            "market_id": "KXNHL-27-VGK"
+          },
+          {
+            "answer": "Washington Capitals",
+            "market_id": "KXNHL-27-WSH"
+          },
+          {
+            "answer": "Winnipeg Jets",
+            "market_id": "KXNHL-27-WPG"
+          }
+        ]
+      },
+      "runner_up": {
+        "rule": "loses_final",
+        "sources": [
+          {
+            "outcome": "wins_conference",
+            "event": {
+              "id": "stanley_cup_2027",
+              "year": 2027
+            },
+            "markets": [
+              {
+                "answer": "Boston Bruins",
+                "market_id": "KXNHLEAST-27-BOS"
+              },
+              {
+                "answer": "Buffalo Sabres",
+                "market_id": "KXNHLEAST-27-BUF"
+              },
+              {
+                "answer": "Carolina Hurricanes",
+                "market_id": "KXNHLEAST-27-CAR"
+              },
+              {
+                "answer": "Columbus Blue Jackets",
+                "market_id": "KXNHLEAST-27-CBJ"
+              },
+              {
+                "answer": "Detroit Red Wings",
+                "market_id": "KXNHLEAST-27-DET"
+              },
+              {
+                "answer": "Florida Panthers",
+                "market_id": "KXNHLEAST-27-FLA"
+              },
+              {
+                "answer": "Montreal Canadiens",
+                "market_id": "KXNHLEAST-27-MTL"
+              },
+              {
+                "answer": "New Jersey Devils",
+                "market_id": "KXNHLEAST-27-NJ"
+              },
+              {
+                "answer": "New York Islanders",
+                "market_id": "KXNHLEAST-27-NYI"
+              },
+              {
+                "answer": "New York Rangers",
+                "market_id": "KXNHLEAST-27-NYR"
+              },
+              {
+                "answer": "Ottawa Senators",
+                "market_id": "KXNHLEAST-27-OTT"
+              },
+              {
+                "answer": "Philadelphia Flyers",
+                "market_id": "KXNHLEAST-27-PHI"
+              },
+              {
+                "answer": "Pittsburgh Penguins",
+                "market_id": "KXNHLEAST-27-PIT"
+              },
+              {
+                "answer": "Tampa Bay Lightning",
+                "market_id": "KXNHLEAST-27-TB"
+              },
+              {
+                "answer": "Toronto Maple Leafs",
+                "market_id": "KXNHLEAST-27-TOR"
+              },
+              {
+                "answer": "Washington Capitals",
+                "market_id": "KXNHLEAST-27-WSH"
+              }
+            ]
+          },
+          {
+            "outcome": "wins_conference",
+            "event": {
+              "id": "stanley_cup_2027",
+              "year": 2027
+            },
+            "markets": [
+              {
+                "answer": "Anaheim Ducks",
+                "market_id": "KXNHLWEST-27-ANA"
+              },
+              {
+                "answer": "Calgary Flames",
+                "market_id": "KXNHLWEST-27-CGY"
+              },
+              {
+                "answer": "Chicago Blackhawks",
+                "market_id": "KXNHLWEST-27-CHI"
+              },
+              {
+                "answer": "Colorado Avalanche",
+                "market_id": "KXNHLWEST-27-COL"
+              },
+              {
+                "answer": "Dallas Stars",
+                "market_id": "KXNHLWEST-27-DAL"
+              },
+              {
+                "answer": "Edmonton Oilers",
+                "market_id": "KXNHLWEST-27-EDM"
+              },
+              {
+                "answer": "Los Angeles Kings",
+                "market_id": "KXNHLWEST-27-LA"
+              },
+              {
+                "answer": "Minnesota Wild",
+                "market_id": "KXNHLWEST-27-MIN"
+              },
+              {
+                "answer": "Nashville Predators",
+                "market_id": "KXNHLWEST-27-NSH"
+              },
+              {
+                "answer": "San Jose Sharks",
+                "market_id": "KXNHLWEST-27-SJ"
+              },
+              {
+                "answer": "Seattle Kraken",
+                "market_id": "KXNHLWEST-27-SEA"
+              },
+              {
+                "answer": "St. Louis Blues",
+                "market_id": "KXNHLWEST-27-STL"
+              },
+              {
+                "answer": "Utah Mammoth",
+                "market_id": "KXNHLWEST-27-UTA"
+              },
+              {
+                "answer": "Vancouver Canucks",
+                "market_id": "KXNHLWEST-27-VAN"
+              },
+              {
+                "answer": "Vegas Golden Knights",
+                "market_id": "KXNHLWEST-27-VGK"
+              },
+              {
+                "answer": "Winnipeg Jets",
+                "market_id": "KXNHLWEST-27-WPG"
+              }
+            ]
+          }
+        ]
+      }
     },
     "march_madness": {
       "coverage": "winner_only",
-      "verified": false,
-      "reason": "The title-game market was too thin and inconsistent when researched."
+      "verified": true,
+      "event": {
+        "id": "march_madness_2027",
+        "year": 2027
+      },
+      "settles": "Winner of the NCAA Division I men's championship game (Apr 2027). Runner-up = the team that loses it.",
+      "winner": {
+        "outcome": "wins_event",
+        "event": {
+          "id": "march_madness_2027",
+          "year": 2027
+        },
+        "markets": [
+          {
+            "answer": "Alabama",
+            "market_id": "KXMARMAD-27-ALA"
+          },
+          {
+            "answer": "Arizona",
+            "market_id": "KXMARMAD-27-ARIZ"
+          },
+          {
+            "answer": "Arkansas",
+            "market_id": "KXMARMAD-27-ARK"
+          },
+          {
+            "answer": "Auburn",
+            "market_id": "KXMARMAD-27-AUB"
+          },
+          {
+            "answer": "BYU",
+            "market_id": "KXMARMAD-27-BYU"
+          },
+          {
+            "answer": "Baylor",
+            "market_id": "KXMARMAD-27-BAY"
+          },
+          {
+            "answer": "Boise St.",
+            "market_id": "KXMARMAD-27-BSU"
+          },
+          {
+            "answer": "Boston College",
+            "market_id": "KXMARMAD-27-BC"
+          },
+          {
+            "answer": "Butler",
+            "market_id": "KXMARMAD-27-BUT"
+          },
+          {
+            "answer": "Cincinnati",
+            "market_id": "KXMARMAD-27-CIN"
+          },
+          {
+            "answer": "Clemson",
+            "market_id": "KXMARMAD-27-CLEM"
+          },
+          {
+            "answer": "Colorado St.",
+            "market_id": "KXMARMAD-27-CSU"
+          },
+          {
+            "answer": "Creighton",
+            "market_id": "KXMARMAD-27-CREI"
+          },
+          {
+            "answer": "Dayton",
+            "market_id": "KXMARMAD-27-DAY"
+          },
+          {
+            "answer": "Duke",
+            "market_id": "KXMARMAD-27-DUKE"
+          },
+          {
+            "answer": "Florida",
+            "market_id": "KXMARMAD-27-FLA"
+          },
+          {
+            "answer": "Florida St.",
+            "market_id": "KXMARMAD-27-FSU"
+          },
+          {
+            "answer": "Georgetown",
+            "market_id": "KXMARMAD-27-GTWN"
+          },
+          {
+            "answer": "Gonzaga",
+            "market_id": "KXMARMAD-27-GONZ"
+          },
+          {
+            "answer": "Houston",
+            "market_id": "KXMARMAD-27-HOU"
+          },
+          {
+            "answer": "Illinois",
+            "market_id": "KXMARMAD-27-ILL"
+          },
+          {
+            "answer": "Indiana",
+            "market_id": "KXMARMAD-27-IND"
+          },
+          {
+            "answer": "Iowa",
+            "market_id": "KXMARMAD-27-IOWA"
+          },
+          {
+            "answer": "Iowa St.",
+            "market_id": "KXMARMAD-27-ISU"
+          },
+          {
+            "answer": "Kansas",
+            "market_id": "KXMARMAD-27-KU"
+          },
+          {
+            "answer": "Kentucky",
+            "market_id": "KXMARMAD-27-UK"
+          },
+          {
+            "answer": "LSU",
+            "market_id": "KXMARMAD-27-LSU"
+          },
+          {
+            "answer": "Louisville",
+            "market_id": "KXMARMAD-27-LOU"
+          },
+          {
+            "answer": "Loyola Chicago",
+            "market_id": "KXMARMAD-27-L-IL"
+          },
+          {
+            "answer": "Marquette",
+            "market_id": "KXMARMAD-27-MARQ"
+          },
+          {
+            "answer": "Memphis",
+            "market_id": "KXMARMAD-27-MEM"
+          },
+          {
+            "answer": "Miami (FL)",
+            "market_id": "KXMARMAD-27-MIA"
+          },
+          {
+            "answer": "Michigan",
+            "market_id": "KXMARMAD-27-MICH"
+          },
+          {
+            "answer": "Michigan St.",
+            "market_id": "KXMARMAD-27-MSU"
+          },
+          {
+            "answer": "Mississippi St.",
+            "market_id": "KXMARMAD-27-MSST"
+          },
+          {
+            "answer": "Missouri",
+            "market_id": "KXMARMAD-27-MIZZ"
+          },
+          {
+            "answer": "NC St.",
+            "market_id": "KXMARMAD-27-NCST"
+          },
+          {
+            "answer": "Nebraska",
+            "market_id": "KXMARMAD-27-NEB"
+          },
+          {
+            "answer": "Nevada",
+            "market_id": "KXMARMAD-27-NEV"
+          },
+          {
+            "answer": "North Carolina",
+            "market_id": "KXMARMAD-27-UNC"
+          },
+          {
+            "answer": "Notre Dame",
+            "market_id": "KXMARMAD-27-ND"
+          },
+          {
+            "answer": "Ohio St.",
+            "market_id": "KXMARMAD-27-OSU"
+          },
+          {
+            "answer": "Oklahoma",
+            "market_id": "KXMARMAD-27-OKLA"
+          },
+          {
+            "answer": "Ole Miss",
+            "market_id": "KXMARMAD-27-MISS"
+          },
+          {
+            "answer": "Oregon",
+            "market_id": "KXMARMAD-27-ORE"
+          },
+          {
+            "answer": "Pittsburgh",
+            "market_id": "KXMARMAD-27-PITT"
+          },
+          {
+            "answer": "Providence",
+            "market_id": "KXMARMAD-27-PROV"
+          },
+          {
+            "answer": "Purdue",
+            "market_id": "KXMARMAD-27-PUR"
+          },
+          {
+            "answer": "Richmond",
+            "market_id": "KXMARMAD-27-RICH"
+          },
+          {
+            "answer": "SMU",
+            "market_id": "KXMARMAD-27-SMU"
+          },
+          {
+            "answer": "Saint Louis",
+            "market_id": "KXMARMAD-27-SLU"
+          },
+          {
+            "answer": "Saint Mary's",
+            "market_id": "KXMARMAD-27-SMC"
+          },
+          {
+            "answer": "San Diego St.",
+            "market_id": "KXMARMAD-27-SDSU"
+          },
+          {
+            "answer": "San Francisco",
+            "market_id": "KXMARMAD-27-SF"
+          },
+          {
+            "answer": "Seton Hall",
+            "market_id": "KXMARMAD-27-HALL"
+          },
+          {
+            "answer": "St. Bonaventure",
+            "market_id": "KXMARMAD-27-SBON"
+          },
+          {
+            "answer": "St. John's",
+            "market_id": "KXMARMAD-27-SJU"
+          },
+          {
+            "answer": "Stanford",
+            "market_id": "KXMARMAD-27-STAN"
+          },
+          {
+            "answer": "Syracuse",
+            "market_id": "KXMARMAD-27-SYR"
+          },
+          {
+            "answer": "Tennessee",
+            "market_id": "KXMARMAD-27-TENN"
+          },
+          {
+            "answer": "Texas",
+            "market_id": "KXMARMAD-27-TEX"
+          },
+          {
+            "answer": "Texas A&M",
+            "market_id": "KXMARMAD-27-TXAM"
+          },
+          {
+            "answer": "Texas Tech",
+            "market_id": "KXMARMAD-27-TTU"
+          },
+          {
+            "answer": "UCLA",
+            "market_id": "KXMARMAD-27-UCLA"
+          },
+          {
+            "answer": "UConn",
+            "market_id": "KXMARMAD-27-CONN"
+          },
+          {
+            "answer": "USC",
+            "market_id": "KXMARMAD-27-USC"
+          },
+          {
+            "answer": "Utah St.",
+            "market_id": "KXMARMAD-27-USU"
+          },
+          {
+            "answer": "VCU",
+            "market_id": "KXMARMAD-27-VCU"
+          },
+          {
+            "answer": "Vanderbilt",
+            "market_id": "KXMARMAD-27-VAN"
+          },
+          {
+            "answer": "Villanova",
+            "market_id": "KXMARMAD-27-VILL"
+          },
+          {
+            "answer": "Virginia",
+            "market_id": "KXMARMAD-27-UVA"
+          },
+          {
+            "answer": "Virginia Tech",
+            "market_id": "KXMARMAD-27-VT"
+          },
+          {
+            "answer": "Wake Forest",
+            "market_id": "KXMARMAD-27-WAKE"
+          },
+          {
+            "answer": "Wichita St.",
+            "market_id": "KXMARMAD-27-WICH"
+          },
+          {
+            "answer": "Wisconsin",
+            "market_id": "KXMARMAD-27-WIS"
+          },
+          {
+            "answer": "Xavier",
+            "market_id": "KXMARMAD-27-XAV"
+          }
+        ]
+      }
     },
     "world_series": {
       "coverage": "winner_only",
-      "verified": false,
-      "reason": "No 2027 pennant markets were open when researched."
+      "verified": true,
+      "event": {
+        "id": "world_series_2027",
+        "year": 2027
+      },
+      "settles": "Winner of the 2027 World Series. Runner-up = the team that loses the Series.",
+      "winner": {
+        "outcome": "wins_event",
+        "event": {
+          "id": "world_series_2027",
+          "year": 2027
+        },
+        "markets": [
+          {
+            "answer": "Arizona Diamondbacks",
+            "market_id": "KXMLB-27-AZ"
+          },
+          {
+            "answer": "Athletics",
+            "market_id": "KXMLB-27-ATH"
+          },
+          {
+            "answer": "Atlanta Braves",
+            "market_id": "KXMLB-27-ATL"
+          },
+          {
+            "answer": "Baltimore Orioles",
+            "market_id": "KXMLB-27-BAL"
+          },
+          {
+            "answer": "Boston Red Sox",
+            "market_id": "KXMLB-27-BOS"
+          },
+          {
+            "answer": "Chicago Cubs",
+            "market_id": "KXMLB-27-CHC"
+          },
+          {
+            "answer": "Chicago White Sox",
+            "market_id": "KXMLB-27-CWS"
+          },
+          {
+            "answer": "Cincinnati Reds",
+            "market_id": "KXMLB-27-CIN"
+          },
+          {
+            "answer": "Cleveland Guardians",
+            "market_id": "KXMLB-27-CLE"
+          },
+          {
+            "answer": "Colorado Rockies",
+            "market_id": "KXMLB-27-COL"
+          },
+          {
+            "answer": "Detroit Tigers",
+            "market_id": "KXMLB-27-DET"
+          },
+          {
+            "answer": "Houston Astros",
+            "market_id": "KXMLB-27-HOU"
+          },
+          {
+            "answer": "Kansas City Royals",
+            "market_id": "KXMLB-27-KC"
+          },
+          {
+            "answer": "Los Angeles Angels",
+            "market_id": "KXMLB-27-LAA"
+          },
+          {
+            "answer": "Los Angeles Dodgers",
+            "market_id": "KXMLB-27-LAD"
+          },
+          {
+            "answer": "Miami Marlins",
+            "market_id": "KXMLB-27-MIA"
+          },
+          {
+            "answer": "Milwaukee Brewers",
+            "market_id": "KXMLB-27-MIL"
+          },
+          {
+            "answer": "Minnesota Twins",
+            "market_id": "KXMLB-27-MIN"
+          },
+          {
+            "answer": "New York Mets",
+            "market_id": "KXMLB-27-NYM"
+          },
+          {
+            "answer": "New York Yankees",
+            "market_id": "KXMLB-27-NYY"
+          },
+          {
+            "answer": "Philadelphia Phillies",
+            "market_id": "KXMLB-27-PHI"
+          },
+          {
+            "answer": "Pittsburgh Pirates",
+            "market_id": "KXMLB-27-PIT"
+          },
+          {
+            "answer": "San Diego Padres",
+            "market_id": "KXMLB-27-SD"
+          },
+          {
+            "answer": "San Francisco Giants",
+            "market_id": "KXMLB-27-SF"
+          },
+          {
+            "answer": "Seattle Mariners",
+            "market_id": "KXMLB-27-SEA"
+          },
+          {
+            "answer": "St. Louis Cardinals",
+            "market_id": "KXMLB-27-STL"
+          },
+          {
+            "answer": "Tampa Bay Rays",
+            "market_id": "KXMLB-27-TB"
+          },
+          {
+            "answer": "Texas Rangers",
+            "market_id": "KXMLB-27-TEX"
+          },
+          {
+            "answer": "Toronto Blue Jays",
+            "market_id": "KXMLB-27-TOR"
+          },
+          {
+            "answer": "Washington Nationals",
+            "market_id": "KXMLB-27-WSH"
+          }
+        ]
+      }
     },
     "ucl": {
       "coverage": "winner_only",
-      "verified": false,
-      "reason": "No finalist market was found. Picks are free text."
+      "verified": true,
+      "event": {
+        "id": "ucl_2027",
+        "year": 2027
+      },
+      "settles": "Winner of the 2027 Champions League final (extra time and penalties count). Runner-up = the losing finalist.",
+      "winner": {
+        "outcome": "wins_event",
+        "event": {
+          "id": "ucl_2027",
+          "year": 2027
+        },
+        "markets": [
+          {
+            "answer": "AEK Athens",
+            "market_id": "KXUCL-27-AEK"
+          },
+          {
+            "answer": "Arsenal",
+            "market_id": "KXUCL-27-ARS"
+          },
+          {
+            "answer": "Aston Villa",
+            "market_id": "KXUCL-27-AVL"
+          },
+          {
+            "answer": "Atletico",
+            "market_id": "KXUCL-27-ATM"
+          },
+          {
+            "answer": "Barcelona",
+            "market_id": "KXUCL-27-BAR"
+          },
+          {
+            "answer": "Bayern Munich",
+            "market_id": "KXUCL-27-BMU"
+          },
+          {
+            "answer": "Bodoe/Glimt",
+            "market_id": "KXUCL-27-BOG"
+          },
+          {
+            "answer": "Club Brugge",
+            "market_id": "KXUCL-27-BRU"
+          },
+          {
+            "answer": "Como",
+            "market_id": "KXUCL-27-COM"
+          },
+          {
+            "answer": "Dortmund",
+            "market_id": "KXUCL-27-BVB"
+          },
+          {
+            "answer": "Fenerbahce",
+            "market_id": "KXUCL-27-FEN"
+          },
+          {
+            "answer": "Feyenoord",
+            "market_id": "KXUCL-27-FEY"
+          },
+          {
+            "answer": "Galatasaray",
+            "market_id": "KXUCL-27-GAL"
+          },
+          {
+            "answer": "Inter",
+            "market_id": "KXUCL-27-INT"
+          },
+          {
+            "answer": "LASK",
+            "market_id": "KXUCL-27-ASK"
+          },
+          {
+            "answer": "Leipzig",
+            "market_id": "KXUCL-27-RBL"
+          },
+          {
+            "answer": "Lens",
+            "market_id": "KXUCL-27-RCL"
+          },
+          {
+            "answer": "Lille",
+            "market_id": "KXUCL-27-LIL"
+          },
+          {
+            "answer": "Liverpool",
+            "market_id": "KXUCL-27-LFC"
+          },
+          {
+            "answer": "Manchester City",
+            "market_id": "KXUCL-27-MCI"
+          },
+          {
+            "answer": "Manchester United",
+            "market_id": "KXUCL-27-MUN"
+          },
+          {
+            "answer": "Napoli",
+            "market_id": "KXUCL-27-NAP"
+          },
+          {
+            "answer": "PSG",
+            "market_id": "KXUCL-27-PSG"
+          },
+          {
+            "answer": "PSV Eindhoven",
+            "market_id": "KXUCL-27-PSV"
+          },
+          {
+            "answer": "Porto",
+            "market_id": "KXUCL-27-FCP"
+          },
+          {
+            "answer": "Real Betis",
+            "market_id": "KXUCL-27-RBB"
+          },
+          {
+            "answer": "Real Madrid",
+            "market_id": "KXUCL-27-RMA"
+          },
+          {
+            "answer": "Roma",
+            "market_id": "KXUCL-27-ROM"
+          },
+          {
+            "answer": "Sabah Masazir",
+            "market_id": "KXUCL-27-SBH"
+          },
+          {
+            "answer": "Shakhtar",
+            "market_id": "KXUCL-27-SHA"
+          },
+          {
+            "answer": "Slavia Prague",
+            "market_id": "KXUCL-27-SLA"
+          },
+          {
+            "answer": "Slovan Bratislava",
+            "market_id": "KXUCL-27-SLO"
+          },
+          {
+            "answer": "Sporting CP",
+            "market_id": "KXUCL-27-SPO"
+          },
+          {
+            "answer": "Stuttgart",
+            "market_id": "KXUCL-27-VFB"
+          },
+          {
+            "answer": "Viking",
+            "market_id": "KXUCL-27-VIK"
+          },
+          {
+            "answer": "Villarreal",
+            "market_id": "KXUCL-27-VIL"
+          }
+        ]
+      }
     },
     "masters": {
       "coverage": "not_yet",
       "verified": false,
-      "reason": "No 2027 market listed. No exact second-place market, and ties for second all count."
+      "reason": "No 2027 Masters market listed yet, and ties for second all count."
     },
     "wimbledon": {
       "coverage": "not_yet",
       "verified": false,
-      "reason": "No 2027 market listed."
+      "reason": "No 2027 Wimbledon Men's Singles market listed yet."
     },
     "ryder_cup": {
       "coverage": "blocked",
       "verified": false,
-      "reason": "Waits for Robert's tie ruling (open rule interpretation 2)."
+      "reason": "Waits for Robert's tie ruling (open rule interpretation 2); Kalshi KXPGARYDER-RC27 lists USA, Europe, and Tie."
     },
     "sb_coin_flip": {
       "coverage": "excluded",
@@ -66,7 +1984,7 @@
     "mlb_opening": {
       "coverage": "excluded",
       "verified": false,
-      "reason": "A closest-date question with only a very thin date market; no expected-points rule."
+      "reason": "A closest-date question with no expected-points rule."
     }
   }
 }

@@ -125,10 +125,10 @@ class TestWorkflowSafety(unittest.TestCase):
 
     def test_no_market_probability_provider_and_no_result_write(self):
         for name, text in self.text.items():
-            # CI names the disabled-integration tests; nothing may call the provider or hold a snapshot.
+            # Only refresh-and-deploy.yml may run the ephemeral read-only fetcher (after write-back manifest).
             self.assertNotRegex(text, r"kalshi\.com|KALSHI_|kalshi_adapter|probability_snapshot", name)
             for line in re.findall(r"git add[^\n]*", text):
-                self.assertNotRegex(line, r"results\.json|picks\.json|seasons", f"{name}: {line}")
+                self.assertNotRegex(line, r"results\.json|picks\.json|seasons|projections\.json", f"{name}: {line}")
 
     def test_the_new_writers_keep_no_git_credential(self):
         for name in ("propose-results.yml", "ops-status.yml", "certification-check.yml"):

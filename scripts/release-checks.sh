@@ -38,9 +38,9 @@ python3 -m unittest discover -s scripts/tests -p "test_market_freshness.py"
 python3 -m unittest discover -s scripts/tests -p "test_market_data.py"
 python3 -m unittest discover -s scripts/tests -p "test_refresh_workflow.py"
 
-echo "== Expected points (offline, synthetic) and disabled Kalshi integration"
+echo "== Expected points (offline, synthetic) and read-only Kalshi integration"
 python3 scripts/market_map.py --check
-for suite in probabilities market_map expected_points projection_publication kalshi_disabled; do
+for suite in probabilities market_map expected_points projection_publication kalshi_disabled fetch_probabilities; do
   python3 -m unittest discover -s scripts/tests -p "test_${suite}.py"
 done
 

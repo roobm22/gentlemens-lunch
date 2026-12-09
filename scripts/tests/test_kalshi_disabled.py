@@ -89,21 +89,28 @@ class TestDisabled(unittest.TestCase):
         for path in code_files():
             self.assertNotRegex(path.read_text(encoding="utf-8"), TRADING, path.name)
 
-    def test_there_is_no_client(self):
+    def test_only_read_only_fetcher_calls_kalshi(self):
         for path in code_files():
             code = path.read_text(encoding="utf-8")
-            self.assertNotRegex(code, r"external-api\.kalshi|api\.elections\.kalshi|trade-api/v2", path.name)
+            if path.stem == "fetch_probabilities":
+                self.assertNotRegex(code, r"external-api\.kalshi", path.name)
+                self.assertIn("api.elections.kalshi.com/trade-api/v2", code)
+            else:
+                self.assertNotRegex(code, r"external-api\.kalshi|api\.elections\.kalshi|trade-api/v2", path.name)
 
-    def test_nothing_outside_tests_imports_the_adapter(self):
+    def test_only_read_only_fetcher_imports_the_adapter(self):
         for path in code_files():
-            if path.stem != "kalshi_adapter":
+            if path.stem not in ("kalshi_adapter", "fetch_probabilities"):
                 self.assertNotIn("kalshi_adapter", path.read_text(encoding="utf-8"), path.name)
 
-    def test_no_schedule_workflow_or_worker_wiring(self):
+    def test_only_pages_deploy_fetches_ephemerally_and_worker_stays_untouched(self):
         for path in sorted((REPO / ".github" / "workflows").glob("*.yml")):
             text = path.read_text(encoding="utf-8")
-            if path.name != "worker-ci.yml":  # runs these suites by name
+            if path.name not in ("worker-ci.yml", "refresh-and-deploy.yml"):
                 self.assertNotRegex(text, r"(?i)kalshi|probabilit|expected_points|market_map", path.name)
+            if path.name == "refresh-and-deploy.yml":
+                # Ephemeral fetch must happen strictly after the write-back manifest is saved.
+                self.assertLess(text.index("refreshed-inputs"), text.index("fetch_probabilities.py"))
             self.assertNotRegex(text, r"(?i)kalshi_adapter\.py|expected_points\.py|external-api\.kalshi", path.name)
         for path in [REPO / "worker" / "wrangler.jsonc", REPO / "worker" / "wrangler.toml",
                      *sorted((REPO / "worker" / "src").rglob("*.ts")),
