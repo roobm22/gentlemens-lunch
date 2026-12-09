@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T05:45+00:00",
+  "generated_at": "2026-12-09T06:00+00:00",
   "season": {
     "id": "GL27",
     "year": 2027,
@@ -719,7 +719,7 @@
       "sheet_settles": "Official close at 4:00 pm ET.",
       "status": "live",
       "result": {
-        "value": 7222.54
+        "value": 7257.0801
       },
       "points_awarded": {
         "robert": 1,
@@ -727,38 +727,38 @@
         "jack": 0,
         "bob": 1,
         "pablo": 0,
-        "max": 3,
+        "max": 5,
         "tony": 0,
-        "jose": 5,
+        "jose": 3,
         "mike": 0
       },
       "detail": {
         "robert": {
-          "distance": 778.46
+          "distance": 743.9198999999999
         },
         "carlos": {
-          "distance": 952.46
+          "distance": 917.9198999999999
         },
         "jack": {
-          "distance": 1292.46
+          "distance": 1257.9198999999999
         },
         "bob": {
-          "distance": 778.46
+          "distance": 743.9198999999999
         },
         "pablo": {
-          "distance": 1328.46
+          "distance": 1293.9198999999999
         },
         "max": {
-          "distance": 577.46
+          "distance": 542.9198999999999
         },
         "tony": {
-          "distance": 1227.46
+          "distance": 1192.9198999999999
         },
         "jose": {
-          "distance": 522.54
+          "distance": 557.0801000000001
         },
         "mike": {
-          "distance": 1197.46
+          "distance": 1162.9198999999999
         }
       },
       "picks": {
@@ -776,7 +776,7 @@
       "market": {
         "symbol": "^GSPC",
         "start": null,
-        "latest": 7222.54
+        "latest": 7257.0801
       }
     },
     {
@@ -800,7 +800,7 @@
       "sheet_settles": "MarketWatch GC00 daily close = COMEX futures settlement, about 1:30 pm ET.",
       "status": "live",
       "result": {
-        "value": 3814.8999
+        "value": 3781.1001
       },
       "points_awarded": {
         "robert": 5,
@@ -815,31 +815,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 45.89989999999989
+          "distance": 12.100100000000111
         },
         "carlos": {
-          "distance": 635.1001000000001
+          "distance": 668.8998999999999
         },
         "jack": {
-          "distance": 500.1001000000001
+          "distance": 533.8998999999999
         },
         "bob": {
-          "distance": 785.1001000000001
+          "distance": 818.8998999999999
         },
         "pablo": {
-          "distance": 836.1001000000001
+          "distance": 869.8998999999999
         },
         "max": {
-          "distance": 385.1001000000001
+          "distance": 418.8998999999999
         },
         "tony": {
-          "distance": 285.1001000000001
+          "distance": 318.8998999999999
         },
         "jose": {
-          "distance": 985.1001000000001
+          "distance": 1018.8998999999999
         },
         "mike": {
-          "distance": 163.8998999999999
+          "distance": 130.1001000000001
         }
       },
       "picks": {
@@ -857,7 +857,7 @@
       "market": {
         "symbol": "GC=F",
         "start": null,
-        "latest": 3814.8999
+        "latest": 3781.1001
       }
     },
     {
@@ -881,7 +881,7 @@
       "sheet_settles": "MarketWatch CL00 daily close = NYMEX WTI futures settlement, about 2:30 pm ET.",
       "status": "live",
       "result": {
-        "value": 81.07
+        "value": 82.3
       },
       "points_awarded": {
         "robert": 0,
@@ -896,31 +896,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 7.069999999999993
+          "distance": 8.299999999999997
         },
         "carlos": {
-          "distance": 8.819999999999993
+          "distance": 10.049999999999997
         },
         "jack": {
-          "distance": 11.569999999999993
+          "distance": 12.799999999999997
         },
         "bob": {
-          "distance": 2.069999999999993
+          "distance": 3.299999999999997
         },
         "pablo": {
-          "distance": 6.569999999999993
+          "distance": 7.799999999999997
         },
         "max": {
-          "distance": 8.069999999999993
+          "distance": 9.299999999999997
         },
         "tony": {
-          "distance": 11.069999999999993
+          "distance": 12.299999999999997
         },
         "jose": {
-          "distance": 26.069999999999993
+          "distance": 27.299999999999997
         },
         "mike": {
-          "distance": 4.569999999999993
+          "distance": 5.799999999999997
         }
       },
       "picks": {
@@ -938,7 +938,7 @@
       "market": {
         "symbol": "CL=F",
         "start": null,
-        "latest": 81.07
+        "latest": 82.3
       }
     },
     {
@@ -962,7 +962,7 @@
       "sheet_settles": "MarketWatch BTCUSD at 4:00 pm ET (its daily close). Not midnight.",
       "status": "live",
       "result": {
-        "value": 47495.4492
+        "value": 47524.1719
       },
       "points_awarded": {
         "robert": 0,
@@ -977,31 +977,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 15495.449200000003
+          "distance": 15524.171900000001
         },
         "carlos": {
-          "distance": 12004.550799999997
+          "distance": 11975.828099999999
         },
         "jack": {
-          "distance": 19005.550799999997
+          "distance": 18976.8281
         },
         "bob": {
-          "distance": 12504.550799999997
+          "distance": 12475.828099999999
         },
         "pablo": {
-          "distance": 18495.449200000003
+          "distance": 18524.1719
         },
         "max": {
-          "distance": 9504.550799999997
+          "distance": 9475.828099999999
         },
         "tony": {
-          "distance": 88504.5508
+          "distance": 88475.8281
         },
         "jose": {
-          "distance": 17495.449200000003
+          "distance": 17524.1719
         },
         "mike": {
-          "distance": 21924.550799999997
+          "distance": 21895.8281
         }
       },
       "picks": {
@@ -1019,7 +1019,7 @@
       "market": {
         "symbol": "BTC-USD",
         "start": null,
-        "latest": 47495.4492
+        "latest": 47524.1719
       }
     },
     {
@@ -1043,12 +1043,12 @@
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
-        "value": 349.46
+        "value": 354.05
       },
       "points_awarded": {
         "robert": 0,
-        "carlos": 1,
-        "jack": 3,
+        "carlos": 3,
+        "jack": 1,
         "bob": 0,
         "pablo": 0,
         "max": 0,
@@ -1058,31 +1058,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 41.45999999999998
+          "distance": 46.05000000000001
         },
         "carlos": {
-          "distance": 9.54000000000002
+          "distance": 4.949999999999989
         },
         "jack": {
-          "distance": 7.46999999999997
+          "distance": 12.060000000000002
         },
         "bob": {
-          "distance": 53.54000000000002
+          "distance": 48.94999999999999
         },
         "pablo": {
-          "distance": 30.54000000000002
+          "distance": 25.94999999999999
         },
         "max": {
-          "distance": 30.54000000000002
+          "distance": 25.94999999999999
         },
         "tony": {
-          "distance": 40.54000000000002
+          "distance": 35.94999999999999
         },
         "jose": {
-          "distance": 0.5400000000000205
+          "distance": 4.050000000000011
         },
         "mike": {
-          "distance": 51.94
+          "distance": 47.349999999999966
         }
       },
       "picks": {
@@ -1100,7 +1100,7 @@
       "market": {
         "symbol": "AAPL",
         "start": null,
-        "latest": 349.46
+        "latest": 354.05
       }
     },
     {
@@ -1124,7 +1124,7 @@
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
-        "value": 128.2
+        "value": 135.13
       },
       "points_awarded": {
         "robert": 0,
@@ -1133,37 +1133,37 @@
         "bob": 0,
         "pablo": 0,
         "max": 0,
-        "tony": 3,
+        "tony": 5,
         "jose": 0,
-        "mike": 5
+        "mike": 3
       },
       "detail": {
         "robert": {
-          "distance": 40.80000000000001
+          "distance": 33.870000000000005
         },
         "carlos": {
-          "distance": 46.80000000000001
+          "distance": 39.870000000000005
         },
         "jack": {
-          "distance": 30.29000000000002
+          "distance": 23.360000000000014
         },
         "bob": {
-          "distance": 31.80000000000001
+          "distance": 24.870000000000005
         },
         "pablo": {
-          "distance": 31.80000000000001
+          "distance": 24.870000000000005
         },
         "max": {
-          "distance": 34.80000000000001
+          "distance": 27.870000000000005
         },
         "tony": {
-          "distance": 21.80000000000001
+          "distance": 14.870000000000005
         },
         "jose": {
-          "distance": 71.80000000000001
+          "distance": 64.87
         },
         "mike": {
-          "distance": 13.879999999999995
+          "distance": 20.810000000000002
         }
       },
       "picks": {
@@ -1181,7 +1181,7 @@
       "market": {
         "symbol": "SPCX",
         "start": null,
-        "latest": 128.2
+        "latest": 135.13
       }
     },
     {
@@ -1205,7 +1205,7 @@
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
-        "value": 115.68
+        "value": 116.8
       },
       "points_awarded": {
         "robert": 0,
@@ -1220,31 +1220,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 33.31999999999999
+          "distance": 32.2
         },
         "carlos": {
-          "distance": 22.319999999999993
+          "distance": 21.200000000000003
         },
         "jack": {
-          "distance": 6.170000000000002
+          "distance": 7.289999999999992
         },
         "bob": {
-          "distance": 14.319999999999993
+          "distance": 13.200000000000003
         },
         "pablo": {
-          "distance": 34.31999999999999
+          "distance": 33.2
         },
         "max": {
-          "distance": 34.31999999999999
+          "distance": 33.2
         },
         "tony": {
-          "distance": 10.680000000000007
+          "distance": 11.799999999999997
         },
         "jose": {
-          "distance": 84.32
+          "distance": 83.2
         },
         "mike": {
-          "distance": 95.32
+          "distance": 94.2
         }
       },
       "picks": {
@@ -1262,7 +1262,7 @@
       "market": {
         "symbol": "ANT",
         "start": null,
-        "latest": 115.68
+        "latest": 116.8
       }
     },
     {
@@ -1286,7 +1286,7 @@
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
-        "value": 130.87
+        "value": 129.86
       },
       "points_awarded": {
         "robert": 0,
@@ -1301,31 +1301,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 70.13
+          "distance": 71.13999999999999
         },
         "carlos": {
-          "distance": 64.13
+          "distance": 65.13999999999999
         },
         "jack": {
-          "distance": 101.62
+          "distance": 102.63
         },
         "bob": {
-          "distance": 39.129999999999995
+          "distance": 40.139999999999986
         },
         "pablo": {
-          "distance": 78.13
+          "distance": 79.13999999999999
         },
         "max": {
-          "distance": 59.129999999999995
+          "distance": 60.139999999999986
         },
         "tony": {
-          "distance": 109.13
+          "distance": 110.13999999999999
         },
         "jose": {
-          "distance": 29.129999999999995
+          "distance": 30.139999999999986
         },
         "mike": {
-          "distance": 38.61
+          "distance": 37.60000000000001
         }
       },
       "picks": {
@@ -1343,7 +1343,7 @@
       "market": {
         "symbol": "NVDA",
         "start": null,
-        "latest": 130.87
+        "latest": 129.86
       }
     },
     {
@@ -1376,8 +1376,8 @@
       "result": {
         "order": [
           "AAPL",
-          "GOOG",
           "MSFT",
+          "GOOG",
           "NVDA",
           "AMZN",
           "META",
@@ -1385,19 +1385,19 @@
         ]
       },
       "points_awarded": {
-        "robert": 0,
-        "carlos": 3,
-        "jack": 3,
+        "robert": 1,
+        "carlos": 5,
+        "jack": 5,
         "bob": 5,
-        "pablo": 3,
-        "max": 3,
-        "tony": 0,
+        "pablo": 5,
+        "max": 5,
+        "tony": 3,
         "jose": 5,
-        "mike": 1
+        "mike": 3
       },
       "detail": {
         "robert": {
-          "score": 10
+          "score": 12
         },
         "carlos": {
           "score": 4
@@ -1406,7 +1406,7 @@
           "score": 4
         },
         "bob": {
-          "score": 2
+          "score": 4
         },
         "pablo": {
           "score": 4
@@ -1418,10 +1418,10 @@
           "score": 8
         },
         "jose": {
-          "score": 2
+          "score": 4
         },
         "mike": {
-          "score": 6
+          "score": 8
         }
       },
       "picks": {
@@ -1627,8 +1627,13 @@
   "standings_projected": [
     {
       "player": "jose",
-      "points": 20,
+      "points": 18,
       "rank": 1
+    },
+    {
+      "player": "max",
+      "points": 15,
+      "rank": 2
     },
     {
       "player": "mike",
@@ -1638,36 +1643,31 @@
     {
       "player": "bob",
       "points": 14,
-      "rank": 3
+      "rank": 4
     },
     {
       "player": "jack",
       "points": 12,
-      "rank": 4
+      "rank": 5
     },
     {
-      "player": "max",
-      "points": 11,
+      "player": "tony",
+      "points": 12,
       "rank": 5
     },
     {
       "player": "carlos",
-      "points": 7,
-      "rank": 6
-    },
-    {
-      "player": "tony",
-      "points": 7,
-      "rank": 6
+      "points": 11,
+      "rank": 7
     },
     {
       "player": "robert",
-      "points": 6,
+      "points": 7,
       "rank": 8
     },
     {
       "player": "pablo",
-      "points": 4,
+      "points": 6,
       "rank": 9
     }
   ],
@@ -1684,34 +1684,34 @@
   ],
   "tiebreak": null,
   "tiebreak_projected": null,
-  "prices_as_of": "2026-12-08T07:13+00:00",
+  "prices_as_of": "2026-12-09T06:00+00:00",
   "prices_start_date": null,
   "market_caps": {
-    "AAPL": 5078416197543,
-    "AMZN": 2760161624591,
-    "GOOG": 3491250255065,
-    "META": 1663090496793,
-    "MSFT": 3405430090101,
-    "NVDA": 3160117772094,
-    "TSLA": 1455089235780
+    "AAPL": 5145118859705,
+    "AMZN": 2805252391527,
+    "GOOG": 3443057609985,
+    "META": 1688704084075,
+    "MSFT": 3541403694218,
+    "NVDA": 3135729434738,
+    "TSLA": 1441570871157
   },
   "today": {
     "ryder_cup": "Europe won in 2025",
-    "sp500": "7,223",
-    "gold": "$3,815",
-    "oil": "$81.07",
-    "bitcoin": "$47,495",
-    "aapl": "$349.46",
-    "spcx": "$128.20",
-    "ant": "$115.68",
-    "nvda": "$130.87",
-    "mag7": "AAPL > GOOG > MSFT > NVDA > AMZN > META > TSLA",
+    "sp500": "7,257",
+    "gold": "$3,781",
+    "oil": "$82.30",
+    "bitcoin": "$47,524",
+    "aapl": "$354.05",
+    "spcx": "$135.13",
+    "ant": "$116.80",
+    "nvda": "$129.86",
+    "mag7": "AAPL > MSFT > GOOG > NVDA > AMZN > META > TSLA",
     "fed_rate": "4.00% (range 3.75-4.00%)",
     "mlb_opening": "Scheduled Wed 3/24/2027 (labor deal expires 12/1/2026)",
     "scotus": "No vacancy now; Thomas is 78, Alito 76"
   },
   "prices_refresh": {
-    "attempted_at": "2026-12-08T07:13+00:00",
+    "attempted_at": "2026-12-09T06:00+00:00",
     "status": "complete",
     "updated": 15,
     "expected": 15,
