@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T08:09+00:00",
+  "generated_at": "2026-12-09T08:41+00:00",
   "season": {
     "id": "GL27",
     "year": 2027,
@@ -131,6 +131,11 @@
         "state": "scheduled",
         "checked_at": null,
         "source_url": "https://collegefootballplayoff.com/news/2026/4/7/lv-april-newsconf"
+      },
+      "pick_labels": {
+        "Georgia": "Georgia Bulldogs",
+        "Miami Hurricanes": "Miami Hurricanes",
+        "Texas": "Texas Longhorns"
       }
     },
     {
@@ -321,6 +326,12 @@
         "state": "scheduled",
         "checked_at": null,
         "source_url": "https://www.ncaa.com/mens-final-four/future-info"
+      },
+      "pick_labels": {
+        "Duke": "Duke Blue Devils",
+        "Houston": "Houston Cougars",
+        "Illinois": "Illinois Fighting Illini",
+        "Illinois Fighting Illini": "Illinois Fighting Illini"
       }
     },
     {

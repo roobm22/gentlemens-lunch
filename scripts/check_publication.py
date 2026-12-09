@@ -92,6 +92,8 @@ def _season_exposes_predictions(payload: dict[str, Any]) -> list[str]:
         cid = cat.get("id", "?")
         if any(v not in (None, "", []) for v in (cat.get("picks") or {}).values()):
             leaks.append(f"{cid}: picks")
+        if any(v not in (None, "", []) for v in (cat.get("pick_labels") or {}).values()):
+            leaks.append(f"{cid}: pick_labels")
         if any(v for v in (cat.get("points_awarded") or {}).values()):
             leaks.append(f"{cid}: points_awarded")
         if any(d for d in (cat.get("detail") or {}).values()):
