@@ -36,14 +36,15 @@ RUNNER_UP_MODELS = {
 }
 
 TOP_FIELDS = {"schema_version", "season", "questions"}
-ENTRY_FIELDS = {"coverage", "verified", "reason", "event", "settles", "winner", "answer", "runner_up"}
+ENTRY_FIELDS = {"coverage", "verified", "reason", "event", "settles", "winner", "answer", "runner_up",
+                "rough_estimate"}
 TIER_FIELDS = {"outcome", "event", "markets"}
 
 
 @dataclass(frozen=True)
 class Problem:
     question: str | None   # category id; None for the whole file
-    tier: str | None       # "winner", "answer" or "runner_up"; None for the whole question
+    tier: str | None       # "winner", "answer", "runner_up" or "rough_estimate"; None for the whole question
     state: str             # the probabilities state the affected tier takes
     message: str
 
@@ -143,7 +144,7 @@ def _check_entry(cid: str, entry: dict, cat: dict, used: dict, add) -> None:
         add(cid, None, bad, "verified must be true or false")
     tiers = [t for t in ("winner", "answer", "runner_up") if t in entry]
     if coverage not in MAPPABLE:
-        if tiers or entry.get("verified"):
+        if tiers or entry.get("verified") or "rough_estimate" in entry:
             add(cid, None, bad, f"a '{coverage}' question carries no markets and cannot be verified")
         if not entry.get("reason"):
             add(cid, None, bad, f"explain why the question is '{coverage}' in 'reason'")
@@ -152,6 +153,9 @@ def _check_entry(cid: str, entry: dict, cat: dict, used: dict, add) -> None:
     if ctype not in TOP_TIER:
         add(cid, None, bad, f"question type '{ctype}' has no expected-points rule")
         return
+    if "rough_estimate" in entry:  # its own tier: a bad block disables rough mode, not the question
+        for problem in probabilities.rough_settings_problems(entry["rough_estimate"]):
+            add(cid, "rough_estimate", bad, f"rough_estimate: {problem}")
     if coverage == "winner_only" and (ctype != "winner_runnerup" or "runner_up" in entry):
         add(cid, None, bad, "winner_only is a winner_runnerup question without a runner_up tier")
     top = TOP_TIER[ctype]

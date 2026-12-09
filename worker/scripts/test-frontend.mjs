@@ -630,6 +630,21 @@ async function checkUnifiedStandingsAndFallback() {
   assert.match(picksUnified.html, /<span class="proj-chip"[^>]*>~3\.0<\/span>/);
   assert.match(picksUnified.html, /<span class="proj-chip is-zero"[^>]*>~0\.0<\/span>/);
 
+  // Rough estimate (thin market): labelled in the breakdown and on the pick chip, beside the
+  // runner-up note; rows without the flag are unchanged.
+  assert.doesNotMatch(unified.sheet, /Rough estimate/);
+  assert.doesNotMatch(picksUnified.html, /Rough estimate/);
+  for (const entry of projections.players) {
+    const row = entry.questions.find((q) => q.id === "ucl");
+    row.flags = ["rough_estimate_thin_market", "runner_up_estimated"];
+    row.runner_up_note = "runner-up estimated from championship odds (7-round Grand Slam model)";
+  }
+  const rough = await mount(true, "#standings");
+  await rough.click({ sheetPlayer: "p1" });
+  assert.match(rough.sheet, /Champions League[\s\S]*Rough estimate: thin market odds · runner-up estimated from championship odds \(7-round Grand Slam model\)[\s\S]*1\.2/);
+  const roughPicks = await mount(true, "#picks");
+  assert.match(roughPicks.html, /title="Rough estimate: thin market odds \(runner-up estimated from championship odds \(7-round Grand Slam model\)\) · not official">~1\.2</);
+
   // 3. Fallback when projections file is absent: committed interim + coin flip + scotus, visible label.
   // p1: committed 10 + coin flip 0.5 + scotus 3 = 13.5 -> rounds half-up to 14
   // p2: committed 6 + coin flip 0.5 + scotus 0 = 6.5 -> rounds half-up to 7

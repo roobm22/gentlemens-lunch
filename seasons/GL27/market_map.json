@@ -2213,6 +2213,7 @@
         "year": 2027
       },
       "settles": "Winner of the 2027 Wimbledon men's singles final. Runner-up = the losing finalist (even if he retires hurt).",
+      "rough_estimate": {"max_spread": 0.30, "event_sum_band": [0.80, 1.60]},
       "winner": {
         "outcome": "wins_event",
         "event": {

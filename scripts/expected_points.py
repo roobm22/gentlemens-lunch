@@ -11,6 +11,8 @@ points on every unsettled question:
   - Fair coin flip (sb_coin_flip): 50/50 (0.5 x points) without a market.
   - Unmapped props with an as-if-today state (scotus): glcore's award on today's state ("No").
   - Questions with no usable odds yet: 0 for everyone, without blocking ranking.
+  - A question that opts in ("rough_estimate" in market_map.json) may be estimated from a thin
+    market, for every pick or for none, and each such estimate is flagged.
 
 Privacy: a contestant's expected points plus public prices reveal their pick. `project` and
 `site_projection` therefore refuse a season that publication.py does not clear, and there is no
@@ -171,6 +173,7 @@ class _Priced:
         self.decided = False  # the winner or answer market settled "yes": nothing left to forecast
         self.failure: tuple[str, str] | None = None
         self.top: prob.Event | None = None
+        self.rough: prob.Event | None = None  # set only on a question that opts in
         self.answers: list[str] = []
         self.folded: dict[str, list[str]] = {}
         self.finalists: list[prob.Event] = []
@@ -205,6 +208,9 @@ class _Priced:
         self.answers = market_map.primary_answers(tier)
         self.folded = market_map.folded_into(tier)
         self.decided = any(p.state == prob.SETTLED_YES for p in self.top.own.values())
+        if "rough_estimate" in entry and not any(p.tier == "rough_estimate" for p in mine):
+            self.rough = prob.rough_event(self.top, markets, quotes, 1,
+                                          prob.load_rough_settings(entry["rough_estimate"]), settings, now)
         if cat["type"] != "winner_runnerup":
             return
         broken = [p for p in mine if p.tier == "runner_up"]
@@ -242,6 +248,22 @@ class _Priced:
                     if len(all_times) >= 2 and not prob._same_window(all_times, settings):
                         self.runner_up_failure = (
                             prob.INCONSISTENT, "winner and finalist quotes come from different observation windows")
+
+    def choose_method(self, cat: dict, picked: list[Any]) -> None:
+        """Switch the whole question to the rough values only when the strict rules leave some pick
+        without a price and the rough rules price every pick. Otherwise the strict result stands, so
+        one question never mixes the two and no picker is left at 0 while others are estimated."""
+        if self.rough is None:
+            return
+        keys: list[str] = []
+        for pick in picked:
+            found = market_map.matching_answers(cat, pick, self.answers)
+            if len(found) != 1:
+                return
+            keys += [found[0], *self.folded.get(found[0], ())]
+        if (any(not self.top.outcomes[k].usable for k in keys)
+                and all(self.rough.outcomes[k].usable for k in keys)):
+            self.top = self.rough
 
     def runner_up(self, cat: dict, answer: str, win: prob.Probability) -> prob.Probability:
         if self.runner_up_failure:
@@ -363,6 +385,10 @@ def project(season: dict[str, Any], picks: dict | None, results: dict | None, ma
                 priced = _Priced(cat, mapping, problems, by_market, settings, now)
                 if priced.decided:
                     status, reason = AWAITING, DECIDED_NOTE
+                else:
+                    priced.choose_method(cat, [
+                        pick for p in players if p not in withdrawn
+                        and (pick := (picks.get(p) or {}).get(cid)) is not None and str(pick).strip()])
 
         for player in players:
             pick = (picks.get(player) or {}).get(cid)

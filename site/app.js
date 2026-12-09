@@ -1789,6 +1789,7 @@
   }
 
   function sourceLabel(row) {
+    if ((row.flags || []).includes("rough_estimate_thin_market")) return "Rough estimate: thin market odds";
     if (row.source === "market_odds") return "Market odds";
     if (row.source === "todays_value") return "Today's value";
     if (row.source === "fixed_odds") return "50/50";
@@ -1834,7 +1835,7 @@
       notes.push("Estimate out of date");
     } else if (row.state === "partial") {
       value = `≥ ${expectedPts(row.lower_bound)}`;
-      notes.push("Market odds", "Lower bound from the winner price only · not in the total");
+      notes.push(sourceLabel(row), "Lower bound from the winner price only · not in the total");
     } else if (row.state === "full") {
       value = expectedPts(row.expected);
       notes.push(sourceLabel(row));
@@ -2019,7 +2020,7 @@
       <dt>The tradition</dt><dd>Everyone predicts the coming year in sports, markets and politics. At the next Gentlemen's Luncheon we crown the winner, who (in addition to collecting $20 from each player) receives the coveted burgundy jacket.</dd>
       <dt>When</dt><dd>Even years settle at Thanksgiving, odd years at Christmas. Market picks use the closing price on the last trading day before the holiday. Picks for next year's pool are due approx. one week after the lunch.</dd>
       <dt>Ties</dt><dd>If players tie for first and one of them is the defending champion (whoever holds the burgundy jacket), the defending champion keeps the title, the way the Ryder Cup holder keeps the Cup on a tie. If the defending champion isn't in the tie, the tied players are Co-Champions.</dd>
-      <dt>Projected standings</dt><dd>During an active season, <b>Projected</b> adds locked-in certified points plus expected points across every unsettled question: prediction-market odds for sports (with runner-up odds from finalist/conference markets, or estimated from winner odds where noted), today's values for closest/ranking markets and props, and 50/50 for the Super Bowl coin flip. Standings show whole numbers rounded to the nearest point (with the defending-champion tiebreak on a shared first); Picks show each unsettled pick to one decimal. Projections are not official; points are awarded only from certified results.</dd></dl></div>
+      <dt>Projected standings</dt><dd>During an active season, <b>Projected</b> adds locked-in certified points plus expected points across every unsettled question: prediction-market odds for sports (with runner-up odds from finalist/conference markets, or estimated from winner odds where noted, and a labelled rough estimate where a market is still thinly traded), today's values for closest/ranking markets and props, and 50/50 for the Super Bowl coin flip. Standings show whole numbers rounded to the nearest point (with the defending-champion tiebreak on a shared first); Picks show each unsettled pick to one decimal. Projections are not official; points are awarded only from certified results.</dd></dl></div>
       <h2>Scoring</h2><div class="card rules"><table>
       <tr><th>Type</th><th>Points</th></tr>
       <tr><td>Pick the champion (Super Bowl, Masters, World Series…)</td><td><b>5</b> if your pick wins, <b>3</b> if your pick is the runner-up</td></tr>

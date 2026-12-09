@@ -56,6 +56,19 @@ def quotes(minutes_ago: float = 10, now: dt.datetime = NOW, win=None, final=None
             for kind, prices in sets for a, mid in prices.items()]
 
 
+def books(**per_team) -> list[Quote]:
+    """Winner quotes given as (bid, ask) per team, for thin-market tests."""
+    return [quote(market_id("WIN", a), (bid + ask) / 2, bid=bid, ask=ask)
+            for a, (bid, ask) in {**THIN, **per_team}.items()]
+
+
+# An invented thin winner market. All midpoints sum to 1.255 (outside the strict band); without
+# the bid-0 Dogs they sum to 1.23, inside the rough band.
+THIN = {"Ants": (0.36, 0.56), "Bees": (0.20, 0.44), "Cats": (0.35, 0.55), "Dogs": (0.0, 0.05)}
+THIN_SUM = 0.46 + 0.32 + 0.45
+ROUGH_BLOCK = {"max_spread": 0.30, "event_sum_band": [0.80, 1.60]}
+
+
 def by_id(rows) -> dict:
     out: dict = {}
     for row in rows:

@@ -24,7 +24,7 @@ $$\text{Projected} = \text{Locked-in certified points} + \sum_{\text{unsettled q
 | `ucl` | Market odds + knockout-round estimate | Market odds | `KXUCL-27` winner odds. `KXUCLROUND-27FINAL` is too wide/unnormalized (midpoint sum 4.97); uses 4-round knockout model ($k=4$: R16, QF, SF, Final): $P(\text{final}) = P(\text{title})^{3/4}$, $P(\text{runner-up}) = P(\text{final}) - P(\text{title})$. |
 | `ryder_cup` | Market odds (tie folded into Europe) | Market odds | `KXPGARYDER-RC27` (USA, Europe, Tie). Per Robert’s ruling (2026-12-09), a tie settles as Europe: $P(\text{Europe pick}) = P(\text{Europe}) + P(\text{Tie})$, $P(\text{USA pick}) = P(\text{USA})$, multiplied by 3 points. |
 | `masters` | Market odds + winner-odds runner-up estimate | Market odds | `KXPGATOUR-MAST27` winner odds. Because golf allows ties for 2nd and no 2027 top-2 market is listed, estimates $P(\text{runner-up, including ties for 2nd}) = P(\text{win})$ for the same golfer (`equal_to_win`), flagged `runner_up_estimated` and labelled “runner-up estimated from winner odds”. Included in totals. |
-| `wimbledon` | Market odds + knockout-round estimate | No odds yet (while wide) / Market odds | Mapped to `KXATP-27WIM` with 7-round Grand Slam model ($k=7$: 128-player draw). While spreads exceed `max_spread` (0.05) and midpoints sum outside `[0.90, 1.20]`, it contributes `0` for everyone without blocking ranking. |
+| `wimbledon` | Market odds (rough while thin) + knockout-round estimate | Rough estimate: thin market odds / Market odds | `KXATP-27WIM` winner odds with 7-round Grand Slam model ($k=7$: 128-player draw), flagged `runner_up_estimated`. The only question opted in to a [rough estimate](#rough-estimates-for-thin-markets), used while the market is too thin for the strict rules and labelled “Rough estimate: thin market odds” beside the runner-up note. Included in totals. |
 | `sb_coin_flip` | Fixed fair odds | 50/50 | $0.5 \times 1 = 0.5$ points for every player with a pick. No market needed. |
 | `sp500`, `gold`, `oil`, `bitcoin`, `aapl`, `spcx`, `ant`, `nvda`, `mag7` | As-if-today (`glcore`) | Today’s value | Interim 5/3/1 points `glcore` awards at today’s Yahoo Finance prices / market caps. No volatility model. |
 | `fed_rate`, `mlb_opening` | As-if-today (`glcore`) | Today’s value | Interim 5/3/1 points `glcore` awards using `season.json` reference (`4.0%` for `fed_rate`, scheduled date `2027-03-24` for `mlb_opening`). |
@@ -41,6 +41,24 @@ Whenever a direct `reaches_final` or conference-champion pair (`wins_conference`
 3. **Stroke-play golf equal-to-win (`equal_to_win` for `second_place_with_ties`):** with no top-2 market and ties for 2nd all counting as runner-up, estimates:
    $$P(\text{runner-up, including ties for 2nd}) = P(\text{win})$$
    Labelled “runner-up estimated from winner odds” in the UI.
+
+## Rough estimates for thin markets
+
+Authorized by Robert, 2026-12-09. A question may opt in, in `seasons/<ID>/market_map.json`, to be estimated from a market that is too thinly traded for the [strict rules](data-sources.md#market-probabilities). Only GL27 `wimbledon` opts in:
+
+```json
+"rough_estimate": {"max_spread": 0.30, "event_sum_band": [0.80, 1.60]}
+```
+
+**When.** The strict rules are always tried first. Rough values are used only when the strict rules leave some contestant’s pick without a price for one of these reasons: the pick’s market has too wide a spread (`wide_spread`) or too little trading (`low_liquidity`), a market in the event has no ask (`low_liquidity`), or the midpoints sum outside the strict band (`inconsistent`, this check only). It never overrides an expired, missing, ambiguously mapped, closed or unreadably settled market, quotes from different observation windows, or crossed or out-of-range quotes. Once the strict rules price every pick, the strict values are used again and the label disappears.
+
+**Rule.** A market with a bid of 0 (nobody will pay anything) counts as 0; every other open market counts at its bid/ask midpoint. The sum of those midpoints must be within 0.80–1.60, and then:
+
+$$P_i = \frac{\text{midpoint}_i \times \text{places}}{\sum \text{midpoints of markets with a bid above 0}}$$
+
+(a winner has one place; settled outcomes stay at exactly 0 or 1 and each `yes` fills a place). A pick is usable only if its own market has a bid above 0, a spread of at most 0.30 and at least 100 in volume or open interest. **It is all picks or none:** if any contestant’s pick fails that bar or matches no market, or the sum is outside the band, the question is treated exactly as under the strict rules, so rough mode never estimates some pickers while leaving another at 0. A question never mixes rough and strict values.
+
+The runner-up keeps its usual method (for Wimbledon, $P(\text{final}) = P(\text{title})^{6/7}$). Rows carry the flag `rough_estimate_thin_market` and the label “Rough estimate: thin market odds”, and count in totals and ranks. A rough estimate is less reliable than a market-odds one: with wide spreads the midpoint says little about the true chance.
 
 ## Market settlements, events in progress, and privacy
 

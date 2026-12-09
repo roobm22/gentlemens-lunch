@@ -23,7 +23,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _fixtures import reset_season_to_prereveal  # noqa: E402
-from _probability_fixtures import category, mapping, picks, quotes, season, TEAMS  # noqa: E402
+from _probability_fixtures import ROUGH_BLOCK, TEAMS, books, category, mapping, picks, quotes, season  # noqa: E402
 import build as site_build  # noqa: E402
 import check_publication  # noqa: E402
 
@@ -126,6 +126,25 @@ class ProjectionCase(unittest.TestCase):
 
 
 class TestBuild(ProjectionCase):
+    def test_a_rough_estimate_reaches_the_projections_file_without_raw_values(self):
+        cfg = self.read("seasons/GL99/season.json")
+        question_map = mapping(cfg)
+        question_map["questions"]["cup"]["rough_estimate"] = ROUGH_BLOCK
+        question_map["questions"]["cup"]["runner_up"] = {"rule": "loses_final", "method": "knockout_rounds",
+                                                         "rounds": 7}
+        self.write("seasons/GL99/market_map.json", question_map)
+        now = dt.datetime.now(dt.timezone.utc)
+        stamp = (now - dt.timedelta(minutes=10)).isoformat()
+        rows = [dataclasses.replace(q, retrieved_at=stamp, updated_time=stamp) for q in books()]
+        self.authorize()
+        self.snapshot_quotes(rows + [q for q in quotes(now=now) if "-PROP-" in q.market_id])
+        self.build()
+        payload = self.read("site/data/GL99-projections.json")
+        flags = {f for p in payload["players"] for r in p["questions"] if r["id"] == "cup" for f in r["flags"]}
+        self.assertLessEqual({"rough_estimate_thin_market", "runner_up_estimated"}, flags)
+        self.assertEqual(payload["covered_questions"], ["cup", "prop"])
+        self.assertEqual(self.check()["errors"], [])
+
     def test_todays_registry_publishes_nothing_even_with_a_snapshot(self):
         self.snapshot_quotes()
         self.build()
