@@ -75,7 +75,7 @@ Lunch records official champions for GL16–GL26. The website shows GL17–GL27;
 
 ## Publishing and recovery
 
-The [Pages workflow](../.github/workflows/refresh-and-deploy.yml) has three jobs with separate permissions. `build` (read-only, no persisted Git credentials) installs the pinned [requirements](../requirements.txt), fetches prices on scheduled and manual runs, builds, runs [`release-checks.sh`](../scripts/release-checks.sh) and the live rule-drift comparison, and uploads the Pages artifact. `commit` (contents write, scheduled and manual runs only) copies the checked data files and pushes the bot commit. `deploy` (Pages and identity token) runs only after both succeed or the commit is skipped. A failed check stops the release before any commit or deployment.
+The [Pages workflow](../.github/workflows/refresh-and-deploy.yml) has three jobs with separate permissions. `build` (read-only, no persisted Git credentials) installs the pinned [requirements](../requirements.txt), fetches prices on scheduled and manual runs, builds, runs [`release-checks.sh`](../scripts/release-checks.sh) and the live rule-drift comparison, and uploads the Pages artifact. `commit` (contents write, scheduled and manual runs only) copies the checked data files and pushes the bot commit. `deploy` (Pages and identity token) runs only after both succeed or the commit is skipped. A failed check stops the release before any commit or deployment. What each part installs, and how to upgrade and review it: [dependencies and security review](dependencies.md).
 
 | Event | Effect |
 | --- | --- |
