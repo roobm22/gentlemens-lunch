@@ -42,10 +42,18 @@ def _instrument(symbol, asset_class="equity", unit="usd", calendar="nyse", basis
     }
 
 
+def calendars():
+    nyse = {"timezone": "America/New_York", "open": "09:30", "close": "16:00", "holidays": [],
+            "source_url": "https://example.test/", "verified": "Synthetic."}
+    return {"coverage": {"from": "2027-01-01", "to": "2027-12-31"}, "nyse": nyse,
+            "crypto_24x7": {"always_open": True}}
+
+
 def registry():
     return {
         "schema_version": 1,
         "seasons": ["GL99"],
+        "calendars": calendars(),
         "providers": {
             FEED: _provider(interim_only=True),
             "exchange": _provider(status="manual_reference"),
@@ -255,6 +263,44 @@ class TestRejections(RegistryCase):
         self.assertTrue(self.errors())
 
 
+class TestBackupAndCalendarRules(RegistryCase):
+    def add_backup(self, compatibility, status="active", unit="usd"):
+        self.reg["providers"]["spare"] = _provider(status=status, interim_only=True)
+        source = {"provider": "spare", "id": "AAA", "role": "backup", "unit": unit}
+        if compatibility:
+            source["compatibility"] = compatibility
+        if unit != "usd":
+            source["conversion_note"] = "Synthetic."
+        self.reg["instruments"]["aaa"]["sources"].append(source)
+
+    def test_a_matching_active_substitute_is_valid(self):
+        self.add_backup("substitute")
+        self.assertEqual(self.errors(), [])
+
+    def test_backup_needs_a_compatibility_verdict(self):
+        self.add_backup(None)
+        self.assertRejected("compatibility")
+
+    def test_substitute_in_another_unit(self):
+        self.add_backup("substitute", unit="index_points")
+        self.assertRejected("must use the instrument unit")
+
+    def test_unconfirmed_or_forbidden_terms_are_never_used(self):
+        for status in ("unverified", "not_permitted"):
+            for compatibility in ("substitute", "informational_only"):
+                with self.subTest(status=status, compatibility=compatibility):
+                    self.setUp()
+                    self.add_backup(compatibility, status=status)
+                    self.assertRejected("allows only compatibility 'not_used'")
+
+    def test_missing_calendar_and_bad_dates(self):
+        del self.reg["calendars"]["nyse"]
+        self.assertRejected("no entry for calendar 'nyse'")
+        self.setUp()
+        self.reg["calendars"]["nyse"]["holidays"] = ["2027-02-30"]
+        self.assertRejected("YYYY-MM-DD")
+
+
 class TestObservations(RegistryCase):
     def prices(self, **extra):
         stamp = "2027-03-02T14:00+00:00"
@@ -274,12 +320,27 @@ class TestObservations(RegistryCase):
         self.assertEqual(coin["source"], {"provider": FEED, "id": "COIN"})
         self.assertEqual((coin["availability"], coin["validation"], coin["freshness"]),
                          ("available", "valid", "fresh"))
+        self.assertIn("measured from retrieval", coin["reason"])
         self.assertIsNone(coin["observed_at"])  # retrieval time is not observation time
         self.assertEqual(coin["retrieved_at"], "2027-03-02T14:00+00:00")
         self.assertEqual(got["cap"]["value"], 1000)
 
-    def test_market_hours_are_unknown_until_calendars_exist(self):
-        aaa = self.derive(self.prices())["aaa"]
+    def test_market_hours_follow_the_calendar(self):
+        # Tue 2027-03-02: observed 09:00 ET, before the 09:30 open; judged at 10:00 ET.
+        prices = self.prices(observations={"latest": {"AAA": {"observed_at": "2027-03-02T14:00+00:00",
+                                                              "provider": FEED, "role": "primary"}}})
+        aaa = self.derive(prices)["aaa"]
+        self.assertEqual(aaa["freshness"], "fresh")
+        # Without an observation time, trading-hours freshness stays unknown instead of guessing from retrieval.
+        untimed = self.derive(self.prices())["aaa"]
+        self.assertEqual(untimed["freshness"], "unknown")
+        self.assertIn("observation time unknown", untimed["reason"])
+
+    def test_dates_outside_the_calendar_are_unknown(self):
+        self.reg["calendars"]["coverage"] = {"from": "2028-01-01", "to": "2028-12-31"}
+        prices = self.prices(observations={"latest": {"AAA": {"observed_at": "2027-03-02T14:00+00:00",
+                                                              "provider": FEED, "role": "primary"}}})
+        aaa = self.derive(prices)["aaa"]
         self.assertEqual(aaa["freshness"], "unknown")
         self.assertIn("calendar", aaa["reason"])
 

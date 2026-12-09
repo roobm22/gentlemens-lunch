@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T07:46+00:00",
+  "generated_at": "2026-12-09T08:09+00:00",
   "season": {
     "id": "GL27",
     "year": 2027,
@@ -776,7 +776,18 @@
       "market": {
         "symbol": "^GSPC",
         "start": null,
-        "latest": 7257.0801
+        "latest": 7257.0801,
+        "observation": {
+          "available": true,
+          "observed_at": null,
+          "retrieved_at": "2026-12-09T06:00+00:00",
+          "source": "Yahoo Finance",
+          "backup": false,
+          "retained": false,
+          "stale_after": null,
+          "closed_from": null,
+          "closed_until": null
+        }
       }
     },
     {
@@ -857,7 +868,18 @@
       "market": {
         "symbol": "GC=F",
         "start": null,
-        "latest": 3781.1001
+        "latest": 3781.1001,
+        "observation": {
+          "available": true,
+          "observed_at": null,
+          "retrieved_at": "2026-12-09T06:00+00:00",
+          "source": "Yahoo Finance",
+          "backup": false,
+          "retained": false,
+          "stale_after": null,
+          "closed_from": null,
+          "closed_until": null
+        }
       }
     },
     {
@@ -938,7 +960,18 @@
       "market": {
         "symbol": "CL=F",
         "start": null,
-        "latest": 82.3
+        "latest": 82.3,
+        "observation": {
+          "available": true,
+          "observed_at": null,
+          "retrieved_at": "2026-12-09T06:00+00:00",
+          "source": "Yahoo Finance",
+          "backup": false,
+          "retained": false,
+          "stale_after": null,
+          "closed_from": null,
+          "closed_until": null
+        }
       }
     },
     {
@@ -1019,7 +1052,18 @@
       "market": {
         "symbol": "BTC-USD",
         "start": null,
-        "latest": 47524.1719
+        "latest": 47524.1719,
+        "observation": {
+          "available": true,
+          "observed_at": null,
+          "retrieved_at": "2026-12-09T06:00+00:00",
+          "source": "Yahoo Finance",
+          "backup": false,
+          "retained": false,
+          "stale_after": "2026-12-09T08:00:00+00:00",
+          "closed_from": null,
+          "closed_until": null
+        }
       }
     },
     {
@@ -1100,7 +1144,18 @@
       "market": {
         "symbol": "AAPL",
         "start": null,
-        "latest": 354.05
+        "latest": 354.05,
+        "observation": {
+          "available": true,
+          "observed_at": null,
+          "retrieved_at": "2026-12-09T06:00+00:00",
+          "source": "Yahoo Finance",
+          "backup": false,
+          "retained": false,
+          "stale_after": null,
+          "closed_from": null,
+          "closed_until": null
+        }
       }
     },
     {
@@ -1181,7 +1236,18 @@
       "market": {
         "symbol": "SPCX",
         "start": null,
-        "latest": 135.13
+        "latest": 135.13,
+        "observation": {
+          "available": true,
+          "observed_at": null,
+          "retrieved_at": "2026-12-09T06:00+00:00",
+          "source": "Yahoo Finance",
+          "backup": false,
+          "retained": false,
+          "stale_after": null,
+          "closed_from": null,
+          "closed_until": null
+        }
       }
     },
     {
@@ -1262,7 +1328,18 @@
       "market": {
         "symbol": "ANT",
         "start": null,
-        "latest": 116.8
+        "latest": 116.8,
+        "observation": {
+          "available": true,
+          "observed_at": null,
+          "retrieved_at": "2026-12-09T06:00+00:00",
+          "source": "Yahoo Finance",
+          "backup": false,
+          "retained": false,
+          "stale_after": null,
+          "closed_from": null,
+          "closed_until": null
+        }
       }
     },
     {
@@ -1343,7 +1420,18 @@
       "market": {
         "symbol": "NVDA",
         "start": null,
-        "latest": 129.86
+        "latest": 129.86,
+        "observation": {
+          "available": true,
+          "observed_at": null,
+          "retrieved_at": "2026-12-09T06:00+00:00",
+          "source": "Yahoo Finance",
+          "backup": false,
+          "retained": false,
+          "stale_after": null,
+          "closed_from": null,
+          "closed_until": null
+        }
       }
     },
     {
@@ -1436,7 +1524,101 @@
         "mike": "GOOG,AAPL,MSFT,AMZN,NVDA,TSLA,META"
       },
       "result_meta": {},
-      "market": {}
+      "market": {
+        "quotes": [
+          {
+            "symbol": "AAPL",
+            "value": 5145118859705,
+            "available": true,
+            "observed_at": null,
+            "retrieved_at": "2026-12-09T06:00+00:00",
+            "source": "Yahoo Finance",
+            "backup": false,
+            "retained": false,
+            "stale_after": null,
+            "closed_from": null,
+            "closed_until": null
+          },
+          {
+            "symbol": "AMZN",
+            "value": 2805252391527,
+            "available": true,
+            "observed_at": null,
+            "retrieved_at": "2026-12-09T06:00+00:00",
+            "source": "Yahoo Finance",
+            "backup": false,
+            "retained": false,
+            "stale_after": null,
+            "closed_from": null,
+            "closed_until": null
+          },
+          {
+            "symbol": "GOOG",
+            "value": 3443057609985,
+            "available": true,
+            "observed_at": null,
+            "retrieved_at": "2026-12-09T06:00+00:00",
+            "source": "Yahoo Finance",
+            "backup": false,
+            "retained": false,
+            "stale_after": null,
+            "closed_from": null,
+            "closed_until": null
+          },
+          {
+            "symbol": "META",
+            "value": 1688704084075,
+            "available": true,
+            "observed_at": null,
+            "retrieved_at": "2026-12-09T06:00+00:00",
+            "source": "Yahoo Finance",
+            "backup": false,
+            "retained": false,
+            "stale_after": null,
+            "closed_from": null,
+            "closed_until": null
+          },
+          {
+            "symbol": "MSFT",
+            "value": 3541403694218,
+            "available": true,
+            "observed_at": null,
+            "retrieved_at": "2026-12-09T06:00+00:00",
+            "source": "Yahoo Finance",
+            "backup": false,
+            "retained": false,
+            "stale_after": null,
+            "closed_from": null,
+            "closed_until": null
+          },
+          {
+            "symbol": "NVDA",
+            "value": 3135729434738,
+            "available": true,
+            "observed_at": null,
+            "retrieved_at": "2026-12-09T06:00+00:00",
+            "source": "Yahoo Finance",
+            "backup": false,
+            "retained": false,
+            "stale_after": null,
+            "closed_from": null,
+            "closed_until": null
+          },
+          {
+            "symbol": "TSLA",
+            "value": 1441570871157,
+            "available": true,
+            "observed_at": null,
+            "retrieved_at": "2026-12-09T06:00+00:00",
+            "source": "Yahoo Finance",
+            "backup": false,
+            "retained": false,
+            "stale_after": null,
+            "closed_from": null,
+            "closed_until": null
+          }
+        ]
+      }
     },
     {
       "id": "fed_rate",
@@ -1483,7 +1665,13 @@
         "mike": 5.25
       },
       "result_meta": {},
-      "market": {}
+      "market": {
+        "reference_check": {
+          "available": false,
+          "value": null,
+          "effective_date": null
+        }
+      }
     },
     {
       "id": "mlb_opening",

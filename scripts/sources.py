@@ -11,11 +11,13 @@ changes a settlement rule.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import json
 import re
 import sys
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import glcore
 
@@ -23,8 +25,12 @@ REGISTRY_NAME = "data_sources.json"
 UNVERIFIED = "unverified"
 
 ASSET_CLASSES = ("equity", "index", "commodity_future", "crypto", "policy_rate", "market_cap")
-ROLES = ("primary", "backup_candidate")
-STATUSES = ("active", "candidate", "disabled_pending_authorization", "manual_reference")
+ROLES = ("primary", "backup", "backup_candidate")
+# not_permitted: terms reviewed and they do not allow our use. unverified: terms not confirmed.
+STATUSES = ("active", "candidate", "disabled_pending_authorization", "manual_reference", "not_permitted", "unverified")
+# substitute: may replace a failed primary. informational_only: may be shown or cross-checked, never
+# replaces it. not_used: recorded decision only; never requested.
+COMPATIBILITY = ("substitute", "informational_only", "not_used")
 CALENDARS = ("nyse", "cme_globex_energy", "cme_globex_metals", "crypto_24x7", "fomc_publication")
 AUTH_TYPES = ("none", "free_api_key")
 UNITS = ("index_points", "usd", "usd_per_troy_ounce", "usd_per_barrel", "percent")
@@ -35,18 +41,23 @@ RESULT_SOURCE_STATUSES = ("manual",)
 CATEGORY_UNITS = {"index": ("index_points",), "usd": ("usd", "usd_per_troy_ounce", "usd_per_barrel"),
                   "rate": ("percent",)}
 
-TOP_FIELDS = ({"schema_version", "seasons", "providers", "instruments", "events"},
-              {"_comment", "terms_checked_on"})
+TOP_FIELDS = ({"schema_version", "seasons", "providers", "instruments", "events", "calendars"},
+              {"_comment", "terms_checked_on", "anomaly", "fomc_decision_dates", "backup_research"})
 PROVIDER_FIELDS = ({"name", "url", "authentication", "rate_limit", "terms_summary", "terms_url", "status"},
-                   {"interim_only"})
+                   {"interim_only", "label"})
 INSTRUMENT_FIELDS = ({"symbol", "asset_class", "unit", "sources", "observation", "timezone", "calendar",
-                      "refresh_target", "freshness", "settlement"}, {"season_categories", "unresolved"})
-SOURCE_FIELDS = ({"provider", "id", "role", "unit"}, {"conversion_note", "settlement_eligible"})
+                      "refresh_target", "freshness", "settlement"}, {"season_categories", "unresolved", "provider_name"})
+SOURCE_FIELDS = ({"provider", "id", "role", "unit"},
+                 {"conversion_note", "settlement_eligible", "compatibility", "note"})
 SETTLEMENT_FIELDS = ({"official_providers", "instant", "interim_only"},
                      {"cross_check_providers", "settlement_eligible"})
 EVENT_FIELDS = ({"season", "category_id", "official_provider", "expected_completion_date",
                  "result_source_status", "freshness"}, {"unresolved"})
 FRESHNESS_FIELDS = ({"max_age", "basis"}, set())
+CALENDAR_FIELDS = ({"timezone", "open", "close", "holidays", "source_url", "verified"},
+                   {"opens_previous_day", "early_closes", "close_tolerance_minutes"})
+CLOCK = re.compile(r"^([01]\d|2[0-3]):[0-5]\d$|^24:00$")
+DAY = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 # Required keys whose value may be null or empty. An empty official source also needs an "unresolved" note.
 NULLABLE = ("symbol", "official_provider", "official_providers")
 
@@ -287,12 +298,83 @@ def _check_instrument(iid: str, inst: Any, providers: dict, errors: list[str]) -
         if source["provider"] in seen:
             errors.append(f"{here}: duplicate source for this instrument")
         seen.add(source["provider"])
+        _check_compatibility(source, inst, provider, here, errors)
         if source.get("settlement_eligible") and (interim or provider.get("interim_only")):
             errors.append(f"{here}: an interim-only feed cannot be settlement-eligible")
         if source["role"] == "primary" and source["unit"] != inst["unit"]:
             errors.append(f"{here}: primary unit '{source['unit']}' differs from instrument unit '{inst['unit']}'")
         elif primaries and source["unit"] != primaries[0]["unit"] and not source.get("conversion_note"):
             errors.append(f"{here}: unit '{source['unit']}' differs from the primary; add a conversion_note")
+
+
+def _check_compatibility(source: dict, inst: dict, provider: dict, where: str, errors: list[str]) -> None:
+    """A backup says whether it may stand in for the primary; only a verified, matching one may."""
+    compatibility = source.get("compatibility")
+    if source["role"] != "backup":
+        if compatibility is not None:
+            errors.append(f"{where}.compatibility: only a backup source has one")
+        return
+    _enum(compatibility, COMPATIBILITY, f"{where}.compatibility", errors)
+    status = provider.get("status")
+    if status in ("not_permitted", "unverified") and compatibility != "not_used":
+        errors.append(f"{where}: provider status '{status}' allows only compatibility 'not_used'")
+    if compatibility == "substitute":
+        if status != "active":
+            errors.append(f"{where}: a substitute needs an active provider")
+        if source["unit"] != inst["unit"]:
+            errors.append(f"{where}: a substitute must use the instrument unit '{inst['unit']}'")
+
+
+def _is_date(value: Any) -> bool:
+    if not (isinstance(value, str) and DAY.match(value)):
+        return False
+    try:
+        dt.date.fromisoformat(value)
+    except ValueError:
+        return False
+    return True
+
+
+def _check_calendars(calendars: Any, instruments: dict, errors: list[str]) -> None:
+    if not isinstance(calendars, dict):
+        errors.append("calendars: expected an object")
+        return
+    coverage = calendars.get("coverage")
+    if not (isinstance(coverage, dict) and _is_date(coverage.get("from")) and _is_date(coverage.get("to"))
+            and coverage["from"] <= coverage["to"]):
+        errors.append("calendars.coverage: needs 'from' and 'to' dates")
+    for name in sorted({str(i.get("calendar")) for i in instruments.values()} - set(calendars)):
+        errors.append(f"calendars: no entry for calendar '{name}'")
+    for name, cal in calendars.items():
+        where = f"calendars.{name}"
+        if name == "coverage":
+            continue
+        _enum(name, CALENDARS, where, errors)
+        if isinstance(cal, dict) and cal.get("always_open") is True:
+            continue
+        if not isinstance(cal, dict):
+            errors.append(f"{where}: expected an object")
+            continue
+        required, optional = CALENDAR_FIELDS
+        missing = sorted(required - set(cal))
+        unknown = sorted(set(cal) - required - optional)
+        if missing or unknown:
+            errors.append(f"{where}: missing {missing} / unknown {unknown}")
+            continue
+        try:
+            ZoneInfo(cal["timezone"])
+        except (ZoneInfoNotFoundError, ValueError, TypeError):
+            errors.append(f"{where}.timezone: unknown time zone")
+        early = cal.get("early_closes") or {}
+        clocks = [cal["open"], cal["close"], *(early.values() if isinstance(early, dict) else [None])]
+        if not all(isinstance(c, str) and CLOCK.match(c) for c in clocks):
+            errors.append(f"{where}: times must be HH:MM")
+        days = [*(cal["holidays"] if isinstance(cal["holidays"], list) else [None]),
+                *(early if isinstance(early, dict) else [None])]
+        if not all(_is_date(d) for d in days):
+            errors.append(f"{where}: holidays and early closes must be YYYY-MM-DD dates")
+        if not str(cal["source_url"]).startswith("https://"):
+            errors.append(f"{where}.source_url: must be an https URL")
 
 
 def _check_event(eid: str, event: Any, providers: dict, errors: list[str]) -> None:
@@ -379,6 +461,15 @@ def validate(registry: dict[str, Any], seasons: dict[str, dict]) -> list[str]:
         if key in categories:
             errors.append(f"events.{eid}: duplicate of {categories[key]} ({key[0]}/{key[1]})")
         categories[key] = eid
+    _check_calendars(registry["calendars"], instruments, errors)
+    for i, entry in enumerate(registry.get("backup_research") or []):
+        where = f"backup_research[{i}]"
+        if not isinstance(entry, dict) or not all(entry.get(k) for k in ("provider", "covers", "verdict", "reason")):
+            errors.append(f"{where}: needs provider, covers, verdict and reason")
+            continue
+        if entry["provider"] not in providers:
+            errors.append(f"{where}: unknown provider '{entry['provider']}'")
+        _enum(entry["verdict"], COMPATIBILITY, f"{where}.verdict", errors)
     _check_seasons(registry, seasons, errors)
     return errors
 

@@ -25,7 +25,7 @@ Commands run from `worker/` unless shown otherwise. Production commands need the
 
 ## Activate a season
 
-1. Review `seasons/<ID>/season.json` in a PR: roster, questions, units, points, settlement text, `picks_close` as an exact instant such as `2026-12-09T00:00:00-05:00`. In the same PR, register every question in [`data_sources.json`](../data_sources.json) and list the season under its `seasons`; the release checks fail for an indexed season that is not `final` and not registered ([data sources](data-sources.md)).
+1. Review `seasons/<ID>/season.json` in a PR: roster, questions, units, points, settlement text, `picks_close` as an exact instant such as `2026-12-09T00:00:00-05:00`. In the same PR, register every question in [`data_sources.json`](../data_sources.json) and list the season under its `seasons`; the release checks fail for an indexed season that is not `final` and not registered ([data sources](data-sources.md)). Extend the market `calendars` and FOMC dates to cover the whole season, and commit the season’s first `prices.json` and its built `site/data/prices-<ID>.json` (the workflow refuses to write back an untracked file).
 2. Private roster file: every contestant needs an explicit `emailOptIn` (`true` or `false`). The importer refuses a missing value.
 3. Record a recovery point: `npx wrangler d1 time-travel info gentlemens-lunch-production --env production`.
 4. Import (approval required): `node scripts/import-roster.mjs --file ~/.config/gentlemens-lunch/<ID>-roster.private.json --target production --ensure-competition --apply --confirm-production --time-travel-bookmark <bookmark>`.
@@ -155,6 +155,75 @@ Commands run from `worker/` on the operator’s computer. Time Travel rewinds th
 **Rollback.** The Worker rolls back with `npx wrangler rollback <previous-version-id> --env production --message "<reason>"`. That also restores name selection, so it needs the maintainer’s explicit approval and should only be used for an outage; follow step 5 of [Pause or roll back submissions](#pause-or-roll-back-submissions) if the target predates the pause switch. `0006` stays applied (it is additive and unused by older code). Roll back the site with a revert PR. Existing predictions, the audit chain, deadlines, scoring and reveal logic are untouched by either release.
 
 **Questions that need the maintainer.** Whether to send or reissue invitations before the merge (recommended, so no contestant ever loses access), and which contestants have already received a link. An invitation expires at the cutoff `2026-12-09T05:00:00.000Z`, so a contestant who writes after the cutoff gets `401 INVITATION_EXPIRED` rather than `409 DEADLINE_PASSED`.
+
+## Market data refresh
+
+[Workflow](../.github/workflows/refresh-and-deploy.yml) · [Sources, freshness and file format](data-sources.md)
+
+| Mode | When | What a scheduled run does |
+| --- | --- | --- |
+| Daily (default) | 21:30 UTC | Fetch, build, check, commit refreshed data to `main`, deploy |
+| Hourly (off until enabled) | also at 17 minutes past each hour | Fetch, build, check, deploy. Commits only when it raised a new flag; the 21:30 run still commits daily |
+
+A manual dispatch from `main` fetches, commits and deploys in either mode. From any other branch it only validates.
+
+### Enable or disable hourly refresh
+
+Enabling is a maintainer decision. Before it: review Yahoo Finance’s terms ([unverified facts](data-sources.md#unverified-facts)), since hourly mode raises the request volume roughly twenty-fourfold, and confirm one daily run has succeeded since the Phase 6.2 merge.
+
+1. **Enable:** repository **Settings → Secrets and variables → Actions → Variables**, add `PHASE6_HOURLY_PRICES` with the value `true`. Record it in the [operations log](operations-log.md).
+2. **Verify** after the next run at `:17`: all jobs succeed, the commit job is skipped, and the deployed `data/prices-<ID>.json` has a new `refresh.attempted_at` with `schedule` `hourly`.
+3. **Disable:** delete the variable or set any other value. Hourly runs then appear in Actions with every job skipped. The next push or daily run deploys what is on `main`; the site says “once a day” again after the next daily run.
+
+While hourly mode is on, `main` can be up to a day behind the site. Each run starts from the newest observation of `main` and the deployed snapshot, symbol by symbol, and a push deploy restores that newer data without fetching. So an edit to `prices.json` on `main` does not replace a newer deployed value: to discard a published value, disable hourly mode first, then merge the correction.
+
+### Reading a run
+
+The run summary lists each instrument’s availability, freshness, times and source, then the flags. Stale and unavailable values and flags also appear as warnings. They never fail the run.
+
+### Flags
+
+A flag asks a person to look. Nothing is adjusted and no result is set. Flags are in `prices.json` and the run summary.
+
+| `type` | Meaning | What to do |
+| --- | --- | --- |
+| `stock_split` | The feed reports a split since picks opened | Tell Robert ([open interpretation 4](open-rule-interpretations.md)) before the question settles. Interim projections compare the post-split price with pre-split picks. Stays while the feed reports it |
+| `missing_symbol` | No quote for 24 hours (or ever) while other symbols answered | Check for delisting or a new ticker. A change of symbol needs a reviewed season and registry edit |
+| `possible_ticker_change` | The feed answers with another symbol or company name | Confirm the listing. If it is only a renaming, update `provider_name` |
+| `no_recent_quote` | The newest quote is over 5 days old | As for `missing_symbol` |
+| `unusual_move` | Beyond the asset class’s limit since the last valid value; shown for 24 hours | Compare with a second source. A real move needs no action |
+| `source_disagreement` | A second source differs by more than 2% | Compare with the official source |
+| `reference_disagreement` | federalreserve.gov differs from the season’s fed funds reference | If the Fed moved, update `reference` and `reference_text` in a reviewed PR |
+
+Thresholds are in `anomaly` in [`data_sources.json`](../data_sources.json).
+
+### When the feed is down
+
+- The site keeps every last valid value, and each turns Stale on its own time. Nothing needs to be done for a short outage.
+- A run during a total outage records `refresh.status` `failed`. It still deploys.
+- If it lasts more than a day, check whether yfinance needs an update (see [`requirements.txt`](../requirements.txt)) and whether Yahoo changed or blocked access. Do not type prices into `latest` as a substitute without recording the source and time.
+- A failed fed funds check turns Stale after two business days. Read the Board’s page; if its layout changed, the parser in [`providers.py`](../scripts/providers.py) needs a fix.
+- Settlement does not depend on any of this: enter results from the official source ([settle and score](#settle-and-score)).
+
+If GitHub disabled the schedules after inactivity, re-enable the workflow under **Actions**.
+
+### Scheduler limits
+
+Checked on GitHub’s documentation on 2026-12-05. **GitHub cron is best effort: “hourly” is a target, not a guarantee.**
+
+| Limit | Value | Source |
+| --- | --- | --- |
+| Actions minutes | Standard hosted runners are free for public repositories. (Private repositories on the Free plan would draw on included usage.) | [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) |
+| Delayed or dropped runs | Scheduled runs can be delayed under load, notably at the start of an hour, and some queued jobs dropped | [`schedule` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) |
+| Inactivity | In a public repository, schedules are disabled after 60 days without repository activity. Whether the bot’s commits count is unverified | same page |
+| Default branch only; shortest interval | 5 minutes | same page |
+| Concurrent jobs | 20 on the Free plan | [Actions limits](https://docs.github.com/en/actions/reference/limits) |
+| Pages deployments | The soft limit of 10 builds per hour does not apply to a custom Actions workflow; other rate limits “may apply” and are not published | [Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) |
+| Pages size and bandwidth | 1 GB site; 100 GB a month, soft | same page |
+
+One run at a time: the `pages` concurrency group keeps at most one run waiting, and a newer one replaces it. An hourly run could therefore replace a waiting daily run, which would postpone that day’s commit by a day.
+
+**Alternative considered, not built: Cloudflare Worker Cron.** The Free plan allows 5 cron triggers per account, 10 ms of CPU per invocation and 100,000 requests a day ([limits](https://developers.cloudflare.com/workers/platform/limits/)). A Worker cannot run the Python fetcher, so it would need a second implementation, or only trigger this workflow with a GitHub token stored in Cloudflare: a new credential with write access to Actions, tied to the Worker that takes submissions. Cron changes there take up to 15 minutes to apply; its punctuality was not compared. Revisit only if missed GitHub runs prove to matter.
 
 ## Settle and score
 

@@ -77,8 +77,9 @@ The [Pages workflow](../.github/workflows/refresh-and-deploy.yml) has three jobs
 | Event | Effect |
 | --- | --- |
 | Push to a feature branch or PR | No Pages run. [Worker & D1 CI](../.github/workflows/worker-ci.yml) runs the tests, the publication gate and an artifact inspection read-only. |
-| Maintainer push or merged PR to `main` | Build from committed inputs, check, deploy. No price fetch or write-back. |
+| Maintainer push or merged PR to `main` | Build from committed inputs, check, deploy. No price fetch or write-back. In hourly mode, first restore newer prices from the deployed site. |
 | Daily at 21:30 UTC or manual dispatch | Fetch, build, check, commit refreshed `seasons/*/prices.json` and `site/data`, deploy. Manual dispatch is a publishing operation. |
+| Hourly at `:17`, only when `PHASE6_HOURLY_PRICES` is `true` | Fetch, build, check, deploy. Commit only for a new [flag](operations-runbook.md#flags). Otherwise every job is skipped. |
 
 In `site/data/`, `generated_at` is the time a file’s content last changed, not the time of the last build or deployment. A rebuild of unchanged inputs writes nothing, so a refresh commit contains only the files whose data changed, and the build log lists them. Market retrieval times (`prices_as_of`) are data and change with the prices. To check when the site was deployed, use the workflow run.
 

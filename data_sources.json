@@ -13,16 +13,17 @@
       "terms_summary": "Unofficial library. Its README says it is not affiliated with or endorsed by Yahoo and that the API is for personal use only. Yahoo's terms prohibit collecting data by automated means without express prior permission. Feed in use today; the terms need maintainer review.",
       "terms_url": "https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html",
       "status": "active",
-      "interim_only": true
+      "interim_only": true,
+      "label": "Yahoo Finance"
     },
     "fred": {
       "name": "FRED API, Federal Reserve Bank of St. Louis",
       "url": "https://api.stlouisfed.org/fred/",
       "authentication": {"type": "free_api_key", "secret_name": "FRED_API_KEY"},
       "rate_limit": "Up to 120 requests per minute before HTTP 429 (https://fred.stlouisfed.org/docs/api/fred/errors.html)",
-      "terms_summary": "Requires the notice \"This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.\" and a link to the terms for users of the application. Individual series may carry third-party copyright.",
-      "terms_url": "https://fred.stlouisfed.org/docs/api/terms_of_use.html",
-      "status": "candidate",
+      "terms_summary": "Not used. The terms prohibit storing, caching or archiving FRED content and incorporating it into a database or archive, for the API as well as the website, and prohibit scraping. Committing a value to this public repository would do that. This includes the keyless fredgraph.csv download. Reviewed 2026-12-05.",
+      "terms_url": "https://fred.stlouisfed.org/legal/",
+      "status": "not_permitted",
       "interim_only": true
     },
     "coinbase": {
@@ -30,9 +31,9 @@
       "url": "https://api.exchange.coinbase.com/",
       "authentication": {"type": "none"},
       "rate_limit": "Public endpoints: 10 requests per second per IP, bursts up to 15 (https://docs.cdp.coinbase.com/exchange/rest-api/rate-limits)",
-      "terms_summary": "unverified: the market data terms page refused an automated read. Review the terms before any use, including storage and public display.",
+      "terms_summary": "Not used. unverified: the market data terms page refused an automated read. A search summary of that page says it restricts redistributing or displaying market data and works derived from it. A single exchange's price is also not the aggregate Bitcoin quote or MarketWatch BTCUSD.",
       "terms_url": "https://www.coinbase.com/legal/market_data",
-      "status": "candidate",
+      "status": "unverified",
       "interim_only": true
     },
     "federal_reserve": {
@@ -40,9 +41,51 @@
       "url": "https://www.federalreserve.gov/monetarypolicy/openmarket.htm",
       "authentication": {"type": "none"},
       "rate_limit": "unverified",
-      "terms_summary": "Unless otherwise indicated, information on the Board's website is in the public domain; cite the Board as the source.",
+      "terms_summary": "Unless otherwise indicated, information on the Board's website is in the public domain and may be copied and distributed; cite the Board as the source. Reviewed 2026-12-05. Read automatically at most once a day, plus around FOMC decisions.",
       "terms_url": "https://www.federalreserve.gov/disclaimer.htm",
-      "status": "manual_reference"
+      "status": "active",
+      "label": "federalreserve.gov"
+    },
+    "eia": {
+      "name": "U.S. Energy Information Administration",
+      "url": "https://www.eia.gov/",
+      "authentication": {"type": "free_api_key", "secret_name": "EIA_API_KEY"},
+      "rate_limit": "unverified",
+      "terms_summary": "U.S. government publications are in the public domain and may be used and distributed with an acknowledgment. Open Data API v2 requires a free API key. Daily spot prices only for current dates: EIA says NYMEX futures prices after April 5, 2024 are not available. Not wired up.",
+      "terms_url": "https://www.eia.gov/about/copyrights_reuse.php",
+      "status": "candidate",
+      "interim_only": true,
+      "label": "EIA"
+    },
+    "twelve_data": {
+      "name": "Twelve Data",
+      "url": "https://twelvedata.com/",
+      "authentication": {"type": "free_api_key", "secret_name": "TWELVE_DATA_API_KEY"},
+      "rate_limit": "unverified",
+      "terms_summary": "Not used. External display and redistribution are allowed only with a paid Redistribution Rights Add-On or a separate written agreement.",
+      "terms_url": "https://twelvedata.com/terms",
+      "status": "not_permitted",
+      "interim_only": true
+    },
+    "alpha_vantage": {
+      "name": "Alpha Vantage",
+      "url": "https://www.alphavantage.co/",
+      "authentication": {"type": "free_api_key", "secret_name": "ALPHA_VANTAGE_API_KEY"},
+      "rate_limit": "25 requests per day on the free key (from the support page, as summarized by search; not re-read)",
+      "terms_summary": "Not used. unverified: the terms grant an individual, non-transferable license to use the platform and no express right to store or publicly display its data. Its commodity endpoints also bind users to the FRED API terms.",
+      "terms_url": "https://www.alphavantage.co/terms_of_service/",
+      "status": "unverified",
+      "interim_only": true
+    },
+    "coingecko": {
+      "name": "CoinGecko API",
+      "url": "https://www.coingecko.com/en/api",
+      "authentication": {"type": "free_api_key", "secret_name": "COINGECKO_API_KEY"},
+      "rate_limit": "unverified",
+      "terms_summary": "Not used. unverified: the API terms page refused an automated read, and permission to store the data of a free plan was not confirmed. Its price is a different aggregate from the primary's.",
+      "terms_url": "https://www.coingecko.com/en/api_terms",
+      "status": "unverified",
+      "interim_only": true
     },
     "yahoo_finance_web": {
       "name": "Yahoo Finance website",
@@ -190,6 +233,94 @@
     }
   },
 
+  "calendars": {
+    "coverage": {"from": "2026-01-01", "to": "2028-01-31"},
+    "nyse": {
+      "timezone": "America/New_York", "open": "09:30", "close": "16:00",
+      "close_tolerance_minutes": 5,
+      "holidays": ["2026-01-01", "2026-01-19", "2026-02-16", "2026-04-03", "2026-05-25", "2026-06-19",
+                   "2026-07-03", "2026-09-07", "2026-11-26", "2026-12-25",
+                   "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-06-18",
+                   "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24", "2028-01-17"],
+      "early_closes": {"2026-11-27": "13:00", "2026-12-24": "13:00", "2027-11-26": "13:00"},
+      "source_url": "https://www.nyse.com/trade/hours-calendars",
+      "verified": "2026-12-05 from NYSE (extended through Jan 2028 for year-end 2027 quotes). Applied to Nasdaq listings too; Nasdaq's own page was not checked."
+    },
+    "cme_globex_energy": {
+      "timezone": "America/New_York", "open": "18:00", "opens_previous_day": true, "close": "17:00",
+      "close_tolerance_minutes": 5,
+      "holidays": ["2026-01-01", "2026-04-03", "2026-12-25", "2027-01-01", "2027-03-26", "2027-12-24"],
+      "early_closes": {
+        "2026-01-19": "14:30", "2026-02-16": "14:30", "2026-05-25": "14:30", "2026-06-19": "14:30",
+        "2026-07-03": "14:30", "2026-09-07": "14:30", "2026-11-26": "14:30", "2026-11-27": "14:45",
+        "2026-12-24": "13:45",
+        "2027-01-18": "14:30", "2027-02-15": "14:30", "2027-05-31": "14:30", "2027-06-18": "14:30",
+        "2027-07-05": "14:30", "2027-09-06": "14:30", "2027-11-25": "14:30", "2027-11-26": "14:45",
+        "2028-01-17": "14:30"
+      },
+      "source_url": "https://www.cmegroup.com/trading-hours.html",
+      "verified": "unverified: cmegroup.com refused an automated read. Hours, full closures and standard US holiday early halts (14:30 / 14:45 / 13:45 ET) come from secondary sources."
+    },
+    "cme_globex_metals": {
+      "timezone": "America/New_York", "open": "18:00", "opens_previous_day": true, "close": "17:00",
+      "close_tolerance_minutes": 5,
+      "holidays": ["2026-01-01", "2026-04-03", "2026-12-25", "2027-01-01", "2027-03-26", "2027-12-24"],
+      "early_closes": {
+        "2026-01-19": "14:30", "2026-02-16": "14:30", "2026-05-25": "14:30", "2026-06-19": "14:30",
+        "2026-07-03": "14:30", "2026-09-07": "14:30", "2026-11-26": "14:30", "2026-11-27": "14:45",
+        "2026-12-24": "13:45",
+        "2027-01-18": "14:30", "2027-02-15": "14:30", "2027-05-31": "14:30", "2027-06-18": "14:30",
+        "2027-07-05": "14:30", "2027-09-06": "14:30", "2027-11-25": "14:30", "2027-11-26": "14:45",
+        "2028-01-17": "14:30"
+      },
+      "source_url": "https://www.cmegroup.com/trading-hours.html",
+      "verified": "unverified: cmegroup.com refused an automated read. Hours, full closures and standard US holiday early halts (14:30 / 14:45 / 13:45 ET) come from secondary sources."
+    },
+    "crypto_24x7": {"always_open": true, "verified": "Trades around the clock."},
+    "fomc_publication": {
+      "timezone": "America/New_York", "open": "00:00", "close": "24:00",
+      "holidays": ["2026-01-01", "2026-01-19", "2026-02-16", "2026-05-25", "2026-06-19", "2026-07-03",
+                   "2026-09-07", "2026-10-12", "2026-11-11", "2026-11-26", "2026-12-25",
+                   "2027-01-01", "2027-01-18", "2027-02-15", "2027-05-31", "2027-06-18", "2027-07-05",
+                   "2027-09-06", "2027-10-11", "2027-11-11", "2027-11-25", "2027-12-24", "2027-12-31",
+                   "2028-01-17"],
+      "early_closes": {},
+      "source_url": "https://www.federalreserve.gov/aboutthefed/k8.htm",
+      "verified": "2026-12-05 from the Federal Reserve K.8 holiday table."
+    }
+  },
+
+  "fomc_decision_dates": {
+    "source_url": "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm",
+    "verified": "2026-12-05. The Board calls future dates tentative until confirmed.",
+    "dates": ["2026-01-28", "2026-03-18", "2026-04-29", "2026-06-17", "2026-07-29", "2026-09-16", "2026-10-28",
+              "2026-12-09", "2027-01-27", "2027-03-17", "2027-04-28", "2027-06-09", "2027-07-28", "2027-09-15",
+              "2027-10-27", "2027-11-17"]
+  },
+
+  "anomaly": {
+    "unusual_move_percent": {"equity": 15, "index": 5, "commodity_future": 8, "crypto": 12, "market_cap": 15},
+    "unusual_flag_hours": 24,
+    "backup_disagreement_percent": 2,
+    "missing_after_hours": 24,
+    "no_recent_quote_days": 5
+  },
+
+  "backup_research": [
+    {"provider": "fred", "covers": "fed funds upper bound, S&P 500 daily close, WTI spot", "verdict": "not_used",
+     "reason": "Terms forbid storing or caching the data. The S&P 500 series is also third-party copyright."},
+    {"provider": "twelve_data", "covers": "equities, indices, market caps", "verdict": "not_used",
+     "reason": "Public display needs a paid add-on."},
+    {"provider": "alpha_vantage", "covers": "equities, commodities, crypto", "verdict": "not_used",
+     "reason": "No express right to store or publicly display."},
+    {"provider": "coinbase", "covers": "Bitcoin spot", "verdict": "not_used",
+     "reason": "Terms not confirmed and appear to restrict display; one exchange's price."},
+    {"provider": "coingecko", "covers": "Bitcoin aggregate", "verdict": "not_used",
+     "reason": "Terms for storing free-plan data not confirmed."},
+    {"provider": "eia", "covers": "WTI and other energy spot prices", "verdict": "informational_only",
+     "reason": "Public domain, but spot rather than the front-month future, and published late."}
+  ],
+
   "instruments": {
     "sp500_index": {
       "symbol": "^GSPC",
@@ -226,7 +357,9 @@
       "asset_class": "commodity_future",
       "unit": "usd_per_barrel",
       "sources": [
-        {"provider": "yahoo_yfinance", "id": "CL=F", "role": "primary", "unit": "usd_per_barrel"}
+        {"provider": "yahoo_yfinance", "id": "CL=F", "role": "primary", "unit": "usd_per_barrel"},
+        {"provider": "eia", "id": "RWTC", "role": "backup", "unit": "usd_per_barrel", "compatibility": "informational_only",
+         "note": "Cushing WTI spot, daily and published late. Not the NYMEX front-month future."}
       ],
       "observation": "Front-month continuous future, last price at retrieval (may be delayed). It is not the exchange settlement price.",
       "timezone": "America/New_York",
@@ -242,7 +375,8 @@
       "unit": "usd",
       "sources": [
         {"provider": "yahoo_yfinance", "id": "BTC-USD", "role": "primary", "unit": "usd"},
-        {"provider": "coinbase", "id": "BTC-USD", "role": "backup_candidate", "unit": "usd"}
+        {"provider": "coinbase", "id": "BTC-USD", "role": "backup", "unit": "usd", "compatibility": "not_used",
+         "note": "Terms not confirmed; one exchange's spot price."}
       ],
       "observation": "Last price at retrieval; trades around the clock. The provider's daily close is a different instant from 4:00 pm ET.",
       "timezone": "America/New_York",
@@ -253,6 +387,7 @@
       "unresolved": ["season.json names MarketWatch, but the authoritative 4:00 pm ET source awaits Robert's confirmation (open rule interpretation 1)."]
     },
     "aapl_price": {
+      "provider_name": "Apple",
       "symbol": "AAPL",
       "asset_class": "equity",
       "unit": "usd",
@@ -268,6 +403,7 @@
       "unresolved": ["Splits, ticker changes and delisting (open rule interpretation 4). No automatic adjustment; flag for Robert."]
     },
     "spcx_price": {
+      "provider_name": "Space Exploration",
       "symbol": "SPCX",
       "asset_class": "equity",
       "unit": "usd",
@@ -286,6 +422,7 @@
       ]
     },
     "ant_price": {
+      "provider_name": "Anthropic",
       "symbol": "ANT",
       "asset_class": "equity",
       "unit": "usd",
@@ -304,6 +441,7 @@
       ]
     },
     "nvda_price": {
+      "provider_name": "NVIDIA",
       "symbol": "NVDA",
       "asset_class": "equity",
       "unit": "usd",
@@ -433,9 +571,10 @@
       "unit": "percent",
       "sources": [
         {"provider": "federal_reserve", "id": "openmarket.htm", "role": "primary", "unit": "percent"},
-        {"provider": "fred", "id": "DFEDTARU", "role": "backup_candidate", "unit": "percent"}
+        {"provider": "fred", "id": "DFEDTARU", "role": "backup", "unit": "percent", "compatibility": "not_used",
+         "note": "Same quantity, but the terms forbid storing it."}
       ],
-      "observation": "Upper bound of the target range in effect. No automated check runs yet; the season file's reference value is maintained by hand.",
+      "observation": "Upper bound of the target range in effect, from the Board's open market operations table. Informational: the season file's reference value and the settlement stay manual.",
       "timezone": "America/New_York",
       "calendar": "fomc_publication",
       "refresh_target": "daily_and_after_fomc",
@@ -474,12 +613,12 @@
     },
     "gl27_ucl": {
       "season": "GL27", "category_id": "ucl", "official_provider": "uefa",
-      "expected_completion_date": "2027-05-29", "result_source_status": "manual",
+      "expected_completion_date": "2027-06-05", "result_source_status": "manual",
       "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"}, "unresolved": []
     },
     "gl27_stanley_cup": {
       "season": "GL27", "category_id": "stanley_cup", "official_provider": "nhl",
-      "expected_completion_date": "2027-06-15", "result_source_status": "manual",
+      "expected_completion_date": "2027-06-19", "result_source_status": "manual",
       "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"}, "unresolved": []
     },
     "gl27_nba": {

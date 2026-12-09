@@ -36,6 +36,7 @@ ALLOWED_SITE_FILES = (
     re.compile(r"^data/index\.json$"),
     re.compile(r"^data/GL\d{2}\.json$"),
     re.compile(r"^data/GL\d{2}-inputs\.json$"),
+    re.compile(r"^data/prices-GL\d{2}\.json$"),
     re.compile(r"^sheets/GL\d{2}\.(html|pdf)$"),
 )
 IGNORED_LOCAL_FILES = {".DS_Store"}
@@ -114,6 +115,10 @@ def check_auxiliary_files(site: Path, root: Path, errors: list[str]) -> None:
         keyed = _all_keys(json.loads(path.read_text(encoding="utf-8"))) & players
         if keyed:
             _fail(errors, f"site/data/{path.name} has per-contestant keys ({len(keyed)}); inputs hold options only")
+    for path in sorted((site / "data").glob("prices-GL*.json")):
+        source = root / "seasons" / path.stem.removeprefix("prices-") / "prices.json"
+        if not source.is_file() or source.read_bytes() != path.read_bytes():
+            _fail(errors, f"site/data/{path.name} does not match its season's prices.json")
     for path in sorted((site / "sheets").glob("GL*.*")):
         source = root / "forms" / path.stem / f"picks_sheet{path.suffix}"
         if not source.is_file() or source.read_bytes() != path.read_bytes():
