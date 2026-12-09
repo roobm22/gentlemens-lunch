@@ -13,7 +13,7 @@ For Robert, and for whoever reviews a proposal. The short version: **the site ca
 
 A review is not certification, and merging a proposal is not certification.
 
-**The certification rule.** In every season after GL26 (starting with GL27), every official ruling in `results.json` (`"final"`, `"cancelled"` or `"postponed"`) must carry a valid `certification` block naming a certifier listed in [`certifiers.json`](../certifiers.json). Only `"proposed"` may appear without one; `"live"`, omitted or unknown statuses are refused. Without valid certification, the build, the release checks, the weekly snapshot, the monthly backup, the final snapshot and the D1 bridge all stop with `UNCERTIFIED_RESULT`. GL16–GL26 keep their records as they are. `certifiers.json` lists `robert` as GitHub account `roobm22`; **that account is assumed to be Robert’s and a maintainer must confirm it.**
+**The certification rule.** In every season after GL26 (starting with GL27), every official ruling in `results.json` (`"final"`, `"cancelled"` or `"postponed"`) must carry a valid `certification` block naming a certifier listed in [`certifiers.json`](../certifiers.json). Only `"proposed"` may appear without one; `"live"`, omitted or unknown statuses are refused. Without valid certification, the build, the release checks, the weekly snapshot, the monthly backup, the final snapshot and the D1 bridge all stop with `UNCERTIFIED_RESULT`. GL16–GL26 keep their records as they are. `certifiers.json` lists `robert` as GitHub account `roobm22` (confirmed with Robert on 2026-12-09).
 
 ## When a result is due
 
@@ -147,7 +147,7 @@ Even then:
 
 ## Before the first event
 
-- Confirm that `roobm22` is Robert’s account (`certifiers.json`).
-- Confirm the Champions League date: UEFA lists the final on 5 June 2027; the season file says 29 May. The season file has not been changed.
+- Confirmed on 2026-12-09: `roobm22` is Robert’s account (`certifiers.json`).
+- Champions League (`2027-06-05`) and Stanley Cup (`2027-06-19`) season dates are updated in PR #78 (pending merge to `main`).
 - The NBA Finals and World Series dates are not announced; the Stanley Cup date shown is the latest possible day.
 - No source has been read live yet. Treat the first candidate with particular care.

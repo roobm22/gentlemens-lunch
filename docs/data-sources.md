@@ -107,7 +107,7 @@ These stay open for Robert: the source of the Bitcoin 4:00 pm ET price, corporat
 
 `"unverified"` means a fact was not confirmed from the provider’s own pages. Terms were reviewed on the `terms_checked_on` date and can change.
 
-- **The interim Yahoo Finance feed.** yfinance’s README says it is not affiliated with Yahoo and the API is for personal use; Yahoo’s terms prohibit automated collection without express prior permission. This needs a maintainer’s decision, and **before enabling hourly refresh in particular**, which multiplies the requests.
+- **The interim Yahoo Finance feed.** yfinance’s README says it is not affiliated with Yahoo and the API is for personal use; Yahoo’s terms prohibit automated collection without express prior permission. On 2026-12-09 the maintainer reviewed and accepted this risk for interim display ([operations log](operations-log.md)); settlement still comes from official sources.
 - **CME Globex hours and holidays.** cmegroup.com refused an automated read. The hours and the full closures (New Year’s Day, Good Friday, Christmas) come from secondary sources; holiday early halts are left out.
 - **Nasdaq’s calendar** is taken to match NYSE’s.
 - The terms of `collegefootballplayoff.com`, `masters.com` and `rydercup.com`, which could not be read.
