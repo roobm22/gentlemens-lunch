@@ -285,7 +285,7 @@ Raw probabilities have no display code; `publish_raw` alone shows nothing. The p
 
 ### Disable and delete
 
-1. Set every `data_use` flag to `false` and the `status` to `disabled_pending_authorization`. Merge. The next build removes the projections file and the tab, and the release check fails if one remains.
+1. Set every `data_use` flag to `false` and the `status` to `disabled_pending_authorization`. Merge. The next build removes the projections file (hiding the Market odds button, sheet and Picks chips), and the release check fails if one remains.
 2. Disable any retrieval schedule and confirm it no longer runs.
 3. Deploy, then confirm `data/<ID>-projections.json` returns 404 on the live site. A browser may hold a copy until it reloads.
 4. Delete stored observations and any snapshot files, following the retention conditions of the permission. If D1 storage exists by then, deletion also has to cover exports, backups and the Time Travel window.

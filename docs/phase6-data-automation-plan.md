@@ -165,7 +165,7 @@ A contestant’s expected points, together with public market prices, would reve
 - the mapping format and validator ([`market_map.py`](../scripts/market_map.py)) and a GL27 draft with coverage classes only
 - expected points, coverage, the common set and rank suppression ([`expected_points.py`](../scripts/expected_points.py))
 - the reveal gate on every contestant-level calculation, and publication checks for projections
-- a build step and a Projections view that stay dormant ([plain explanation](expected-points.md))
+- a build step and dormant Market odds UI (a Standings leader-card sheet and inline Picks chips, with no extra tab) ([plain explanation](expected-points.md))
 - a pure converter from one market object to a quote ([`kalshi_adapter.py`](../scripts/kalshi_adapter.py)); its field names are unconfirmed
 
 **Disabled or absent, and why:**
@@ -174,7 +174,7 @@ A contestant’s expected points, together with public market prices, would reve
 | --- | --- | --- |
 | Live retrieval | no HTTP client, schedule or Worker cron; `retrieval` flag off | Permitted hourly, but without permission to store or publish there is nothing to do with the data, and this PR is limited to offline work by maintainer direction |
 | Stored observations | no D1 table or migration; no snapshot is produced | Storage is not covered |
-| Projections on the site | the build writes no file, so there is no tab | Publishing derived values is not covered |
+| Projections on the site | the build writes no file, so neither the Market odds sheet nor the Picks chips appear | Publishing derived values is not covered |
 | Raw probabilities | no code displays them; no public endpoint | Not covered |
 | Naming the source | no label; the release check refuses the name on the site | Not covered |
 | GL27 choice-to-market rows | none; every entry `verified: false` | Needs authorized data. Whether market identifiers may sit in a public file is itself unanswered |
