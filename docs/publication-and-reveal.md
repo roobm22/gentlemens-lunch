@@ -39,7 +39,7 @@ Run it by hand at activation and before settlement: `python3 scripts/rule_config
 ## Reveal procedure
 
 1. **Authorize.** The commissioner approves the reveal time and scope (whole season). Record who and when.
-2. **Reveal in D1.** With production authorization, set the competition's `reveals_at` and `lifecycle_state = 'revealed'` (see the [activation runbook](production-activation-runbook.md)).
+2. **Reveal in D1.** With production authorization, set the competition's `reveals_at` and `lifecycle_state = 'revealed'` (see the [activation runbook](archive/production-activation-runbook.md)).
 3. **Export outside the checkout.** `cd worker && npm run export:scoring -- --competition GL27 --mode public-reveal --target production --out ~/gl-private/GL27-public-reveal.json`. The export refuses unless D1 is revealed with a non-null `reveals_at` that has passed and is not before the cutoff.
 4. **Write canonical inputs.** From the repository root, on a new branch:
 
@@ -62,7 +62,7 @@ Test suites assert pre-reveal behavior against an isolated copy whose GL27 is re
 
 **Prepared changes, in order. Each needs approval before it is applied:**
 
-1. **Cloudflare → SSL/TLS → Overview.** Confirm the encryption mode is still *Full*, as recorded at activation ([activation runbook](production-activation-runbook.md)). Keep it there: the GitHub Pages origin has no valid certificate for the custom domain, so *Full (strict)* and Pages “Enforce HTTPS” must wait until Pages issues one. Never pair *Flexible* with Pages “Enforce HTTPS” (redirect loop).
+1. **Cloudflare → SSL/TLS → Overview.** Confirm the encryption mode is still *Full*, as recorded at activation ([activation runbook](archive/production-activation-runbook.md)). Keep it there: the GitHub Pages origin has no valid certificate for the custom domain, so *Full (strict)* and Pages “Enforce HTTPS” must wait until Pages issues one. Never pair *Flexible* with Pages “Enforce HTTPS” (redirect loop).
 2. **Cloudflare → SSL/TLS → Edge Certificates → Always Use HTTPS: On.** One zone setting redirects HTTP to HTTPS for the apex, `www` and `api`. Email DNS records for Resend are not proxied and are unaffected. Invitation links already use HTTPS, and URL fragments such as `#invite/...` are never sent to the server.
 3. **Deploy the Worker change in this PR** (approved Worker release). The production and staging Worker redirects plain-HTTP `GET`/`HEAD` with `308` and refuses other plain-HTTP methods with `403 HTTPS_REQUIRED`, independent of zone settings.
 4. **Optional hardening:** Minimum TLS version 1.2.

@@ -1,12 +1,12 @@
 # Cloudflare D1 Operations, Recovery, and Go-Live Safeguards
 
 > [!NOTE]
-> **Historical build notes.** The current procedures for lifecycle, release, rollback and recovery are in the [operations runbook](operations-runbook.md).
+> **Historical build notes.** The current procedures for lifecycle, release, rollback and recovery are in the [operations runbook](../operations-runbook.md).
 
-This runbook documents the provisioned Cloudflare D1 databases, Cloudflare D1 Time Travel recovery (`#29`), private roster/history import procedures, optional manual recovery tools, and remaining prerequisites before production activation (`#21`, `#22`). For automated monthly public backups and weekly standings snapshots, see [`docs/backup-and-snapshots.md`](backup-and-snapshots.md).
+This runbook documents the provisioned Cloudflare D1 databases, Cloudflare D1 Time Travel recovery (`#29`), private roster/history import procedures, optional manual recovery tools, and remaining prerequisites before production activation (`#21`, `#22`). For automated monthly public backups and weekly standings snapshots, see [`docs/backup-and-snapshots.md`](../backup-and-snapshots.md).
 
 > [!IMPORTANT]
-> The live public website (`site/` on GitHub Pages), Python scoring (`scripts/glcore.py`), and historical records remain unchanged and authoritative. GL27 intake is on the website; see the [operations runbook](operations-runbook.md). Google Forms was retired on 2026-12-04 by maintainer decision; the website is the sole submission method. Historical Form records and evidence are retained outside the repo and were not reconciled into D1.
+> The live public website (`site/` on GitHub Pages), Python scoring (`scripts/glcore.py`), and historical records remain unchanged and authoritative. GL27 intake is on the website; see the [operations runbook](../operations-runbook.md). Google Forms was retired on 2026-12-04 by maintainer decision; the website is the sole submission method. Historical Form records and evidence are retained outside the repo and were not reconciled into D1.
 
 ---
 
@@ -26,7 +26,7 @@ Both remote D1 databases are provisioned on the Cloudflare Free plan (region `WN
 - **No implicit remote target:** Unqualified Wrangler commands target local placeholder SQLite (`local_dev`). Remote commands require `--env staging` or `--env production` plus `--remote`.
 - **Staging real-email block:** `worker/scripts/import-roster.mjs` rejects any non-`.example`/`.test`/`.invalid` email whenever `--target staging` is used.
 - **Production write lock:** `import-roster.mjs` and `migrate-history.mjs` refuse `--target production` unless `--confirm-production` AND a pre-change recovery point are supplied: either `--time-travel-bookmark <bookmark>` (captured via `wrangler d1 time-travel info gentlemens-lunch-production --env production`) or an optional SHA-256-verified `--backup-manifest <path>`.
-- **No secrets or remote writes in CI:** [`.github/workflows/worker-ci.yml`](../.github/workflows/worker-ci.yml) runs read-only (`contents: read`) with zero Cloudflare credentials.
+- **No secrets or remote writes in CI:** [`.github/workflows/worker-ci.yml`](../../.github/workflows/worker-ci.yml) runs read-only (`contents: read`) with zero Cloudflare credentials.
 
 ---
 
@@ -85,8 +85,8 @@ npm run migrate:history -- --sqlite /path/to/local.sqlite --reconcile
 - **Python scoring bridge (`#32`):** `python3 scripts/d1_scoring_bridge.py --d1-export <path> --out-site-json <path> --out-phase4-export <path>` validates normalization and coverage, scores deterministically through `scripts/glcore.py`, verifies award parity (`--verify-parity`), and feeds `monthly_backup.py`, `weekly_snapshot.py`, and `final_snapshot.py` via `--d1-public-export`.
 - **Standalone SQLite writes are all-or-nothing:** with `--sqlite <path>`, the scripts run each write batch through `sqlite3 -bail` inside one transaction, so a failing statement rolls back the whole batch. Local Wrangler D1 (`--target local`) already rolled back a failing `--file` batch and is unchanged.
 - **Staging rehearsal (`#15`):** `cd worker && node scripts/rehearse-staging.mjs` runs the synthetic 12-step lifecycle rehearsal against `gentlemens-lunch-staging` + local `workerd` while asserting `gentlemens-lunch-production` remains untouched (`0` migrations).
-- **Production roster cutoff override:** `import-roster.mjs` uses `seasons/GL27/season.json` (`2026-12-09T05:00:00.000Z`) when creating the competition. Verify any existing competition record separately. Pass `--exclusive-cutoff <ISO>` only after explicit maintainer approval. See [`docs/production-activation-runbook.md`](production-activation-runbook.md).
-- **Local Mac & iPhone testing (`local_dev` only):** Run `npm run dev:local-phone` from the repo root to launch the static site, local Worker, and disposable `.local-phone-state/` D1 store with synthetic GL27 data and CLI controls (`local-phone:invite`, `revoke`, `inspect`, `history`, `withdrawn`, `audit`, `open`, `expire`, `reveal`, `settle`, `reset -- --confirm`). See [`docs/local-mobile-testing.md`](local-mobile-testing.md).
+- **Production roster cutoff override:** `import-roster.mjs` uses `seasons/GL27/season.json` (`2026-12-09T05:00:00.000Z`) when creating the competition. Verify any existing competition record separately. Pass `--exclusive-cutoff <ISO>` only after explicit maintainer approval. See [`docs/archive/production-activation-runbook.md`](production-activation-runbook.md).
+- **Local Mac & iPhone testing (`local_dev` only):** Run `npm run dev:local-phone` from the repo root to launch the static site, local Worker, and disposable `.local-phone-state/` D1 store with synthetic GL27 data and CLI controls (`local-phone:invite`, `revoke`, `inspect`, `history`, `withdrawn`, `audit`, `open`, `expire`, `reveal`, `settle`, `reset -- --confirm`). See [`docs/local-mobile-testing.md`](../local-mobile-testing.md).
 
 ---
 
@@ -98,7 +98,7 @@ Phase 4 simplifies backup operations to a free, cloud-only model with **no Mac m
    - Verified active on both `gentlemens-lunch-staging` and `gentlemens-lunch-production` (Cloudflare Free plan: **7-day** point-in-time recovery window, 1-minute granularity).
    - Recovers the entire D1 database — including private emails, pre-reveal predictions, prediction version history, and internal SHA-256 `audit_events` — within the 7-day retention window.
    - Before any production schema migration or write, record the current bookmark (`npx wrangler d1 time-travel info gentlemens-lunch-production --env production`) and pass `--time-travel-bookmark <bookmark>`.
-   - Full recovery commands and limitations are documented in [`docs/backup-and-snapshots.md`](backup-and-snapshots.md#1-cloudflare-d1-time-travel-complete-database-recovery).
+   - Full recovery commands and limitations are documented in [`docs/backup-and-snapshots.md`](../backup-and-snapshots.md#1-cloudflare-d1-time-travel-complete-database-recovery).
 2. **Automated Public Backups & Weekly Standings Snapshots (GitHub Actions):**
    - Monthly public backups (`archive/monthly-backups/YYYY/MM/`) and weekly Sunday evening standings snapshots (`archive/weekly-snapshots/<SEASON>/YYYY-MM-DD.json`) preserve all approved public competition records and historical progression indefinitely in GitHub at **$0/month**.
    - Permanent final competition snapshots (`archive/final-snapshots/<SEASON>.json`) preserve finalized seasons (`GL23`–`GL26` and future seasons) separately from reconciliation notes.
