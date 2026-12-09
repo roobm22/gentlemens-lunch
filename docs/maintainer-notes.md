@@ -45,7 +45,7 @@ The last reported Molina official result also names Bob Heaps at 45. Its source 
 
 ## Scoring inputs
 
-One function, `glcore.score_season_data`, scores every season for the site build, projected standings, weekly and monthly snapshots, final archives and the D1 bridge. [Scorer](../scripts/glcore.py) · [Tests](../scripts/tests/test_scoring_integrity.py)
+One function, `glcore.score_season_data`, scores every season for the site build, projected standings, weekly and monthly snapshots, final archives and the D1 bridge. Before release, `validate_inputs.py` checks the season, picks, results and history files against the [input data contract](data-contract.md). [Scorer](../scripts/glcore.py) · [Tests](../scripts/tests/test_scoring_integrity.py)
 
 - **Cancelled or postponed.** A result with `"status": "cancelled"` or `"postponed"`, or a category with `"cancelled": true`, awards nothing to anyone, including interim market values.
 - **Units.** Closest answers are compared by the question’s unit. `rate` (GL27 `fed_rate`) is percentage points: `4.00%`, `4.00`, `4` and `4%` all mean 4.0, and full-width digits or `％` read as ASCII. `pct` keeps the GL23/GL25 fraction convention (`0.46`, and `46%` means 0.46). `date` counts days. Other units are plain numbers, as before. A curated result that does not parse, a `rate` outside 0–25 or a bare value above 0 but below 0.1 (a likely fraction; `0.05%` with the sign is accepted as percentage points), or a `pct` outside 0–1 stops the build instead of mis-scoring.

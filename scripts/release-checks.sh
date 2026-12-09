@@ -21,6 +21,10 @@ PY
 echo "== Scoring integrity (units, cancellations, aliases, review flags)"
 python3 -m unittest discover -s scripts/tests -p "test_scoring_integrity.py"
 
+echo "== Input data contract (season, picks, results, history, generated JSON)"
+python3 scripts/validate_inputs.py
+python3 -m unittest discover -s scripts/tests -p "test_validate_inputs.py"
+
 echo "== Publication gate, rule drift and synthetic reveal rehearsal"
 python3 -m unittest discover -s scripts/tests -p "test_publication_gate.py"
 
