@@ -122,14 +122,14 @@ Approved defaults, recorded per instrument in `freshness` and changeable there:
 Rules ([`market_hours.py`](../scripts/market_hours.py), [`observations.py`](../scripts/observations.py)):
 
 - Age counts only time the market is open (weekdays less holidays; shortened on early closes; Globex’s daily break excluded). Bitcoin counts wall-clock time. The fed funds check counts federal business days.
-- Age runs from `observed_at`. When the provider gives none it runs from `retrieved_at`, and the reason says so.
+- Age runs from `observed_at`. For trading-hours instruments, a missing `observed_at` (for example from a snapshot written before quote times were recorded, or a provider omitting quote time) leaves freshness `unknown` rather than treating retrieval as trade time. Wall-clock (`hours`) and `business_days` rules fall back to `retrieved_at`, and the reason says so.
 - A value observed at or after the last session close (within `close_tolerance_minutes`, 5) is `closed_market` until the next open, never `stale`.
 - An unchanged value is not stale. A successful request that returns an old quote is.
-- Outside the calendars’ coverage (2026–2027 now) the answer is `unknown`, and the site shows Stale. Extend `calendars` before 2028 and for each new season.
+- Outside the calendars’ coverage (2026–2027 now) the answer is `unknown`, and the site shows `Age unknown` (or `Time unknown` when `observed_at` is absent). Extend `calendars` before 2028 and for each new season.
 
 The thresholds assume hourly refresh. With the daily refresh only, most values read Stale for much of each day, which is accurate.
 
-The build does not compute a state: it records `stale_after`, `closed_from` and `closed_until` for each value, and the Markets tab compares them with the viewer’s clock. Rebuilding unchanged inputs therefore changes nothing.
+The build does not compute a state: it records `stale_after`, `closed_from` and `closed_until` for each value, and the Markets tab compares them with the viewer’s clock. Rebuilding unchanged inputs therefore changes nothing. On each Markets card, freshness appears as an inline status button (a subtle green dot when fresh, or a status pill for closed, stale, unknown, or unavailable; the Magnificent 7 card shows one summary status for the worst state among the seven) so cards add no vertical height; selecting the button opens an overlay popover with quote and fetch times, source, backup/retained notes, per-company details for Magnificent 7, and a plain-English reason when the quote time or market hours are unknown.
 
 ## `prices.json`
 

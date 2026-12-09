@@ -1296,40 +1296,166 @@
   // ---------------------------------------------------------------- markets
   // Interim quote details exist only for a season that is not final. Freshness is judged
   // here, at viewing time, from the instants the build fixed (scripts/market_hours.py).
-  const QUOTE_STATES = { fresh: "Fresh", closed: "Market closed", stale: "Stale", unknown: "Age unknown", unavailable: "Unavailable" };
+  const QUOTE_STATES = { fresh: "Fresh", closed: "Market closed", stale: "Stale", unknown: "Time unknown", unavailable: "Unavailable" };
+  const QUOTE_SEVERITY = { fresh: 0, closed: 1, unknown: 2, stale: 3, unavailable: 4 };
 
   function quoteState(q) {
     if (!q || !q.available) return "unavailable";
     const now = Date.now();
     if (q.closed_until && now >= Date.parse(q.closed_from) && now < Date.parse(q.closed_until)) return "closed";
-    // No stale_after means the age could not be judged (e.g. beyond the calendar data): say so, don't guess.
+    // No stale_after means the age could not be judged (missing quote time or beyond calendar data): say so, don't guess.
     if (!q.stale_after || !Number.isFinite(Date.parse(q.stale_after))) return "unknown";
     return now <= Date.parse(q.stale_after) ? "fresh" : "stale";
   }
 
-  function quoteBadge(q) {
-    const s = quoteState(q);
-    return `<span class="quote-badge ${s}">${QUOTE_STATES[s]}</span>`;
+  function quoteLabel(q, s = quoteState(q)) {
+    if (s === "unknown" && q && q.observed_at) return "Age unknown";
+    return QUOTE_STATES[s];
+  }
+
+  function quoteBadge(s, label = QUOTE_STATES[s]) {
+    return `<span class="quote-badge ${s}">${esc(label)}</span>`;
   }
 
   function fmtQuoteTime(iso) {
     return iso ? new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" }) : "at an unknown time";
   }
 
-  function quoteDetail(q) {
+  const hasQuoteTimesSupport = () => Boolean((state.data && state.data.prices_refresh || {}).schedule);
+
+  function unknownQuoteReason(q) {
+    if (q.observed_at) {
+      return `Quoted ${fmtQuoteTime(q.observed_at)}. Market hours aren't configured for this date, so we can't tell if it's stale.`;
+    }
+    if (!hasQuoteTimesSupport()) {
+      return "This price was fetched before quote times were recorded, so we can't tell how old it is. The next refresh will add quote times.";
+    }
+    return `${q.source || "The feed"} didn't include a quote time with this price, so we can't tell how old it is.`;
+  }
+
+  function quotePopoverBody(q, s) {
+    if (!q || !q.available) {
+      const parts = ["<p>No quote is available yet.</p>"];
+      if (q && q.source) parts.push(`<p class="meta">Source: ${esc(q.source)}</p>`);
+      return parts.join("");
+    }
+    const lines = [];
+    if (s === "unknown") {
+      lines.push(`<p>${esc(unknownQuoteReason(q))}</p>`);
+    } else if (q.observed_at) {
+      lines.push(`<p>Quoted ${esc(fmtQuoteTime(q.observed_at))}.</p>`);
+    } else if (!hasQuoteTimesSupport()) {
+      lines.push("<p>Fetched before quote times were recorded; age is measured from when it was fetched.</p>");
+    } else {
+      lines.push(`<p>${esc(q.source || "The feed")} didn't include a quote time; age is measured from when it was fetched.</p>`);
+    }
+    const meta = [];
+    if (q.retrieved_at) meta.push(`Fetched ${fmtQuoteTime(q.retrieved_at)}`);
+    if (q.source) meta.push(`${q.source}${q.backup ? " (backup source)" : ""}`);
+    if (meta.length) lines.push(`<p class="meta">${esc(meta.join(" · "))}</p>`);
+    if (q.retained) lines.push('<p class="meta">The latest update missed this quote, so this is the last known value.</p>');
+    return lines.join("");
+  }
+
+  function referencePopoverBody(q) {
+    if (!q || !q.available) {
+      return "<p>No automated rate check yet.</p><p class=\"meta\">For information only; the result is entered by hand.</p>";
+    }
+    const since = q.effective_date ? ` (since ${fmtDate(q.effective_date)})` : "";
+    const meta = [`Checked ${fmtQuoteTime(q.retrieved_at)}`];
+    if (q.source) meta.push(`${q.source}${q.backup ? " (backup source)" : ""}`);
+    const extra = q.retained ? '<p class="meta">The latest update missed this check, so this is the last known value.</p>' : "";
+    return `<p>federalreserve.gov showed an upper bound of ${esc(q.value)}%${esc(since)}.</p>`
+      + `<p class="meta">${esc(meta.join(" · "))}</p>${extra}`
+      + '<p class="meta">For information only; the result is entered by hand.</p>';
+  }
+
+  function quoteRowDetail(q) {
     if (!q.available) return "No quote yet";
-    const when = q.observed_at ? `Quoted ${fmtQuoteTime(q.observed_at)}` : `Retrieved ${fmtQuoteTime(q.retrieved_at)}, quote time unknown`;
-    return [when, `${q.source}${q.backup ? " (backup source)" : ""}`, q.retained ? "the latest update missed it, so this is the last value" : ""]
+    const when = q.observed_at ? `Quoted ${fmtQuoteTime(q.observed_at)}` : `Fetched ${fmtQuoteTime(q.retrieved_at)}`;
+    return [when, `${q.source}${q.backup ? " (backup source)" : ""}`, q.retained ? "last known value" : ""]
       .filter(Boolean).join(" · ");
   }
 
-  const quoteLine = (q) => `<div class="quote">${quoteBadge(q)}<span>${esc(quoteDetail(q))}</span></div>`;
+  function quoteControl(popId, stateKey, label, ariaPrefix) {
+    const aria = `${ariaPrefix}: ${label}`;
+    const pill = stateKey === "fresh"
+      ? '<span class="quote-pill fresh" aria-hidden="true"><span class="quote-dot"></span></span>'
+      : `<span class="quote-pill ${stateKey}">${esc(label)}</span>`;
+    return `<button type="button" class="quote-btn${stateKey === "fresh" ? " is-fresh" : ""}" data-quote-pop="${esc(popId)}" aria-expanded="false" aria-controls="${esc(popId)}" aria-label="${esc(aria)}"${stateKey === "fresh" ? ` title="${esc(aria)}"` : ""}>${pill}</button>`;
+  }
 
-  function referenceLine(q) {
-    const text = q.available
-      ? `federalreserve.gov showed an upper bound of ${q.value}%${q.effective_date ? ` (since ${fmtDate(q.effective_date)})` : ""}, checked ${fmtQuoteTime(q.retrieved_at)}`
-      : "No automated rate check yet";
-    return `<div class="quote">${quoteBadge(q)}<span>${esc(text)}. For information only; the result is entered by hand.</span></div>`;
+  function quotePopover(popId, title, stateKey, label, bodyHtml, extraClass = "") {
+    return `<div class="quote-popover${extraClass ? ` ${extraClass}` : ""}" id="${esc(popId)}" role="region" aria-label="${esc(title)} quote details" hidden>`
+      + `<div class="quote-pop-head">${quoteBadge(stateKey, label)}<button type="button" class="quote-close" data-quote-close aria-label="Close">×</button></div>`
+      + `${bodyHtml}</div>`;
+  }
+
+  function multiQuoteSummary(quotes) {
+    let worst = "fresh";
+    for (const q of quotes) {
+      const s = quoteState(q);
+      if (QUOTE_SEVERITY[s] > QUOTE_SEVERITY[worst]) worst = s;
+    }
+    const label = worst === "unknown" && quotes.filter((q) => quoteState(q) === "unknown").every((q) => q.observed_at)
+      ? "Age unknown" : QUOTE_STATES[worst];
+    return { stateKey: worst, label };
+  }
+
+  function multiQuotePopoverBody(quotes) {
+    const unknowns = quotes.filter((q) => quoteState(q) === "unknown");
+    let intro = "";
+    if (unknowns.length) {
+      if (unknowns.every((q) => !q.observed_at)) {
+        intro = `<p>${esc(hasQuoteTimesSupport()
+          ? "These quotes didn't include a quote time, so we can't tell how old they are."
+          : "These caps were fetched before quote times were recorded, so we can't tell how old they are. The next refresh will add quote times.")}</p>`;
+      } else {
+        intro = "<p>Market hours aren't configured for one or more quote dates, so we can't tell if they're stale.</p>";
+      }
+    }
+    const items = quotes.map((q) => {
+      const s = quoteState(q);
+      const val = q.available ? `$${(q.value / 1e12).toFixed(2)}T` : "—";
+      return `<li><div class="pop-quote-top"><b>${esc(q.symbol)}</b><span>${val}</span>${quoteBadge(s, quoteLabel(q, s))}</div><div class="meta">${esc(quoteRowDetail(q))}</div></li>`;
+    }).join("");
+    return `${intro}<ul class="pop-quotes">${items}</ul>`;
+  }
+
+  function closeQuotePopovers(restoreFocus = false) {
+    if (typeof document.querySelectorAll !== "function") return;
+    let trigger = null;
+    for (const pop of document.querySelectorAll(".quote-popover:not([hidden])")) {
+      pop.hidden = true;
+      pop.closest(".mk-card")?.classList.remove("pop-open");
+      const btn = document.querySelector(`[data-quote-pop="${pop.id}"]`);
+      if (btn) {
+        btn.setAttribute("aria-expanded", "false");
+        if (restoreFocus && !trigger && (pop.contains(document.activeElement) || document.activeElement === btn)) {
+          trigger = btn;
+        }
+      }
+    }
+    if (trigger && typeof trigger.focus === "function") trigger.focus({ preventScroll: true });
+  }
+
+  function toggleQuotePopover(btn) {
+    const id = btn.dataset.quotePop;
+    const pop = document.getElementById(id);
+    if (!pop) return;
+    const opening = pop.hidden;
+    closeQuotePopovers();
+    if (!opening) return;
+    const card = btn.closest(".mk-card");
+    if (card && typeof card.getBoundingClientRect === "function") {
+      const cardRect = card.getBoundingClientRect();
+      const anchor = btn.querySelector(".quote-pill") || btn;
+      const anchorRect = anchor.getBoundingClientRect();
+      pop.style.top = `${Math.max(8, Math.round(anchorRect.bottom - cardRect.top + 6))}px`;
+      card.classList.add("pop-open");
+    }
+    pop.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
   }
 
   function markets() {
@@ -1351,7 +1477,7 @@
       ? "Prices are checked about once an hour; a check can run late or be skipped."
       : "Prices are checked once a day, after the US market closes.";
     const oldest = d.prices_as_of ? ` (oldest retrieval: ${esc(fmtStamp(d.prices_as_of))})` : "";
-    const asOf = (d.prices_as_of || partial) && isActive() ? `<p class="note">${cadence} Each quote shows its own time and can be delayed${oldest}.${partial} Final numbers are locked in on ${esc(fmtDate(d.season.settlement_date))}.</p>` : "";
+    const asOf = (d.prices_as_of || partial) && isActive() ? `<p class="note">${cadence} Quotes can be delayed; select a status for time and source${oldest}.${partial} Final numbers are locked in on ${esc(fmtDate(d.season.settlement_date))}.</p>` : "";
     const startNote = d.prices_start_date ? ` "Start" is the price on ${esc(fmtDate(d.prices_start_date))}, when picks closed.` : "";
     return `<p class="note">${isActive() ? "How close everyone is right now." : "Where everyone finished."}${startNote}</p>${asOf}<div class="grid two" style="margin-top:12px">${cats.map(marketCard).join("")}</div>`;
   }
@@ -1367,13 +1493,24 @@
       }).join("");
       const caps = state.data.market_caps || {};
       const capText = (t) => (caps[t] ? ` <span class="cap">$${(caps[t] / 1e12).toFixed(2)}T</span>` : "");
-      const quotes = (c.market || {}).quotes;
+      const quotes = c.status !== "final" && (c.market || {}).quotes;
       const capsNote = !quotes && Object.keys(caps).length && state.data.prices_as_of
         ? `<div class="meta">Market caps as of ${esc(fmtStamp(state.data.prices_as_of))}</div>` : "";
-      const quoteList = quotes ? `<ul class="quotes">${quotes.map((q) => `<li><b>${esc(q.symbol)}</b><span>${q.available ? `$${(q.value / 1e12).toFixed(2)}T` : "—"}</span>${quoteBadge(q)}<span class="meta">${esc(quoteDetail(q))}</span></li>`).join("")}</ul>` : "";
-      return `<div class="card"><div class="cat-head"><h3>${esc(c.name)}</h3>${chip(c.status)}</div>
-        ${order ? `<div class="meta">${c.status === "final" ? "Final" : "Current"} order by market cap:</div><ol class="order">${order.map((t) => `<li>${esc(t)}${capText(t)}</li>`).join("")}</ol>${capsNote}` : ""}
-        ${quoteList}<ul class="rows">${rows}</ul></div>`;
+      let sourceBtn = "";
+      let popover = "";
+      if (quotes && quotes.length) {
+        const popId = `quote-pop-${c.id}`;
+        const { stateKey, label } = multiQuoteSummary(quotes);
+        sourceBtn = quoteControl(popId, stateKey, label, "Quote details");
+        popover = quotePopover(popId, c.name, stateKey, label, multiQuotePopoverBody(quotes), "is-wide");
+      }
+      const headBadges = !order && sourceBtn ? `<span class="cat-badges">${sourceBtn}${chip(c.status)}</span>` : chip(c.status);
+      const orderHead = order
+        ? `<div class="order-head"><span class="meta">${c.status === "final" ? "Final" : "Current"} order by market cap:</span>${sourceBtn}</div>`
+        : "";
+      return `<div class="card mk-card"><div class="cat-head"><h3>${esc(c.name)}</h3>${headBadges}</div>
+        ${order ? `${orderHead}<ol class="order">${order.map((t) => `<li>${esc(t)}${capText(t)}</li>`).join("")}</ol>${capsNote}` : ""}
+        ${popover}<ul class="rows">${rows}</ul></div>`;
     }
     if (c.type !== "closest") return catCard(c);
     const m = c.market || {};
@@ -1392,10 +1529,21 @@
     }).join("");
     // Describe the quote only when it is the number shown (not a value curated in results.json).
     const fromFeed = m.observation && (now === undefined || now === null || now === m.latest);
-    const source = fromFeed ? quoteLine(m.observation) : (m.reference_check && c.status !== "final" ? referenceLine(m.reference_check) : "");
-    return `<div class="card"><div class="cat-head"><h3>${esc(c.name)}</h3>${chip(c.status)}</div>
+    const refCheck = !fromFeed && m.reference_check && c.status !== "final" ? m.reference_check : null;
+    let sourceBtn = "";
+    let popover = "";
+    if (fromFeed || refCheck) {
+      const q = fromFeed ? m.observation : refCheck;
+      const popId = `quote-pop-${c.id}`;
+      const stateKey = quoteState(q);
+      const label = quoteLabel(q, stateKey);
+      sourceBtn = quoteControl(popId, stateKey, label, fromFeed ? "Price details" : "Rate check details");
+      popover = quotePopover(popId, c.name, stateKey, label, fromFeed ? quotePopoverBody(q, stateKey) : referencePopoverBody(q));
+    }
+    const headBadges = sourceBtn ? `<span class="cat-badges">${sourceBtn}${chip(c.status)}</span>` : chip(c.status);
+    return `<div class="card mk-card"><div class="cat-head"><h3>${esc(c.name)}</h3>${headBadges}</div>
       <div class="mk-top"><span class="mk-now">${fmtValue(now, c.unit)}</span>${change}${m.start ? `<span class="meta">start ${fmtValue(m.start, c.unit)}</span>` : ""}</div>
-      ${source}<ul class="rows">${rows}</ul>${c.result_meta && c.result_meta.note ? `<p class="note">${esc(c.result_meta.note)}</p>` : ""}</div>`;
+      ${popover}<ul class="rows">${rows}</ul>${c.result_meta && c.result_meta.note ? `<p class="note">${esc(c.result_meta.note)}</p>` : ""}</div>`;
   }
 
   // ---------------------------------------------------------------- history
@@ -1460,9 +1608,25 @@
     if (ctrl && typeof ctrl.focus === "function") ctrl.focus({ preventScroll: true });
   }
 
+  document.addEventListener("pointerdown", (e) => {
+    if (!e.target.closest("[data-quote-pop], .quote-popover")) closeQuotePopovers();
+  });
+
   document.addEventListener("click", async (e) => {
-    const t = e.target.closest("[data-tab],[data-pv],[data-player],[data-season],[data-sub-retry-load],[data-fixed-choice],[data-rank-step],[data-rank-accept],[data-rank-clear],[data-details],[data-team-open],[data-team-close],[data-team-pick],[data-team-other],[data-q-sign],[data-jump-q],[data-sub-review],[data-sub-back],[data-sub-submit],[data-sub-start-revise],.team-dialog");
-    if (!t) return;
+    const t = e.target.closest("[data-quote-pop],[data-quote-close],[data-tab],[data-pv],[data-player],[data-season],[data-sub-retry-load],[data-fixed-choice],[data-rank-step],[data-rank-accept],[data-rank-clear],[data-details],[data-team-open],[data-team-close],[data-team-pick],[data-team-other],[data-q-sign],[data-jump-q],[data-sub-review],[data-sub-back],[data-sub-submit],[data-sub-start-revise],.team-dialog");
+    if (!t) {
+      if (!e.target.closest(".quote-popover")) closeQuotePopovers();
+      return;
+    }
+    if (t.dataset.quotePop) {
+      toggleQuotePopover(t);
+      return;
+    }
+    if (t.hasAttribute("data-quote-close")) {
+      closeQuotePopovers(true);
+      return;
+    }
+    if (!t.closest(".quote-popover")) closeQuotePopovers();
     if (t.dataset.tab) {
       if (sub.submitting || t.dataset.tab === state.tab) return;
       state.tab = t.dataset.tab;
@@ -1637,6 +1801,10 @@
   document.addEventListener("keydown", (e) => {
     const dialog = e.target.closest(".team-dialog[open]");
     if (!dialog) {
+      if (e.key === "Escape") {
+        closeQuotePopovers(true);
+        return;
+      }
       if (e.target.matches(".rank-step") && ["ArrowUp", "ArrowDown"].includes(e.key)) {
         e.preventDefault();
         stepRank(e.target.closest(".rank-tile"), e.key === "ArrowUp" ? -1 : 1, e.target);

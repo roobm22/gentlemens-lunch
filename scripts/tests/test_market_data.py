@@ -428,6 +428,33 @@ class TestYahooAdapter(unittest.TestCase):
         with self.assertRaises(FetchError):
             self.fetch(self.adapter({}, history={"Close": FakeSeries()})[0])
 
+    def test_regular_market_time_produces_known_freshness_in_site_view(self):
+        # End-to-end mocked Yahoo response: regularMarketTime -> refresh_data -> from_prices -> site_view.
+        # Proves a new refresh records observed_at and computes stale_after so the site is not "unknown".
+        reg = registry()
+        ssn = season()
+        history = {"Close": FakeSeries({self.DAY: 100.0})}
+        tickers = {
+            "AAA": FakeTicker(history, {"regularMarketPrice": 102.5, "regularMarketTime": int(QUOTED.timestamp()),
+                                        "currency": "USD", "symbol": "AAA", "longName": "Triple A"}, cap=5e12),
+            "BBB": FakeTicker(history, {"regularMarketPrice": 51.0, "regularMarketTime": int(QUOTED.timestamp()),
+                                        "currency": "USD", "symbol": "BBB", "longName": "Bee"}, cap=2e12),
+        }
+        client = type("Client", (), {"Ticker": staticmethod(lambda sym: tickers[sym])})
+        adapters = {"yahoo_yfinance": providers.YahooFinance(client), "federal_reserve": Feed(default=FED)}
+        with contextlib.redirect_stderr(io.StringIO()):
+            prices = fetch_prices.refresh_data(reg, ssn, {}, NOW, adapters, {}, "hourly", sleep=lambda _: None)
+        derived = observations.from_prices(reg, ssn, prices, NOW)
+        for iid in ("aaa", "bbb", "cap"):
+            obs = derived[iid]
+            self.assertEqual(obs["observed_at"], "2027-03-03T15:45:00+00:00", iid)
+            self.assertEqual(obs["freshness"], "fresh", iid)
+            view = observations.site_view(reg, obs, reg["instruments"][iid])
+            self.assertTrue(view["available"], iid)
+            self.assertEqual(view["observed_at"], "2027-03-03T15:45:00+00:00", iid)
+            self.assertIsNotNone(view["stale_after"], iid)
+            self.assertGreater(dt.datetime.fromisoformat(view["stale_after"]), NOW, iid)
+
 
 class TestDeployedBaseline(Case):
     def setUp(self):
