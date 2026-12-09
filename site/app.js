@@ -186,10 +186,13 @@
     const tabKey = tabs.map(([id]) => id).join();
     if (!tabsEl.children.length || tabsEl.tabKey !== tabKey) {
       tabsEl.tabKey = tabKey;
-      tabsEl.innerHTML = tabs.map(([id, label]) => `<button class="tab" role="tab" data-tab="${id}" aria-selected="${id === state.tab}">${label}</button>`).join("");
+      // Plain section navigation: the active button is marked aria-current. The buttons are updated in
+      // place on later renders, so keyboard focus stays on the one just activated.
+      tabsEl.innerHTML = tabs.map(([id, label]) => `<button type="button" class="tab" data-tab="${id}"${id === state.tab ? ' aria-current="page"' : ""}>${esc(label)}</button>`).join("");
     } else {
       for (const btn of tabsEl.querySelectorAll("[data-tab]")) {
-        btn.setAttribute("aria-selected", String(btn.dataset.tab === state.tab));
+        if (btn.dataset.tab === state.tab) btn.setAttribute("aria-current", "page");
+        else btn.removeAttribute("aria-current");
       }
     }
     const s = state.data.season;
@@ -216,7 +219,10 @@
       if (state.tab === "markets") view = () => underConstruction("Markets", "Starting prices get locked in when picks close. Until then, today's prices are on the Picks tab.");
       if (state.tab === "picks") view = previewPicks;
     }
-    $("#view").innerHTML = view();
+    // Names the main region (aria-labelledby in index.html) and the browser tab after the section.
+    const label = TABS.find(([id]) => id === state.tab)[1];
+    $("#view").innerHTML = `<h2 class="visually-hidden" id="section-heading">${esc(label)}</h2>` + view();
+    document.title = `${label} · Gentlemen's Lunch`;
     document.body.classList.toggle("native-ballot-active", Boolean($(".ballot")));
     writeHash();
   }

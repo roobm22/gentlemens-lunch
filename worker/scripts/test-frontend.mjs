@@ -57,6 +57,78 @@ async function checkHistoricalNavigation() {
   assert.deepEqual(requests, ["data/index.json", "data/GL27.json"]);
 }
 
+// #17: the section bar is plain navigation, not a half-built tablist. Buttons persist across renders
+// (so keyboard focus stays put), exactly one carries aria-current="page", and each view opens with a
+// heading naming the section. Uses the real built data.
+async function checkSectionNavigation() {
+  const location = { hash: "" };
+  const buttons = [];
+  const tabsEl = {
+    children: buttons,
+    querySelectorAll: () => buttons,
+    set innerHTML(html) {
+      this.html = html;
+      buttons.length = 0;
+      for (const [tag, attrs] of html.matchAll(/<button ([^>]*)>/g)) {
+        const map = Object.fromEntries([...attrs.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+        buttons.push({ tag, attrs: map, dataset: { tab: map["data-tab"] },
+          setAttribute(name, value) { this.attrs[name] = String(value); },
+          removeAttribute(name) { delete this.attrs[name]; } });
+      }
+    },
+    get innerHTML() { return this.html; },
+  };
+  const elements = { "#season": { options: [], addEventListener() {} }, "#tabs": tabsEl, "#sub": {}, "#foot": {}, "#view": {} };
+  const docListeners = {};
+  const errors = [];
+  const document = {
+    title: "Gentlemen's Lunch",
+    addEventListener: (event, listener) => { docListeners[event] = listener; },
+    querySelector: (selector) => elements[selector] ?? null,
+    body: { classList: { toggle() {} } },
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(SITE_DIR, "app.js"), "utf8"), {
+    location, document,
+    history: { replaceState: (_state, _title, hash) => { location.hash = hash; } },
+    window: { addEventListener() {}, scrollTo() {}, confirm: () => true },
+    fetch: async (url) => {
+      const data = JSON.parse(fs.readFileSync(path.join(SITE_DIR, url), "utf8"));
+      return { ok: true, json: async () => data };
+    },
+    console: { error: (error) => errors.push(error) },
+  });
+  for (let i = 0; i < 6; i += 1) await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(errors, []);
+
+  assert.doesNotMatch(tabsEl.innerHTML, /role="tab"|aria-selected/, "no tab roles without tab keyboard behaviour");
+  assert.equal(buttons.length, 6);
+  for (const b of buttons) assert.equal(b.attrs.type, "button");
+  const current = () => buttons.filter((b) => b.attrs["aria-current"] === "page").map((b) => b.dataset.tab);
+  assert.deepEqual(current(), ["standings"]);
+  const heading = /^<h2 class="visually-hidden" id="section-heading">Standings<\/h2>/;
+  assert.match(elements["#view"].innerHTML, heading);
+  assert.equal(document.title, "Standings · Gentlemen's Lunch");
+
+  const htmlSrc = fs.readFileSync(path.join(SITE_DIR, "index.html"), "utf8");
+  assert.doesNotMatch(htmlSrc, /role="tablist"/);
+  assert.match(htmlSrc, /<main [^>]*aria-labelledby="section-heading"/);
+
+  const firstButtons = [...buttons];
+  for (const [tab, label] of [["markets", "Markets"], ["rules", "Rules"], ["schedule", "Schedule &amp; Results"]]) {
+    const target = buttons.find((b) => b.dataset.tab === tab);
+    target.closest = () => target;
+    target.hasAttribute = () => false;
+    await docListeners.click({ target, preventDefault() {} });
+    assert.deepEqual(current(), [tab]);
+    assert.deepEqual(buttons, firstButtons, "buttons are updated in place, so focus stays on the activated one");
+    assert.match(elements["#view"].innerHTML, new RegExp(`^<h2 class="visually-hidden" id="section-heading">${label}</h2>`));
+    assert.equal(document.title, `${label.replace("&amp;", "&")} · Gentlemen's Lunch`);
+  }
+  const css = fs.readFileSync(path.join(SITE_DIR, "style.css"), "utf8");
+  assert.match(css, /\.tab\[aria-current="page"\]/);
+  assert.doesNotMatch(css, /\.tab\[aria-selected/);
+}
+
 // GL27 is the active, revealed season: every public tab must render it from the real built data
 // (no fixture overrides), and GL26 must stay reachable through the season selector.
 async function checkActiveRevealedSeason() {
@@ -939,6 +1011,7 @@ async function main() {
   await checkProjectionsView();
   await checkMarketsFreshness();
   await checkHistoricalNavigation();
+  await checkSectionNavigation();
   await checkActiveRevealedSeason();
   await checkPicksRequireInvitation();
   // 1. Verify production runtime config points to the authorized HTTPS API custom domain.
@@ -1337,6 +1410,7 @@ async function main() {
           "error-mapping",
           "privacy-and-script-order",
           "historical-navigation",
+          "section-navigation",
     "active-revealed-season",
           "picks-require-invitation",
           "markets-freshness",
