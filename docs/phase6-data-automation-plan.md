@@ -62,7 +62,7 @@ As of 2026-12-04, before Phase 6:
 ### 6.2 Financial Data Reliability and Hourly Updates
 
 - yfinance stays primary. Backup research found **no free market-price source whose terms clearly allow storing and showing the data**; FRED forbids storing it, so the fed funds upper bound is checked on federalreserve.gov instead. The fallback chain accepts a substitute when one is registered ([data sources](data-sources.md#backup-providers)).
-- Per symbol: the provider’s observation time, source and role, apart from the retrieval time. Market calendars drive the trading-hour and business-day thresholds and the closed-market state. The Markets tab shows each value’s time, source and freshness.
+- Per symbol: the provider’s observation time, source and role, apart from the retrieval time. Market calendars drive the trading-hour and business-day thresholds and the closed-market state. The Markets tab shows an inline status button on each card (with a popover for quote/fetch time, source, and freshness details, including per-company details on the Mag 7 card).
 - Hourly refresh is built and **off** until a maintainer sets the `PHASE6_HOURLY_PRICES` repository variable ([runbook](operations-runbook.md#market-data-refresh)).
 - Splits, missing symbols, possible ticker changes, unusual moves and source disagreements are flagged, never adjusted.
 - The market-cap ranking projection already needs all seven caps. Interim values never set `final`.
