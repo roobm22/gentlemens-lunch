@@ -227,17 +227,18 @@ async function runMarketsPage(schedule, extra = {}) {
     points: [5, 3, 1], result: market.latest === undefined ? {} : { value: market.latest }, picks: {}, points_awarded: {}, detail: {}, market });
   const season = {
     generated_at: hours(-1), prices_as_of: hours(-2),
-    prices_refresh: { status: "partial", schedule, retained: ["latest:CCC"], missing: ["latest:DDD"] },
+    prices_refresh: { status: "partial", ...(schedule ? { schedule } : {}), retained: ["latest:CCC"], missing: ["latest:DDD"] },
     season: { id: "GL99", year: 2027, status: "active", settlement_date: "2027-12-23", players: [] },
     players: [], market_caps: { AAA: 2e12 }, today: {},
     categories: [
       closest("fresh-one", { latest: 10, observation: quote({}) }),
       closest("closed-one", { latest: 11, observation: quote({ stale_after: hours(30), closed_from: hours(-1), closed_until: hours(20) }) }),
       closest("unknown-one", { latest: 14, observation: quote({ stale_after: null }) }),
+      closest("untimed-one", { latest: 15, observation: quote({ observed_at: null, stale_after: null }) }),
       closest("stale-one", { latest: 12, observation: quote({ stale_after: hours(-0.5), retained: true, backup: true, observed_at: null }) }),
       closest("missing-one", { observation: { available: false } }),
       { id: "caps", name: "caps", group: "Markets", type: "ranking", status: "live", points: [5, 3, 1], items: ["AAA", "BBB"],
-        result: {}, picks: {}, points_awarded: {}, detail: {},
+        result: { order: ["AAA", "BBB"] }, picks: {}, points_awarded: {}, detail: {},
         market: { quotes: [{ symbol: "AAA", value: 2e12, ...quote({}) }, { symbol: "BBB", value: null, available: false }] } },
       { ...closest("rate", { reference_check: { ...quote({}), value: 4, effective_date: "2026-09-17" } }), unit: "rate", status: "pending" },
     ],
@@ -246,36 +247,52 @@ async function runMarketsPage(schedule, extra = {}) {
   const index = { active: "GL99", seasons: [{ id: "GL99", title: "GL99", status: "active", settlement_date: "2027-12-23" }], players: {}, history: [] };
   const location = { hash: "#markets" };
   const elements = { "#season": { options: [], addEventListener() {} }, "#tabs": { children: [] }, "#sub": {}, "#foot": {}, "#view": {} };
+  const docListeners = {};
   const errors = [];
   vm.runInNewContext(fs.readFileSync(path.join(SITE_DIR, "app.js"), "utf8"), {
     location,
     history: { replaceState: (_state, _title, hash) => { location.hash = hash; } },
     window: { addEventListener() {} },
-    document: { addEventListener() {}, querySelector: (s) => elements[s] ?? null, body: { classList: { toggle() {} } } },
+    document: {
+      addEventListener: (event, fn) => { docListeners[event] = fn; },
+      querySelector: (s) => elements[s] ?? null,
+      querySelectorAll: () => [],
+      getElementById: () => null,
+      body: { classList: { toggle() {} } },
+    },
     fetch: async (url) => ({ ok: true, json: async () => (url === "data/index.json" ? index : season) }),
     console: { error: (error) => errors.push(error) },
   });
   await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(errors, []);
-  return { html: elements["#view"].innerHTML, foot: elements["#foot"].innerHTML };
+  return { html: elements["#view"].innerHTML, foot: elements["#foot"].innerHTML, docListeners };
 }
 
 async function checkMarketsFreshness() {
   const { html, foot } = await runMarketsPage("hourly");
-  const card = (name) => html.split('<div class="card">').find((part) => part.includes(`<h3>${name}</h3>`));
-  assert.match(card("fresh-one"), /quote-badge fresh">Fresh<.*Quoted .* · Synthetic Feed</);
-  assert.match(card("closed-one"), /quote-badge closed">Market closed</);
-  assert.match(card("unknown-one"), /quote-badge unknown">Age unknown</);
-  assert.match(card("stale-one"), /quote-badge stale">Stale<.*quote time unknown · Synthetic Feed \(backup source\) · the latest update missed it/);
-  assert.doesNotMatch(card("fresh-one"), /backup source|missed it/);
-  assert.match(card("missing-one"), /mk-now">—<[\s\S]*quote-badge unavailable">Unavailable<.*No quote yet/);
-  assert.match(card("caps"), /AAA<\/b><span>\$2\.00T<\/span><span class="quote-badge fresh">/);
-  assert.match(card("caps"), /BBB<\/b><span>—<\/span><span class="quote-badge unavailable">/);
-  assert.match(card("rate"), /upper bound of 4% \(since Sep 17, 2026\).*For information only/);
+  const card = (name) => html.split('<div class="card mk-card">').find((part) => part.includes(`<h3>${name}</h3>`));
+  assert.doesNotMatch(html, /class="quote"|class="quotes"/, "freshness details live in popovers, not extra inline rows");
+  assert.match(card("fresh-one"), /<button type="button" class="quote-btn is-fresh" data-quote-pop="quote-pop-fresh-one" aria-expanded="false" aria-controls="quote-pop-fresh-one" aria-label="Price details: Fresh"/);
+  assert.match(card("fresh-one"), /id="quote-pop-fresh-one"[\s\S]*hidden>[\s\S]*quote-badge fresh">Fresh<[\s\S]*Quoted .*Fetched .* · Synthetic Feed/);
+  assert.doesNotMatch(card("fresh-one"), /backup source|missed/);
+  assert.match(card("closed-one"), /quote-pill closed">Market closed<[\s\S]*id="quote-pop-closed-one"[\s\S]*hidden>[\s\S]*quote-badge closed">Market closed</);
+  assert.match(card("unknown-one"), /quote-pill unknown">Age unknown<[\s\S]*Market hours aren&#39;t configured for this date/);
+  assert.match(card("untimed-one"), /quote-pill unknown">Time unknown<[\s\S]*Synthetic Feed didn&#39;t include a quote time with this price/);
+  assert.match(card("stale-one"), /quote-pill stale">Stale<[\s\S]*didn't include a quote time; age is measured from when it was fetched[\s\S]*Synthetic Feed \(backup source\)[\s\S]*The latest update missed this quote/);
+  assert.match(card("missing-one"), /quote-pill unavailable">Unavailable<[\s\S]*mk-now">—<[\s\S]*id="quote-pop-missing-one"[\s\S]*No quote is available yet\./);
+  assert.match(card("caps"), /order-head"><span class="meta">Current order by market cap:<\/span><button type="button" class="quote-btn" data-quote-pop="quote-pop-caps"[^>]*><span class="quote-pill unavailable">Unavailable<\/span><\/button>/);
+  assert.match(card("caps"), /id="quote-pop-caps"[\s\S]*hidden>[\s\S]*<b>AAA<\/b><span>\$2\.00T<\/span><span class="quote-badge fresh">Fresh<\/span>[\s\S]*<b>BBB<\/b><span>—<\/span><span class="quote-badge unavailable">Unavailable<\/span>/);
+  assert.match(card("rate"), /aria-label="Rate check details: Fresh"[\s\S]*upper bound of 4% \(since Sep 17, 2026\)[\s\S]*For information only/);
   assert.match(html, /The latest update was incomplete: 1 quote shows its last known value; 1 quote is unavailable\./);
   assert.match(html, /about once an hour; a check can run late or be skipped/);
   assert.doesNotMatch(html, /update automatically each day/);
   assert.match(foot, /oldest market price retrieved/);
+
+  // Legacy snapshot (no refresh.schedule) explains that quote times weren't recorded yet.
+  const legacy = await runMarketsPage(null);
+  const legacyUntimed = legacy.html.split('<div class="card mk-card">').find((part) => part.includes("<h3>untimed-one</h3>"));
+  assert.match(legacyUntimed, /quote-pill unknown">Time unknown<[\s\S]*fetched before quote times were recorded[\s\S]*next refresh will add quote times/);
+
   const failedNoAsOf = await runMarketsPage("daily", {
     prices_as_of: null,
     prices_refresh: { status: "failed", schedule: "daily", retained: [], missing: ["latest:AAA", "latest:BBB"] },
