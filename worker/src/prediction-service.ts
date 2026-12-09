@@ -82,6 +82,16 @@ export interface AdminRepairPredictionCommand {
   readonly idempotencyKey: string;
 }
 
+export interface AdminSubmitPredictionCommand {
+  readonly competitionId: string;
+  readonly participantId: string;
+  readonly questionId: string;
+  readonly answer: PredictionAnswer;
+  readonly reason: string;
+  readonly evidenceRef: string;
+  readonly idempotencyKey: string;
+}
+
 export interface SelfSelectedSubmitCommand {
   readonly competitionId: string;
   readonly participantId: string;
@@ -185,7 +195,7 @@ interface NormalizedMutationIntent {
   readonly participantId: string;
   readonly questionId: string;
   readonly expectedVersion: number | null;
-  readonly requestedKind: "submit_or_revise" | "withdraw" | "admin_repair";
+  readonly requestedKind: "submit_or_revise" | "withdraw" | "admin_repair" | "admin_submit";
   readonly rawAnswer: unknown;
   readonly reason: string | null;
   readonly evidenceRef: string | null;
@@ -434,6 +444,47 @@ export class AuditedPredictionService {
       questionId: validateScopedId(command.questionId, "questionId"),
       expectedVersion,
       requestedKind: "admin_repair",
+      rawAnswer: command.answer,
+      reason,
+      evidenceRef,
+      idempotencyKey: validateIdempotencyKey(command.idempotencyKey),
+      enforceRapidDuplicateGuard: false,
+    });
+  }
+
+  public async adminSubmitPrediction(
+    actorCandidate: unknown,
+    command: AdminSubmitPredictionCommand,
+  ): Promise<MutationResult> {
+    const competitionId = validateScopedId(command.competitionId, "competitionId");
+    const actor = requireAuthenticatedActor(actorCandidate, competitionId, {
+      allowSyntheticLocalActor: this.allowSyntheticLocalActor,
+    });
+
+    if (actor.role !== "admin") {
+      throw new MutationError(
+        "UNAUTHORIZED",
+        "Only an authenticated administrator may perform a manual prediction entry.",
+      );
+    }
+
+    const participantId = validateScopedId(command.participantId, "participantId");
+    if (actor.actorId === participantId) {
+      throw new MutationError(
+        "UNAUTHORIZED",
+        "Administrators may not manually enter their own predictions; peer administrator execution is required.",
+      );
+    }
+
+    const reason = validateRequiredNonEmptyText(command.reason, "reason", 500);
+    const evidenceRef = validateRequiredNonEmptyText(command.evidenceRef, "evidenceRef", 256);
+
+    return this.executeAuditedMutation(actor, {
+      competitionId,
+      participantId,
+      questionId: validateScopedId(command.questionId, "questionId"),
+      expectedVersion: 0,
+      requestedKind: "admin_submit",
       rawAnswer: command.answer,
       reason,
       evidenceRef,
@@ -1502,7 +1553,7 @@ export class AuditedPredictionService {
         `Participant '${intent.participantId}' is not on the roster for competition '${intent.competitionId}'.`,
       );
     }
-    if (actor.role === "participant" && targetParticipant.is_active !== 1) {
+    if ((actor.role === "participant" || intent.requestedKind === "admin_submit") && targetParticipant.is_active !== 1) {
       throw new MutationError("UNAUTHORIZED", "Participant account is inactive.");
     }
     if (!question) {
@@ -1517,11 +1568,13 @@ export class AuditedPredictionService {
         ? "withdraw"
         : intent.requestedKind === "admin_repair"
           ? "admin_repair"
-          : intent.expectedVersion === null
-            ? "submit_or_revise"
-            : intent.expectedVersion === 0
-              ? "submit"
-              : "revise";
+          : intent.requestedKind === "admin_submit"
+            ? "admin_submit"
+            : intent.expectedVersion === null
+              ? "submit_or_revise"
+              : intent.expectedVersion === 0
+                ? "submit"
+                : "revise";
 
     const questionConfig = parseQuestionConfig(question.config_json);
     const canonicalValueJson =
@@ -1600,6 +1653,19 @@ export class AuditedPredictionService {
             "Submission rejected because the exclusive cutoff instant has passed.",
           );
         }
+      } else if (intent.requestedKind === "admin_submit") {
+        if (competition.is_historical === 1) {
+          throw new MutationError(
+            "COMPETITION_NOT_OPEN",
+            `Historical competition '${competition.id}' is read-only.`,
+          );
+        }
+        if (competition.lifecycle_state !== "open" && competition.lifecycle_state !== "locked") {
+          throw new MutationError(
+            "COMPETITION_NOT_OPEN",
+            `Manual prediction entry is permitted only while competition is 'open' or 'locked' (current state: '${competition.lifecycle_state}').`,
+          );
+        }
       } else {
         if (competition.lifecycle_state === "draft" || competition.lifecycle_state === "final") {
           throw new MutationError(
@@ -1640,9 +1706,11 @@ export class AuditedPredictionService {
           ? "withdraw"
           : intent.requestedKind === "admin_repair"
             ? "admin_repair"
-            : expectedVersion === 0
-              ? "submit"
-              : "revise";
+            : intent.requestedKind === "admin_submit"
+              ? "admin_submit"
+              : expectedVersion === 0
+                ? "submit"
+                : "revise";
 
       const built = await this.buildAuditedMutationStatements({
         competitionId: intent.competitionId,
@@ -2095,6 +2163,8 @@ function mapActionKindToAuditType(kind: PredictionActionKind): AuditActionType {
       return "prediction.withdrawn";
     case "admin_repair":
       return "prediction.admin_repaired";
+    case "admin_submit":
+      return "prediction.admin_submitted";
   }
 }
 
