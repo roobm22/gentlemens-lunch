@@ -1975,7 +1975,7 @@
       }
     },
     "masters": {
-      "coverage": "winner_only",
+      "coverage": "full",
       "verified": true,
       "event": {
         "id": "masters_2027",
@@ -2198,6 +2198,11 @@
             "market_id": "KXPGATOUR-MAST27-XSCH"
           }
         ]
+      },
+      "runner_up": {
+        "rule": "second_place_with_ties",
+        "method": "equal_to_win",
+        "note": "runner-up estimated from winner odds"
       }
     },
     "wimbledon": {

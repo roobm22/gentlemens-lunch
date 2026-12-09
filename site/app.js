@@ -1152,7 +1152,7 @@
     const hasProjFile = active && hasProjections();
     const pMeta = hasProjFile ? projectionMeta(d.projections) : null;
     const useUnified = Boolean(hasProjFile && pMeta && !pMeta.expired && pMeta.ranked);
-    const fallback = active && !useUnified ? fallbackProjection(d) : null;
+    const fallback = active && !useUnified ? fallbackProjectionData(d) : null;
     const rows = !active
       ? d.standings_current
       : useUnified
@@ -1762,147 +1762,30 @@
   const projRounded = (entry) => (typeof entry.projected_rounded === "number" ? entry.projected_rounded : roundHalfUp(entry.projected_total));
   const projActual = (entry) => (typeof entry.actual === "number" ? entry.actual : (entry.current_points ?? entry.official_points ?? 0));
 
-  function parseClosestNumber(raw, unit) {
-    if (raw === null || raw === undefined || raw === "" || typeof raw === "boolean") return null;
-    if (unit === "date") {
-      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(raw).trim());
-      if (!m) return null;
-      return Math.round(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000);
-    }
-    if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
-    const s = String(raw).trim();
-    if (unit === "rate") {
-      const n = Number(s.replace(/%$/, "").trim());
-      return Number.isFinite(n) ? n : null;
-    }
-    const pct = s.endsWith("%");
-    const n = Number(s.replace(/[$,%]/g, "").trim());
-    if (!Number.isFinite(n)) return null;
-    return pct ? n / 100 : n;
-  }
-
-  function denseTierAwards(dists, tiers) {
-    const distinct = [...new Set(Object.values(dists).map((v) => Number(v.toFixed(9))))].sort((a, b) => a - b);
-    const rank = Object.fromEntries(distinct.map((v, i) => [v, i]));
-    const out = {};
-    for (const [p, v] of Object.entries(dists)) {
-      const r = rank[Number(v.toFixed(9))];
-      out[p] = r < tiers.length ? tiers[r] : 0;
-    }
-    return out;
-  }
-
-  function defendingChampionOf(season) {
-    if (season.defending_champion) return season.defending_champion;
-    if (!season.year || !state.index || !Array.isArray(state.index.history)) return null;
-    const prev = `GL${String((season.year - 1) % 100).padStart(2, "0")}`;
-    const entry = state.index.history.find((h) => h.season === prev && Array.isArray(h.champions) && h.champions.length === 1);
-    return entry ? entry.champions[0] : null;
-  }
-
-  function applyTiebreakClient(season, rows) {
-    const top = rows.filter((r) => r.rank === 1).map((r) => r.player);
-    if (top.length < 2 || !rows[0].points || (season.tiebreak || "defending_champion") !== "defending_champion") {
-      return { rows, tiebreak: null };
-    }
-    const holder = defendingChampionOf(season);
-    if (!holder || !top.includes(holder)) return { rows, tiebreak: null };
-    const sorted = [...rows].sort((a, b) => (a.rank - b.rank) || ((a.player !== holder) - (b.player !== holder)));
-    const updated = sorted.map((r) => (r.rank === 1 && r.player !== holder ? { ...r, rank: 2 } : r));
-    return { rows: updated, tiebreak: { rule: "defending_champion", holder, tied: top, points: updated[0].points } };
-  }
-
-  // Non-market fallback when the deploy-time projections file is absent or expired: committed
-  // interim projection plus non-market questions (fed_rate, mlb_opening, sb_coin_flip, scotus).
-  function fallbackProjection(d) {
-    const players = d.players.map((p) => p.id);
-    const withdrawn = new Set(d.season.withdrawn_dnp_players || []);
-    const base = Object.fromEntries(d.standings_projected.map((r) => [r.player, r.points]));
-    const extra = Object.fromEntries(players.map((p) => [p, 0]));
-    const byPlayerCat = Object.fromEntries(players.map((p) => [p, {}]));
-    let hasNonMarket = false;
-
-    for (const c of d.categories) {
-      if (c.status === "final" || isCategoryCancelled(c) || c.status === "postponed") continue;
-      if (c.status === "live") {
-        hasNonMarket = true;
-        for (const p of players) {
-          const pk = (c.picks || {})[p];
-          if (withdrawn.has(p)) byPlayerCat[p][c.id] = { id: c.id, state: "withdrawn", expected: 0 };
-          else if (pk === null || pk === undefined || String(pk).trim() === "") byPlayerCat[p][c.id] = { id: c.id, state: "no_pick", expected: 0 };
-          else byPlayerCat[p][c.id] = { id: c.id, state: "full", expected: Number((c.points_awarded || {})[p] || 0), source: "todays_value" };
-        }
-        continue;
+  // Build-time non-market fallback from scripts/expected_points.py (zero client-side scoring).
+  function fallbackProjectionData(d) {
+    const fb = d && d.projection_fallback;
+    if (fb && Array.isArray(fb.players) && fb.players.length) {
+      const byPlayerCat = {};
+      for (const e of fb.players) {
+        byPlayerCat[e.player] = Object.fromEntries((e.questions || []).map((q) => [q.id, q]));
       }
-      if (c.type === "closest") {
-        const ref = c.reference !== undefined && c.reference !== null ? c.reference : (c.unit === "date" ? c.date : null);
-        const refNum = ref !== null && ref !== undefined ? parseClosestNumber(ref, c.unit) : null;
-        if (refNum !== null) {
-          hasNonMarket = true;
-          const dists = {};
-          for (const p of players) {
-            const n = parseClosestNumber((c.picks || {})[p], c.unit);
-            if (n !== null) dists[p] = Math.abs(n - refNum);
-          }
-          const tiers = Array.isArray(c.points) ? c.points : [5, 3, 1];
-          const ptsMap = denseTierAwards(dists, tiers);
-          for (const p of players) {
-            const pk = (c.picks || {})[p];
-            if (withdrawn.has(p)) byPlayerCat[p][c.id] = { id: c.id, state: "withdrawn", expected: 0 };
-            else if (pk === null || pk === undefined || String(pk).trim() === "") byPlayerCat[p][c.id] = { id: c.id, state: "no_pick", expected: 0 };
-            else {
-              const v = Number(ptsMap[p] || 0);
-              extra[p] += v;
-              byPlayerCat[p][c.id] = { id: c.id, state: "full", expected: v, source: "todays_value" };
-            }
-          }
-        }
-      } else if (c.type === "exact") {
-        const choices = new Set((c.choices || []).map((v) => String(v).trim().toLowerCase()));
-        const isCoinFlip = c.id === "sb_coin_flip" || (choices.size === 2 && choices.has("heads") && choices.has("tails"));
-        const pt = Array.isArray(c.points) ? c.points[0] : (c.points ?? 1);
-        if (isCoinFlip) {
-          hasNonMarket = true;
-          for (const p of players) {
-            const pk = (c.picks || {})[p];
-            if (withdrawn.has(p)) byPlayerCat[p][c.id] = { id: c.id, state: "withdrawn", expected: 0 };
-            else if (pk === null || pk === undefined || String(pk).trim() === "") byPlayerCat[p][c.id] = { id: c.id, state: "no_pick", expected: 0 };
-            else {
-              const v = 0.5 * pt;
-              extra[p] += v;
-              byPlayerCat[p][c.id] = { id: c.id, state: "full", expected: v, source: "fixed_odds" };
-            }
-          }
-        } else if (c.id === "scotus") {
-          hasNonMarket = true;
-          for (const p of players) {
-            const pk = (c.picks || {})[p];
-            if (withdrawn.has(p)) byPlayerCat[p][c.id] = { id: c.id, state: "withdrawn", expected: 0 };
-            else if (pk === null || pk === undefined || String(pk).trim() === "") byPlayerCat[p][c.id] = { id: c.id, state: "no_pick", expected: 0 };
-            else {
-              const v = String(pk).trim().toLowerCase() === "no" ? pt : 0;
-              extra[p] += v;
-              byPlayerCat[p][c.id] = { id: c.id, state: "full", expected: v, source: "todays_value" };
-            }
-          }
-        }
-      }
+      const hasNonMarket = Array.isArray(fb.covered_questions)
+        ? fb.covered_questions.length > 0
+        : fb.players.some((e) => (e.questions || []).some((q) => q.state === "full"));
+      return {
+        rows: fb.players.map((e) => ({ player: e.player, points: projRounded(e), rank: e.rank })),
+        tiebreak: fb.tiebreak || null,
+        byPlayerCat,
+        hasNonMarket,
+      };
     }
-
-    const totals = Object.fromEntries(players.map((p) => [p, roundHalfUp((base[p] || 0) + (extra[p] || 0))]));
-    const order = [...players].sort((a, b) => totals[b] - totals[a]);
-    const rankedRows = [];
-    let last = null;
-    let rank = 0;
-    order.forEach((p, i) => {
-      if (totals[p] !== last) {
-        rank = i + 1;
-        last = totals[p];
-      }
-      rankedRows.push({ player: p, points: totals[p], rank });
-    });
-    const { rows, tiebreak } = applyTiebreakClient(d.season, rankedRows);
-    return { rows, tiebreak, byPlayerCat, hasNonMarket };
+    return {
+      rows: d.standings_projected || [],
+      tiebreak: d.tiebreak_projected || null,
+      byPlayerCat: {},
+      hasNonMarket: false,
+    };
   }
 
   function sourceLabel(row) {
@@ -1986,14 +1869,14 @@
     if (hasProjections()) {
       const p = d.projections;
       const meta = projectionMeta(p);
-      const fb = meta.expired ? fallbackProjection(d) : null;
+      const fb = meta.expired ? fallbackProjectionData(d) : null;
       const byPlayerCat = {};
       for (const e of p.players || []) {
         byPlayerCat[e.player] = Object.fromEntries((e.questions || []).map((q) => [q.id, q]));
       }
       return { p, meta, byPlayerCat, fb, fallback: false };
     }
-    const fb = fallbackProjection(d);
+    const fb = fallbackProjectionData(d);
     if (!fb.hasNonMarket) return null;
     return { p: null, meta: { expired: false, hideTotals: false, byPlayer: {} }, byPlayerCat: fb.byPlayerCat, fb, fallback: true };
   }
@@ -2136,7 +2019,7 @@
       <dt>The tradition</dt><dd>Everyone predicts the coming year in sports, markets and politics. At the next Gentlemen's Luncheon we crown the winner, who (in addition to collecting $20 from each player) receives the coveted burgundy jacket.</dd>
       <dt>When</dt><dd>Even years settle at Thanksgiving, odd years at Christmas. Market picks use the closing price on the last trading day before the holiday. Picks for next year's pool are due approx. one week after the lunch.</dd>
       <dt>Ties</dt><dd>If players tie for first and one of them is the defending champion (whoever holds the burgundy jacket), the defending champion keeps the title, the way the Ryder Cup holder keeps the Cup on a tie. If the defending champion isn't in the tie, the tied players are Co-Champions.</dd>
-      <dt>Projected standings</dt><dd>During an active season, <b>Projected</b> adds locked-in certified points plus expected points across every unsettled question: prediction-market odds for sports (with runner-up odds from finalist/conference markets or a knockout-round estimate where noted), today's values for closest/ranking markets and props, and 50/50 for the Super Bowl coin flip. Standings show whole numbers rounded to the nearest point (with the defending-champion tiebreak on a shared first); Picks show each unsettled pick to one decimal. Projections are not official; points are awarded only from certified results.</dd></dl></div>
+      <dt>Projected standings</dt><dd>During an active season, <b>Projected</b> adds locked-in certified points plus expected points across every unsettled question: prediction-market odds for sports (with runner-up odds from finalist/conference markets, or estimated from winner odds where noted), today's values for closest/ranking markets and props, and 50/50 for the Super Bowl coin flip. Standings show whole numbers rounded to the nearest point (with the defending-champion tiebreak on a shared first); Picks show each unsettled pick to one decimal. Projections are not official; points are awarded only from certified results.</dd></dl></div>
       <h2>Scoring</h2><div class="card rules"><table>
       <tr><th>Type</th><th>Points</th></tr>
       <tr><td>Pick the champion (Super Bowl, Masters, World Series…)</td><td><b>5</b> if your pick wins, <b>3</b> if your pick is the runner-up</td></tr>

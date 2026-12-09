@@ -532,7 +532,7 @@ class TestUnifiedMethods(Case):
             category("mlb_opening", "closest", [5, 3, 1], date="2027-03-24", unit="date"),
             category("mag7", "ranking", [5, 3, 1], items=["AAA", "BBB", "CCC"],
                      live={"kind": "rank_by_market_cap"}),
-            category("scotus", "exact", 3, choices=["Yes", "No"]),
+            category("scotus", "exact", 3, choices=["Yes", "No"], interim_answer="No"),
         ])
         self.picks["p1"].update({"fed_rate": 4.0, "mlb_opening": "2027-03-25", "mag7": "AAA,BBB,CCC", "scotus": "No"})
         self.picks["p2"].update({"fed_rate": 4.25, "mlb_opening": "2027-04-01", "mag7": "BBB,AAA,CCC", "scotus": "Yes"})
@@ -673,6 +673,105 @@ class TestUnifiedMethods(Case):
         self.assertEqual([(e["player"], e["projected_rounded"], e["rank"]) for e in out["players"]],
                          [("p1", 5, 1), ("p3", 5, 2), ("p2", 1, 3)])
         self.assertEqual(out["tiebreak"], {"rule": "defending_champion", "holder": "p1", "tied": ["p1", "p3"], "points": 5})
+
+    def test_stroke_play_equal_to_win_runner_up_counts_in_totals(self):
+        self.map["questions"]["cup"]["runner_up"] = {
+            "rule": "second_place_with_ties", "method": "equal_to_win",
+            "note": "runner-up estimated from winner odds",
+        }
+        out = self.run_projection()
+        r = self.row(out, "p1", "cup")
+        # Ants P(win) = 0.23 -> P(runner-up) = 0.23 -> E = (5 + 3) * 0.23 = 1.84
+        self.assertEqual(r["state"], "full")
+        self.assertEqual(r["source"], "market_odds")
+        self.assertAlmostEqual(r["expected"], 8 * 0.23)
+        self.assertIn("runner_up_estimated", r["flags"])
+        self.assertEqual(r["runner_up_note"], "runner-up estimated from winner odds")
+        self.assertIn("cup", out["covered_questions"])
+        self.assertAlmostEqual(self.player(out, "p1")["projected_total"], 8 * 0.23 + 3 * 0.20)
+
+    def test_fallback_projection_matches_unified_minus_market_rows_and_tiebreak(self):
+        # Mix settled, market-mapped, closest (live + reference + date), ranking, fixed_probability, interim_answer.
+        self.season["defending_champion"] = "p1"
+        self.season["categories"].extend([
+            category("done", "exact", 3, choices=["Yes", "No"]),
+            category("sp500", "closest", [5, 3, 1], unit="index", live={"kind": "price", "symbol": "SPX"}),
+            category("fed_rate", "closest", [5, 3, 1], unit="rate", reference=4.0),
+            category("mlb_opening", "closest", [5, 3, 1], date="2027-03-24", unit="date"),
+            category("mag7", "ranking", [5, 3, 1], items=["AAA", "BBB", "CCC"],
+                     live={"kind": "rank_by_market_cap"}),
+            category("sb_coin_flip", "exact", 1, choices=["Heads", "Tails"], fixed_probability=0.5),
+            category("scotus", "exact", 3, choices=["Yes", "No"], interim_answer="No"),
+        ])
+        self.picks["p1"].update({
+            "done": "Yes", "sp500": 7000, "fed_rate": 4.25, "mlb_opening": "2027-04-01",
+            "mag7": "BBB,AAA,CCC", "sb_coin_flip": "Heads", "scotus": "No",
+        })
+        self.picks["p2"].update({
+            "done": "Yes", "sp500": 7500, "fed_rate": 4.0, "mlb_opening": "2027-03-24",
+            "mag7": "AAA,BBB,CCC", "sb_coin_flip": "Tails", "scotus": "Yes",
+        })
+        self.picks["p3"].update({
+            "done": "No", "sp500": 8000, "fed_rate": 4.5, "mlb_opening": "2027-05-01",
+            "mag7": "CCC,BBB,AAA", "sb_coin_flip": "Heads", "scotus": "Yes",
+        })
+        self.results = certify({"done": {"status": "final", "answer": "Yes"}})
+        self.prices = {"latest": {"SPX": 7000}, "market_caps": {"AAA": 3e12, "BBB": 2e12, "CCC": 1e12}}
+
+        unified = self.run_projection()
+        fallback = ep.fallback_projection(
+            self.season, self.picks, self.results, now=self.now, event_states=self.states, prices=self.prices
+        )
+
+        # No market_odds rows exist in fallback.
+        for pe in fallback["players"]:
+            for q in pe["questions"]:
+                self.assertNotEqual(q.get("source"), ep.SOURCE_MARKET)
+
+        # Fallback totals equal unified totals minus the market_odds rows, and non-market rows match verbatim.
+        fb_by_p = {e["player"]: e for e in fallback["players"]}
+        for ue in unified["players"]:
+            pid = ue["player"]
+            market_sum = sum(r["expected"] for r in ue["questions"]
+                             if r["state"] == ep.FULL and r.get("source") == ep.SOURCE_MARKET)
+            expected_fb_total = round(ue["projected_total"] - market_sum, 6)
+            fe = fb_by_p[pid]
+            self.assertAlmostEqual(fe["projected_total"], expected_fb_total, places=6)
+            self.assertEqual(fe["projected_rounded"], ep.round_half_up(expected_fb_total))
+            self.assertEqual(fe["actual"], ue["actual"])
+            fb_qs = {q["id"]: q for q in fe["questions"]}
+            for uq in ue["questions"]:
+                if uq.get("source") in (ep.SOURCE_TODAY, ep.SOURCE_FIXED):
+                    self.assertEqual(fb_qs[uq["id"]],
+                                     {"id": uq["id"], "state": uq["state"],
+                                      "expected": uq["expected"], "source": uq["source"]})
+
+        # p1 non-market: actual 3 + sp500 5 + fed 3 + mlb 3 + mag7 3 + coin 0.5 + scotus 3 = 20.5 -> 21
+        # p2 non-market: actual 3 + sp500 3 + fed 5 + mlb 5 + mag7 5 + coin 0.5 + scotus 0 = 21.5 -> 22
+        # Adjust p2 fed_rate to tie p1 at 20.5 -> 21 and verify defending-champion tiebreak matches glcore!
+        self.picks["p2"]["fed_rate"] = 4.25  # ties p1 at 4.25 (both get 5? no, p3 is 4.5 -> both get 5 -> p1=22.5, p2=21.5)
+        self.picks["p2"]["sp500"] = 8000     # p1: 5, p2/p3: 3 -> p1: 3+5+5+3+3+0.5+3=22.5->23; p2: 3+3+5+5+5+0.5+0=21.5->22
+        self.picks["p1"]["fed_rate"] = 4.5   # p2: 5, p1/p3: 3 -> p1: 3+5+3+3+3+0.5+3=20.5->21; p2: 3+3+5+5+5+0.5+0=21.5->22
+        self.picks["p2"]["mag7"] = "BBB,AAA,CCC"  # p1/p2 tie at 5 -> p1: 3+5+3+3+5+0.5+3=22.5->23; p2: 3+3+5+5+5+0.5+0=21.5->22
+        self.picks["p1"]["sp500"] = 7500     # p1/p2: p1=5, p2=3 -> let's make exact 21.5 tie:
+        self.picks["p1"]["mlb_opening"] = "2027-05-01"  # p2: 5, p1/p3: 3 -> p1: 3+5+3+3+5+0.5+3=22.5
+        self.picks["p1"]["fed_rate"] = 5.0   # p2: 5, p3: 3, p1: 1 -> p1: 3+5+1+3+5+0.5+3=20.5
+        self.picks["p2"]["sp500"] = 8500     # p1: 5, p3: 3, p2: 1 -> p2: 3+1+5+5+5+0.5+0=19.5
+        self.picks["p2"]["scotus"] = "No"    # p2: 3+1+5+5+5+0.5+3=22.5
+        self.picks["p1"]["fed_rate"] = 4.5   # p2: 5, p1/p3: 3 -> p1: 3+5+3+3+5+0.5+3=22.5 -> BOTH 22.5 -> 23!
+        fb_tied = ep.fallback_projection(
+            self.season, self.picks, self.results, now=self.now, event_states=self.states, prices=self.prices
+        )
+        self.assertEqual([(e["player"], e["projected_total"], e["projected_rounded"], e["rank"]) for e in fb_tied["players"]],
+                         [("p1", 22.5, 23, 1), ("p2", 22.5, 23, 2), ("p3", 12.5, 13, 3)])
+        self.assertEqual(fb_tied["tiebreak"],
+                         {"rule": "defending_champion", "holder": "p1", "tied": ["p1", "p2"], "points": 23})
+
+        # Unrevealed season is refused by fallback_projection too.
+        locked = copy.deepcopy(self.season)
+        locked["status"] = "locked"
+        with self.assertRaises(PrivacyViolationError):
+            ep.fallback_projection(locked, self.picks, self.results, now=self.now, prices=self.prices)
 
 
 class TestPrivacyGate(Case):

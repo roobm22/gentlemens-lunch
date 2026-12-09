@@ -97,6 +97,7 @@
       "group": "Sports",
       "type": "exact",
       "points": 1,
+      "fixed_probability": 0.5,
       "date": "2027-02-14",
       "choices": [
         "Heads",
@@ -552,6 +553,7 @@
         "Yes",
         "No"
       ],
+      "interim_answer": "No",
       "reference_text": "No vacancy now; Thomas is 78, Alito 76",
       "settles": "Yes if any Supreme Court justice dies, leaves the Court, or publicly announces a retirement or resignation after picks close (midnight Eastern at the end of Dec 8, 2026) and by 12/23/2027. An announcement counts even if it takes effect later.",
       "sheet_settles": "Yes = a justice dies, leaves, or announces a retirement or resignation after picks close and by 12/23/2027."

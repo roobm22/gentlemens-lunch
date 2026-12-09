@@ -196,9 +196,14 @@ class MatchingTests(unittest.TestCase):
         self.assertEqual(cup["points_awarded"], {"a": 5, "b": 5, "c": 3})
 
     def test_scoped_aliases_survive_archive_sanitizing(self):
-        cats = pal.sanitize_categories([{"id": "x", "type": "exact", "points": 1, "aliases": {"A": ["a1"]}, "tie_winner": "A"}])
+        cats = pal.sanitize_categories([{
+            "id": "x", "type": "exact", "points": 1, "aliases": {"A": ["a1"]},
+            "tie_winner": "A", "interim_answer": "No", "fixed_probability": 0.5,
+        }])
         self.assertEqual(cats[0]["aliases"], {"A": ["a1"]})
         self.assertEqual(cats[0]["tie_winner"], "A")
+        self.assertEqual(cats[0]["interim_answer"], "No")
+        self.assertEqual(cats[0]["fixed_probability"], 0.5)
 
     def test_ryder_cup_tie_settles_as_europe(self):
         gl27 = glcore.load_json(glcore.SEASONS / "GL27" / "season.json")

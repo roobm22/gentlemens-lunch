@@ -98,23 +98,25 @@ def _has_verified_market(cat: dict[str, Any], mapping: dict | None) -> bool:
             and entry.get("verified") is True)
 
 
-def _is_coin_flip(cat: dict[str, Any], mapping: dict | None) -> bool:
+def _fixed_probability(cat: dict[str, Any], mapping: dict | None) -> float | None:
+    """Fixed fair-odds probability for unmapped exact questions (driven by fixed_probability or Heads/Tails)."""
     if cat.get("type") != "exact" or _has_verified_market(cat, mapping):
-        return False
+        return None
+    fp = cat.get("fixed_probability")
+    if isinstance(fp, (int, float)) and not isinstance(fp, bool) and 0.0 <= fp <= 1.0:
+        return float(fp)
     choices = {glcore.match_key(c) for c in (cat.get("choices") or [])}
-    return cat.get("id") == "sb_coin_flip" or choices == {"heads", "tails"}
+    if choices == {"heads", "tails"}:
+        return 0.5
+    return None
 
 
 def _as_if_today_exact_answer(cat: dict[str, Any], mapping: dict | None) -> str | None:
-    """Interim as-if-today answer for unmapped exact questions (e.g. scotus: 'No' while no vacancy)."""
+    """Interim as-if-today answer for unmapped exact questions (driven by cat['interim_answer'])."""
     if cat.get("type") != "exact" or _has_verified_market(cat, mapping):
         return None
     if cat.get("interim_answer") is not None:
         return str(cat["interim_answer"])
-    if cat.get("id") == "scotus":
-        choices = cat.get("choices") or []
-        if any(glcore.match_key(c) == "no" for c in choices) or not choices:
-            return "No"
     return None
 
 
@@ -219,6 +221,9 @@ class _Priced:
                     ru_cfg.get("note")
                     or f"runner-up estimated from championship odds ({self.runner_up_rounds}-round model)"
                 )
+            elif ru_cfg.get("method") == "equal_to_win":
+                self.runner_up_method = "equal_to_win"
+                self.runner_up_note = ru_cfg.get("note") or "runner-up estimated from winner odds"
             else:
                 self.runner_up_kind = ru_cfg["sources"][0]["outcome"]
                 if self.runner_up_kind == "reaches_final_four":
@@ -243,6 +248,8 @@ class _Priced:
             return prob.unavailable(*self.runner_up_failure)
         if self.runner_up_method == "knockout_rounds" and self.runner_up_rounds is not None:
             return prob.derive_runner_up_from_rounds(win, self.runner_up_rounds, self.settings)
+        if self.runner_up_method == "equal_to_win":
+            return prob.derive_runner_up_equal_to_win(win)
         for event in self.finalists:
             found = market_map.matching_answers(cat, answer, event.outcomes)
             if found:
@@ -340,15 +347,15 @@ def project(season: dict[str, Any], picks: dict | None, results: dict | None, ma
         status, reason = _question_status(cat, results.get(cid), event_states.get(cid), now)
         ctype = cat.get("type")
         interim_pts: dict[str, float] | None = None
-        coin_flip = False
+        fixed_prob: float | None = None
         exact_today_pts: dict[str, float] | None = None
         priced: _Priced | None = None
 
         if status == "open":
             if ctype in ("closest", "ranking"):
                 interim_pts = _interim_glcore_points(cat, players, picks, results.get(cid), prices)
-            elif _is_coin_flip(cat, mapping):
-                coin_flip = True
+            elif (fixed_prob := _fixed_probability(cat, mapping)) is not None:
+                pass
             elif (today_ans := _as_if_today_exact_answer(cat, mapping)) is not None:
                 sc = glcore.score_category(cat, players, picks, {"status": "live", "answer": today_ans}, prices)
                 exact_today_pts = {p: float(sc["points"][p]) for p in players}
@@ -373,9 +380,9 @@ def project(season: dict[str, Any], picks: dict | None, results: dict | None, ma
                     else:
                         row = _row(UNAVAILABLE, "no current market value",
                                    unavailable_state=prob.MISSING_MARKET, source=SOURCE_NO_ODDS)
-                elif coin_flip:
+                elif fixed_prob is not None:
                     pts = _tier_points(cat)
-                    row = _row(FULL, expected=0.5 * pts[0], flags=[], source=SOURCE_FIXED)
+                    row = _row(FULL, expected=fixed_prob * pts[0], flags=[], source=SOURCE_FIXED)
                 elif exact_today_pts is not None:
                     row = _row(FULL, expected=exact_today_pts[player], flags=[], source=SOURCE_TODAY)
                 else:
@@ -442,15 +449,7 @@ def project(season: dict[str, Any], picks: dict | None, results: dict | None, ma
 
     tiebreak = None
     if ranked:
-        order = sorted(entries, key=lambda e: -e["projected_rounded"])  # stable: ties keep season order
-        rank_rows, last, rank = [], None, 0
-        for i, entry in enumerate(order):
-            if entry["projected_rounded"] != last:
-                rank, last = i + 1, entry["projected_rounded"]
-            rank_rows.append({"player": entry["player"], "points": entry["projected_rounded"], "rank": rank})
-        rank_rows, _, tiebreak = glcore.apply_tiebreak(season, rank_rows)
-        by_pid = {e["player"]: e for e in entries}
-        entries = [{**by_pid[r["player"]], "rank": r["rank"]} for r in rank_rows]
+        entries, tiebreak = _rank_entries(season, entries)
 
     # Top-level freshness reflects the covered market-odds questions that drive totals (falling back
     # to all used market observations only when none is covered), so an aging partial market cannot
@@ -478,6 +477,87 @@ def project(season: dict[str, Any], picks: dict | None, results: dict | None, ma
         "warnings": _warnings([r for p in players for r in rows[p]]),
         "players": entries,
     }
+
+
+def _rank_entries(season: dict[str, Any], entries: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict | None]:
+    """Rank player entries by projected_rounded and apply glcore.apply_tiebreak."""
+    order = sorted(entries, key=lambda e: -e["projected_rounded"])  # stable: ties keep season order
+    rank_rows, last, rank = [], None, 0
+    for i, entry in enumerate(order):
+        if entry["projected_rounded"] != last:
+            rank, last = i + 1, entry["projected_rounded"]
+        rank_rows.append({"player": entry["player"], "points": entry["projected_rounded"], "rank": rank})
+    rank_rows, _, tiebreak = glcore.apply_tiebreak(season, rank_rows)
+    by_pid = {e["player"]: e for e in entries}
+    return [{**by_pid[r["player"]], "rank": r["rank"]} for r in rank_rows], tiebreak
+
+
+_NO_MARKET_SETTINGS = prob.Settings(
+    max_spread=0.05, min_volume=100, min_open_interest=100,
+    stale_after_hours=3, expire_after_hours=24, observation_window_minutes=60,
+    event_sum_per_place=(0.90, 1.20), runner_up_tolerance=0.02, min_comparable_questions=1,
+)
+
+
+def fallback_projection(season: dict[str, Any], picks: dict | None, results: dict | None, *,
+                        now: dt.datetime, event_states: Mapping[str, str] | None = None,
+                        prices: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Non-market fallback projection for committed site/data/<ID>.json (zero market/Kalshi input).
+
+    Uses the exact same glcore and non-market code path as `project()` (todays_value / fixed_odds),
+    rounded half-up and ranked via glcore.apply_tiebreak. Refuses unrevealed seasons before reading
+    any pick.
+    """
+    full = project(season, picks, results, None, (), _NO_MARKET_SETTINGS,
+                   now=now, event_states=event_states, prices=prices)
+    players_out = []
+    for entry in full["players"]:
+        q_out = []
+        for r in entry["questions"]:
+            item: dict[str, Any] = {"id": r["id"], "state": r["state"]}
+            for field in ("points", "expected", "source"):
+                if field in r:
+                    item[field] = r[field]
+            q_out.append(item)
+        players_out.append({
+            "player": entry["player"],
+            "actual": entry["actual"],
+            "expected_remaining": entry["expected_remaining"],
+            "projected_total": entry["projected_total"],
+            "projected_rounded": entry["projected_rounded"],
+            "rank": entry["rank"] if entry["rank"] is not None else 1,
+            "questions": q_out,
+        })
+    if not full["ranked"]:
+        players_out, tiebreak = _rank_entries(season, players_out)
+    else:
+        tiebreak = full["tiebreak"]
+    return {
+        "tiebreak": tiebreak,
+        "covered_questions": list(full["covered_questions"]),
+        "players": players_out,
+    }
+
+
+def site_fallback_projection(season_dir: Path, season: dict[str, Any], registry: dict[str, Any] | None,
+                             now: dt.datetime) -> dict[str, Any]:
+    """Build-time non-market fallback projection for a revealed season (zero Kalshi input)."""
+    require_revealed(season, now)
+    states = None
+    if registry:
+        try:
+            states = event_status.projection_states(
+                registry, season["id"], event_status.load(season_dir, season["id"], registry), now)
+        except ValueError:
+            states = None
+    return fallback_projection(
+        season,
+        glcore.load_json(season_dir / "picks.json", {}),
+        glcore.load_json(season_dir / "results.json", {}),
+        now=now,
+        event_states=states,
+        prices=glcore.load_json(season_dir / "prices.json"),
+    )
 
 
 def _iso(instant: dt.datetime | None) -> str | None:

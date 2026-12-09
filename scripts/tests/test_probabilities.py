@@ -387,6 +387,21 @@ class TestApproximationsAndCombine(unittest.TestCase):
         with self.assertRaises(ValueError):
             P.derive_runner_up_from_rounds(self._prob(0.16), 1, SETTINGS)
 
+    def test_runner_up_equal_to_win(self):
+        ru = P.derive_runner_up_equal_to_win(self._prob(0.20))
+        self.assertEqual(ru.state, P.OK)
+        self.assertAlmostEqual(ru.value, 0.20)
+        self.assertIn(P.RUNNER_UP_ESTIMATED, ru.flags)
+        stale = P.derive_runner_up_equal_to_win(self._prob(0.15, state=P.STALE))
+        self.assertEqual(stale.state, P.STALE)
+        self.assertAlmostEqual(stale.value, 0.15)
+        self.assertIn(P.RUNNER_UP_ESTIMATED, stale.flags)
+        z = P.derive_runner_up_equal_to_win(self._prob(0.0, state=P.ELIMINATED, flags=(P.ELIMINATED,)))
+        self.assertEqual(z.value, 0.0)
+        self.assertIn(P.ELIMINATED, z.flags)
+        unusable = P.derive_runner_up_equal_to_win(P.unavailable(P.WIDE_SPREAD, "wide"))
+        self.assertEqual((unusable.state, unusable.value), (P.WIDE_SPREAD, None))
+
     def test_combine_mutually_exclusive(self):
         combined = P.combine_mutually_exclusive([self._prob(0.51), self._prob(0.065)], SETTINGS)
         self.assertEqual(combined.state, P.OK)

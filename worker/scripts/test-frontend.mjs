@@ -520,6 +520,32 @@ async function checkUnifiedStandingsAndFallback() {
     ],
     standings_current: [{ player: "p1", points: 5, rank: 1 }, { player: "p2", points: 3, rank: 2 }],
     standings_projected: [{ player: "p1", points: 10, rank: 1 }, { player: "p2", points: 6, rank: 2 }],
+    projection_fallback: {
+      tiebreak: null,
+      covered_questions: ["sb_coin_flip", "sp500", "scotus"],
+      players: [
+        {
+          player: "p1", actual: 5, expected_remaining: 8.5, projected_total: 13.5, projected_rounded: 14, rank: 1,
+          questions: [
+            { id: "cfp", state: "settled", points: 5 },
+            { id: "ucl", state: "unavailable", source: "no_odds" },
+            { id: "sb_coin_flip", state: "full", expected: 0.5, source: "fixed_odds" },
+            { id: "sp500", state: "full", expected: 5.0, source: "todays_value" },
+            { id: "scotus", state: "full", expected: 3.0, source: "todays_value" },
+          ],
+        },
+        {
+          player: "p2", actual: 3, expected_remaining: 3.5, projected_total: 6.5, projected_rounded: 7, rank: 2,
+          questions: [
+            { id: "cfp", state: "settled", points: 3 },
+            { id: "ucl", state: "unavailable", source: "no_odds" },
+            { id: "sb_coin_flip", state: "full", expected: 0.5, source: "fixed_odds" },
+            { id: "sp500", state: "full", expected: 3.0, source: "todays_value" },
+            { id: "scotus", state: "full", expected: 0.0, source: "todays_value" },
+          ],
+        },
+      ],
+    },
     champions: ["p1"], market_caps: {}, today: {},
   };
   const projections = {
@@ -620,6 +646,15 @@ async function checkUnifiedStandingsAndFallback() {
   assert.match(fbPicks.html, /~0\.5/);
   assert.match(fbPicks.html, /~5\.0/);
   assert.match(fbPicks.html, /~3\.0/);
+
+  // 4. Verify real GL27.json carries build-time projection_fallback and zero JS scorer helpers remain.
+  const gl27 = JSON.parse(fs.readFileSync(path.join(SITE_DIR, "data", "GL27.json"), "utf8"));
+  assert.ok(gl27.projection_fallback, "GL27.json must include build-time projection_fallback");
+  assert.equal(gl27.projection_fallback.players.length, 9);
+  const appSource = fs.readFileSync(path.join(SITE_DIR, "app.js"), "utf8");
+  for (const removed of ["parseClosestNumber", "denseTierAwards", "defendingChampionOf", "applyTiebreakClient", "function fallbackProjection("]) {
+    assert.ok(!appSource.includes(removed), `site/app.js must not re-implement ${removed}`);
+  }
 }
 
 // Schedule & Results (Phase 6.4): event states judged at viewing time, and candidates that are

@@ -29,7 +29,11 @@ TOP_OUTCOME = {"winner_runnerup": "wins_event", "exact": "is_answer"}
 # A runner-up source: how many places it fills, and how many such sources are needed.
 FINALIST_SOURCES = {"reaches_final": (2, 1), "wins_conference": (1, 2), "reaches_final_four": (4, 1)}
 RUNNER_UP_RULE = "loses_final"  # the only rule that P(final) - P(win) can express
-RUNNER_UP_MODELS = ("knockout_rounds",)
+RUNNER_UP_STROKE_PLAY_RULE = "second_place_with_ties"
+RUNNER_UP_MODELS = {
+    "knockout_rounds": RUNNER_UP_RULE,
+    "equal_to_win": RUNNER_UP_STROKE_PLAY_RULE,
+}
 
 TOP_FIELDS = {"schema_version", "season", "questions"}
 ENTRY_FIELDS = {"coverage", "verified", "reason", "event", "settles", "winner", "answer", "runner_up"}
@@ -231,19 +235,27 @@ def _check_runner_up(cid: str, node: Any, winners: list[str], event: dict, cat: 
     if not isinstance(node, dict):
         add(cid, "runner_up", bad, "needs 'rule' and either 'sources' or 'method'")
         return
-    if node.get("rule") != RUNNER_UP_RULE:
-        add(cid, "runner_up", bad, f"only the '{RUNNER_UP_RULE}' rule can be derived from finalist markets")
     if "method" in node:
-        allowed = {"rule", "method", "rounds", "note"}
-        if set(node) - allowed or node.get("method") not in RUNNER_UP_MODELS:
+        method = node.get("method")
+        if method not in RUNNER_UP_MODELS:
             add(cid, "runner_up", bad, f"runner_up method must be one of {', '.join(RUNNER_UP_MODELS)}")
             return
-        rounds = node.get("rounds")
-        if isinstance(rounds, bool) or not isinstance(rounds, int) or rounds < 2:
-            add(cid, "runner_up", bad, "knockout_rounds needs an integer 'rounds' of 2 or more")
+        expected_rule = RUNNER_UP_MODELS[method]
+        if node.get("rule") != expected_rule:
+            add(cid, "runner_up", bad, f"runner_up method '{method}' requires rule '{expected_rule}'")
+        allowed = {"rule", "method", "note"} | ({"rounds"} if method == "knockout_rounds" else set())
+        if set(node) - allowed:
+            add(cid, "runner_up", bad, f"unknown runner_up field(s) for '{method}': {', '.join(sorted(set(node) - allowed))}")
+            return
+        if method == "knockout_rounds":
+            rounds = node.get("rounds")
+            if isinstance(rounds, bool) or not isinstance(rounds, int) or rounds < 2:
+                add(cid, "runner_up", bad, "knockout_rounds needs an integer 'rounds' of 2 or more")
         if "note" in node and not (isinstance(node["note"], str) and node["note"].strip()):
             add(cid, "runner_up", bad, "runner_up 'note' must be a non-empty string")
         return
+    if node.get("rule") != RUNNER_UP_RULE:
+        add(cid, "runner_up", bad, f"only the '{RUNNER_UP_RULE}' rule can be derived from finalist markets")
     if not (set(node) <= {"rule", "sources", "note"} and "sources" in node
             and isinstance(node["sources"], list) and node["sources"]):
         add(cid, "runner_up", bad, "needs 'rule' and 'sources'")

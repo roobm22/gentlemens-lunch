@@ -60,6 +60,17 @@ class TestValidation(MapCase):
         self.cup["runner_up"]["rounds"] = 1
         self.assertRejected("integer 'rounds' of 2 or more", "incompatible_definition", tier="runner_up")
 
+    def test_equal_to_win_runner_up_validation(self):
+        self.cup["runner_up"] = {
+            "rule": "second_place_with_ties", "method": "equal_to_win",
+            "note": "runner-up estimated from winner odds",
+        }
+        self.assertEqual(self.problems(), [])
+        self.cup["runner_up"]["rule"] = "loses_final"
+        self.assertRejected("requires rule 'second_place_with_ties'", "incompatible_definition", tier="runner_up")
+        self.cup["runner_up"] = {"rule": "second_place_with_ties", "method": "equal_to_win", "rounds": 4}
+        self.assertRejected("unknown runner_up field(s)", "incompatible_definition", tier="runner_up")
+
     def test_folds_into_on_exact_answer_tier(self):
         self.map["questions"]["prop"]["answer"]["markets"].append(
             {"answer": "Tie", "market_id": "SYN-PROP-TIE", "folds_into": "Yes"})
@@ -180,9 +191,9 @@ class TestGL27Draft(unittest.TestCase):
         got = {cid: e["coverage"] for cid, e in self.map["questions"].items()}
         self.assertEqual(set(got), {c["id"] for c in self.season["categories"] if c["group"] != "Markets"})
         expected = {
-            "full": ["cfp", "march_madness", "nba", "ryder_cup", "stanley_cup", "super_bowl",
+            "full": ["cfp", "march_madness", "masters", "nba", "ryder_cup", "stanley_cup", "super_bowl",
                      "ucl", "wimbledon", "world_series"],
-            "winner_only": ["masters"],
+            "winner_only": [],
             "not_yet": [],
             "blocked": [],
             "excluded": ["mlb_opening", "sb_coin_flip", "scotus"],

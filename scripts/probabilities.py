@@ -388,6 +388,16 @@ def derive_runner_up_from_rounds(win: Probability, rounds: int, settings: Settin
         observed_at=win.observed_at, retrieved_at=win.retrieved_at, flags=flags)
 
 
+def derive_runner_up_equal_to_win(win: Probability) -> Probability:
+    """Estimate P(runner-up, including ties for 2nd) = P(win) for stroke-play golf with no top-2 market."""
+    if not win.usable:
+        return unavailable(win.state, win.reason or "source probability unavailable")
+    flags = tuple(sorted(set(win.flags) | {RUNNER_UP_ESTIMATED}))
+    return Probability(
+        state=STALE if STALE in (win.state, *flags) else OK, value=win.value, normalized=True,
+        observed_at=win.observed_at, retrieved_at=win.retrieved_at, flags=flags)
+
+
 def combine_mutually_exclusive(parts: Sequence[Probability], settings: Settings) -> Probability:
     """Combine mutually exclusive normalized outcomes from the same event (e.g. Europe + Tie)."""
     if not parts:
