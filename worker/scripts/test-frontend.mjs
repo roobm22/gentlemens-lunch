@@ -114,6 +114,20 @@ async function checkActiveRevealedSeason() {
   await listeners.hashchange();
   assert.match(view.innerHTML, /Super Bowl/);
   assert.match(view.innerHTML, /Mike/);
+  for (const label of [
+    "Georgia Bulldogs",
+    "Texas Longhorns",
+    "Miami Hurricanes",
+    "Illinois Fighting Illini",
+    "Houston Cougars",
+    "Duke Blue Devils",
+  ]) {
+    assert.match(view.innerHTML, new RegExp(`<span class="pick">${label}<`), `GL27 Picks must show ${label}`);
+  }
+  assert.doesNotMatch(view.innerHTML, /Miami \(FL\) Hurricanes/);
+  for (const bare of ["Georgia", "Texas", "Illinois", "Houston", "Duke"]) {
+    assert.doesNotMatch(view.innerHTML, new RegExp(`<span class="pick">${bare}<`), `GL27 Picks must not show bare ${bare}`);
+  }
 
   location.hash = "#standings/GL26";
   await listeners.hashchange();
@@ -547,8 +561,187 @@ async function checkScheduleView() {
   }
 }
 
+// College pick and result labels (GL27 cfp and march_madness): verify one consistent label
+// across By category, By player, Full grid, Market odds breakdown, settled results and candidates.
+async function checkCollegePickDisplayLabels() {
+  const days = (n) => new Date(Date.now() + n * 86400e3).toISOString();
+  const season = {
+    generated_at: days(-1),
+    season: { id: "GL99", year: 2027, status: "revealed", players: ["p1", "p2"] },
+    players: [{ id: "p1", name: "Player One" }, { id: "p2", name: "Player Two" }],
+    standings_current: [{ player: "p1", points: 5, rank: 1 }, { player: "p2", points: 0, rank: 2 }],
+    standings_projected: [{ player: "p1", points: 5, rank: 1 }, { player: "p2", points: 0, rank: 2 }],
+    champions: ["p1"],
+    projections_file: "data/GL99-projections.json",
+    categories: [
+      {
+        id: "cfp",
+        name: "College Football Playoff",
+        group: "Sports",
+        type: "winner_runnerup",
+        points: [5, 3],
+        status: "final",
+        date: "2027-01-25",
+        picks: { p1: "Georgia", p2: "Miami Hurricanes" },
+        points_awarded: { p1: 5, p2: 0 },
+        detail: {},
+        market: {},
+        result: { winner: "Georgia", runner_up: "Miami (FL)" },
+        result_meta: { score: "27-20" },
+        pick_labels: {
+          Georgia: "Georgia Bulldogs",
+          "Miami (FL)": "Miami Hurricanes",
+          "Miami Hurricanes": "Miami Hurricanes",
+        },
+      },
+      {
+        id: "march_madness",
+        name: "March Madness",
+        group: "Sports",
+        type: "winner_runnerup",
+        points: [5, 3],
+        status: "pending",
+        date: "2027-04-05",
+        picks: { p1: "Illinois", p2: "Illinois Fighting Illini" },
+        points_awarded: { p1: 0, p2: 0 },
+        detail: {},
+        market: {},
+        result: { winner: null, runner_up: null },
+        event: {
+          date: "2027-04-05",
+          date_status: "confirmed",
+          completes_at: days(-1),
+          state: "final_available",
+          checked_at: days(-1),
+          source_url: "https://example.test/mm",
+          candidate: {
+            winner: "Houston",
+            runner_up: "Duke",
+            source: "Synthetic Scores",
+            source_url: "https://example.test/mm",
+            retrieved_at: days(-1),
+          },
+        },
+        pick_labels: {
+          Duke: "Duke Blue Devils",
+          Houston: "Houston Cougars",
+          Illinois: "Illinois Fighting Illini",
+          "Illinois Fighting Illini": "Illinois Fighting Illini",
+        },
+      },
+    ],
+  };
+  const projections = {
+    season: "GL99",
+    generated_at: days(-1),
+    oldest_observation: days(-1),
+    stale_after: days(2),
+    expires_after: days(5),
+    unsettled_questions: ["march_madness"],
+    covered_questions: ["march_madness"],
+    ranked: true,
+    warnings: [],
+    excluded_questions: [],
+    players: [
+      {
+        player: "p1",
+        rank: 1,
+        current_points: 5,
+        official_points: 5,
+        expected_remaining: 1.5,
+        projected_total: 6.5,
+        covered_questions: 1,
+        unsettled_questions: 1,
+        oldest_observation: days(-1),
+        warnings: [],
+        questions: [{ id: "march_madness", state: "full", expected: 1.5, flags: [] }],
+      },
+      {
+        player: "p2",
+        rank: 2,
+        current_points: 0,
+        official_points: 0,
+        expected_remaining: 1.5,
+        projected_total: 1.5,
+        covered_questions: 1,
+        unsettled_questions: 1,
+        oldest_observation: days(-1),
+        warnings: [],
+        questions: [{ id: "march_madness", state: "full", expected: 1.5, flags: [] }],
+      },
+    ],
+  };
+  const index = { active: "GL99", seasons: [{ id: "GL99", title: "GL99", status: "revealed" }], players: {}, history: [] };
+  const location = { hash: "#picks" };
+  const sheetBody = { innerHTML: "", querySelector: () => null };
+  const elements = {
+    "#season": { options: [], addEventListener() {} },
+    "#tabs": { children: [] },
+    "#sub": {},
+    "#foot": {},
+    "#view": {},
+    "#proj-sheet-body": sheetBody,
+  };
+  const clickListeners = [];
+  const hashListeners = [];
+  const errors = [];
+  vm.runInNewContext(fs.readFileSync(path.join(SITE_DIR, "app.js"), "utf8"), {
+    location,
+    history: { replaceState: (_state, _title, nextHash) => { location.hash = nextHash; } },
+    window: { addEventListener: (event, fn) => { if (event === "hashchange") hashListeners.push(fn); }, scrollTo() {} },
+    document: {
+      addEventListener: (type, fn) => { if (type === "click") clickListeners.push(fn); },
+      querySelector: (s) => elements[s] ?? null,
+      querySelectorAll: () => [],
+      body: { classList: { toggle() {} } },
+    },
+    fetch: async (url) => ({
+      ok: true,
+      json: async () => structuredClone(url === "data/index.json" ? index : url === "data/GL99.json" ? season : projections),
+    }),
+    console: { error: (error) => errors.push(error) },
+  });
+  for (let i = 0; i < 4; i += 1) await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(errors, []);
+
+  const click = async (dataset) => {
+    const target = { dataset, closest: () => target, hasAttribute: () => false };
+    for (const fn of clickListeners) await fn({ target, preventDefault() {} });
+  };
+
+  // By category: picks and final result use mascot labels
+  assert.match(elements["#view"].innerHTML, /<b>Georgia Bulldogs<\/b> over Miami Hurricanes \(27-20\)/);
+  assert.match(elements["#view"].innerHTML, /<span class="pick">Georgia Bulldogs<\/span>/);
+  assert.match(elements["#view"].innerHTML, /<span class="pick">Miami Hurricanes<\/span>/);
+  assert.equal((elements["#view"].innerHTML.match(/<span class="pick">Illinois Fighting Illini<\/span>/g) || []).length, 2);
+  assert.doesNotMatch(elements["#view"].innerHTML, /Miami \(FL\)/);
+
+  // By player: pick and result subtitle use mascot labels
+  await click({ pv: "player" });
+  assert.match(elements["#view"].innerHTML, /<span class="pick">Georgia Bulldogs<span class="sub2">result: Georgia Bulldogs over Miami Hurricanes \(27-20\)<\/span><\/span>/);
+  assert.match(elements["#view"].innerHTML, /<span class="pick">Illinois Fighting Illini<\/span>/);
+
+  // Full grid: cells and Result column use mascot labels
+  await click({ pv: "grid" });
+  assert.match(elements["#view"].innerHTML, /<td class="hit">Georgia Bulldogs/);
+  assert.match(elements["#view"].innerHTML, /<td class="">Miami Hurricanes<\/td>/);
+  assert.match(elements["#view"].innerHTML, /<b>Georgia Bulldogs<\/b> over Miami Hurricanes \(27-20\)/);
+  assert.equal((elements["#view"].innerHTML.match(/<td class="">Illinois Fighting Illini /g) || []).length, 2);
+
+  // Market odds sheet breakdown uses mascot labels
+  await click({ sheetPlayer: "p1" });
+  assert.match(sheetBody.innerHTML, /<span class="pick">Illinois Fighting Illini<\/span>/);
+
+  // Schedule & Results: certified result and reported candidate result both use mascot labels
+  location.hash = "#schedule";
+  for (const fn of hashListeners) await fn();
+  assert.match(elements["#view"].innerHTML, /<b>Georgia Bulldogs<\/b> over Miami Hurricanes \(27-20\)/);
+  assert.match(elements["#view"].innerHTML, /<b>Houston Cougars<\/b> over Duke Blue Devils/);
+}
+
 async function main() {
   await checkScheduleView();
+  await checkCollegePickDisplayLabels();
   await checkProjectionsView();
   await checkMarketsFreshness();
   await checkHistoricalNavigation();
@@ -768,22 +961,29 @@ async function main() {
   assert(options.ucl.options.includes("Paris Saint-Germain"));
 
   const nicknames = options.collegeTeamNicknames;
+  const displayOverrides = options.collegeTeamDisplayOverrides;
   assert.deepEqual(new Set(Object.keys(nicknames)), new Set([...options.cfp.options, ...options.march_madness.options]));
   assert(Object.values(nicknames).every((name) => typeof name === "string" && name.trim().length > 0));
-  for (const [id, school, nickname] of [
-    ["cfp", "Ohio State", "Buckeyes"], ["march_madness", "Duke", "Blue Devils"],
-    ["march_madness", "North Carolina", "Tar Heels"], ["march_madness", "Miami (OH)", "RedHawks"],
-    ["cfp", "Miami (FL)", "Hurricanes"],
+  assert.equal(displayOverrides["Miami (FL)"], "Miami Hurricanes");
+  for (const [id, school, nickname, expectedDisplay] of [
+    ["cfp", "Ohio State", "Buckeyes", "Ohio State Buckeyes"],
+    ["cfp", "Georgia", "Bulldogs", "Georgia Bulldogs"],
+    ["march_madness", "Duke", "Blue Devils", "Duke Blue Devils"],
+    ["march_madness", "North Carolina", "Tar Heels", "North Carolina Tar Heels"],
+    ["march_madness", "Miami (OH)", "RedHawks", "Miami (OH) RedHawks"],
+    ["cfp", "Miami (FL)", "Hurricanes", "Miami Hurricanes"],
+    ["march_madness", "Miami (FL)", "Hurricanes", "Miami Hurricanes"],
   ]) {
-    assert.equal(subApi.teamDisplayName(id, school, nicknames), `${school} ${nickname}`);
+    assert.equal(subApi.teamDisplayName(id, school, nicknames, displayOverrides), expectedDisplay);
     assert(subApi.teamMatchesSearch(school, options.teamAliases[school] || [], nickname, nicknames[school]));
     const question = apiQuestions.find((q) => q.questionId === id);
     assert.deepEqual(subApi.parseAndValidateAnswer(question, school).answer, { kind: "text", value: school });
   }
   assert(subApi.teamMatchesSearch("North Carolina", options.teamAliases["North Carolina"], "UNC tar heels", nicknames["North Carolina"]));
   assert(!subApi.teamMatchesSearch("Miami (FL)", [], "redhawks", nicknames["Miami (FL)"]));
-  assert.equal(subApi.teamDisplayName("cfp", "Another school", nicknames), "Another school");
-  assert.equal(subApi.teamDisplayName("ucl", "Duke", nicknames), "Duke");
+  assert.equal(subApi.teamDisplayName("cfp", "Another school", nicknames, displayOverrides), "Another school");
+  assert.equal(subApi.teamDisplayName("ucl", "Duke", nicknames, displayOverrides), "Duke");
+  assert.equal(subApi.teamDisplayName("ucl", "Miami (FL)", nicknames, displayOverrides), "Miami (FL)");
 
   // Verify Masters (OWGR) and Wimbledon (ATP) Top 40 ranked player selectors & metadata
   for (const id of ["masters", "wimbledon"]) {
@@ -948,6 +1148,7 @@ async function main() {
           "markets-freshness",
           "projections-view",
           "schedule-view",
+          "college-pick-display-labels",
         ],
       },
       null,

@@ -937,6 +937,9 @@
     "Yale": "Bulldogs",
     "Youngstown State": "Penguins"
   },
+  "collegeTeamDisplayOverrides": {
+    "Miami (FL)": "Miami Hurricanes"
+  },
   "teamAliases": {
     "Alex de Minaur": [
       "De Minaur",

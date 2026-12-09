@@ -76,12 +76,16 @@
   function isCategoryCancelled(cat) {
     return Boolean(cat && (cat.status === "cancelled" || cat.cancelled));
   }
+  function pickLabel(cat, value) {
+    const key = String(value);
+    return cat && cat.pick_labels && Object.hasOwn(cat.pick_labels, key) ? cat.pick_labels[key] : key;
+  }
   function pickText(cat, pick) {
     if (isCategoryRedacted(cat)) return '<span class="meta">Redacted for privacy</span>';
     if (pick === null || pick === undefined || pick === "") return '<span class="meta">no pick</span>';
     if (cat.type === "closest") return fmtValue(pick, cat.unit);
     if (cat.type === "ranking") return esc(String(pick).split(",").join(" › "));
-    return esc(pick);
+    return esc(pickLabel(cat, pick));
   }
   function resultText(cat) {
     const r = cat.result || {};
@@ -93,14 +97,16 @@
     }
     if (cat.type === "winner_runnerup") {
       if (!r.winner) return null;
-      const ru = Array.isArray(r.runner_up) ? r.runner_up.join(", ") : r.runner_up;
-      return `<b>${esc(r.winner)}</b>` + (ru ? ` over ${esc(ru)}` : "") + (cat.result_meta && cat.result_meta.score ? ` (${esc(cat.result_meta.score)})` : "");
+      const ru = Array.isArray(r.runner_up)
+        ? r.runner_up.map((v) => pickLabel(cat, v)).join(", ")
+        : (r.runner_up ? pickLabel(cat, r.runner_up) : "");
+      return `<b>${esc(pickLabel(cat, r.winner))}</b>` + (ru ? ` over ${esc(ru)}` : "") + (cat.result_meta && cat.result_meta.score ? ` (${esc(cat.result_meta.score)})` : "");
     }
     if (cat.type === "exact") {
       if (r.gold) {
         return `Gold: <b>${esc(r.gold)}</b>` + (r.silver ? ` · Silver: ${esc(r.silver)}` : "") + (r.bronze ? ` · Bronze: ${esc(r.bronze)}` : "");
       }
-      return r.answer ? `<b>${esc(r.answer)}</b>` : null;
+      return r.answer ? `<b>${esc(pickLabel(cat, r.answer))}</b>` : null;
     }
     if (cat.type === "closest") return r.value !== null && r.value !== undefined ? `<b>${fmtValue(r.value, cat.unit)}</b>` : null;
     if (cat.type === "ranking") return r.order ? `<b>${esc(r.order.join(" › "))}</b>` : null;
@@ -686,7 +692,12 @@
   }
 
   function ballotTeamName(questionId, school) {
-    return window.GLSubmissions.teamDisplayName(questionId, school, sub.inputOptions.collegeTeamNicknames);
+    return window.GLSubmissions.teamDisplayName(
+      questionId,
+      school,
+      sub.inputOptions.collegeTeamNicknames,
+      sub.inputOptions.collegeTeamDisplayOverrides,
+    );
   }
 
   function renderTeamControl(q, name, raw, invalid, added) {
@@ -1352,9 +1363,11 @@
 
   function reportedResult(c) {
     const r = c.event.candidate;
-    const second = Array.isArray(r.runner_up) ? r.runner_up.join(", ") : r.runner_up;
-    const what = r.winner ? `<b>${esc(r.winner)}</b>${second ? ` over ${esc(second)}` : ""}`
-      : `<b>${esc(r.answer ?? fmtDate(r.value))}</b>`;
+    const second = Array.isArray(r.runner_up)
+      ? r.runner_up.map((v) => pickLabel(c, v)).join(", ")
+      : (r.runner_up ? pickLabel(c, r.runner_up) : "");
+    const what = r.winner ? `<b>${esc(pickLabel(c, r.winner))}</b>${second ? ` over ${esc(second)}` : ""}`
+      : `<b>${esc(r.answer !== undefined && r.answer !== null ? pickLabel(c, r.answer) : fmtDate(r.value))}</b>`;
     const notes = [r.corrected ? "The source corrected an earlier report." : "", r.needs_ruling ? "Needs a commissioner check." : ""].filter(Boolean).join(" ");
     return `<div class="reported"><div class="reported-label">Reported, awaiting Robert's certification</div>
       <div>${what}${r.score ? ` (${esc(r.score)})` : ""}</div>

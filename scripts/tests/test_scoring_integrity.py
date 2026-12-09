@@ -233,5 +233,109 @@ class ReviewFlagTests(unittest.TestCase):
             self.assertFalse([f for f in flags if "Robert to rule" in f], sid)
 
 
+class CollegePickLabelTests(unittest.TestCase):
+    def test_college_labels_canonicalize_append_mascot_and_apply_override(self):
+        nicknames, overrides = build.load_college_display_config("GL27")
+        self.assertIn(glcore.match_key("Georgia"), nicknames)
+        self.assertEqual(overrides.get(glcore.match_key("Miami (FL)")), "Miami Hurricanes")
+
+        cfp = {"id": "cfp", "type": "winner_runnerup"}
+        mm = {"id": "march_madness", "type": "winner_runnerup"}
+        cases = [
+            (cfp, "Georgia", "Georgia Bulldogs"),
+            (cfp, "Georgia Bulldogs", "Georgia Bulldogs"),
+            (cfp, "Texas", "Texas Longhorns"),
+            (cfp, "Miami (FL)", "Miami Hurricanes"),
+            (cfp, "Miami Hurricanes", "Miami Hurricanes"),
+            (cfp, "miami hurricanes", "Miami Hurricanes"),
+            (cfp, "Miami (OH)", "Miami (OH) RedHawks"),
+            (mm, "Illinois", "Illinois Fighting Illini"),
+            (mm, "Illinois Fighting Illini", "Illinois Fighting Illini"),
+            (mm, "Houston", "Houston Cougars"),
+            (mm, "Houston Cougars", "Houston Cougars"),
+            (mm, "Duke", "Duke Blue Devils"),
+            (mm, "duke", "Duke Blue Devils"),
+            (cfp, "Write-In State", "Write-In State"),
+        ]
+        for cat, raw, expected in cases:
+            with self.subTest(cat=cat["id"], raw=raw):
+                self.assertEqual(build.college_display_label(raw, cat, nicknames, overrides), expected)
+
+    def test_add_pick_labels_covers_picks_results_and_candidates_for_college_only(self):
+        scored = {
+            "categories": [
+                {
+                    "id": "cfp",
+                    "type": "winner_runnerup",
+                    "picks": {"bob": "Georgia", "tony": "Texas", "mike": "Miami Hurricanes", "other": "Write-In U"},
+                    "result": {"winner": "Miami (FL)", "runner_up": "Ohio State"},
+                    "event": {"candidate": {"winner": "Indiana", "runner_up": ["Georgia", "Oregon"]}},
+                },
+                {
+                    "id": "march_madness",
+                    "type": "winner_runnerup",
+                    "picks": {"robert": "Illinois", "mike": "Illinois Fighting Illini", "bob": "Duke", "max": "Houston"},
+                    "result": {"winner": None, "runner_up": None},
+                },
+                {
+                    "id": "super_bowl",
+                    "type": "winner_runnerup",
+                    "picks": {"bob": "San Francisco 49ers"},
+                    "result": {"winner": "San Francisco 49ers", "runner_up": "Buffalo Bills"},
+                },
+            ]
+        }
+        original_picks = copy.deepcopy([c["picks"] for c in scored["categories"]])
+        build.add_pick_labels("GL27", scored)
+
+        by_id = {c["id"]: c for c in scored["categories"]}
+        self.assertEqual(by_id["cfp"]["pick_labels"], {
+            "Georgia": "Georgia Bulldogs",
+            "Indiana": "Indiana Hoosiers",
+            "Miami (FL)": "Miami Hurricanes",
+            "Miami Hurricanes": "Miami Hurricanes",
+            "Ohio State": "Ohio State Buckeyes",
+            "Oregon": "Oregon Ducks",
+            "Texas": "Texas Longhorns",
+            "Write-In U": "Write-In U",
+        })
+        self.assertEqual(by_id["march_madness"]["pick_labels"], {
+            "Duke": "Duke Blue Devils",
+            "Houston": "Houston Cougars",
+            "Illinois": "Illinois Fighting Illini",
+            "Illinois Fighting Illini": "Illinois Fighting Illini",
+        })
+        self.assertNotIn("pick_labels", by_id["super_bowl"])
+        # Raw saved picks must never be mutated
+        self.assertEqual([c["picks"] for c in scored["categories"]], original_picks)
+
+    def test_gl27_built_labels_unify_mike_and_leave_saved_picks_and_history_unchanged(self):
+        gl27 = glcore.load_json(glcore.ROOT / "site" / "data" / "GL27.json")
+        saved_picks = glcore.load_json(glcore.SEASONS / "GL27" / "picks.json")
+        by_id = {c["id"]: c for c in gl27["categories"]}
+
+        labeled_ids = {c["id"] for c in gl27["categories"] if "pick_labels" in c}
+        self.assertEqual(labeled_ids, {"cfp", "march_madness"})
+
+        cfp = by_id["cfp"]
+        self.assertEqual(cfp["picks"]["mike"], saved_picks["mike"]["cfp"])
+        self.assertEqual(cfp["pick_labels"][cfp["picks"]["mike"]], "Miami Hurricanes")
+        self.assertEqual(cfp["pick_labels"][cfp["picks"]["robert"]], "Georgia Bulldogs")
+        self.assertEqual(cfp["pick_labels"][cfp["picks"]["tony"]], "Texas Longhorns")
+
+        mm = by_id["march_madness"]
+        self.assertEqual(mm["picks"]["mike"], saved_picks["mike"]["march_madness"])
+        self.assertEqual(
+            mm["pick_labels"][mm["picks"]["mike"]],
+            mm["pick_labels"][mm["picks"]["robert"]],
+        )
+        self.assertEqual(mm["pick_labels"][mm["picks"]["mike"]], "Illinois Fighting Illini")
+        self.assertEqual(mm["pick_labels"][mm["picks"]["jack"]], "Houston Cougars")
+        self.assertEqual(mm["pick_labels"][mm["picks"]["bob"]], "Duke Blue Devils")
+
+        gl26 = glcore.load_json(glcore.ROOT / "site" / "data" / "GL26.json")
+        self.assertFalse(any("pick_labels" in c for c in gl26["categories"]))
+
+
 if __name__ == "__main__":
     unittest.main()

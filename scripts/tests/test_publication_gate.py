@@ -182,6 +182,13 @@ class TestArtifactCheck(unittest.TestCase):
             self.assertTrue(any("exposes prediction data" in e for e in res["errors"]), res)
             self.assertNotIn("Synthetic State", json.dumps(res))
 
+            leaked_labels = copy.deepcopy(payload)
+            leaked_labels["categories"][0]["pick_labels"] = {"Synthetic State": "Synthetic State Wildcats"}
+            payload_path.write_text(json.dumps(leaked_labels), encoding="utf-8")
+            res = check_publication.run(site, root, check_repo=False)
+            self.assertTrue(any("pick_labels" in e for e in res["errors"]), res)
+            self.assertNotIn("Synthetic State", json.dumps(res))
+
             tied = copy.deepcopy(payload)
             tied["tiebreak"] = {"rule": "defending_champion", "holder": "jack"}
             payload_path.write_text(json.dumps(tied), encoding="utf-8")
