@@ -4,7 +4,7 @@
 
 ## For contestants
 
-A projection answers “what are my open sports and event picks worth on average right now?” It is **not a score**: points are awarded only from certified results, and the Standings page stays the official record.
+A projection answers “what are my open sports and event picks worth on average right now?” It is **not a score**: points are awarded only from certified results, and the Standings table stays the official record. When enabled for a revealed season, expected points appear in two places without adding another navigation tab: a **Market odds ›** button inside the Standings leader card (opening the full Market odds outlook sheet with ranked totals and expandable per-player breakdowns), and compact `~pts` / `≥pts` chips next to unsettled picks on the Picks tab (with a short legend line that opens the same sheet).
 
 - **Expected points are points times chance.** On a question worth 5 for the winner and 3 for the runner-up, a pick with a 23% chance to win and a 14% chance to finish second is worth 5 × 0.23 + 3 × 0.14 = 1.57 points. You will actually get 5, 3 or 0.
 - **Chances come from prediction-market prices.** A market price is one estimate, not a fact.
