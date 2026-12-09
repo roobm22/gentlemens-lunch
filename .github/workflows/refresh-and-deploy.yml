@@ -10,6 +10,10 @@ on:
       - ".github/workflows/monthly-public-backup.yml"
       - ".github/workflows/weekly-standings-snapshot.yml"
       - ".github/workflows/worker-ci.yml"
+      - ".github/workflows/certification-check.yml"
+      - ".github/workflows/propose-results.yml"
+      - ".github/workflows/ops-status.yml"
+      - ".github/CODEOWNERS"
   workflow_dispatch:
   schedule:
     - cron: "30 21 * * *"   # daily, after the US market close

@@ -48,6 +48,15 @@ echo "== Event calendar and candidate results (offline, synthetic)"
 python3 scripts/sports_results.py --check
 python3 -m unittest discover -s scripts/tests -p "test_sports_results.py"
 
+echo "== Certification, result proposals, monitoring and workflow safety (offline, synthetic)"
+python3 scripts/certification.py --check
+for suite in certification propose_results ops_status workflow_safety; do
+  python3 -m unittest discover -s scripts/tests -p "test_${suite}.py"
+done
+
+echo "== Phase 6 end to end: one synthetic season through the whole chain"
+python3 -m unittest discover -s scripts/tests -p "test_phase6_integration.py"
+
 echo "== Backups, snapshots and privacy guards"
 python3 -m unittest discover -s scripts/tests -p "test_backups_*.py"
 

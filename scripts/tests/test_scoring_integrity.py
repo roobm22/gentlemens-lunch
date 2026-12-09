@@ -16,8 +16,10 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from _fixtures import certify  # noqa: E402
 import build  # noqa: E402
 import glcore  # noqa: E402
 import public_archive_lib as pal  # noqa: E402
@@ -59,7 +61,7 @@ def _synthetic_season() -> tuple[dict, dict, dict, dict]:
         "fed_rate": {"status": "final", "value": "4.00%"},
     }
     prices = {"latest": {"^GSPC": 7390.0, "CL=F": 79.0, "BTC-USD": 95000.0, "GC=F": 3600.0}}
-    return season, picks, results, prices
+    return season, picks, certify(results), prices
 
 
 class RateUnitTests(unittest.TestCase):
@@ -211,6 +213,7 @@ class ReviewFlagTests(unittest.TestCase):
         }
         results = {"cup": {"status": "final", "winner": "Ludvig Aberg", "runner_up": "Scottie Scheffler"},
                    "flip": {"status": "final", "answer": "Heads"}}
+        results = certify(results)
         flags = build.flags_for(self._scored(picks, results), {})
         review = [f for f in flags if "Robert to rule" in f]
         self.assertEqual(len(review), 2, flags)

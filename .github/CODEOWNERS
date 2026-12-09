@@ -1,0 +1,18 @@
+# Official results and the gate around them need the certifier (certifiers.json).
+# This binds only if branch protection on main requires review from code owners:
+# docs/candidate-results.md#what-the-gate-does-and-does-not-prevent
+# results.json has a second owner because nobody can approve their own pull request. Who may
+# certify is unchanged: the "Result certification" check still needs the certifier's account.
+seasons/*/results.json @roobm22 @jackheaps98
+certifiers.json @roobm22
+history.json @roobm22
+.github/CODEOWNERS @roobm22
+.github/workflows/ @roobm22
+scripts/certification.py @roobm22
+scripts/certification_check.py @roobm22
+scripts/github_api.py @roobm22
+scripts/glcore.py @roobm22
+scripts/check_publication.py @roobm22
+scripts/public_archive_lib.py @roobm22
+scripts/d1_scoring_bridge.py @roobm22
+scripts/release-checks.sh @roobm22

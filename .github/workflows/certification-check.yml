@@ -1,0 +1,52 @@
+name: Result certification
+
+# A pull request that changes a certified result needs the certifier's account behind it
+# (scripts/certification_check.py). Reads only. It is binding only if branch protection on main
+# requires the "Result certification" check: docs/candidate-results.md.
+
+on:
+  # Any base branch, so stacked pull requests are checked too. No paths filter: a required
+  # check that never starts would block a merge forever.
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+  pull_request_review:
+    types: [submitted, dismissed]
+
+permissions: {}
+
+concurrency:
+  group: certification-${{ github.event.pull_request.number }}-${{ github.event_name }}
+  cancel-in-progress: true
+
+jobs:
+  certification:
+    name: Result certification
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        # The base branch's copy of the check, so a pull request cannot rewrite the one judging it.
+        # (It can still edit this workflow file: CODEOWNERS covers it.)
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted-base
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Check who stands behind changed results
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          gate=trusted-base/scripts/certification_check.py
+          if [ ! -f "$gate" ]; then
+            echo "::notice::The base branch has no certification check yet; running this branch's copy."
+            gate=scripts/certification_check.py
+          fi
+          python3 "$gate"

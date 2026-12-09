@@ -1,6 +1,6 @@
 # Operations runbook
 
-This is the **current, authoritative** procedure for running a Gentlemen’s Lunch season. Older phase documents ([production activation](production-activation-runbook.md), [D1 operations](d1-operations.md)) are historical records of how the system was built; where they disagree, this page wins. Record every lifecycle change, release and recovery in the [operations log](operations-log.md).
+This is the **current, authoritative** procedure for running a Gentlemen’s Lunch season. Robert: [start here](#start-here-running-the-seasons-data). Older phase documents ([production activation](production-activation-runbook.md), [D1 operations](d1-operations.md)) are historical records of how the system was built; where they disagree, this page wins. Record every lifecycle change, release and recovery in the [operations log](operations-log.md).
 
 Commands run from `worker/` unless shown otherwise. Production commands need the named approval **before** they run. Private files (rosters, exports, database copies, keys) stay outside the checkout in `~/.config/gentlemens-lunch/` or another private folder.
 
@@ -8,9 +8,59 @@ Commands run from `worker/` unless shown otherwise. Production commands need the
 
 | Role | Holder | Notes |
 | --- | --- | --- |
-| Commissioner | Robert | Approves rules, reveal, settlement rulings and amendments. Owns the GitHub repository. |
-| Operator | Jack | Owns the Cloudflare account (Worker, D1, zone) and Resend. Runs production commands after approval. |
+| Commissioner | Robert | Approves rules, reveal, settlement rulings and amendments, and [certifies results](candidate-results.md#how-robert-certifies) (account in [`certifiers.json`](../certifiers.json), **to be confirmed**). Owns the GitHub repository. |
+| Operator | Jack | Owns the Cloudflare account (Worker, D1, zone) and Resend. Runs production commands after approval. Reviews proposed results; second code owner of `results.json`, which does not let Jack certify. |
 | Second operator | Robert (not yet verified) | Robert’s Cloudflare access has not been granted or rehearsed. Do not grant or change it without both maintainers’ authorization. |
+
+## Start here: running the season’s data
+
+**Only a result Robert certifies scores points.** Every Phase 6 automation is off until a repository variable is set, none of it certifies, merges or writes a result to `main`, and nothing uses Kalshi. Python commands in this section run from the repository root.
+
+### Routine
+
+| When | Do |
+| --- | --- |
+| Weekly, and after any failed run | Read the [Operations status](#operations-status) issue, or run `python3 scripts/ops_status.py`. Clear “Action needed” |
+| After each event | Read the official source and [certify](#settle-and-score), whether or not anything was proposed |
+| A proposed-result pull request opens | [Review it](candidate-results.md#reviewing-a-proposal), then certify or close it |
+| Before a question settles | Rule on any [open interpretation](open-rule-interpretations.md) that touches it |
+| Before each reveal, settlement and final | [Reveal procedure](publication-and-reveal.md#reveal-procedure); `bash scripts/release-checks.sh` |
+| Each new season | Register every question in [`data_sources.json`](../data_sources.json), extend the market calendars and FOMC dates, add event dates with their sources, re-read the [provider terms](data-sources.md#result-sources-and-terms), confirm the certifier, then [activate](#activate-a-season) |
+
+### How it works
+
+| Topic | In short | Detail |
+| --- | --- | --- |
+| Data-source configuration | [`data_sources.json`](../data_sources.json), edited in a reviewed PR and checked by `python3 scripts/sources.py --check`. It holds secret **names**, never keys | [Registry](data-sources.md#registry) |
+| Refresh schedule | Prices daily at 21:30 UTC; also hourly at :17 only when enabled. GitHub may delay or drop a run | [Market data refresh](#market-data-refresh) |
+| Freshness | Stale after 2 trading hours (stocks, indices, commodities), 2 hours (Bitcoin), 2 business days (fed funds check). A result is overdue 24 hours after its expected finish. A closed market is not stale | [Freshness](data-sources.md#freshness) |
+| Backup price providers | **None is registered**: no free source’s terms clearly allow storing and showing a price. Yahoo is used, then the last valid value. A substitute needs a reviewed registry entry with the same unit and acceptable terms | [Backup providers](data-sources.md#backup-providers) |
+| Provider failures and recovery | The last valid value or report is kept and badged; nothing becomes zero. Deployment continues | [Feed down](#when-the-feed-is-down) · [Result read failures](#read-failures) |
+| Sports schedule and retrieval | A calendar covers all 13 event questions. Seven can be read from third parties once a key is registered; six are manual | [Sports and event results](#sports-and-event-results) · [Calendar](data-sources.md#event-calendar) |
+| Candidate validation | Only a final, unambiguous report from the right season and stage is `valid`. Anything doubtful needs a person | [Candidate rules](data-sources.md#event_statusjson) |
+| Proposed results and certification | A job may open a PR marked `"proposed"`, which scores nothing. Robert writes `"final"` with a certification block | [Candidate and certified results](candidate-results.md) |
+| Official scoring | One scorer ([`glcore.py`](../scripts/glcore.py)) over `results.json`. A `"final"` entry without certification stops builds, deployments and archives | [Settle and score](#settle-and-score) · [Scoring inputs](maintainer-notes.md#scoring-inputs) |
+| Projected standings | On the site, “projected” standings add what the scorer would award on today’s market values (and any result marked `"live"`). They are not official | [README](../README.md#where-to-make-a-change) |
+| Expected points (disabled) | Dormant Market odds sheet (in the Standings leader card) and inline `~pts` / `≥pts` Picks chips (no extra tab): points × chance, e.g. 5 × 0.23 + 3 × 0.14 = 1.57. Only after the reveal | [Plain explanation](expected-points.md) |
+| Market mapping and partial coverage | `market_map.json` names which market is which answer; only reviewed entries count. A winner-only question shows a lower bound outside every total; players are ranked only on 3 or more questions complete for everyone | [Market mapping](data-sources.md#market-mapping) · [Probabilities](data-sources.md#market-probabilities) |
+| Kalshi restrictions | Written permission covers **hourly read-only retrieval only**. Storing, publishing anything derived, showing probabilities and naming Kalshi on the site are not covered, and nothing built retrieves | [Gate 0](phase6-data-automation-plan.md#gate-0-authorization-to-use-the-data) · [To enable or delete](#expected-points-disabled) |
+| Monitoring | One rolling GitHub issue. Editing it notifies nobody, so look | [Operations status](#operations-status) |
+| Deployment and rollback | A merge to `main` deploys the site; a revert PR undoes it. The Worker is released separately | [Deploy and roll back](#deploy-and-roll-back) |
+| Backup and recovery | D1 Time Travel (7 days) for private data; Git and `archive/` for public records | [Backup and recovery](#backup-and-recovery) · [What is archived](backup-and-snapshots.md#6-phase-6-data) |
+
+### Turn something off
+
+Variables are under **Settings → Secrets and variables → Actions → Variables**. Record each change in the [operations log](operations-log.md).
+
+| To stop | Do | Left to clean up |
+| --- | --- | --- |
+| Hourly prices | Delete `PHASE6_HOURLY_PRICES` | Nothing; the daily refresh continues ([note](#enable-or-disable-hourly-refresh)) |
+| Candidate results | Delete `PHASE6_SPORTS_RESULTS` | Stored candidates stay on the site until [removed](#disable) |
+| Result proposals | Delete `PHASE6_RESULT_PROPOSALS` | Close open `results/…` PRs and delete their branches |
+| Operations status | Delete `PHASE6_MONITORING` | Close the issue |
+| One sports provider | Delete its secret and `retrieval` entries | [football-data.org also requires removing its data](#disable) |
+| Anything using Kalshi | In `data_sources.json` keep `retrieval`, `store_history`, `publish_derived`, `publish_raw` and `name_attribution` `false` and `status` `disabled_pending_authorization` (today’s state) | If ever enabled: [disable and delete](#disable-and-delete) |
+| Pick submissions | [Pause](#pause-or-roll-back-submissions) | |
 
 ## Lifecycle at a glance
 
@@ -215,7 +265,7 @@ Checked on GitHub’s documentation on 2026-12-05. **GitHub cron is best effort:
 | --- | --- | --- |
 | Actions minutes | Standard hosted runners are free for public repositories. (Private repositories on the Free plan would draw on included usage.) | [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions) |
 | Delayed or dropped runs | Scheduled runs can be delayed under load, notably at the start of an hour, and some queued jobs dropped | [`schedule` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule) |
-| Inactivity | In a public repository, schedules are disabled after 60 days without repository activity. Whether the bot’s commits count is unverified | same page |
+| Inactivity | In a public repository, schedules are disabled after 60 days without repository activity. During low-activity stretches (for example July–September 2027, when no GL27 sports event settles between Wimbledon and the Ryder Cup) verify under **Actions** that scheduled workflows remain active | same page |
 | Default branch only; shortest interval | 5 minutes | same page |
 | Concurrent jobs | 20 on the Free plan | [Actions limits](https://docs.github.com/en/actions/reference/limits) |
 | Pages deployments | The soft limit of 10 builds per hour does not apply to a custom Actions workflow; other rate limits “may apply” and are not published | [Pages limits](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits) |
@@ -251,12 +301,12 @@ The step writes `seasons/<ID>/event_status.json` and nothing else. The workflow�
 | --- | --- |
 | `result_due` | The event should be over. Read the official source |
 | `overdue` | 24 hours on with no usable candidate. Read the official source; if the event moved, update the registry date in a reviewed PR |
-| `awaiting_certification` | Robert checks the candidate against the official source and, if right, records the result |
+| `awaiting_certification` | Robert checks the candidate against the official source and, if right, [certifies it](candidate-results.md#how-robert-certifies) |
 | `manual_review` | Read the detail before certifying: a spelling, a tie, a moved date or an open interpretation |
 | `postponed`, `cancelled` | Confirm with the organizer. Robert decides whether `results.json` records `"status": "postponed"` or `"cancelled"` ([open interpretation 3](open-rule-interpretations.md)) |
 | `corrected`, `disputed` | Check the official source; certify only what it shows |
 
-Flags appear as warnings and in the run summary. No issue or message is created: nobody is notified unless they read the run (alerting is Phase 6.5, #15).
+Flags appear as warnings and in the run summary. This job creates no issue or message; due, overdue and disputed results also appear in [Operations status](#operations-status) once that is enabled.
 
 ### Read failures
 
@@ -267,6 +317,42 @@ Flags appear as warnings and in the run summary. No issue or message is created:
 1. Delete `PHASE6_SPORTS_RESULTS` or set any other value. No source is read from the next run.
 2. To remove a wrong candidate from the site, replace that event’s entry in `event_status.json` (or set `"events": {}`) in a reviewed PR. While the job is on, the next read would restore what the source says.
 3. To drop a provider, also delete its secret and its `retrieval` entries. For football-data.org, remove its candidates from the site as its terms require.
+
+## Automation gates
+
+Four repository variables, all **off unless set to exactly `true`**, under **Settings → Secrets and variables → Actions → Variables**. Setting or deleting one is a maintainer decision; record it in the [operations log](operations-log.md). Each job also runs only from `main`.
+
+| Variable | Turns on | Before enabling | To disable |
+| --- | --- | --- | --- |
+| `PHASE6_HOURLY_PRICES` | [hourly prices](#market-data-refresh) | see that section | delete it |
+| `PHASE6_SPORTS_RESULTS` | [candidate results](#sports-and-event-results) | see that section | delete it |
+| `PHASE6_RESULT_PROPOSALS` | daily [proposal pull requests](candidate-results.md#reviewing-a-proposal) (22:45 UTC) | `PHASE6_SPORTS_RESULTS` on; **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**; read [what that permits](candidate-results.md#what-the-gate-does-and-does-not-prevent); preferably **Automatically delete head branches** | delete it, then close open `results/…` pull requests and delete their branches |
+| `PHASE6_MONITORING` | the daily [Operations status](#operations-status) report (13:15 UTC) | nothing | delete it, then close the issue |
+
+After enabling, dispatch the workflow from `main` (**Actions → Propose results** or **Operations status → Run workflow**) and read its summary. To see what would be proposed without enabling anything: `python3 scripts/propose_results.py --dry-run`.
+
+The [certification check](candidate-results.md#what-the-gate-does-and-does-not-prevent) has no variable: it runs on every pull request, and branch protection decides whether it blocks.
+
+## Operations status
+
+[`ops_status.py`](../scripts/ops_status.py) writes one report to the run summary and keeps **one issue titled “Operations status”**. Run it by hand with `python3 scripts/ops_status.py` (data only, no network).
+
+- **Action needed:** a person has something to do. **For information:** routine state, such as values stale between daily runs, a partial refresh, a result due within 24 hours, disabled integrations and repository size.
+- The issue is opened the first time something needs action, **rewritten only when the set of actions changes**, and **automatically closed once all actions clear** so the next incident reopens it and sends a fresh GitHub notification to watchers. Pinning is attempted once; pin it by hand if the run says so.
+- GitHub notifies watchers when the issue is opened or reopened, not when its body text is edited while open. Check it, or watch the workflow, as part of the routine; #15 still has no named responder.
+- No email is sent and no contestant is contacted.
+
+| Action | Do |
+| --- | --- |
+| Refresh failed, silent or value old; a market flag | [Market data refresh](#market-data-refresh) |
+| Result overdue, conflicting or needing manual review | Read the official source, then [certify](candidate-results.md#how-robert-certifies) |
+| Pending certification | Review the proposal; Robert certifies |
+| Rate limit or source down | Check the key, quota and provider status ([read failures](#read-failures)) |
+| Workflow failed or disabled | Read the run; re-run or re-enable it under **Actions** |
+| Uncertified result | Fix `results.json`: nothing deploys until then |
+| Data size | Review what grew before changing retention |
+
+Limits: it reads `main`, so in hourly price mode it can lag the deployed values; it judges the last 30 runs of each workflow; and GitHub disables schedules, this one included, after 60 days without repository activity. A failure to read GitHub fails the run and leaves the issue unchanged.
 
 ## Expected points (disabled)
 
@@ -294,10 +380,18 @@ Raw probabilities have no display code; `publish_raw` alone shows nothing. The p
 
 ## Settle and score
 
-1. Enter each outcome in `seasons/<ID>/results.json` with `status`, `date` and `source` after checking the official source. A [candidate](candidate-results.md) is a starting point, never the source. Cancelled or postponed questions use `"status": "cancelled"` / `"postponed"` and score zero everywhere.
+1. Enter each outcome in `seasons/<ID>/results.json` with `status`, `date` and `source` after checking the official source. From GL27 on, a `"final"` entry also needs Robert’s [certification block](candidate-results.md#how-robert-certifies), or the build stops with `UNCERTIFIED_RESULT`. A [candidate or proposal](candidate-results.md) is a starting point, never the source. Cancelled or postponed questions use `"status": "cancelled"` / `"postponed"` and score zero everywhere. To change a certified value, [append a correction](candidate-results.md#correcting-a-certified-result).
 2. Resolve any [open rule interpretation](open-rule-interpretations.md) with Robert before its question settles. Rule changes need a recorded `rule_amendments` entry.
 3. Run `python3 scripts/build.py` from the repository root. Robert rules on every “FLAGS for Robert” line; add an alias only after his ruling.
 4. Run `bash scripts/release-checks.sh`, review the diff and merge.
+
+## Deploy and roll back
+
+**Site.** Merging to `main` builds, runs [`release-checks.sh`](../scripts/release-checks.sh) and deploys `site/` to GitHub Pages ([workflow](../.github/workflows/refresh-and-deploy.yml)); merges touching only docs, `archive/`, `worker/` or some workflow files do not. A failed check stops the release and the previous site stays up. Verify that every job succeeded and open the site.
+
+**Roll back** with a revert PR for the bad merge; it deploys the same way. A manual workflow dispatch fetches new data, so it does not reproduce an old release. In hourly mode, [disable hourly refresh](#enable-or-disable-hourly-refresh) before reverting a price. A rollback cannot unpublish what Git history or a download already holds. [Publishing and recovery](maintainer-notes.md#publishing-and-recovery)
+
+**Worker.** Released and rolled back separately: [below](#release-the-worker) and [Pause or roll back submissions](#pause-or-roll-back-submissions).
 
 ## Release the Worker
 

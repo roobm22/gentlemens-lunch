@@ -10,7 +10,7 @@
       "url": "https://github.com/ranaroussi/yfinance",
       "authentication": {"type": "none"},
       "rate_limit": "unverified",
-      "terms_summary": "Unofficial library. Its README says it is not affiliated with or endorsed by Yahoo and that the API is for personal use only. Yahoo's terms prohibit collecting data by automated means without express prior permission. Feed in use today; the terms need maintainer review.",
+      "terms_summary": "Unofficial library. Its README says it is not affiliated with or endorsed by Yahoo and that the API is for personal use only. Yahoo's terms prohibit collecting data by automated means without express prior permission. Maintainer reviewed and accepted the terms risk on 2026-12-09 (docs/operations-log.md) for interim market display.",
       "terms_url": "https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html",
       "status": "active",
       "interim_only": true,

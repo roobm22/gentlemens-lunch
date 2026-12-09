@@ -1,0 +1,42 @@
+name: Operations status
+
+# One report of what needs an operator (scripts/ops_status.py): the run summary, and one rolling
+# issue rewritten only when the list of actions changes. No email and no contestant contact.
+# Off until a maintainer sets the repository variable PHASE6_MONITORING to "true".
+
+on:
+  schedule:
+    - cron: "15 13 * * *"   # daily, morning in the US
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ops-status
+  cancel-in-progress: false
+
+jobs:
+  report:
+    name: Report operations status
+    if: vars.PHASE6_MONITORING == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Report and keep the issue current
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PHASE6_HOURLY_PRICES: ${{ vars.PHASE6_HOURLY_PRICES == 'true' }}
+          PHASE6_SPORTS_RESULTS: ${{ vars.PHASE6_SPORTS_RESULTS == 'true' }}
+          PHASE6_RESULT_PROPOSALS: ${{ vars.PHASE6_RESULT_PROPOSALS == 'true' }}
+          PHASE6_MONITORING: ${{ vars.PHASE6_MONITORING == 'true' }}
+        run: python3 scripts/ops_status.py --publish

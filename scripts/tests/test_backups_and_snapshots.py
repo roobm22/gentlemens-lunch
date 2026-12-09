@@ -28,14 +28,14 @@ import glcore
 import monthly_backup
 import public_archive_lib as pal
 import weekly_snapshot
-from _fixtures import reset_season_to_prereveal
+from _fixtures import certify, reset_season_to_prereveal
 
 
 def _copy_minimal_repo(tmp_dir: Path) -> Path:
     """Create an isolated temporary repository copy for synthetic mutation tests."""
     root = tmp_dir / "repo"
     root.mkdir(parents=True, exist_ok=True)
-    for fname in ("players.json", "aliases.json", "history.json"):
+    for fname in ("players.json", "aliases.json", "history.json", "certifiers.json"):
         shutil.copy2(REPO_ROOT / fname, root / fname)
     shutil.copytree(REPO_ROOT / "seasons", root / "seasons")
     shutil.copytree(REPO_ROOT / "site" / "data", root / "site" / "data")
@@ -279,6 +279,7 @@ class TestWeeklyStandingsSnapshots(unittest.TestCase):
                 "ryder_cup": {"status": "postponed", "note": "Synthetic postponement test"},
                 "oil": {"status": "cancelled", "note": "Cancelled market category must score 0"},
             }
+            week1_results = certify(week1_results)
             (gl27_dir / "results.json").write_text(json.dumps(week1_results, indent=2), encoding="utf-8")
 
             week1_prices = {
@@ -359,6 +360,7 @@ class TestWeeklyStandingsSnapshots(unittest.TestCase):
                 "super_bowl": {"status": "final", "winner": "Buffalo Bills", "runner_up": "Detroit Lions", "date": "2027-02-14", "score": "27-24", "source": "synthetic"},
                 "sb_coin_flip": {"status": "final", "answer": "Tails", "date": "2027-02-14", "source": "synthetic"},
             }
+            week2_results = certify(week2_results)
             (gl27_dir / "results.json").write_text(json.dumps(week2_results, indent=2), encoding="utf-8")
             week2_prices = {
                 "as_of": "2027-02-09T21:35:00Z",  # > 84h stale relative to Feb 14 evening!
@@ -552,8 +554,10 @@ class TestWorkflowConfiguration(unittest.TestCase):
             self.assertIn("cancel-in-progress: false", wf)
             # Never override reserved GITHUB_REF_NAME with github.ref (runtime value is 'main', not 'refs/heads/main')
             self.assertNotIn("GITHUB_REF_NAME:", wf)
-            self.assertIn("WORKFLOW_REF: ${{ github.ref }}", wf)
-            self.assertIn('"$WORKFLOW_REF" != "refs/heads/main"', wf)
+            # Dry-run runs in a separate read-only job; write job is gated on refs/heads/main at job level.
+            self.assertIn("if: github.ref != 'refs/heads/main' || inputs.dry_run == true", wf)
+            self.assertIn("if: github.ref == 'refs/heads/main' && inputs.dry_run != true", wf)
+            self.assertIn("persist-credentials: false", wf)
 
         self.assertIn("--provenance manual", weekly_wf)
         self.assertIn('cron: "0 3 1 * *"', monthly_wf)
