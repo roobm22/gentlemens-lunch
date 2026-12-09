@@ -12,6 +12,10 @@ Use a feature branch and a pull request. A direct push to `main` requires specif
 
 Update the relevant docs for changes to user workflows, submissions, participant access, deadlines, pick publication, scoring, ties, historical results, input/output formats, build commands, Actions, release or rollback. If the change has no documentation impact, say so in the PR description.
 
+## Writing for contestants
+
+Previews, recaps, reviews, championship announcements and other messages to contestants follow the [editorial style guide](docs/editorial/STYLE_GUIDE.md) and its five-stage [workflow](docs/editorial/EDITORIAL_WORKFLOW.md). Agents load the `gl-editorial` skill from `.agents/skills/` (Codex, Antigravity) or `.claude/skills/` (Claude Code). Drafts stay in the ignored `drafts/` directory.
+
 ## Decisions that need explicit maintainer authorization
 
 Obtain authorization before changing official results or historical champions, access to private responses, publication policy, hosting or DNS, repository access or production credentials, or before publishing unreleased predictions. Record the authorized scope and decision without including private evidence in the public PR.
