@@ -241,6 +241,7 @@ class FakeIssues:
     def __init__(self):
         self.issues: list[dict] = []
         self.requests: list[tuple[str, str]] = []
+        self.comments: list[tuple[int, str]] = []
         self.pin_fails = False
 
     def __call__(self, request, timeout):
@@ -254,6 +255,9 @@ class FakeIssues:
         elif method == "GET":
             self.query = dict(urllib.parse.parse_qsl(url.query))
             answer = self.issues
+        elif method == "POST" and url.path.endswith("/comments"):
+            self.comments.append((int(url.path.split("/")[-2]), body["body"]))
+            answer = {"id": len(self.comments)}
         elif method == "POST":
             answer = {"number": len(self.issues) + 1, "node_id": "N1", "state": "open", **body}
             self.issues.append(answer)
@@ -313,7 +317,8 @@ class TestRollingIssue(unittest.TestCase):
 
     def test_the_job_can_only_read_and_write_issues(self):
         for method, path in (("PUT", "/pulls/1/merge"), ("POST", "/pulls"), ("PUT", "/contents/x"),
-                             ("DELETE", "/issues/1"), ("POST", "/issues/1/comments"), ("POST", "/git/refs")):
+                             ("DELETE", "/issues/1"), ("PATCH", "/issues/comments/1"),
+                             ("POST", "/issues/1/comments/2"), ("POST", "/git/refs")):
             with self.assertRaises(github_api.Refused):
                 self.issues.api.request(method, path, {})
         actions = ops.Actions("o/n", "t", opener=self.github)
@@ -321,6 +326,55 @@ class TestRollingIssue(unittest.TestCase):
             actions.api.request("POST", "/actions/workflows/worker-ci.yml/runs", {})
         self.assertEqual(self.github.requests, [])
         self.assertNotIn("merge", github_api.PIN.lower())
+
+    def mention(self, *items):
+        return ops.publish(self.issues, list(items), ops.issue_body("report", list(items)), ["roobm22"])
+
+    def test_a_result_mentions_the_certifier_once_when_it_first_needs_them(self):
+        certify_item = ops.action("Results", "certify:GL99:bowl", "GL99 `bowl`: pending Robert's certification.")
+        other = ops.action("Workflows", "failed:x", "x failed")
+        self.assertEqual(self.mention(other), "opened and pinned issue #1")
+        self.assertEqual(self.github.comments, [])
+        self.assertIn("mentioned roobm22 for 1 result(s)", self.mention(other, certify_item))
+        number, text = self.github.comments[0]
+        self.assertEqual(number, 1)
+        self.assertTrue(text.startswith("@roobm22: a result needs you."))
+        self.assertIn("- GL99 `bowl`: pending Robert's certification.", text)
+        self.assertIn("#how-robert-certifies", text)
+        # Same result, other actions come and go: no second mention.
+        self.mention(certify_item)
+        self.mention(certify_item, ops.action("t", "y", "y"))
+        self.assertEqual(len(self.github.comments), 1)
+        # A second result mentions only the new one.
+        review = ops.action("Results", "review:GL99:other", "GL99 `other`: manual review, no proposal.")
+        self.mention(certify_item, review)
+        self.assertEqual(len(self.github.comments), 2)
+        self.assertNotIn("`bowl`", self.github.comments[1][1])
+        # Cleared, then back: mentioned again, on the reopened issue.
+        self.assertEqual(self.mention(), "closed issue #1")
+        self.mention(certify_item)
+        self.assertEqual(len(self.github.comments), 3)
+        self.assertEqual(self.github.issues[0]["state"], "open")
+
+    def test_operator_actions_and_information_do_not_mention_the_certifier(self):
+        self.mention(ops.action("Results", "rate-limit:GL99:bowl", "quota"),
+                     ops.action("Results", "source-down:GL99:bowl", "down"),
+                     ops.info("Results", "due:GL99:bowl", "due soon"))
+        self.assertEqual(self.github.comments, [])
+
+    def test_without_certifiers_nobody_is_mentioned(self):
+        item = ops.action("Results", "overdue:GL99:bowl", "overdue")
+        ops.publish(self.issues, [item], ops.issue_body("report", [item]), [])
+        self.assertEqual(self.github.comments, [])
+
+    def test_an_issue_from_before_notifications_mentions_once_then_records_it(self):
+        item = ops.action("Results", "conflict:GL99:bowl", "reports disagree")
+        old = ops.issue_body("report", [item]).split("<!-- gl-ops-status notified=")[0]
+        self.github.issues.append({"number": 1, "title": "Operations status", "body": old, "state": "open"})
+        self.assertIn("issue #1 unchanged; mentioned roobm22", self.mention(item))
+        self.assertIn("notified=conflict:GL99:bowl", self.github.issues[0]["body"])
+        self.mention(item)
+        self.assertEqual(len(self.github.comments), 1)
 
     def test_publishing_needs_main(self):
         with mock.patch.dict(ops.os.environ, {"GITHUB_REF": "refs/pull/1/merge", "GITHUB_TOKEN": "t",

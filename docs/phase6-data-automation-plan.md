@@ -246,7 +246,7 @@ Not built. No migration or cron exists.
 
 **Differs from the plan, or left:**
 
-- The alert path is one GitHub issue. #15 still needs a named responder, and editing the issue notifies nobody.
+- The alert path is one GitHub issue. #15 still needs a named responder, and editing the issue notifies nobody. Results that need Robert @mention him in a comment, and result pull requests request his review ([How Robert hears about a result](candidate-results.md#how-robert-hears-about-a-result)).
 - The pull request check is not binding until branch protection requires it (#13).
 - Free-text questions and events with open notes are never proposed; they are certified by hand.
 
