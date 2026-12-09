@@ -44,13 +44,19 @@ export type PredictionAnswer =
   | { readonly kind: "date"; readonly value: string }
   | { readonly kind: "ranking"; readonly order: readonly string[] };
 
-export type PredictionActionKind = "submit" | "revise" | "withdraw" | "admin_repair";
+export type PredictionActionKind =
+  | "submit"
+  | "revise"
+  | "withdraw"
+  | "admin_repair"
+  | "admin_submit";
 
 export type AuditActionType =
   | "prediction.submitted"
   | "prediction.revised"
   | "prediction.withdrawn"
   | "prediction.admin_repaired"
+  | "prediction.admin_submitted"
   | "competition.lifecycle_changed";
 
 export interface UserRecord {

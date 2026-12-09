@@ -6,6 +6,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { verifyCompetitionAuditChain } from "./_audit-chain.mjs";
 import { assertProductionWriteAuthorized, executeSqlScript } from "./_db-cli.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -786,6 +787,113 @@ function main() {
     assert.equal(privExport.picks.mike.mlb_opening, "2027-03-25");
     assert.equal(privExport.picks.bob.sp500, null);
 
+    // 10. Migration 0007 upgrade on a populated DB (including a v2 revision!) + audited operator manual entry CLI
+    nativeWrite(dbPath, exportCompId, "mike", "sp500", { kind: "number", value: 7600 }, "2026-12-02T18:32:00.000Z");
+    const remainingMigrations = [
+      "0004_participant_invitations.sql",
+      "0005_invitation_delivery.sql",
+      "0006_invitation_reissue.sql",
+      "0007_operator_manual_entry.sql",
+    ]
+      .map((name) => fs.readFileSync(path.join(WORKER_DIR, "migrations", name), "utf8"))
+      .join("\n");
+    execFileSync("sqlite3", ["-bail", dbPath], {
+      input: `PRAGMA foreign_keys=ON;\nBEGIN IMMEDIATE;\n${remainingMigrations}\nCOMMIT;\n`,
+      encoding: "utf8",
+    });
+    const fkErrors = execFileSync("sqlite3", [dbPath, "PRAGMA foreign_key_check;"], { encoding: "utf8" }).trim();
+    assert.equal(fkErrors, "", "migration 0007 must leave zero foreign key errors");
+    assert.deepEqual(
+      verifyCompetitionAuditChain({ target: "sqlite", sqlitePath: dbPath }, exportCompId),
+      [],
+      "migration 0007 must preserve existing audit chain and predictions verbatim",
+    );
+
+    const manualFile = path.join(tmpDir, "bob-manual-picks.private.json");
+    const manualPayload = {
+      competitionId: exportCompId,
+      participantId: "bob",
+      approvedBy: "Synthetic Commissioner",
+      reason: "Paper ballot entered on behalf of Bob per commissioner approval",
+      evidenceRef: "approved-by:SyntheticCommissioner;source:paper-ballot-2026-12-08",
+      idempotencyKey: "manual-synth-bob-v1",
+      submissions: [
+        { questionId: "cfp", answer: { kind: "text", value: "Synthetic State" } },
+        { questionId: "super_bowl", answer: { kind: "text", value: "Arizona Cardinals" } },
+        { questionId: "sp500", answer: { kind: "number", value: 5555 } },
+        { questionId: "mag7", answer: { kind: "ranking", order: ["AAPL", "AMZN", "GOOG", "META", "MSFT", "NVDA", "TSLA"] } },
+        { questionId: "mlb_opening", answer: { kind: "date", value: "2027-04-01" } },
+        { questionId: "scotus", answer: { kind: "text", value: "No" } },
+      ],
+    };
+    fs.writeFileSync(manualFile, JSON.stringify(manualPayload, null, 2), { mode: 0o600 });
+
+    // Reject file inside repo
+    const badManualInRepo = path.join(REPO_ROOT, "worker/bad-manual.json");
+    const inRepoErr = runNodeExpectFailure("scripts/submit-manual-picks.mjs", [
+      "--file", badManualInRepo, "--actor", "jack", "--sqlite", dbPath,
+    ]);
+    assert(inRepoErr.includes("PRIVACY_VIOLATION"));
+
+    // Reject self-entry and non-admin actor
+    const selfErr = runNodeExpectFailure("scripts/submit-manual-picks.mjs", [
+      "--file", manualFile, "--actor", "bob", "--sqlite", dbPath,
+    ]);
+    assert(selfErr.includes("UNAUTHORIZED"));
+    const nonAdminErr = runNodeExpectFailure("scripts/submit-manual-picks.mjs", [
+      "--file", manualFile, "--actor", "mike", "--sqlite", dbPath,
+    ]);
+    assert(nonAdminErr.includes("UNAUTHORIZED"));
+
+    // Dry-run succeeds without writing and never leaks pick values
+    const manualDryRaw = runNode("scripts/submit-manual-picks.mjs", [
+      "--file", manualFile, "--actor", "jack", "--sqlite", dbPath,
+    ]);
+    assert(!manualDryRaw.includes("Synthetic State") && !manualDryRaw.includes("5555"));
+    const manualDry = JSON.parse(manualDryRaw);
+    assert.equal(manualDry.mode, "dry-run");
+    assert.equal(manualDry.record.questionCount, 6);
+
+    // Move competition to locked (post-cutoff) and apply manual entry
+    execFileSync("sqlite3", [
+      dbPath,
+      `UPDATE competitions SET lifecycle_state = 'locked' WHERE id = '${exportCompId}';`,
+    ]);
+    const manualApplied = JSON.parse(
+      runNode("scripts/submit-manual-picks.mjs", [
+        "--file", manualFile, "--actor", "jack", "--sqlite", dbPath, "--apply",
+      ]),
+    );
+    assert.equal(manualApplied.mode, "applied");
+    assert.equal(manualApplied.verified.auditChainValid, true);
+    assert.equal(manualApplied.verified.participantEffectiveCount, 6);
+
+    // Idempotent replay succeeds cleanly without duplicating
+    const manualReplay = JSON.parse(
+      runNode("scripts/submit-manual-picks.mjs", [
+        "--file", manualFile, "--actor", "jack", "--sqlite", dbPath, "--apply",
+      ]),
+    );
+    assert.equal(manualReplay.mode, "replayed");
+
+    // Reject overwriting existing prediction with a new idempotency key
+    const manualDupErr = runNodeExpectFailure("scripts/submit-manual-picks.mjs", [
+      "--file", manualFile, "--actor", "jack", "--idempotency-key", "manual-synth-bob-v2", "--sqlite", dbPath, "--apply",
+    ]);
+    assert(manualDupErr.includes("EXISTING_PREDICTION"));
+
+    // Verify private-provisional export includes Bob's manually entered picks verbatim
+    const privExportAfterPath = path.join(tmpDir, "private-provisional-after-manual.json");
+    runNode("scripts/export-scoring-input.mjs", [
+      "--competition", exportCompId, "--mode", "private-provisional", "--sqlite", dbPath, "--out", privExportAfterPath,
+    ]);
+    const privExportAfter = JSON.parse(fs.readFileSync(privExportAfterPath, "utf8"));
+    assert.equal(privExportAfter.picks.bob.cfp, "Synthetic State");
+    assert.equal(privExportAfter.picks.bob.sp500, 5555);
+    assert.equal(privExportAfter.picks.bob.mag7, "AAPL,AMZN,GOOG,META,MSFT,NVDA,TSLA");
+    assert.equal(privExportAfter.picks.bob.mlb_opening, "2027-04-01");
+    assert.equal(privExportAfter.picks.mike.sp500, 7600);
+
     process.stdout.write(
       JSON.stringify({
         ok: true,
@@ -803,6 +911,7 @@ function main() {
           "health_check_and_retention_pruning",
           "production_time_travel_and_manifest_gate",
           "d1_scoring_export_boundary",
+          "migration_0007_and_operator_manual_entry_cli",
         ],
       }) + "\n",
     );

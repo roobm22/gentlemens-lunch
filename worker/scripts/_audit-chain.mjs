@@ -5,6 +5,14 @@
 import crypto from "node:crypto";
 import { canonicalJson, querySqlRows } from "./_db-cli.mjs";
 
+const EXPECTED_ACTION_KIND = {
+  "prediction.submitted": "submit",
+  "prediction.revised": "revise",
+  "prediction.withdrawn": "withdraw",
+  "prediction.admin_repaired": "admin_repair",
+  "prediction.admin_submitted": "admin_submit",
+};
+
 function sha256Hex(strOrBuf) {
   return crypto.createHash("sha256").update(strOrBuf).digest("hex");
 }
@@ -87,10 +95,12 @@ export function verifyCompetitionAuditChain(targetConfig, competitionId, externa
         errors.push(`Missing prediction_versions row '${row.new_version_id}'`);
       } else {
         matchedVersionIds.add(pv.id);
+        const expectedKind = EXPECTED_ACTION_KIND[row.action_type];
         if (
           pv.audit_event_id !== row.id ||
           pv.value_json !== row.after_value_json ||
-          pv.identity_assurance !== row.identity_assurance
+          pv.identity_assurance !== row.identity_assurance ||
+          (expectedKind && pv.action_kind !== expectedKind)
         ) {
           errors.push(`prediction_versions '${pv.id}' diverges from audit_events '${row.id}'`);
         }

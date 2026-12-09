@@ -95,6 +95,7 @@ const EXPECTED_ACTION_KIND_BY_EVENT: Readonly<
   "prediction.revised": "revise",
   "prediction.withdrawn": "withdraw",
   "prediction.admin_repaired": "admin_repair",
+  "prediction.admin_submitted": "admin_submit",
 };
 
 function isValidRoleAssurancePair(role: ActorRole, assurance: IdentityAssurance): boolean {
