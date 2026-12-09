@@ -2,10 +2,18 @@
   "id": "GL27",
   "year": 2027,
   "title": "Gentlemen's Lunch 2027",
-  "status": "planning",
+  "status": "revealed",
   "picks_made_at": "Big Thanksgiving 2026",
   "picks_open": "2026-11-26",
   "picks_close": "2026-12-09T00:00:00-05:00",
+  "reveals_at": "2026-12-09T05:44:00Z",
+  "reveal_authorization": {
+    "approved_by": "Robert",
+    "approved_at": "2026-12-09T05:44:00Z",
+    "scope": "season",
+    "source_effective_set_sha256": "6a1f0f38671169abbbf33a4f0e29071a5776c619744610b78140a2bfe3ca1c30",
+    "source_exported_at": "2026-12-09T05:44:06.058Z"
+  },
   "settlement_date": "2027-12-23",
   "settlement_holiday": "Big Christmas 2027",
   "players": [

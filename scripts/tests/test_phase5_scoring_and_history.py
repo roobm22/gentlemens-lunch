@@ -99,7 +99,7 @@ class TestHistoricalWebsiteIntegration(unittest.TestCase):
     def test_site_data_index_and_published_champions(self) -> None:
         site_data = REPO_ROOT / "site" / "data"
         idx = json.loads((site_data / "index.json").read_text(encoding="utf-8"))
-        self.assertEqual(idx["active"], "GL26")
+        self.assertEqual(idx["active"], "GL27")
         season_ids = [s["id"] for s in idx["seasons"]]
         expected_ids = [
             "GL27", "GL26", "GL25", "GL24", "GL23", "GL22",
