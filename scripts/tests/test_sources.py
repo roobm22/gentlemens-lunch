@@ -21,6 +21,12 @@ import glcore  # noqa: E402
 import observations  # noqa: E402
 import sources  # noqa: E402
 
+SETTINGS_BLOCK = {
+    "max_spread": 0.05, "min_volume": 100, "min_open_interest": 100, "stale_after_hours": 3,
+    "expire_after_hours": 24, "observation_window_minutes": 60, "event_sum_per_place": [0.90, 1.20],
+    "runner_up_tolerance": 0.02, "min_comparable_questions": 3,
+}
+
 NOW = dt.datetime(2027, 3, 2, 15, 0, tzinfo=dt.timezone.utc)
 FEED = observations.PRICES_PROVIDER  # the synthetic registry's interim feed
 
@@ -122,6 +128,54 @@ class TestRealRegistry(unittest.TestCase):
         self.assertTrue(self.reg["instruments"]["bitcoin_usd"]["unresolved"])
         self.assertIsNone(self.reg["events"]["gl27_scotus"]["official_provider"])
         self.assertEqual(self.reg["providers"]["kalshi"]["status"], "disabled_pending_authorization")
+
+    def test_every_kalshi_use_is_off(self):
+        # Turning one on needs new written permission, a maintainer's decision and an edit here.
+        provider = self.reg["providers"]["kalshi"]
+        for use in ("retrieval", "store_history", "publish_derived", "publish_raw", "name_attribution"):
+            self.assertIs(provider["data_use"][use], False, use)
+        self.assertIn("operations-log.md, 2026-12-04", provider["data_use"]["reference"])
+        self.assertFalse(any(sources.data_use(self.reg, "kalshi").values()))
+        self.assertEqual(self.reg["probability"]["provider"], "kalshi")
+
+
+class TestDataUse(RegistryCase):
+    def setUp(self):
+        super().setUp()
+        self.reg["providers"]["feedx"] = _provider(data_use={
+            **{use: False for use in sources.DATA_USES}, "reference": "Synthetic."})
+        self.node = self.reg["providers"]["feedx"]["data_use"]
+        self.reg["probability"] = {"provider": "feedx", **SETTINGS_BLOCK}
+
+    def test_valid(self):
+        self.assertEqual(self.errors(), [])
+
+    def test_a_use_cannot_be_on_while_disabled(self):
+        self.reg["providers"]["feedx"]["status"] = "disabled_pending_authorization"
+        self.node["publish_derived"] = True
+        self.assertRejected("cannot be true while the provider is disabled_pending_authorization")
+        self.assertFalse(sources.data_use(self.reg, "feedx")["publish_derived"])
+
+    def test_flags_are_explicit_booleans(self):
+        self.node["publish_raw"] = "yes"
+        self.assertRejected("publish_raw: must be true or false")
+        self.assertFalse(sources.data_use(self.reg, "feedx")["publish_raw"])
+        del self.node["publish_raw"]
+        self.assertRejected("missing required field(s): publish_raw")
+
+    def test_effective_uses_fail_closed(self):
+        self.node["publish_derived"] = True
+        self.assertTrue(sources.data_use(self.reg, "feedx")["publish_derived"])
+        for registry_, provider in ((None, "feedx"), ({}, "feedx"), (self.reg, "nobody"), (self.reg, "exchange")):
+            self.assertFalse(any(sources.data_use(registry_, provider).values()))
+
+    def test_probability_block(self):
+        self.reg["probability"]["max_spread"] = -1
+        self.assertRejected("probability.max_spread")
+        self.reg["probability"] = {"provider": "nobody", **SETTINGS_BLOCK}
+        self.assertRejected("probability.provider: unknown provider")
+        self.reg["probability"] = {"provider": "exchange", **SETTINGS_BLOCK}
+        self.assertRejected("needs a data_use block")
 
 
 class TestRejections(RegistryCase):

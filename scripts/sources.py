@@ -20,6 +20,7 @@ from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import glcore
+import probabilities
 
 REGISTRY_NAME = "data_sources.json"
 UNVERIFIED = "unverified"
@@ -28,6 +29,9 @@ ASSET_CLASSES = ("equity", "index", "commodity_future", "crypto", "policy_rate",
 ROLES = ("primary", "backup", "backup_candidate")
 # not_permitted: terms reviewed and they do not allow our use. unverified: terms not confirmed.
 STATUSES = ("active", "candidate", "disabled_pending_authorization", "manual_reference", "not_permitted", "unverified")
+# What a provider's written permission lets us do with its data. Absent or false means no.
+DATA_USES = ("retrieval", "store_history", "publish_derived", "publish_raw", "name_attribution")
+DISABLED = "disabled_pending_authorization"
 # substitute: may replace a failed primary. informational_only: may be shown or cross-checked, never
 # replaces it. not_used: recorded decision only; never requested.
 COMPATIBILITY = ("substitute", "informational_only", "not_used")
@@ -42,9 +46,10 @@ CATEGORY_UNITS = {"index": ("index_points",), "usd": ("usd", "usd_per_troy_ounce
                   "rate": ("percent",)}
 
 TOP_FIELDS = ({"schema_version", "seasons", "providers", "instruments", "events", "calendars"},
-              {"_comment", "terms_checked_on", "anomaly", "fomc_decision_dates", "backup_research"})
+              {"_comment", "terms_checked_on", "anomaly", "fomc_decision_dates", "backup_research",
+               "probability"})
 PROVIDER_FIELDS = ({"name", "url", "authentication", "rate_limit", "terms_summary", "terms_url", "status"},
-                   {"interim_only", "label"})
+                   {"interim_only", "label", "data_use"})
 INSTRUMENT_FIELDS = ({"symbol", "asset_class", "unit", "sources", "observation", "timezone", "calendar",
                       "refresh_target", "freshness", "settlement"}, {"season_categories", "unresolved", "provider_name"})
 SOURCE_FIELDS = ({"provider", "id", "role", "unit"},
@@ -94,6 +99,15 @@ def load_registry(path: Path | None = None) -> dict[str, Any]:
     if not isinstance(data, dict):
         raise RegistryError(f"{path.name}: expected a JSON object")
     return data
+
+
+def data_use(registry: dict[str, Any] | None, provider_id: Any) -> dict[str, bool]:
+    """The uses a provider's data may be put to. Fails closed: a missing registry, provider or flag,
+    anything but a literal true, or a provider still disabled pending authorization all mean no."""
+    provider = ((registry or {}).get("providers") or {}).get(provider_id) or {}
+    flags = provider.get("data_use") or {}
+    enabled = provider.get("status") != DISABLED
+    return {use: enabled and flags.get(use) is True for use in DATA_USES}
 
 
 def series_of(instrument: dict[str, Any]) -> str:
@@ -224,7 +238,7 @@ def _provider_ref(pid: Any, providers: dict, where: str, errors: list[str]) -> d
     if not isinstance(provider, dict):
         errors.append(f"{where}: unknown provider '{pid}'")
         return {}
-    if provider.get("status") == "disabled_pending_authorization":
+    if provider.get("status") == DISABLED:
         errors.append(f"{where}: provider '{pid}' is disabled pending authorization")
     return provider
 
@@ -238,6 +252,8 @@ def _check_provider(pid: str, provider: Any, errors: list[str]) -> None:
         value = provider[field]
         if not (str(value).startswith("https://") or (field == "terms_url" and value == UNVERIFIED)):
             errors.append(f"{where}.{field}: must be an https URL")
+    if "data_use" in provider:
+        _check_data_use(provider, f"{where}.data_use", errors)
     auth = provider["authentication"]
     if not isinstance(auth, dict):
         errors.append(f"{where}.authentication: expected an object")
@@ -248,6 +264,27 @@ def _check_provider(pid: str, provider: Any, errors: list[str]) -> None:
         errors.append(f"{where}.authentication: unknown field(s): {', '.join(sorted(set(auth) - allowed))}")
     if auth.get("type") == "free_api_key" and not ENV_NAME.match(str(auth.get("secret_name") or "")):
         errors.append(f"{where}.authentication.secret_name: name the environment variable or secret")
+
+
+def _check_data_use(provider: dict, where: str, errors: list[str]) -> None:
+    """Every use is spelled out, and none is on while the provider is disabled."""
+    node = provider["data_use"]
+    if not _fields(node, (set(DATA_USES) | {"reference"}, set()), where, errors):
+        return
+    for use in DATA_USES:
+        if not isinstance(node[use], bool):
+            errors.append(f"{where}.{use}: must be true or false")
+        elif node[use] and provider.get("status") == DISABLED:
+            errors.append(f"{where}.{use}: cannot be true while the provider is {DISABLED}")
+
+
+def _check_probability(block: Any, providers: dict, errors: list[str]) -> None:
+    errors.extend(f"probability{problem}" for problem in probabilities.settings_problems(block))
+    pid = block.get("provider") if isinstance(block, dict) else None
+    if not isinstance(providers.get(pid) if isinstance(pid, str) else None, dict):
+        errors.append(f"probability.provider: unknown provider '{pid}'")
+    elif "data_use" not in providers[pid]:
+        errors.append(f"probability.provider: '{pid}' needs a data_use block")
 
 
 def _check_instrument(iid: str, inst: Any, providers: dict, errors: list[str]) -> None:
@@ -462,6 +499,8 @@ def validate(registry: dict[str, Any], seasons: dict[str, dict]) -> list[str]:
             errors.append(f"events.{eid}: duplicate of {categories[key]} ({key[0]}/{key[1]})")
         categories[key] = eid
     _check_calendars(registry["calendars"], instruments, errors)
+    if "probability" in registry:
+        _check_probability(registry["probability"], providers, errors)
     for i, entry in enumerate(registry.get("backup_research") or []):
         where = f"backup_research[{i}]"
         if not isinstance(entry, dict) or not all(entry.get(k) for k in ("provider", "covers", "verdict", "reason")):

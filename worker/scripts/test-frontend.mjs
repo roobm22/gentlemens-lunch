@@ -303,7 +303,169 @@ async function checkMarketsFreshness() {
   assert.doesNotMatch(daily.html, /once an hour/);
 }
 
+// Market odds outlook sheet & Picks chips (Phase 6.3). All data here is synthetic; the real build publishes none.
+async function runProjectionsPage({ advertised = true, status = "active", expiresIn = 20, hash = "#standings", extra = {} } = {}) {
+  const hours = (n) => new Date(Date.now() + n * 3600e3).toISOString();
+  const cat = (id, name) => ({ id, name, group: "Sports", type: "winner_runnerup", points: [5, 3], status: "pending",
+    result: {}, picks: { p1: "Ants", p2: "Bees" }, points_awarded: {}, detail: {}, market: {} });
+  const season = {
+    generated_at: hours(-1), ...(advertised ? { projections_file: "data/GL99-projections.json" } : {}),
+    season: { id: "GL99", year: 2027, status, settlement_date: "2027-12-23", picks_close: "2026-11-01T05:00:00Z", players: ["p1", "p2"] },
+    players: [{ id: "p1", name: "Synthetic One" }, { id: "p2", name: "Synthetic Two" }],
+    categories: [cat("full", "Full Cup"), cat("part", "Part Cup"), cat("wait", "Waiting Cup"), cat("none", "Thin Cup")],
+    standings_current: [{ player: "p1", points: 3, rank: 1 }, { player: "p2", points: 0, rank: 2 }],
+    standings_projected: [{ player: "p1", points: 3, rank: 1 }, { player: "p2", points: 0, rank: 2 }],
+    champions: [], market_caps: {}, today: {},
+  };
+  const rows = (full) => [{ id: "full", state: "full", expected: full, flags: ["stale"] },
+    { id: "part", state: "partial", lower_bound: 1.15, unavailable_state: "missing_market", flags: ["eliminated_per_market"] },
+    { id: "wait", state: "awaiting_certification" },
+    { id: "none", state: "unavailable", unavailable_state: "wide_spread" }];
+  const entry = (player, actual, full, rank) => ({ player, actual, expected_remaining: full, projected_total: actual + full,
+    rank, covered_questions: 1, unsettled_questions: 4, oldest_observation: hours(-4), warnings: ["Some prices are stale."], questions: rows(full) });
+  const projections = {
+    season: "GL99", ranked: true, rank_note: "Ranked on 1 unsettled question(s).", covered_questions: ["full"],
+    unsettled_questions: ["full", "part", "wait", "none"], oldest_observation: hours(-4), stale_after: hours(-1),
+    expires_after: hours(expiresIn), warnings: ["Some prices are stale."],
+    excluded_questions: [{ id: "part", name: "Part Cup", states: ["partial"] },
+      { id: "wait", name: "Waiting Cup", states: ["awaiting_certification"] }],
+    players: [entry("p1", 3, 1.5678, 1), entry("p2", 0, 3.5, 2)], ...extra,
+  };
+  const index = { active: "GL99", seasons: [{ id: "GL99", title: "GL99", status }], players: {}, history: [] };
+  const location = { hash };
+  const sheetBody = { innerHTML: "", querySelector: () => null };
+  const elements = {
+    "#season": { options: [], addEventListener() {} },
+    "#tabs": { children: [] },
+    "#sub": {},
+    "#foot": {},
+    "#view": {},
+    "#proj-sheet-body": sheetBody,
+  };
+  const listeners = {};
+  const errors = [];
+  const requests = [];
+  vm.runInNewContext(fs.readFileSync(path.join(SITE_DIR, "app.js"), "utf8"), {
+    location,
+    history: { replaceState: (_state, _title, nextHash) => { location.hash = nextHash; } },
+    window: { addEventListener() {}, scrollTo() {} },
+    document: {
+      addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
+      querySelector: (s) => elements[s] ?? null,
+      querySelectorAll: () => [],
+      body: { classList: { toggle() {} } },
+    },
+    fetch: async (url) => {
+      requests.push(url);
+      const body = url === "data/index.json" ? index : url === "data/GL99.json" ? season : projections;
+      return { ok: true, json: async () => structuredClone(body) };
+    },
+    console: { error: (error) => errors.push(error) },
+  });
+  for (let i = 0; i < 4; i += 1) await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(errors, []);
+  const click = async (dataset, attrs = {}) => {
+    const target = {
+      dataset,
+      closest: () => target,
+      hasAttribute: (name) => Boolean(attrs[name]),
+    };
+    for (const fn of listeners.click || []) await fn({ target, preventDefault() {} });
+  };
+  return {
+    get html() { return elements["#view"].innerHTML; },
+    get sheetBodyHtml() { return sheetBody.innerHTML; },
+    get tabs() { return elements["#tabs"].innerHTML; },
+    get hash() { return location.hash; },
+    requests,
+    click,
+  };
+}
+
+async function checkProjectionsView() {
+  // No Projections tab; old #projections hash falls back to #standings.
+  const routed = await runProjectionsPage({ hash: "#projections" });
+  assert.equal(routed.hash, "#standings");
+  assert.doesNotMatch(routed.tabs, /data-tab="projections"|Projections/i);
+
+  // Standings: leader card trigger pill + native modal sheet with full breakdown.
+  const page = await runProjectionsPage({ hash: "#standings" });
+  assert.equal(page.hash, "#standings");
+  assert.doesNotMatch(page.tabs, /projections/i);
+  assert.match(page.html, /card leader has-odds-trigger/);
+  assert.match(page.html, /data-proj-sheet-open[^>]*>.*Market odds ›/);
+  assert.match(page.html, /<dialog class="team-dialog proj-dialog" id="proj-sheet-dialog"/);
+  assert.match(page.html, /Projection from prediction-market prices: not official; points are awarded only from certified results\./);
+  assert.match(page.html, /Separate from Standings' <b>Projected<\/b>/);
+  assert.match(page.html, /1 of 4 unsettled questions/);
+  assert.match(page.html, /data-sheet-player="p1"[\s\S]*Synthetic One<\/span><\/button><\/td>\s*<td class="num">3<\/td>\s*<td class="num">1\.6<\/td>\s*<td class="num big">4\.6</);
+  assert.doesNotMatch(page.html, /1\.5678|4\.5678/, "fractions are shown with one decimal");
+  assert.match(page.html, /Oldest price used: /);
+  assert.match(page.html, /Some prices are stale\./);
+  assert.doesNotMatch(page.html, /The prices behind these projections are stale\./, "do not duplicate stale warning");
+  assert.match(page.html, /Not in the totals \(2\)[\s\S]*Waiting Cup[\s\S]*awaiting the official result/);
+  assert.doesNotMatch(page.html, /kalshi|Source:/i, "no provider is named without permission");
+
+  // Expanding a player row inside the sheet shows question-by-question breakdown.
+  await page.click({ sheetPlayer: "p1" });
+  assert.match(page.sheetBodyHtml, /≥ 1\.1|≥ 1\.2/);
+  assert.match(page.sheetBodyHtml, /Lower bound from the winner price only · not in the total · uses a market settlement, not an official result/);
+  assert.match(page.sheetBodyHtml, /Awaiting official result/);
+  assert.match(page.sheetBodyHtml, /No estimate: buy and sell prices too far apart/);
+
+  // Uncovered / unranked projections hide totals and include rank_note.
+  const uncovered = await runProjectionsPage({ extra: { covered_questions: [], ranked: false, rank_note: "No ranking: 0 unsettled question(s)." } });
+  assert.match(uncovered.html, /Synthetic One<\/span><\/button><\/td>\s*<td class="num">3<\/td>\s*<td class="num">—<\/td>\s*<td class="num big">—<\/td>/);
+  assert.match(uncovered.html, /No ranking: 0 unsettled question\(s\)\./);
+
+  // Source attribution renders only when source_label is present.
+  const attributed = await runProjectionsPage({ extra: { source_label: "Synthetic Exchange" } });
+  assert.match(attributed.html, /Source: Synthetic Exchange/);
+
+  // Expired projections hide estimates everywhere.
+  const old = await runProjectionsPage({ expiresIn: -1 });
+  assert.match(old.html, /out of date, so estimates are hidden/);
+  assert.doesNotMatch(old.html, />1\.6<|>4\.6<|≥ 1\./);
+
+  // Picks tab: single legend line + inline chips across By category, By player and Full grid.
+  const picksPage = await runProjectionsPage({ hash: "#picks" });
+  assert.equal(picksPage.hash, "#picks");
+  assert.match(picksPage.html, /picks-odds-legend[\s\S]*~pts<\/b> = expected points from market odds · [\s\S]*not official · [\s\S]*data-proj-sheet-open[^>]*>Market odds ›/);
+  assert.match(picksPage.html, /<dialog class="team-dialog proj-dialog" id="proj-sheet-dialog"/);
+  assert.match(picksPage.html, /<span class="proj-chip"[^>]*>~1\.6<\/span>/);
+  assert.match(picksPage.html, /<span class="proj-chip is-partial"[^>]*>≥1\.[12]<\/span>/);
+  assert.doesNotMatch(picksPage.html, /picks-odds-pop|proj-cat-note|proj-player-strip/, "no separate popover, per-card footer or player banner");
+
+  await picksPage.click({ pv: "player" });
+  assert.match(picksPage.html, /<span class="proj-chip"[^>]*>~1\.6<\/span>/);
+  assert.match(picksPage.html, /<span class="proj-chip is-partial"[^>]*>≥1\.[12]<\/span>/);
+
+  await picksPage.click({ pv: "grid" });
+  assert.match(picksPage.html, /<span class="proj-chip"[^>]*>~1\.6<\/span>/);
+  assert.match(picksPage.html, /<span class="proj-chip is-partial"[^>]*>≥1\.[12]<\/span>/);
+  assert.match(picksPage.html, /proj-grid-total[\s\S]*Expected \(market odds · 1\/4\)[\s\S]*\+1\.6[\s\S]*4\.6 total/);
+
+  // Expired projections on Picks hide numbers and show muted chips.
+  const oldPicks = await runProjectionsPage({ hash: "#picks", expiresIn: -1 });
+  assert.match(oldPicks.html, /Market odds are out of date/);
+  assert.match(oldPicks.html, /proj-chip is-muted/);
+  assert.doesNotMatch(oldPicks.html, /~1\.6|≥1\.[12]|\+1\.6/);
+
+  // With projections disabled (not advertised) or in preview, nothing projection-related renders.
+  for (const options of [{ advertised: false }, { status: "planning" }]) {
+    const hiddenStandings = await runProjectionsPage({ ...options, hash: "#projections" });
+    assert.doesNotMatch(hiddenStandings.tabs, /projections/i);
+    assert.equal(hiddenStandings.hash, "#standings");
+    assert.doesNotMatch(hiddenStandings.html, /proj-sheet-dialog|data-proj-sheet-open|Market odds|proj-chip|Expected points/);
+    if (options.advertised === false) assert(!hiddenStandings.requests.some((url) => url.includes("projections")));
+
+    const hiddenPicks = await runProjectionsPage({ ...options, hash: "#picks" });
+    assert.doesNotMatch(hiddenPicks.html, /proj-sheet-dialog|data-proj-sheet-open|picks-odds-legend|proj-chip|proj-grid-total/);
+  }
+}
+
 async function main() {
+  await checkProjectionsView();
   await checkMarketsFreshness();
   await checkHistoricalNavigation();
   await checkActiveRevealedSeason();
@@ -700,6 +862,7 @@ async function main() {
     "active-revealed-season",
           "picks-require-invitation",
           "markets-freshness",
+          "projections-view",
         ],
       },
       null,

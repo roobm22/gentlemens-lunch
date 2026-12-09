@@ -4,6 +4,8 @@
 
 Writes site/data/index.json and site/data/<ID>.json, plus site/data/prices-<ID>.json (a copy of
 the price file of a season that is not final). Never reads private/.
+site/data/<ID>-projections.json is written only when expected_points.site_projection allows it
+(written permission, a revealed season and a probability snapshot) and removed otherwise.
 A file's "generated_at" is when its content last changed: unchanged data leaves
 the file byte-identical, so a rebuild of the same inputs changes nothing.
 Prints a flag report (picks that could not be scored) for Robert to review.
@@ -19,6 +21,7 @@ from glcore import (
     ROOT, SEASONS, answer_review_reason, closest_number, json_text, load_json, save_json, score_season,
 )
 from make_forms import today_values
+import expected_points
 import observations
 import sources
 from public_archive_lib import (
@@ -97,6 +100,20 @@ def add_observations(registry: dict, season: dict, scored: dict) -> None:
             check = ((prices or {}).get("rate_checks") or {}).get(iids[0]) or {}
             cat["market"]["reference_check"] = {
                 **views[0], "value": check.get("value"), "effective_date": check.get("effective_date")}
+
+
+def write_projection(sid: str, season: dict, registry: dict | None, revealed: bool, now: str) -> str | None:
+    """Write or remove a season's projections file. Returns the path the season data advertises."""
+    target = SITE_DATA / f"{sid}-projections.json"
+    projection = (expected_points.site_projection(SEASONS / sid, season, registry,
+                                                  dt.datetime.now(dt.timezone.utc)) if revealed else None)
+    if projection is None:
+        target.unlink(missing_ok=True)
+        return None
+    payload = {"generated_at": now, **projection}
+    assert_public_payload_safe(payload, f"site_data:{sid}-projections")
+    write_site_data(target, payload)
+    return f"data/{sid}-projections.json"
 
 
 def flags_for(scored: dict, players: dict) -> list[str]:
@@ -327,6 +344,9 @@ def main():
             out["prices_refresh"] = scored["prices"]["refresh"]
         if sid in reconciliation_by_season:
             out["historical_reconciliation"] = reconciliation_by_season[sid]
+        projections = write_projection(sid, raw_season, registry, reveal["eligible"], now)
+        if projections:
+            out["projections_file"] = projections
         for ext, key in (("html", "sheet_url"), ("pdf", "sheet_pdf_url")):
             sheet = ROOT / "forms" / sid / f"picks_sheet.{ext}"
             if sheet.exists():  # printable sheet, linked from the next-season preview

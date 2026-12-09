@@ -10,7 +10,8 @@
     ["history", "History"],
     ["rules", "Rules"],
   ];
-  const state = { index: null, data: null, season: null, tab: "standings", picksView: "category", player: null };
+  const state = { index: null, data: null, season: null, tab: "standings", picksView: "category", player: null, sheetPlayer: null };
+  let projSheetTrigger = null;
   const cache = {};
   // Fragments stay off HTTP requests. Remove the link from the address bar before fetching.
   function takeInvitationLink() {
@@ -114,16 +115,29 @@
   const isActive = () => ["active", "revealed", "settling"].includes(state.data.season.status);
   const isPreview = () => state.data.season.status === "planning" || state.data.season.status === "picks_open";
   const isFoundingPartial = () => state.data.season.archive_mode === "founding_partial_archive";
+  const hasProjections = () => Boolean(state.data.projections) && !isPreview();
 
   // ---------------------------------------------------------------- routing
   function readHash() {
     const [tab, season] = location.hash.replace(/^#/, "").split("/");
-    if (TABS.some(([id]) => id === tab)) state.tab = tab;
+    state.tab = TABS.some(([id]) => id === tab) ? tab : "standings";
     if (season) state.season = season;
   }
   function writeHash() {
     const s = state.season === state.index.active ? "" : "/" + state.season;
     history.replaceState(null, "", "#" + state.tab + s);
+  }
+
+  // Only a build that was allowed to publish projections advertises them; without the file, nothing renders.
+  async function fetchProjections(id) {
+    try {
+      const res = await fetch(`data/${id}-projections.json`, { cache: "no-cache" });
+      const parsed = res.ok ? await res.json() : null;
+      return parsed && parsed.season === id ? parsed : null;
+    } catch (err) {
+      console.error(err);
+      return null;
+    }
   }
 
   async function loadSeason(id) {
@@ -132,11 +146,13 @@
       const res = await fetch(`data/${id}.json`, { cache: "no-cache" });
       if (!res.ok) throw new Error(`HTTP ${res.status} loading season ${id}`);
       const parsed = await res.json();
+      if (parsed.projections_file) parsed.projections = await fetchProjections(id);
       if (seq !== loadSeq) return false;
       cache[id] = parsed;
     }
     if (seq !== loadSeq) return false;
     state.data = cache[id];
+    state.sheetPlayer = null;
     if (!state.data.players.some((p) => p.id === state.player)) {
       state.player = null;
     }
@@ -160,8 +176,11 @@
     }
     if (sel.value !== state.season) sel.value = state.season;
     const tabsEl = $("#tabs");
-    if (!tabsEl.children.length) {
-      tabsEl.innerHTML = TABS.map(([id, label]) => `<button class="tab" role="tab" data-tab="${id}" aria-selected="${id === state.tab}">${label}</button>`).join("");
+    const tabs = TABS;
+    const tabKey = tabs.map(([id]) => id).join();
+    if (!tabsEl.children.length || tabsEl.tabKey !== tabKey) {
+      tabsEl.tabKey = tabKey;
+      tabsEl.innerHTML = tabs.map(([id, label]) => `<button class="tab" role="tab" data-tab="${id}" aria-selected="${id === state.tab}">${label}</button>`).join("");
     } else {
       for (const btn of tabsEl.querySelectorAll("[data-tab]")) {
         btn.setAttribute("aria-selected", String(btn.dataset.tab === state.tab));
@@ -183,6 +202,7 @@
   }
 
   function render() {
+    if (!TABS.some(([id]) => id === state.tab)) state.tab = "standings";
     renderShell();
     let view = { standings, picks, schedule, markets, historyTab, rules }[state.tab === "history" ? "historyTab" : state.tab];
     if (isPreview()) {
@@ -1132,7 +1152,15 @@
         : `${tiedText} are tied at ${tb.points}. ${playerName(tb.holder)}, the defending champion, ${active ? "holds the tiebreak" : "keeps the title"}.`;
     }
     const tbNote = tbText ? `<div class="meta" style="margin-top:4px">${esc(tbText)}</div>` : "";
-    const leader = `<div class="card leader">${JACKET}<div><div class="eyebrow">${eyebrow}</div><div class="who">${esc(names)}</div><div class="pts-big">${top[0].points} points</div>${tbNote}</div></div>`;
+    const showOdds = active && hasProjections();
+    const wrapOdds = showOdds && (top.length > 1 || Boolean(tbText));
+    const oddsBtn = showOdds
+      ? `<button type="button" class="quote-btn proj-sheet-trigger" data-proj-sheet-open aria-haspopup="dialog" aria-controls="proj-sheet-dialog" aria-label="Open market odds outlook (not official)"><span class="proj-trigger-pill"><span class="outlook-dot" aria-hidden="true"></span>Market odds ›</span></button>`
+      : "";
+    const leaderContent = `<div class="leader-info"><div class="eyebrow">${eyebrow}</div><div class="who">${esc(names)}</div><div class="pts-big">${top[0].points} points</div>${tbNote}</div>`;
+    const leader = showOdds
+      ? `<div class="card leader has-odds-trigger${wrapOdds ? " is-tied" : ""}">${JACKET}<div class="leader-body">${leaderContent}${oddsBtn}</div></div>`
+      : `<div class="card leader">${JACKET}<div><div class="eyebrow">${eyebrow}</div><div class="who">${esc(names)}</div><div class="pts-big">${top[0].points} points</div>${tbNote}</div></div>`;
 
     const cur = Object.fromEntries(d.standings_current.map((r) => [r.player, r]));
     const proj = Object.fromEntries(d.standings_projected.map((r) => [r.player, r]));
@@ -1158,7 +1186,7 @@
         next = `<h2>Coming up</h2><div class="card"><ul class="sched">${upcoming.map(schedItem).join("")}</ul></div>`;
       }
     }
-    return leader + table + next + archiveNotesSection(d);
+    return leader + table + next + archiveNotesSection(d) + (showOdds ? projSheetDialog(d) : "");
   }
 
   // ---------------------------------------------------------------- picks
@@ -1181,24 +1209,39 @@
   function picks() {
     const d = state.data;
     if (isFoundingPartial()) return foundingPicks(d);
+    const ctx = pickProjLookup();
+    const legend = ctx
+      ? `<p class="note picks-odds-legend">${ctx.meta.expired
+        ? `Market odds are out of date · <span class="proj-legend-tail">estimates hidden · `
+        : `<b>~pts</b> = expected points from market odds · <span class="proj-legend-tail">not official · `}<button type="button" class="proj-inline-link" data-proj-sheet-open aria-haspopup="dialog" aria-controls="proj-sheet-dialog">Market odds ›</button></span></p>`
+      : "";
     const seg = `<div class="seg" role="group" aria-label="View">
       <button data-pv="category" aria-pressed="${state.picksView === "category"}">By category</button>
       <button data-pv="player" aria-pressed="${state.picksView === "player"}">By player</button>
-      <button class="only-wide" data-pv="grid" aria-pressed="${state.picksView === "grid"}">Full grid</button></div>`;
-    if (state.picksView === "player") return seg + picksByPlayer();
-    if (state.picksView === "grid") return seg + picksGrid();
+      <button class="only-wide" data-pv="grid" aria-pressed="${state.picksView === "grid"}">Full grid</button></div>${legend}`;
+    const sheet = ctx ? projSheetDialog(d) : "";
+    if (state.picksView === "player") return seg + picksByPlayer(ctx) + sheet;
+    if (state.picksView === "grid") return seg + picksGrid(ctx) + sheet;
     const groups = [...new Set(d.categories.map((c) => c.group))];
-    return seg + groups.map((g) => `<h2>${esc(g)}</h2><div class="grid two">${d.categories.filter((c) => c.group === g).map(catCard).join("")}</div>`).join("");
+    return seg + groups.map((g) => `<h2>${esc(g)}</h2><div class="grid two">${d.categories.filter((c) => c.group === g).map((c) => catCard(c, ctx)).join("")}</div>`).join("") + sheet;
   }
 
-  function catCard(c) {
+  function catCard(c, ctx = null) {
     const res = resultText(c);
     const withdrawn = new Set(state.data.season.withdrawn_dnp_players || []);
+    const showCatOdds = Boolean(ctx && c.status !== "final" && c.status !== "cancelled");
     const order = Object.keys(c.picks).sort((a, b) => {
       const wa = withdrawn.has(a) ? 1 : 0;
       const wb = withdrawn.has(b) ? 1 : 0;
       if (wa !== wb) return wa - wb;
-      return (c.points_awarded[b] || 0) - (c.points_awarded[a] || 0);
+      const diff = (c.points_awarded[b] || 0) - (c.points_awarded[a] || 0);
+      if (diff !== 0) return diff;
+      if (showCatOdds && !ctx.meta.expired) {
+        const ea = ((ctx.byPlayerCat[a] || {})[c.id] || {}).expected ?? ((ctx.byPlayerCat[a] || {})[c.id] || {}).lower_bound ?? -1;
+        const eb = ((ctx.byPlayerCat[b] || {})[c.id] || {}).expected ?? ((ctx.byPlayerCat[b] || {})[c.id] || {}).lower_bound ?? -1;
+        if (ea !== eb) return eb - ea;
+      }
+      return 0;
     });
     const rows = order.map((p) => {
       const pts = c.points_awarded[p] || 0;
@@ -1207,7 +1250,9 @@
       if (c.type === "closest" && det.distance !== undefined && c.status !== "pending") extra = `<span class="sub2">off by ${fmtDistance(det.distance, c.unit)}</span>`;
       if (c.type === "ranking" && det.score !== undefined) extra = `<span class="sub2">${det.score} spots off</span>`;
       const wd = withdrawn.has(p) ? ' <span class="meta">(withdrawn)</span>' : "";
-      return `<li class="${pts ? "scored" : ""}"><span class="who">${esc(playerName(p))}${wd}</span><span class="pick">${pickText(c, c.picks[p])}${extra}</span>${ptsBadge(pts)}</li>`;
+      const prow = showCatOdds ? (ctx.byPlayerCat[p] || {})[c.id] : null;
+      const badge = pts ? ptsBadge(pts) : (pickProjChip(prow, ctx && ctx.meta.expired) || ptsBadge(0));
+      return `<li class="${pts ? "scored" : ""}"><span class="who">${esc(playerName(p))}${wd}</span><span class="pick">${pickText(c, c.picks[p])}${extra}</span>${badge}</li>`;
     }).join("");
     const label = c.status === "live" ? "Right now" : "Result";
     const metaParts = [fmtDate(c.date), pointsLabel(c)].filter(Boolean);
@@ -1233,24 +1278,27 @@
     return `${tiers} for the closest`;
   }
 
-  function picksByPlayer() {
+  function picksByPlayer(ctx = null) {
     const d = state.data;
     if (!state.player || !d.players.some((p) => p.id === state.player)) state.player = d.players[0].id;
     const withdrawn = new Set(d.season.withdrawn_dnp_players || []);
     const chips = `<div class="chips">${d.players.map((p) => `<button data-player="${esc(p.id)}" aria-pressed="${p.id === state.player}">${esc(p.name)}</button>`).join("")}</div>`;
+    const pCats = ctx ? (ctx.byPlayerCat[state.player] || {}) : {};
     let total = 0;
     const rows = d.categories.map((c) => {
       const pts = c.points_awarded[state.player] || 0;
       total += pts;
       const res = resultText(c);
-      return `<li class="${pts ? "scored" : ""}"><span class="who" style="font-weight:500">${esc(c.name)}</span><span class="pick">${pickText(c, c.picks[state.player])}${res ? `<span class="sub2">${c.status === "live" ? "now" : "result"}: ${res.replace(/<\/?b>/g, "")}</span>` : ""}</span>${ptsBadge(pts)}</li>`;
+      const prow = ctx && c.status !== "final" && c.status !== "cancelled" ? pCats[c.id] : null;
+      const badge = pts ? ptsBadge(pts) : (pickProjChip(prow, ctx && ctx.meta.expired) || ptsBadge(0));
+      return `<li class="${pts ? "scored" : ""}"><span class="who" style="font-weight:500">${esc(c.name)}</span><span class="pick">${pickText(c, c.picks[state.player])}${res ? `<span class="sub2">${c.status === "live" ? "now" : "result"}: ${res.replace(/<\/?b>/g, "")}</span>` : ""}</span>${badge}</li>`;
     }).join("");
     const wdLabel = withdrawn.has(state.player) ? " (withdrawn / DNP)" : "";
     return chips + `<div class="card"><div class="cat-head"><h3>${esc(playerName(state.player))}'s picks${esc(wdLabel)}</h3><span class="pts p5">${total} pts</span></div>
       <ul class="rows byplayer">${rows}</ul></div>`;
   }
 
-  function picksGrid() {
+  function picksGrid(ctx = null) {
     const d = state.data;
     const withdrawn = new Set(d.season.withdrawn_dnp_players || []);
     const head = `<tr><th class="catcol">Category</th>${d.players.map((p) => `<th>${esc(p.name)}${withdrawn.has(p.id) ? '<div class="meta">withdrawn</div>' : ""}</th>`).join("")}<th>Result</th></tr>`;
@@ -1259,12 +1307,22 @@
       const cells = d.players.map((p) => {
         const pts = c.points_awarded[p.id] || 0;
         totals[p.id] = (totals[p.id] || 0) + pts;
-        return `<td class="${pts ? "hit" : ""}">${pickText(c, c.picks[p.id])}${pts ? ptsBadge(pts) : ""}</td>`;
+        const prow = ctx && !pts && c.status !== "final" && c.status !== "cancelled" ? (ctx.byPlayerCat[p.id] || {})[c.id] : null;
+        const pchip = pickProjChip(prow, ctx && ctx.meta.expired);
+        return `<td class="${pts ? "hit" : ""}">${pickText(c, c.picks[p.id])}${pts ? ptsBadge(pts) : (pchip ? ` ${pchip}` : "")}</td>`;
       }).join("");
       return `<tr><td class="catcol">${esc(c.name)}<div class="meta">${chip(c.status)}</div></td>${cells}<td>${resultText(c) || "—"}</td></tr>`;
     }).join("");
-    const total = `<tr class="total"><td class="catcol">Total (incl. projected)</td>${d.players.map((p) => `<td>${totals[p.id] || 0}</td>`).join("")}<td></td></tr>`;
-    return `<div class="scroll" style="margin-top:12px"><table class="pickgrid"><thead>${head}</thead><tbody>${body}${total}</tbody></table></div>`;
+    const totalLabel = ctx ? "Total (incl. today's prices)" : "Total (incl. projected)";
+    const total = `<tr class="total"><td class="catcol">${totalLabel}</td>${d.players.map((p) => `<td>${totals[p.id] || 0}</td>`).join("")}<td></td></tr>`;
+    const expRow = ctx
+      ? `<tr class="total proj-grid-total"><td class="catcol">Expected (market odds · ${ctx.p.covered_questions.length}/${ctx.p.unsettled_questions.length})<div class="meta">Not official; adds to Locked in</div></td>${d.players.map((p) => {
+        const pe = ctx.meta.byPlayer[p.id];
+        if (!pe || ctx.meta.hideTotals) return "<td>—</td>";
+        return `<td>+${expectedPts(pe.expected_remaining)}<div class="meta">${expectedPts(pe.projected_total)} total</div></td>`;
+      }).join("")}<td></td></tr>`
+      : "";
+    return `<div class="scroll" style="margin-top:12px"><table class="pickgrid"><thead>${head}</thead><tbody>${body}${total}${expRow}</tbody></table></div>`;
   }
 
   // ---------------------------------------------------------------- schedule
@@ -1546,6 +1604,177 @@
       ${popover}<ul class="rows">${rows}</ul>${c.result_meta && c.result_meta.note ? `<p class="note">${esc(c.result_meta.note)}</p>` : ""}</div>`;
   }
 
+  // ---------------------------------------------------------------- projections
+  // Expected points from scripts/expected_points.py. Separate from the official standings, and
+  // checked for age here, at viewing time, so an old file never shows old estimates as current.
+  const PROJECTION_DISCLAIMER = "Projection from prediction-market prices: not official; points are awarded only from certified results.";
+  const PROJECTION_WHY = {
+    partial: "only a winner price, no runner-up price",
+    awaiting_certification: "awaiting the official result",
+    unsupported: "no expected-points rule (closest and ranking questions)",
+    postponed: "postponed",
+    missing_market: "no market",
+    low_liquidity: "too little trading",
+    wide_spread: "buy and sell prices too far apart",
+    expired: "prices too old",
+    inconsistent: "prices disagree with each other",
+    ambiguous_mapping: "a pick is not matched to a market",
+    closed_market: "a market is not open",
+    settled_market: "a market settled without a yes or no result",
+    incompatible_definition: "the market asks a different question",
+    no_pick: "no picks to estimate",
+  };
+  const why = (code) => PROJECTION_WHY[code] || "no estimate";
+  const expectedPts = (n) => Number(n).toFixed(1);
+
+  function projectionRow(row, cat, covered, expired) {
+    const player = row.player;
+    let value = "—";
+    let note = "";
+    if (row.state === "awaiting_certification") note = "Awaiting official result";
+    else if (row.state === "no_pick") { value = "0"; note = "No pick, so nothing to win"; }
+    else if (row.state === "withdrawn") { value = "0"; note = "Withdrawn"; }
+    else if (row.state === "unavailable") note = `No estimate: ${why(row.unavailable_state)}`;
+    else if (expired) note = "Estimate out of date";
+    else if (row.state === "partial") {
+      value = `≥ ${expectedPts(row.lower_bound)}`;
+      note = "Lower bound from the winner price only · not in the total";
+    } else if (row.state === "full") {
+      value = expectedPts(row.expected);
+      if (!covered) note = "Not in the total: someone else's pick here has no complete estimate";
+    }
+    if (!expired && (row.flags || []).some((f) => f.endsWith("_per_market"))) note += `${note ? " · " : ""}uses a market settlement, not an official result`;
+    if (!expired && (row.flags || []).includes("stale")) note += `${note ? " · " : ""}stale price`;
+    return `<li><span class="who">${esc(cat.name)}</span><span class="pick">${pickText(cat, cat.picks[player])}${note ? `<span class="sub2">${esc(note)}</span>` : ""}</span><span class="proj-pts">${esc(value)}</span></li>`;
+  }
+
+  function projectionMeta(p) {
+    const expired = Boolean(p.expires_after) && Date.now() > Date.parse(p.expires_after);
+    const stale = !expired && Boolean(p.stale_after) && Date.now() > Date.parse(p.stale_after);
+    const serverWarnings = expired ? [] : p.warnings || [];
+    const hasStaleWarning = serverWarnings.some((w) => /stale/i.test(w));
+    const warnings = [
+      expired ? "These projections are out of date, so estimates are hidden." : "",
+      stale && !hasStaleWarning ? "The prices behind these projections are stale." : "",
+      ...serverWarnings,
+    ].filter(Boolean);
+    const ranked = Boolean(p.ranked) && !expired;
+    const hideTotals = expired || !p.covered_questions.length;
+    const covered = new Set(p.covered_questions || []);
+    const byPlayer = Object.fromEntries((p.players || []).map((e) => [e.player, e]));
+    return { expired, stale, warnings, ranked, hideTotals, covered, byPlayer };
+  }
+
+  function pickProjLookup() {
+    if (!hasProjections()) return null;
+    const p = state.data.projections;
+    const meta = projectionMeta(p);
+    const byPlayerCat = {};
+    for (const e of p.players || []) {
+      byPlayerCat[e.player] = Object.fromEntries((e.questions || []).map((q) => [q.id, q]));
+    }
+    return { p, meta, byPlayerCat };
+  }
+
+  function pickProjChip(row, expired) {
+    if (!row || (row.state !== "full" && row.state !== "partial")) return "";
+    if (expired) return `<span class="proj-chip is-muted" title="Market odds out of date">—</span>`;
+    if (row.state === "full") {
+      return `<span class="proj-chip" title="Expected points from market odds (not official)">~${expectedPts(row.expected)}</span>`;
+    }
+    return `<span class="proj-chip is-partial" title="Lower bound from winner price only; not in totals">≥${expectedPts(row.lower_bound)}</span>`;
+  }
+
+  function projPlayerBreakdownHtml(entry, meta, cats) {
+    const rows = entry.questions
+      .filter((r) => r.state !== "settled" && r.state !== "cancelled" && r.unavailable_state !== "unsupported" && cats[r.id])
+      .map((r) => projectionRow({ ...r, player: entry.player }, cats[r.id], meta.covered.has(r.id), meta.expired)).join("");
+    const oldest = entry.oldest_observation ? `Oldest price: ${esc(fmtStamp(entry.oldest_observation))}` : "No price is in use";
+    const urgentWarnings = meta.expired ? [] : (entry.warnings || []).filter((w) => /stale|settlement/i.test(w));
+    const pWarnings = urgentWarnings.map((w) => `<p class="proj-warn">${esc(w)}</p>`).join("");
+    return `<p class="meta">Covered: <b>${entry.covered_questions} of ${entry.unsettled_questions}</b> unsettled · ${oldest}</p>`
+      + pWarnings
+      + `<ul class="rows byplayer proj-mini-rows">${rows}</ul>`;
+  }
+
+  function projExcludedListHtml(p) {
+    if (!p.excluded_questions || !p.excluded_questions.length) return "";
+    const items = p.excluded_questions.map((q) =>
+      `<li><b>${esc(q.name)}</b> <span class="meta">· ${esc([...new Set(q.states.map(why))].join("; "))}</span></li>`
+    ).join("");
+    return `<div class="proj-excl-block"><div class="proj-excl-title">Not in the totals (${p.excluded_questions.length})</div><ul class="proj-excl-list">${items}</ul></div>`;
+  }
+
+  function projSheetBodyHtml(d) {
+    const p = d.projections;
+    const meta = projectionMeta(p);
+    const cats = Object.fromEntries(d.categories.map((c) => [c.id, c]));
+    const rowsHtml = p.players.map((e) => {
+      const expanded = state.sheetPlayer === e.player;
+      const subId = `sheet-player-${e.player}`;
+      const expVal = meta.hideTotals ? "—" : expectedPts(e.expected_remaining);
+      const totVal = meta.hideTotals ? "—" : expectedPts(e.projected_total);
+      const colSpan = meta.ranked ? 5 : 4;
+      const breakdownRow = expanded
+        ? `<tr class="outlook-subrow" id="${esc(subId)}"><td colspan="${colSpan}"><div class="outlook-subbox">${projPlayerBreakdownHtml(e, meta, cats)}</div></td></tr>`
+        : "";
+      return `<tr class="outlook-row${expanded ? " is-open" : ""}">
+        ${meta.ranked ? `<td class="rank">${e.rank}</td>` : ""}
+        <td class="name"><button type="button" class="outlook-player-btn" data-sheet-player="${esc(e.player)}" aria-expanded="${expanded}" aria-controls="${esc(subId)}"><span class="outlook-caret" aria-hidden="true">›</span><span>${esc(playerName(e.player))}</span></button></td>
+        <td class="num">${e.actual}</td>
+        <td class="num">${expVal}</td>
+        <td class="num big">${totVal}</td>
+      </tr>${breakdownRow}`;
+    }).join("");
+    const oldest = p.oldest_observation ? `Oldest price used: ${esc(fmtStamp(p.oldest_observation))}` : "No price is in use";
+    const rankNote = !meta.expired && !meta.ranked && p.rank_note ? ` ${esc(p.rank_note)}` : "";
+    return `<p class="proj-disclaimer" style="margin-top:0"><b>${PROJECTION_DISCLAIMER}</b></p>
+      <p class="note">Separate from Standings' <b>Projected</b> (today's financial prices). Adds <b>Locked in</b> certified points + expected points across <b>${p.covered_questions.length} of ${p.unsettled_questions.length} unsettled questions</b>.${rankNote} Tap a player to inspect each pick.</p>
+      <table class="standings proj-table outlook-table"><thead><tr>${meta.ranked ? "<th>#</th>" : ""}<th>Player</th><th class="num">Locked</th><th class="num">Exp.</th><th class="num">Odds total</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+      <p class="meta" style="margin-top:8px">${oldest}${p.source_label ? ` · Source: ${esc(p.source_label)}` : ""}</p>
+      ${meta.warnings.map((w) => `<p class="proj-warn">${esc(w)}</p>`).join("")}
+      ${projExcludedListHtml(p)}`;
+  }
+
+  function projSheetDialog(d) {
+    const p = d.projections;
+    return `<dialog class="team-dialog proj-dialog" id="proj-sheet-dialog" aria-labelledby="proj-sheet-title">
+      <div class="team-heading proj-sheet-head">
+        <div><h3 id="proj-sheet-title">Market odds outlook</h3>
+        <p class="team-meta">Covered: ${p.covered_questions.length} of ${p.unsettled_questions.length} unsettled · Not official</p></div>
+        <button type="button" class="quote-close proj-sheet-close" data-proj-sheet-close aria-label="Close">×</button>
+      </div>
+      <div class="proj-sheet-body" id="proj-sheet-body">${projSheetBodyHtml(d)}</div>
+    </dialog>`;
+  }
+
+  function restoreProjSheetFocus() {
+    const target = projSheetTrigger && projSheetTrigger.isConnected ? projSheetTrigger : $("[data-proj-sheet-open]");
+    projSheetTrigger = null;
+    target?.focus({ preventScroll: true });
+  }
+
+  function openProjSheet(trigger) {
+    const dlg = $("#proj-sheet-dialog");
+    if (!dlg) return;
+    projSheetTrigger = trigger || document.activeElement;
+    if (!dlg.open && typeof dlg.showModal === "function") {
+      if (typeof dlg.addEventListener === "function") {
+        dlg.addEventListener("close", restoreProjSheetFocus, { once: true });
+      }
+      dlg.showModal();
+    }
+  }
+
+  function closeProjSheet() {
+    const dlg = $("#proj-sheet-dialog");
+    if (dlg && dlg.open && typeof dlg.close === "function") {
+      dlg.close();
+    } else {
+      restoreProjSheetFocus();
+    }
+  }
+
   // ---------------------------------------------------------------- history
   function historyTab() {
     const hist = state.index.history || [];
@@ -1613,7 +1842,7 @@
   });
 
   document.addEventListener("click", async (e) => {
-    const t = e.target.closest("[data-quote-pop],[data-quote-close],[data-tab],[data-pv],[data-player],[data-season],[data-sub-retry-load],[data-fixed-choice],[data-rank-step],[data-rank-accept],[data-rank-clear],[data-details],[data-team-open],[data-team-close],[data-team-pick],[data-team-other],[data-q-sign],[data-jump-q],[data-sub-review],[data-sub-back],[data-sub-submit],[data-sub-start-revise],.team-dialog");
+    const t = e.target.closest("[data-quote-pop],[data-quote-close],[data-proj-sheet-open],[data-proj-sheet-close],[data-sheet-player],.proj-dialog,[data-tab],[data-pv],[data-player],[data-season],[data-sub-retry-load],[data-fixed-choice],[data-rank-step],[data-rank-accept],[data-rank-clear],[data-details],[data-team-open],[data-team-close],[data-team-pick],[data-team-other],[data-q-sign],[data-jump-q],[data-sub-review],[data-sub-back],[data-sub-submit],[data-sub-start-revise],.team-dialog");
     if (!t) {
       if (!e.target.closest(".quote-popover")) closeQuotePopovers();
       return;
@@ -1632,6 +1861,21 @@
       state.tab = t.dataset.tab;
       render();
       window.scrollTo(0, 0);
+    } else if (t.hasAttribute("data-proj-sheet-open")) {
+      openProjSheet(t);
+    } else if (t.hasAttribute("data-proj-sheet-close")) {
+      closeProjSheet();
+    } else if (t === $("#proj-sheet-dialog") && e.target === t) {
+      const { top, bottom, left, right } = t.getBoundingClientRect();
+      if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) closeProjSheet();
+    } else if (t.dataset.sheetPlayer) {
+      const pid = t.dataset.sheetPlayer;
+      state.sheetPlayer = state.sheetPlayer === pid ? null : pid;
+      const body = $("#proj-sheet-body");
+      if (body) {
+        body.innerHTML = projSheetBodyHtml(state.data);
+        body.querySelector(`[data-sheet-player="${pid}"]`)?.focus({ preventScroll: true });
+      }
     } else if (t.dataset.pv) { state.picksView = t.dataset.pv; render(); }
     else if (t.dataset.player) { state.player = t.dataset.player; render(); }
     else if (t.dataset.season) {
@@ -1821,7 +2065,8 @@
     }
     if (e.key === "Escape") {
       e.preventDefault();
-      dialog.close();
+      if (dialog.id === "proj-sheet-dialog") closeProjSheet();
+      else dialog.close();
       return;
     }
     const search = dialog.querySelector("[data-team-search]");

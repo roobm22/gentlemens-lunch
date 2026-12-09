@@ -225,6 +225,19 @@ table { width: 100%; border-collapse: collapse; }
 .pop-quote-top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
 .pop-quotes .meta { margin-top: 1px; font-size: .78rem; }
 
+/* projections */
+.proj-disclaimer { margin: 8px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--gold-soft); color: var(--gold); font-size: .95rem; }
+.proj-warn { margin: 8px 0 0; color: var(--burgundy); font-size: .88rem; font-weight: 600; }
+.proj-table th, .proj-table td { padding-inline: 5px; }
+.proj-table .name { overflow-wrap: break-word; } /* "anywhere" lets the column collapse and split short names */
+.proj-pts { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 480px) { .proj-table th { letter-spacing: 0; font-size: .7rem; } }
+@media (max-width: 400px) { /* five columns on a phone */
+  .proj-table th, .proj-table td { padding-inline: 2px; }
+  .proj-table th { text-transform: none; }
+  .proj-table .rank { width: 1.4em; }
+}
+
 /* history & rules */
 .hof li { padding: 10px 0; border-top: 1px solid var(--line); list-style: none; }
 .hof { padding: 0; margin: 0; }
@@ -241,7 +254,7 @@ table { width: 100%; border-collapse: collapse; }
 }
 
 @media print {
-  .tabs, .season-pick, .seg, .chips, .no-print, .quote-btn, .quote-popover { display: none !important; }
+  .tabs, .season-pick, .seg, .chips, .no-print, .quote-btn, .quote-popover, .proj-dialog, .picks-odds-legend { display: none !important; }
   body { background: #fff; }
   .card { box-shadow: none; break-inside: avoid; }
 }
@@ -611,3 +624,76 @@ body:has(.team-dialog[open]) { overflow: hidden; }
   .draft-status { font-size: .67rem; }
   .draft-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
+
+/* Market odds leader trigger, modal sheet and Picks chips */
+.leader.has-odds-trigger { gap: 10px; }
+.leader-body { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; min-width: 0; flex: 1; }
+.leader-info { min-width: 0; flex: 1; }
+.proj-sheet-trigger { flex: none; align-self: center; min-height: 44px; padding: 10px 0; margin: -10px 0; }
+.proj-trigger-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 10px; border-radius: 999px;
+  background: var(--gold-soft); color: var(--gold); border: 1px solid rgba(138, 100, 22, .35);
+  font-size: .78rem; font-weight: 700; line-height: 1.25; white-space: nowrap;
+  transition: border-color .12s ease, background-color .12s ease;
+}
+.proj-sheet-trigger:hover .proj-trigger-pill { border-color: var(--gold); background: #efe0bc; }
+.proj-sheet-trigger:focus-visible { outline: none; }
+.proj-sheet-trigger:focus-visible .proj-trigger-pill { outline: 2px solid var(--green); outline-offset: 2px; }
+.outlook-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--gold); flex: none; }
+@media (max-width: 560px) {
+  .leader.has-odds-trigger.is-tied { align-items: flex-start; }
+  .leader.has-odds-trigger.is-tied .leader-body { flex-wrap: wrap; }
+  .leader.has-odds-trigger.is-tied .leader-info { flex: 1 0 100%; }
+  .leader.has-odds-trigger.is-tied .proj-sheet-trigger { margin: -6px 0 -10px; }
+}
+@media (max-width: 420px) {
+  .leader.has-odds-trigger { gap: 8px; padding-inline: 12px; }
+  .leader.has-odds-trigger .leader-body { gap: 4px 8px; }
+  .leader.has-odds-trigger .jacket { width: 44px; height: 44px; }
+  .leader.has-odds-trigger .eyebrow { font-size: .66rem; letter-spacing: .03em; }
+  .leader.has-odds-trigger .who { font-size: 1.35rem; }
+  .proj-trigger-pill { padding: 4px 8px; font-size: .74rem; }
+}
+.team-dialog.proj-dialog {
+  width: min(520px, calc(100% - 24px)); max-height: min(82dvh, 660px);
+  inset-block-start: clamp(16px, 8dvh, 72px);
+}
+.proj-sheet-head { padding: 12px 16px 10px; border-bottom: 1px solid var(--line); align-items: center; }
+.proj-sheet-head h3 { font-size: 1.15rem; color: var(--ink); }
+.proj-sheet-close { min-width: 44px; min-height: 44px; margin: -8px -8px -8px 0; font-size: 1.35rem; }
+.proj-sheet-body { padding: 12px 16px 16px; overflow-y: auto; overscroll-behavior: contain; }
+.outlook-table { margin-top: 8px; }
+.outlook-table td { padding-top: 8px; padding-bottom: 8px; }
+.outlook-player-btn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 6px 6px 0; margin: -8px 0;
+  border: 0; background: transparent; cursor: pointer; font: inherit; font-weight: 600; color: var(--ink); text-align: left;
+}
+.outlook-player-btn:hover { color: var(--green); }
+.outlook-caret { display: inline-block; width: 10px; color: var(--muted); transition: transform .14s ease; font-size: 1rem; line-height: 1; }
+.outlook-row.is-open .outlook-caret { transform: rotate(90deg); color: var(--gold); }
+.outlook-subrow td { padding: 0 0 10px; border-bottom: 1px solid var(--line); }
+.outlook-subbox { background: #faf8f2; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+.proj-mini-rows { margin-top: 6px; }
+.proj-mini-rows li { padding: 6px 0; grid-template-columns: minmax(5.5em, 8.5em) 1fr auto; font-size: .85rem; }
+.proj-excl-block { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.proj-excl-title { font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin-bottom: 4px; }
+.proj-excl-list { list-style: none; margin: 0; padding: 0; }
+.proj-excl-list li { padding: 4px 0; border-top: 1px solid #f0ece1; font-size: .84rem; }
+.proj-excl-list li:first-child { border-top: 0; }
+.picks-odds-legend { margin: 4px 0 0; font-size: .84rem; }
+.proj-legend-tail { white-space: nowrap; }
+.proj-inline-link {
+  border: 0; background: transparent; padding: 2px 0; color: var(--gold); font: inherit; font-weight: 700;
+  cursor: pointer; white-space: nowrap; text-decoration: underline; text-underline-offset: 2px;
+}
+.proj-inline-link:hover { color: var(--green); }
+.proj-inline-link:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 4px; }
+.proj-chip {
+  display: inline-grid; place-items: center; min-width: 2.6em; padding: 2px 7px; border-radius: 999px;
+  background: var(--gold-soft); color: var(--gold); border: 1px solid rgba(138, 100, 22, .25);
+  font-weight: 700; font-size: .78rem; font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.proj-chip.is-partial { background: transparent; border-style: dashed; }
+.proj-chip.is-muted { background: #eeece6; color: var(--muted); border-color: transparent; }
+.proj-grid-total td { background: var(--gold-soft) !important; color: var(--gold); }

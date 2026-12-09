@@ -48,7 +48,7 @@ As of 2026-12-04, before Phase 6:
 | --- | --- | --- |
 | 6.1 Data Sources and Deterministic Builds | [Source registry and observation model](data-sources.md); unchanged site data stays byte-identical across builds. | #20; advances #9, #10, #7 |
 | 6.2 Financial Data Reliability and Hourly Updates | Hourly refresh, backup providers, market calendars, per-instrument staleness, coverage rules. | #9, #11 |
-| 6.3 Kalshi Sports Probabilities and Expected Points | Expected-points calculations with synthetic tests. Live data, storage and publication stay disabled. | #65 (in part) |
+| 6.3 Kalshi Sports Probabilities and Expected Points | Expected-points calculations with synthetic tests. Live data, storage and publication stay disabled. [Status](#implemented-and-disabled) | #65 (in part) |
 | 6.4 Sports Event Calendar and Result Retrieval | Due dates for every event question; retrieval of results where a free source permits it. | new; advances #12 |
 | 6.5 Proposed Results, Certification, Monitoring and Integrated Verification | Proposed-result PRs, certification hand-off, monitoring and an end-to-end check. | #12 (input side), #15 |
 
@@ -136,15 +136,15 @@ Market questions (`sp500`, `gold` and so on) stay on the price feed.
 
 For each mapped market at each observation:
 
-1. **Price.** Use the bid/ask midpoint when both sides exist and the spread is within the limit. Otherwise the market is **low-liquidity** and has no usable probability; the last trade price is not a fallback.
-2. **Event coverage.** A winner event is usable only if every GL27 choice (or every revealed free-text pick) maps to exactly one market and the midpoints sum within the band. Midpoints are then normalized to sum to 1; finalist events to 2.
+1. **Price.** Use the bid/ask midpoint when there is an ask below 1 (a missing bid counts as 0), the spread is within the limit and volume or open interest reaches a floor. Otherwise the market is **low-liquidity** or **wide-spread** and has no usable probability; the last trade price is not a fallback.
+2. **Event coverage.** A winner event is usable only if every GL27 choice (or every revealed free-text pick) maps to exactly one market and the midpoints sum within the band. Midpoints are then normalized to sum to 1; finalist events to 2. An outcome with a midpoint that fails only the spread or liquidity rule counts toward the sum but has no value of its own; an outcome with no midpoint and no settlement makes the event incomplete, and an incomplete event is never normalized.
 3. **Runner-up.** P(runner-up) = P(finalist) − P(win). A negative result beyond the tolerance marks the tier **inconsistent**; a smaller negative is clipped to 0.
 4. **Age.** Past the stale limit an observation is **stale**; past the expiry limit the question drops out of projections.
-5. **Event state.** Once a market is closed, determined or settled, or the event date has passed, market data for that question stops being used and it shows “awaiting official result” until a certified result is in `results.json`.
+5. **Event state and settlement.** A market settled or determined **no** is an exact 0, and in a finalist event **yes** is an exact 1; both are labelled as market settlement, not official. Once a winner or answer market settles yes, or the event date has passed, the question shows “awaiting official result” until a certified result is in `results.json`. A closed but unsettled market has no price: it is neither 0 nor 1.
 
-Any failure makes that question, tier or pick **unavailable**, which is distinct from 0.
+Any failure makes that question, tier or pick **unavailable**, which is distinct from 0. Exact rules: [market probabilities](data-sources.md#market-probabilities).
 
-**Totals.** A settled question counts its actual points from the existing scorer and ignores market data. An unsettled question with every tier available contributes Σ tier points × probability (a Super Bowl pick with P(win) 0.23 and P(runner-up) 0.14 is 5 × 0.23 + 3 × 0.14 = 1.57). A question with only some tiers is **partial**: a labelled lower bound, excluded from the projected total. Unavailable, excluded, unmapped or ambiguous picks are excluded and listed. Each contestant’s view separates actual points, expected remaining, projected total, coverage and the oldest observation used, and contestants with different coverage are marked as not directly comparable. A Python implementation sits next to the scorer; any JavaScript implementation must match it on shared fixtures.
+**Totals.** A settled question counts its actual points from the existing scorer and ignores market data. An unsettled question with every tier available contributes Σ tier points × probability (a Super Bowl pick with P(win) 0.23 and P(runner-up) 0.14 is 5 × 0.23 + 3 × 0.14 = 1.57). A question with only some tiers is **partial**: a labelled lower bound, excluded from the projected total. Unavailable, excluded, unmapped or ambiguous picks are excluded and listed. Each contestant’s view separates actual points, expected remaining, projected total, coverage and the oldest observation used, and contestants with different coverage are marked as not directly comparable. The calculation is in Python only ([`expected_points.py`](../scripts/expected_points.py)), next to the scorer; the site displays its output and computes nothing. Any future JavaScript implementation must match it on shared fixtures.
 
 A reviewed mapping file (question → event tickers, choice → market ticker) is validated against each market’s settlement wording: same season and event, every choice mapped once, no market mapped twice. Free-text picks map through the existing alias rules only, and an unmatched pick is excluded and flagged, never guessed. Market settlement is never a source for an official result.
 
@@ -157,11 +157,54 @@ A contestant’s expected points, together with public market prices, would reve
 - Projections combine already-public revealed picks with public probability data. The Worker never joins probabilities with predictions.
 - No odds are shown before the reveal.
 
-#### In 6.3 now, and later
+#### Implemented and disabled
 
-**In scope now:** the expected-points calculation, acceptance rules and configurable defaults, mapping validation, and synthetic tests, including that unavailable never becomes 0, that partial questions stay out of totals, and that two different synthetic hidden pick sets give identical public output before the reveal. No network call.
+**Implemented**, with synthetic tests and no network call ([rules](data-sources.md#market-probabilities)):
 
-**Disabled until written permission covers it:** live retrieval wiring; any stored history (a D1 observations table and its retention); a public probability endpoint; the site’s projections view; source attribution. If permitted later, the design is an hourly read-only Cloudflare Worker cron with backoff and bounded retries, no order, portfolio or authenticated-trading call (enforced by test), additive D1 storage outside Git with no link to participant tables, a public endpoint that returns probabilities and times but no picks, and a view separate from the official standings labelled as a projection. Production migration and release need the usual approval and a Time Travel bookmark.
+- provider-neutral quality rules, event normalization and runner-up derivation ([`probabilities.py`](../scripts/probabilities.py))
+- the mapping format and validator ([`market_map.py`](../scripts/market_map.py)) and a GL27 draft with coverage classes only
+- expected points, coverage, the common set and rank suppression ([`expected_points.py`](../scripts/expected_points.py))
+- the reveal gate on every contestant-level calculation, and publication checks for projections
+- a build step and dormant Market odds UI (a Standings leader-card sheet and inline Picks chips, with no extra tab) ([plain explanation](expected-points.md))
+- a pure converter from one market object to a quote ([`kalshi_adapter.py`](../scripts/kalshi_adapter.py)); its field names are unconfirmed
+
+**Disabled or absent, and why:**
+
+| Feature | State | Reason |
+| --- | --- | --- |
+| Live retrieval | no HTTP client, schedule or Worker cron; `retrieval` flag off | Permitted hourly, but without permission to store or publish there is nothing to do with the data, and this PR is limited to offline work by maintainer direction |
+| Stored observations | no D1 table or migration; no snapshot is produced | Storage is not covered |
+| Projections on the site | the build writes no file, so neither the Market odds sheet nor the Picks chips appear | Publishing derived values is not covered |
+| Raw probabilities | no code displays them; no public endpoint | Not covered |
+| Naming the source | no label; the release check refuses the name on the site | Not covered |
+| GL27 choice-to-market rows | none; every entry `verified: false` | Needs authorized data. Whether market identifiers may sit in a public file is itself unanswered |
+
+How each flag is enforced: [data use permissions](data-sources.md#data-use-permissions). How to enable or remove: [operations runbook](operations-runbook.md#expected-points-disabled).
+
+Where the build differs from the rules above: stale values (past 3 hours) are still used, with a warning, until they expire at 24 hours. A market that is closed but not yet settled leaves its whole event incomplete, including picks already settled elsewhere in it, until it settles.
+
+#### Outstanding authorization requirements
+
+Needed from Kalshi, in writing, before the matching feature may be switched on:
+
+1. **Storage.** Keeping observations: where, for how long, and whether in a public repository or its CI artifacts, backups and exports. Needed even for a single latest snapshot.
+2. **Public display of derived values.** Per-contestant expected points and projected standings on a public site. State that this includes values on a single question (a winner-only lower bound or a yes/no question), from which the underlying probability can be worked out.
+3. **Public display of raw probabilities** (optional; nothing is built to show them).
+4. **Name attribution.** Naming Kalshi on the site or in public materials (Developer Agreement §6.4), including this public repository, which already names it in documentation.
+5. **Terms.** Any retention or deletion, attribution, rate-limit, key or membership requirement (§4.1.1), and confirmation that this use is not treated as competitive or benchmarking use (§3.5).
+
+**Open question for the maintainers to put to Kalshi: derived values can disclose raw probabilities.** Some published values can be worked backwards: a winner-only lower bound divided by its points is the winner probability; a yes/no or other single-tier (`exact`) value divided by its points is that answer’s probability; a total or expected-remaining figure that rests on one question is that question’s value; and a runner-up question’s expected value is a known combination of two probabilities, which comparing contestants or hours may separate. Settlement labels also show how a market settled. These values are normalized, not the quoted prices, but permission to publish derived values (`publish_derived`) may in effect disclose raw probabilities, which is a separate use (`publish_raw`, item 3). Ask whether permission for item 2 covers this, or whether item 3 or a restriction (rounding, minimum number of questions, no single-question values) is required. The build’s gating does not account for it.
+
+#### Proposed storage design, blocked on authorization
+
+Not built. No migration or cron exists.
+
+- A read-only, GET-only hourly Cloudflare Worker cron over the mapped events, with exponential backoff and bounded retries. No order, portfolio, balance or authenticated call (enforced by test).
+- An additive D1 table, for example `market_observations` (`batch_id`, `market_id`, `bid`, `ask`, `last_price`, `volume`, `open_interest`, `status`, `provider_updated_at`, `retrieved_at`), with no foreign key or query joining participant or prediction tables. The job gets no access to them.
+- Retention: the shortest the permission allows; as a starting proposal only the latest complete batch, deleting older rows in the same transaction that adds a new one. No history unless specifically permitted.
+- Deletion on revocation: stop the cron, delete the rows or drop the table, remove published files, and cover D1 exports, backups and Time Travel, which can restore deleted rows for a limited window.
+- Delivery to the build: the latest batch is written to the ignored `probability_snapshot.json` inside the CI run and never committed.
+- Production migration and release need the usual approval and a Time Travel bookmark.
 
 ### 6.4 Sports Event Calendar and Result Retrieval
 
