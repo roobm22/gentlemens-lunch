@@ -177,7 +177,7 @@
     } else {
       $("#sub").textContent = `${s.year} season · ${s.status === "final" ? "settled" : "settles"} ${fmtDate(s.settlement_date)}`;
     }
-    const parts = [`${nativePicks ? "Site data updated" : "Updated"} ${fmtStamp(state.data.generated_at)}`];
+    const parts = [`${nativePicks ? "Site data" : "Data"} last changed ${fmtStamp(state.data.generated_at)}`];
     if (state.data.prices_as_of && isActive()) parts.push(`market prices as of ${fmtStamp(state.data.prices_as_of)}`);
     $("#foot").innerHTML = esc(parts.join(" · ")) + ". Questions? Ask Robert.";
   }

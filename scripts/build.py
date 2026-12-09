@@ -3,14 +3,20 @@
   python scripts/build.py
 
 Writes site/data/index.json and site/data/<ID>.json. Never reads private/.
+A file's "generated_at" is when its content last changed: unchanged data leaves
+the file byte-identical, so a rebuild of the same inputs changes nothing.
 Prints a flag report (picks that could not be scored) for Robert to review.
 """
 from __future__ import annotations
 
 import datetime as dt
+import json
 import shutil
+from pathlib import Path
 
-from glcore import ROOT, SEASONS, answer_review_reason, closest_number, load_json, save_json, score_season
+from glcore import (
+    ROOT, SEASONS, answer_review_reason, closest_number, json_text, load_json, save_json, score_season,
+)
 from make_forms import today_values
 from public_archive_lib import (
     PrivacyViolationError,
@@ -22,6 +28,36 @@ from publication import PREVIEW_STATUSES, assert_predictions_publishable
 PREVIEW = tuple(sorted(PREVIEW_STATUSES))  # statuses the site renders as a preview
 
 SITE_DATA = ROOT / "site" / "data"
+
+
+def _content(payload: dict) -> str:
+    """Everything except the build time, as it would read back from disk."""
+    plain = json.loads(json_text(payload))
+    plain.pop("generated_at", None)
+    return json.dumps(plain, sort_keys=True)
+
+
+def write_site_data(path: Path, payload: dict) -> bool:
+    """Save a data file, giving it a new "generated_at" only when its content changed.
+    Returns False when the file was already correct and was left alone."""
+    try:
+        text = path.read_text(encoding="utf-8")
+        previous = json.loads(text)
+        stamp = previous["generated_at"]
+    except (OSError, ValueError, KeyError, TypeError):
+        text = previous = stamp = None  # missing or unreadable: write it fresh
+    if previous is not None and _content(previous) == _content(payload):
+        payload = {**payload, "generated_at": stamp}
+        if json_text(payload) == text:
+            return False
+    save_json(path, payload)
+    return True
+
+
+def copy_if_changed(source: Path, target: Path) -> None:
+    if not target.is_file() or target.read_bytes() != source.read_bytes():
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, target)
 
 
 def category_market_info(cat: dict, prices: dict | None) -> dict:
@@ -216,7 +252,7 @@ def main():
     reconciliation_by_season = reconciliation_doc.get("seasons") or {}
     now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
 
-    seasons_meta, all_flags = [], []
+    seasons_meta, all_flags, written = [], [], []
     settlement_rules = None
     built_ids = []
     for sid in index["seasons"]:
@@ -257,8 +293,7 @@ def main():
         for ext, key in (("html", "sheet_url"), ("pdf", "sheet_pdf_url")):
             sheet = ROOT / "forms" / sid / f"picks_sheet.{ext}"
             if sheet.exists():  # printable sheet, linked from the next-season preview
-                (ROOT / "site" / "sheets").mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(sheet, ROOT / "site" / "sheets" / f"{sid}.{ext}")
+                copy_if_changed(sheet, ROOT / "site" / "sheets" / f"{sid}.{ext}")
                 out[key] = f"sheets/{sid}.{ext}"
         if settlement_rules is None and any(c.get("settles") for c in season["categories"]):
             # newest season with written settlement rules -> shown on the Rules tab
@@ -268,7 +303,8 @@ def main():
                                for c in season["categories"] if c.get("settles")],
             }
         assert_public_payload_safe(out, f"site_data:{sid}")
-        save_json(SITE_DATA / f"{sid}.json", out)
+        if write_site_data(SITE_DATA / f"{sid}.json", out):
+            written.append(f"{sid}.json")
         built_ids.append(sid)
         seasons_meta.append({"id": sid, "title": season.get("title", sid), "status": season.get("status"),
                              "settlement_date": season.get("settlement_date")})
@@ -288,7 +324,8 @@ def main():
         if payload is None:
             continue
         out, meta = payload
-        save_json(SITE_DATA / f"{sid}.json", out)
+        if write_site_data(SITE_DATA / f"{sid}.json", out):
+            written.append(f"{sid}.json")
         built_ids.append(sid)
         seen_ids.add(sid)
         seasons_meta.append(meta)
@@ -302,8 +339,10 @@ def main():
         "players": players, "history": history, "settlement_rules": settlement_rules,
     }
     assert_public_payload_safe(index_payload, "site_data:index")
-    save_json(SITE_DATA / "index.json", index_payload)
+    if write_site_data(SITE_DATA / "index.json", index_payload):
+        written.append("index.json")
     print(f"Built site data for {', '.join(built_ids)} -> {SITE_DATA.relative_to(ROOT)}")
+    print(f"Data files rewritten: {', '.join(written) or 'none'}")
     if all_flags:
         print("\nFLAGS for Robert:")
         for f in all_flags:

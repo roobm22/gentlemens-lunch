@@ -25,7 +25,7 @@ Commands run from `worker/` unless shown otherwise. Production commands need the
 
 ## Activate a season
 
-1. Review `seasons/<ID>/season.json` in a PR: roster, questions, units, points, settlement text, `picks_close` as an exact instant such as `2026-12-09T00:00:00-05:00`.
+1. Review `seasons/<ID>/season.json` in a PR: roster, questions, units, points, settlement text, `picks_close` as an exact instant such as `2026-12-09T00:00:00-05:00`. In the same PR, register every question in [`data_sources.json`](../data_sources.json) and list the season under its `seasons`; the release checks fail for an indexed season that is not `final` and not registered ([data sources](data-sources.md)).
 2. Private roster file: every contestant needs an explicit `emailOptIn` (`true` or `false`). The importer refuses a missing value.
 3. Record a recovery point: `npx wrangler d1 time-travel info gentlemens-lunch-production --env production`.
 4. Import (approval required): `node scripts/import-roster.mjs --file ~/.config/gentlemens-lunch/<ID>-roster.private.json --target production --ensure-competition --apply --confirm-production --time-travel-bookmark <bookmark>`.

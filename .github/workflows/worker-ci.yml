@@ -134,6 +134,12 @@ jobs:
           python3 -m unittest discover -s scripts/tests -p "test_market_refresh.py" -v
           python3 -m unittest discover -s scripts/tests -p "test_asset_stamping.py" -v
 
+      - name: Check the data source registry and deterministic builds
+        run: |
+          python3 scripts/sources.py --check
+          python3 -m unittest discover -s scripts/tests -p "test_sources.py" -v
+          python3 -m unittest discover -s scripts/tests -p "test_deterministic_build.py" -v
+
       - name: Build the site and inspect the complete Pages artifact
         run: |
           python3 scripts/build.py
