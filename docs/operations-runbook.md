@@ -44,7 +44,7 @@ Commands run from `worker/` unless shown otherwise. Production commands need the
 | Expected points (disabled) | Dormant Market odds sheet (in the Standings leader card) and inline `~pts` / `≥pts` Picks chips (no extra tab): points × chance, e.g. 5 × 0.23 + 3 × 0.14 = 1.57. Only after the reveal | [Plain explanation](expected-points.md) |
 | Market mapping and partial coverage | `market_map.json` names which market is which answer; only reviewed entries count. A winner-only question shows a lower bound outside every total; players are ranked only on 3 or more questions complete for everyone | [Market mapping](data-sources.md#market-mapping) · [Probabilities](data-sources.md#market-probabilities) |
 | Kalshi restrictions | Written permission covers **hourly read-only retrieval only**. Storing, publishing anything derived, showing probabilities and naming Kalshi on the site are not covered, and nothing built retrieves | [Gate 0](phase6-data-automation-plan.md#gate-0-authorization-to-use-the-data) · [To enable or delete](#expected-points-disabled) |
-| Monitoring | One rolling GitHub issue. Editing it notifies nobody, so look | [Operations status](#operations-status) |
+| Monitoring | One rolling GitHub issue. Editing it notifies nobody, so look. A result that needs Robert @mentions him in a comment | [Operations status](#operations-status) · [How Robert hears](candidate-results.md#how-robert-hears-about-a-result) |
 | Deployment and rollback | A merge to `main` deploys the site; a revert PR undoes it. The Worker is released separately | [Deploy and roll back](#deploy-and-roll-back) |
 | Backup and recovery | D1 Time Travel (7 days) for private data; Git and `archive/` for public records | [Backup and recovery](#backup-and-recovery) · [What is archived](backup-and-snapshots.md#6-phase-6-data) |
 
@@ -340,7 +340,8 @@ The [certification check](candidate-results.md#what-the-gate-does-and-does-not-p
 - **Action needed:** a person has something to do. **For information:** routine state, such as values stale between daily runs, a partial refresh, a result due within 24 hours, disabled integrations and repository size.
 - The issue is opened the first time something needs action, **rewritten only when the set of actions changes**, and **automatically closed once all actions clear** so the next incident reopens it and sends a fresh GitHub notification to watchers. Pinning is attempted once; pin it by hand if the run says so.
 - GitHub notifies watchers when the issue is opened or reopened, not when its body text is edited while open. Check it, or watch the workflow, as part of the routine; #15 still has no named responder.
-- No email is sent and no contestant is contacted.
+- **Results that need Robert** (pending certification, manual review, conflicting reports, overdue) are the exception: the first time each one appears, the job posts a comment that @mentions every certifier in [`certifiers.json`](../certifiers.json). A new comment notifies even while the issue stays open. The issue body records which ones were mentioned (`notified=` marker), so each is mentioned once; one that clears and comes back is mentioned again. Operator actions (rate limits, source down, failed workflows, data size) mention nobody. [What Robert receives](candidate-results.md#how-robert-hears-about-a-result)
+- The job sends no email itself: GitHub delivers the mention by its own notification settings. No contestant is contacted.
 
 | Action | Do |
 | --- | --- |

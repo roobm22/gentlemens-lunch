@@ -4,9 +4,10 @@
   python3 scripts/ops_status.py --publish   # in Actions, on main: also keep one issue current
 
 Reads the repository's public data and, when GITHUB_TOKEN is set, recent workflow runs. It reads
-no picks and no private data, changes no result and contacts nobody. With --publish it keeps
-one issue titled "Operations status", rewritten only when the set of actions changes
-(docs/operations-runbook.md#operations-status).
+no picks and no private data and changes no result. With --publish it keeps one issue titled
+"Operations status", rewritten only when the set of actions changes, and comments there to
+mention the certifiers in certifiers.json when a result first needs them. GitHub sends that
+notification; no contestant is contacted (docs/operations-runbook.md#operations-status).
 """
 from __future__ import annotations
 
@@ -34,6 +35,10 @@ from public_archive_lib import assert_public_payload_safe
 
 TITLE = "Operations status"
 MARKER = re.compile(r"<!-- gl-ops-status fingerprint=([0-9a-f]{64}) -->")
+NOTIFIED = re.compile(r"<!-- gl-ops-status notified=([A-Za-z0-9:_,.-]*) -->")
+# Result actions that only a certifier can resolve. Each one mentions them once, when it first appears.
+CERTIFIER_KINDS = ("certify", "review", "conflict", "overdue")
+CERTIFY_DOCS = "https://github.com/roobm22/gentlemens-lunch/blob/main/docs/candidate-results.md#how-robert-certifies"
 BOT = "github-actions[bot]"
 SILENT_AFTER = dt.timedelta(hours=72)  # spans a weekend: the daily refresh has not succeeded for days
 WORKFLOWS = {
@@ -332,17 +337,36 @@ def render(items: list[Item], now: dt.datetime) -> str:
     return text
 
 
+def for_certifier(items: list[Item]) -> list[Item]:
+    return [i for i in items if i.action and i.key.split(":", 1)[0] in CERTIFIER_KINDS]
+
+
+def notified_keys(body: str | None) -> set[str]:
+    found = NOTIFIED.search(body or "")
+    return set(filter(None, found.group(1).split(","))) if found else set()
+
+
 def issue_body(report: str, items: list[Item]) -> str:
+    notified = ",".join(sorted({i.key for i in for_certifier(items)}))
     return ("This issue is rewritten only when the **Action needed** list changes. The newest report is in the "
             "summary of the latest “Operations status” run. No message is sent to contestants.\n\n"
-            f"{report}\n<!-- gl-ops-status fingerprint={fingerprint(items)} -->\n")
+            f"{report}\n<!-- gl-ops-status fingerprint={fingerprint(items)} -->\n"
+            f"<!-- gl-ops-status notified={notified} -->\n")
+
+
+def certifier_comment(logins: list[str], items: list[Item]) -> str:
+    text = "\n".join([" ".join(f"@{login}" for login in logins) + ": a result needs you.", "",
+                      *(f"- {i.text}" for i in items), "",
+                      f"Check the official source, then [certify it]({CERTIFY_DOCS}). Nothing scores until you do."])
+    assert_public_payload_safe({"comment": text}, "operations status comment")
+    return text + "\n"
 
 
 class Issues:
     """The one rolling issue, found by its title, its marker and its author."""
 
     ALLOWED = (("GET", r"/issues"), ("POST", r"/issues"), ("PATCH", r"/issues/\d+"),
-               ("POST", "/graphql:pinIssue"))
+               ("POST", r"/issues/\d+/comments"), ("POST", "/graphql:pinIssue"))
 
     def __init__(self, repository: str, token: str, **kwargs):
         self.api = github_api.Client(repository, token, self.ALLOWED, **kwargs)
@@ -363,28 +387,46 @@ class Issues:
     def pin(self, node_id: str) -> None:
         self.api.pin_issue(node_id)
 
+    def comment(self, number: int, body: str) -> None:
+        self.api.request("POST", f"/issues/{number}/comments", {"body": body})
 
-def publish(issues, items: list[Item], body: str) -> str:
-    needed = any(i.action for i in items)
+
+def publish(issues, items: list[Item], body: str, mention: list[str] | None = None) -> str:
+    """Keep the issue current; then, if a result newly needs a certifier, mention them in a comment
+    (an edited body sends no notification, a new comment does)."""
     found = issues.find()
+    outcome, number = _keep_issue(issues, items, body, found)
+    fresh = [i for i in for_certifier(items) if i.key not in notified_keys((found or {}).get("body"))]
+    if not (mention and fresh and number):
+        return outcome
+    if found is not None and outcome.endswith("unchanged"):
+        issues.update(number, body)  # record what was notified, so the next run does not repeat it
+    issues.comment(number, certifier_comment(mention, fresh))
+    return f"{outcome}; mentioned {', '.join(mention)} for {len(fresh)} result(s)"
+
+
+def _keep_issue(issues, items: list[Item], body: str, found: dict | None) -> tuple[str, int | None]:
+    needed = any(i.action for i in items)
     if found is None:
         if not needed:
-            return "nothing needs action; no issue opened"
+            return "nothing needs action; no issue opened", None
         created = issues.create(body)
+        number = created["number"]
         try:
             issues.pin(created["node_id"])
         except Exception:  # noqa: BLE001 (pinning is a convenience; a person can pin it)
-            return f"opened issue #{created['number']} (pin it by hand)"
-        return f"opened and pinned issue #{created['number']}"
+            return f"opened issue #{number} (pin it by hand)", number
+        return f"opened and pinned issue #{number}", number
+    number = found["number"]
     if MARKER.search(found["body"]).group(1) == fingerprint(items):
         if not needed and found.get("state") == "open":
-            issues.update(found["number"], body, state="closed")
-            return f"closed issue #{found['number']}"
-        return f"issue #{found['number']} unchanged"
+            issues.update(number, body, state="closed")
+            return f"closed issue #{number}", number
+        return f"issue #{number} unchanged", number
     state = ("open" if needed and found.get("state") == "closed"
              else "closed" if not needed and found.get("state") == "open" else None)
-    issues.update(found["number"], body, state=state)
-    return f"closed issue #{found['number']}" if state == "closed" else f"updated issue #{found['number']}"
+    issues.update(number, body, state=state)
+    return (f"closed issue #{number}" if state == "closed" else f"updated issue #{number}"), number
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -406,7 +448,8 @@ def main(argv: list[str] | None = None) -> int:
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as fh:
             fh.write(report)
     if args.publish:
-        print(publish(Issues(repository, token), items, issue_body(report, items)))
+        mention = propose_results.certifier_logins(certification.load_certifiers(args.root / "certifiers.json"))
+        print(publish(Issues(repository, token), items, issue_body(report, items), mention))
     return 0
 
 
