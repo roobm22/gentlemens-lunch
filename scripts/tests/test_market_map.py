@@ -50,6 +50,23 @@ class TestValidation(MapCase):
         self.cup["runner_up"]["sources"].pop()
         self.assertRejected("two 'wins_conference' sets", "incompatible_definition", tier="runner_up")
 
+    def test_final_four_and_knockout_rounds_runner_up_are_valid(self):
+        event = self.cup["event"]
+        self.cup["runner_up"]["sources"] = [
+            {"outcome": "reaches_final_four", "event": event, "markets": rows("F4", TEAMS)}]
+        self.assertEqual(self.problems(), [])
+        self.cup["runner_up"] = {"rule": "loses_final", "method": "knockout_rounds", "rounds": 4, "note": "4-round model"}
+        self.assertEqual(self.problems(), [])
+        self.cup["runner_up"]["rounds"] = 1
+        self.assertRejected("integer 'rounds' of 2 or more", "incompatible_definition", tier="runner_up")
+
+    def test_folds_into_on_exact_answer_tier(self):
+        self.map["questions"]["prop"]["answer"]["markets"].append(
+            {"answer": "Tie", "market_id": "SYN-PROP-TIE", "folds_into": "Yes"})
+        self.assertEqual(self.problems(), [])
+        self.map["questions"]["prop"]["answer"]["markets"][-1]["folds_into"] = "Maybe"
+        self.assertRejected("not a primary mapped answer", "incompatible_definition", question="prop", tier="answer")
+
     def test_unmapped_choice(self):
         self.cup["winner"]["markets"].pop()
         self.assertRejected("unmapped choices: Dogs", "missing_market", tier="winner")
@@ -163,20 +180,22 @@ class TestGL27Draft(unittest.TestCase):
         got = {cid: e["coverage"] for cid, e in self.map["questions"].items()}
         self.assertEqual(set(got), {c["id"] for c in self.season["categories"] if c["group"] != "Markets"})
         expected = {
-            "full": ["cfp", "nba", "stanley_cup", "super_bowl"],
-            "winner_only": ["march_madness", "ucl", "world_series"],
-            "not_yet": ["masters", "wimbledon"],
-            "blocked": ["ryder_cup"],
+            "full": ["cfp", "march_madness", "nba", "ryder_cup", "stanley_cup", "super_bowl",
+                     "ucl", "wimbledon", "world_series"],
+            "winner_only": ["masters"],
+            "not_yet": [],
+            "blocked": [],
             "excluded": ["mlb_opening", "sb_coin_flip", "scotus"],
         }
         self.assertEqual({k: sorted(c for c, v in got.items() if v == k) for k in expected}, expected)
 
     def test_gl27_mapped_questions_are_verified_and_unmapped_stay_unverified(self):
-        mapped = {"cfp", "super_bowl", "nba", "stanley_cup", "march_madness", "world_series", "ucl"}
+        mapped = {"cfp", "super_bowl", "nba", "stanley_cup", "march_madness", "world_series", "ucl",
+                  "masters", "wimbledon", "ryder_cup"}
         for cid, row in self.map["questions"].items():
             if cid in mapped:
                 self.assertIs(row["verified"], True, cid)
-                self.assertIn("winner", row, cid)
+                self.assertTrue("winner" in row or "answer" in row, cid)
             else:
                 self.assertIs(row["verified"], False, cid)
                 self.assertEqual(set(row), {"coverage", "verified", "reason"}, cid)

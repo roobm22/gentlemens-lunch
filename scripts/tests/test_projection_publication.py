@@ -195,6 +195,13 @@ class TestBuild(ProjectionCase):
         self.authorize(name_attribution=False)
         self.assertRefused("names a provider")
 
+    def test_committed_site_json_contains_nothing_kalshi_derived(self):
+        self.build()
+        gl27 = self.read("site/data/GL27.json")
+        self.assertNotIn("projections_file", gl27)
+        text = (self.root / "site" / "data" / "GL27.json").read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"(?i)kalshi|expected_remaining|projected_rounded|runner_up_note")
+
 
 class TestReleaseCheckRefuses(ProjectionCase):
     def setUp(self):

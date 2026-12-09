@@ -85,6 +85,7 @@ ALLOWED_CATEGORY_FIELDS = frozenset({
     "source",
     "cancelled",
     "aliases",
+    "tie_winner",
 })
 ALLOWED_RESULT_FIELDS = frozenset({
     "status",

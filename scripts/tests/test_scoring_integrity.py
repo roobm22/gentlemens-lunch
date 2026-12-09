@@ -196,8 +196,22 @@ class MatchingTests(unittest.TestCase):
         self.assertEqual(cup["points_awarded"], {"a": 5, "b": 5, "c": 3})
 
     def test_scoped_aliases_survive_archive_sanitizing(self):
-        cats = pal.sanitize_categories([{"id": "x", "type": "exact", "points": 1, "aliases": {"A": ["a1"]}}])
+        cats = pal.sanitize_categories([{"id": "x", "type": "exact", "points": 1, "aliases": {"A": ["a1"]}, "tie_winner": "A"}])
         self.assertEqual(cats[0]["aliases"], {"A": ["a1"]})
+        self.assertEqual(cats[0]["tie_winner"], "A")
+
+    def test_ryder_cup_tie_settles_as_europe(self):
+        gl27 = glcore.load_json(glcore.SEASONS / "GL27" / "season.json")
+        rc = next(c for c in gl27["categories"] if c["id"] == "ryder_cup")
+        self.assertEqual(rc["tie_winner"], "Europe")
+        picks = {"a": {"ryder_cup": "Europe"}, "b": {"ryder_cup": "USA"}}
+        for recorded in ("Tie", "tie", "Draw"):
+            with self.subTest(recorded=recorded):
+                scored = glcore.score_category(rc, ["a", "b"], picks, {"status": "final", "answer": recorded}, None)
+                self.assertEqual(scored["points"], {"a": 3, "b": 0})
+                self.assertEqual(scored["result"], {"answer": recorded})
+        usa_win = glcore.score_category(rc, ["a", "b"], picks, {"status": "final", "answer": "USA"}, None)
+        self.assertEqual(usa_win["points"], {"a": 0, "b": 3})
 
 
 class ReviewFlagTests(unittest.TestCase):

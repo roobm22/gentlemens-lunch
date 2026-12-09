@@ -1149,12 +1149,20 @@
     const d = state.data;
     if (isFoundingPartial()) return foundingStandings(d);
     const active = isActive();
-    const rows = active ? d.standings_projected : d.standings_current;
+    const hasProjFile = active && hasProjections();
+    const pMeta = hasProjFile ? projectionMeta(d.projections) : null;
+    const useUnified = Boolean(hasProjFile && pMeta && !pMeta.expired && pMeta.ranked);
+    const fallback = active && !useUnified ? fallbackProjection(d) : null;
+    const rows = !active
+      ? d.standings_current
+      : useUnified
+        ? d.projections.players.map((e) => ({ player: e.player, points: projRounded(e), rank: e.rank }))
+        : fallback.rows;
     if (!rows.length) return `<div class="card"><p class="note">No standings available for this season.</p></div>`;
     const top = rows.filter((r) => r.rank === 1);
     const names = top.map((r) => playerName(r.player)).join(" & ");
     const eyebrow = active ? (top.length > 1 ? "Tied for the lead (projected)" : "Leading (projected)") : top.length > 1 ? "Co-Champions" : "Champion";
-    const tb = active ? d.tiebreak_projected : d.tiebreak;
+    const tb = !active ? d.tiebreak : useUnified ? (d.projections.tiebreak || null) : fallback.tiebreak;
     let tbText = "";
     if (tb) {
       const tied = tb.tied.map(playerName);
@@ -1163,10 +1171,10 @@
         : `${tiedText} are tied at ${tb.points}. ${playerName(tb.holder)}, the defending champion, ${active ? "holds the tiebreak" : "keeps the title"}.`;
     }
     const tbNote = tbText ? `<div class="meta" style="margin-top:4px">${esc(tbText)}</div>` : "";
-    const showOdds = active && hasProjections();
+    const showOdds = hasProjFile;
     const wrapOdds = showOdds && (top.length > 1 || Boolean(tbText));
     const oddsBtn = showOdds
-      ? `<button type="button" class="quote-btn proj-sheet-trigger" data-proj-sheet-open aria-haspopup="dialog" aria-controls="proj-sheet-dialog" aria-label="Open market odds outlook (not official)"><span class="proj-trigger-pill"><span class="outlook-dot" aria-hidden="true"></span>Market odds ›</span></button>`
+      ? `<button type="button" class="quote-btn proj-sheet-trigger" data-proj-sheet-open aria-haspopup="dialog" aria-controls="proj-sheet-dialog" aria-label="Open projected standings breakdown (not official)"><span class="proj-trigger-pill"><span class="outlook-dot" aria-hidden="true"></span>Market odds ›</span></button>`
       : "";
     const leaderContent = `<div class="leader-info"><div class="eyebrow">${eyebrow}</div><div class="who">${esc(names)}</div><div class="pts-big">${top[0].points} points</div>${tbNote}</div>`;
     const leader = showOdds
@@ -1174,18 +1182,23 @@
       : `<div class="card leader">${JACKET}<div><div class="eyebrow">${eyebrow}</div><div class="who">${esc(names)}</div><div class="pts-big">${top[0].points} points</div>${tbNote}</div></div>`;
 
     const cur = Object.fromEntries(d.standings_current.map((r) => [r.player, r]));
-    const proj = Object.fromEntries(d.standings_projected.map((r) => [r.player, r]));
     const max = Math.max(1, ...rows.map((r) => r.points));
     const body = rows.map((r) => `
       <tr class="${r.rank === 1 ? "top1" : ""}">
         <td class="rank">${r.rank}</td>
         <td class="name">${esc(playerName(r.player))}${r.rank === 1 ? ' <span class="star" aria-label="leader">★</span>' : ""}<div class="bar"><span style="width:${(100 * r.points) / max}%"></span></div></td>
-        ${active ? `<td class="num">${cur[r.player].points}</td>` : ""}
-        <td class="num big">${active ? proj[r.player].points : r.points}</td>
+        ${active ? `<td class="num">${cur[r.player] ? cur[r.player].points : 0}</td>` : ""}
+        <td class="num big">${r.points}</td>
       </tr>`).join("");
-    const head = active ? `<th>#</th><th>Player</th><th class="num">Locked in</th><th class="num">Projected</th>` : `<th>#</th><th>Player</th><th class="num">Final</th>`;
+    const projHead = useUnified
+      ? `<th class="num">Projected</th>`
+      : `<th class="num">Projected<span class="th-sub">(market odds unavailable)</span></th>`;
+    const head = active ? `<th>#</th><th>Player</th><th class="num">Locked in</th>${projHead}` : `<th>#</th><th>Player</th><th class="num">Final</th>`;
+    const activeNote = useUnified
+      ? `<p class="note"><b>Locked in</b> counts certified final categories. <b>Projected</b> adds expected points across every unsettled question (market odds for sports, today's values for markets and props, and 50/50 for the coin flip), rounded to whole numbers. Not official; points are awarded only from certified results.</p>`
+      : `<p class="note"><b>Locked in</b> counts certified final categories. <b>Projected (market odds unavailable)</b> adds today's values and the 50/50 coin flip without live sports market odds, rounded to whole numbers. Not official; points are awarded only from certified results.</p>`;
     const table = `<div class="card" style="margin-top:12px"><table class="standings"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>
-      ${active ? `<p class="note"><b>Locked in</b> counts categories that are finished. <b>Projected</b> also counts the market picks as if the season ended at today's prices.</p>` : ""}
+      ${active ? activeNote : ""}
       ${!active && d.season.settlement_note ? `<p class="note">${esc(d.season.settlement_note)}</p>` : ""}
       ${d.season.withdrawn_dnp_note ? `<p class="note">${esc(d.season.withdrawn_dnp_note)}</p>` : ""}</div>`;
 
@@ -1221,16 +1234,19 @@
     const d = state.data;
     if (isFoundingPartial()) return foundingPicks(d);
     const ctx = pickProjLookup();
-    const legend = ctx
-      ? `<p class="note picks-odds-legend">${ctx.meta.expired
-        ? `Market odds are out of date · <span class="proj-legend-tail">estimates hidden · `
-        : `<b>~pts</b> = expected points from market odds · <span class="proj-legend-tail">not official · `}<button type="button" class="proj-inline-link" data-proj-sheet-open aria-haspopup="dialog" aria-controls="proj-sheet-dialog">Market odds ›</button></span></p>`
-      : "";
+    let legend = "";
+    if (ctx && ctx.p) {
+      legend = `<p class="note picks-odds-legend">${ctx.meta.expired
+        ? `Market odds are out of date · <span class="proj-legend-tail">sports estimates hidden · `
+        : `<b>~pts</b> = expected points (market odds, today's values, 50/50 coin flip) · <span class="proj-legend-tail">not official · `}<button type="button" class="proj-inline-link" data-proj-sheet-open aria-haspopup="dialog" aria-controls="proj-sheet-dialog">Market odds ›</button></span></p>`;
+    } else if (ctx && ctx.fallback) {
+      legend = `<p class="note picks-odds-legend"><b>~pts</b> = expected points (today's values and 50/50 coin flip · market odds unavailable) · not official</p>`;
+    }
     const seg = `<div class="seg" role="group" aria-label="View">
       <button data-pv="category" aria-pressed="${state.picksView === "category"}">By category</button>
       <button data-pv="player" aria-pressed="${state.picksView === "player"}">By player</button>
       <button class="only-wide" data-pv="grid" aria-pressed="${state.picksView === "grid"}">Full grid</button></div>${legend}`;
-    const sheet = ctx ? projSheetDialog(d) : "";
+    const sheet = ctx && ctx.p ? projSheetDialog(d) : "";
     if (state.picksView === "player") return seg + picksByPlayer(ctx) + sheet;
     if (state.picksView === "grid") return seg + picksGrid(ctx) + sheet;
     const groups = [...new Set(d.categories.map((c) => c.group))];
@@ -1240,19 +1256,23 @@
   function catCard(c, ctx = null) {
     const res = resultText(c);
     const withdrawn = new Set(state.data.season.withdrawn_dnp_players || []);
-    const showCatOdds = Boolean(ctx && c.status !== "final" && c.status !== "cancelled");
+    const settled = c.status === "final" || isCategoryCancelled(c);
+    const showCatOdds = Boolean(ctx && !settled);
     const order = Object.keys(c.picks).sort((a, b) => {
       const wa = withdrawn.has(a) ? 1 : 0;
       const wb = withdrawn.has(b) ? 1 : 0;
       if (wa !== wb) return wa - wb;
-      const diff = (c.points_awarded[b] || 0) - (c.points_awarded[a] || 0);
-      if (diff !== 0) return diff;
-      if (showCatOdds && !ctx.meta.expired) {
-        const ea = ((ctx.byPlayerCat[a] || {})[c.id] || {}).expected ?? ((ctx.byPlayerCat[a] || {})[c.id] || {}).lower_bound ?? -1;
-        const eb = ((ctx.byPlayerCat[b] || {})[c.id] || {}).expected ?? ((ctx.byPlayerCat[b] || {})[c.id] || {}).lower_bound ?? -1;
+      if (settled) {
+        return (c.points_awarded[b] || 0) - (c.points_awarded[a] || 0);
+      }
+      if (showCatOdds) {
+        const ra = (ctx.byPlayerCat[a] || {})[c.id];
+        const rb = (ctx.byPlayerCat[b] || {})[c.id];
+        const ea = rowSortValue(ra, ctx.meta.expired);
+        const eb = rowSortValue(rb, ctx.meta.expired);
         if (ea !== eb) return eb - ea;
       }
-      return 0;
+      return (c.points_awarded[b] || 0) - (c.points_awarded[a] || 0);
     });
     const rows = order.map((p) => {
       const pts = c.points_awarded[p] || 0;
@@ -1262,14 +1282,22 @@
       if (c.type === "ranking" && det.score !== undefined) extra = `<span class="sub2">${det.score} spots off</span>`;
       const wd = withdrawn.has(p) ? ' <span class="meta">(withdrawn)</span>' : "";
       const prow = showCatOdds ? (ctx.byPlayerCat[p] || {})[c.id] : null;
-      const badge = pts ? ptsBadge(pts) : (pickProjChip(prow, ctx && ctx.meta.expired) || ptsBadge(0));
+      const badge = settled
+        ? ptsBadge(pts)
+        : showCatOdds
+          ? (pickProjChip(prow, ctx.meta.expired) || `<span class="proj-chip is-muted" title="No market odds yet">—</span>`)
+          : ptsBadge(pts);
       return `<li class="${pts ? "scored" : ""}"><span class="who">${esc(playerName(p))}${wd}</span><span class="pick">${pickText(c, c.picks[p])}${extra}</span>${badge}</li>`;
     }).join("");
     const label = c.status === "live" ? "Right now" : "Result";
     const metaParts = [fmtDate(c.date), pointsLabel(c)].filter(Boolean);
+    const colHead = showCatOdds
+      ? `<div class="rows-head"><span>Player</span><span>Pick</span><span class="num">Expected points</span></div>`
+      : "";
     return `<div class="card">
       <div class="cat-head"><div><h3>${esc(c.name)}</h3><div class="meta">${metaParts.join(" · ")}</div></div>${chip(c.status)}</div>
       ${res ? `<div class="result">${label}: ${res}</div>` : ""}
+      ${colHead}
       <ul class="rows">${rows}</ul>
       ${c.notes ? `<p class="note">${esc(c.notes)}</p>` : ""}</div>`;
   }
@@ -1295,17 +1323,36 @@
     const withdrawn = new Set(d.season.withdrawn_dnp_players || []);
     const chips = `<div class="chips">${d.players.map((p) => `<button data-player="${esc(p.id)}" aria-pressed="${p.id === state.player}">${esc(p.name)}</button>`).join("")}</div>`;
     const pCats = ctx ? (ctx.byPlayerCat[state.player] || {}) : {};
+    const hasOpen = Boolean(ctx && d.categories.some((c) => c.status !== "final" && !isCategoryCancelled(c)));
     let total = 0;
     const rows = d.categories.map((c) => {
+      const settled = c.status === "final" || isCategoryCancelled(c);
       const pts = c.points_awarded[state.player] || 0;
-      total += pts;
+      if (settled || !ctx) total += pts;
       const res = resultText(c);
-      const prow = ctx && c.status !== "final" && c.status !== "cancelled" ? pCats[c.id] : null;
-      const badge = pts ? ptsBadge(pts) : (pickProjChip(prow, ctx && ctx.meta.expired) || ptsBadge(0));
+      const prow = ctx && !settled ? pCats[c.id] : null;
+      const badge = settled
+        ? ptsBadge(pts)
+        : ctx
+          ? (pickProjChip(prow, ctx.meta.expired) || `<span class="proj-chip is-muted" title="No market odds yet">—</span>`)
+          : ptsBadge(pts);
       return `<li class="${pts ? "scored" : ""}"><span class="who" style="font-weight:500">${esc(c.name)}</span><span class="pick">${pickText(c, c.picks[state.player])}${res ? `<span class="sub2">${c.status === "live" ? "now" : "result"}: ${res.replace(/<\/?b>/g, "")}</span>` : ""}</span>${badge}</li>`;
     }).join("");
     const wdLabel = withdrawn.has(state.player) ? " (withdrawn / DNP)" : "";
-    return chips + `<div class="card"><div class="cat-head"><h3>${esc(playerName(state.player))}'s picks${esc(wdLabel)}</h3><span class="pts p5">${total} pts</span></div>
+    let headPts = `${total} pts`;
+    if (ctx) {
+      if (ctx.p && !ctx.meta.expired && !ctx.meta.hideTotals && ctx.meta.byPlayer[state.player]) {
+        headPts = `${projRounded(ctx.meta.byPlayer[state.player])} proj. pts`;
+      } else if (ctx.fb) {
+        const fr = ctx.fb.rows.find((r) => r.player === state.player);
+        if (fr) headPts = `${fr.points} proj. pts`;
+      }
+    }
+    const colHead = hasOpen
+      ? `<div class="rows-head byplayer"><span>Category</span><span>Pick</span><span class="num">Expected points</span></div>`
+      : "";
+    return chips + `<div class="card"><div class="cat-head"><h3>${esc(playerName(state.player))}'s picks${esc(wdLabel)}</h3><span class="pts p5">${esc(headPts)}</span></div>
+      ${colHead}
       <ul class="rows byplayer">${rows}</ul></div>`;
   }
 
@@ -1313,27 +1360,41 @@
     const d = state.data;
     const withdrawn = new Set(d.season.withdrawn_dnp_players || []);
     const head = `<tr><th class="catcol">Category</th>${d.players.map((p) => `<th>${esc(p.name)}${withdrawn.has(p.id) ? '<div class="meta">withdrawn</div>' : ""}</th>`).join("")}<th>Result</th></tr>`;
-    const totals = {};
+    const settledTotals = {};
+    const allTotals = {};
     const body = d.categories.map((c) => {
+      const settled = c.status === "final" || isCategoryCancelled(c);
       const cells = d.players.map((p) => {
         const pts = c.points_awarded[p.id] || 0;
-        totals[p.id] = (totals[p.id] || 0) + pts;
-        const prow = ctx && !pts && c.status !== "final" && c.status !== "cancelled" ? (ctx.byPlayerCat[p.id] || {})[c.id] : null;
-        const pchip = pickProjChip(prow, ctx && ctx.meta.expired);
-        return `<td class="${pts ? "hit" : ""}">${pickText(c, c.picks[p.id])}${pts ? ptsBadge(pts) : (pchip ? ` ${pchip}` : "")}</td>`;
+        allTotals[p.id] = (allTotals[p.id] || 0) + pts;
+        if (settled) settledTotals[p.id] = (settledTotals[p.id] || 0) + pts;
+        const prow = ctx && !settled ? (ctx.byPlayerCat[p.id] || {})[c.id] : null;
+        const pchip = prow ? pickProjChip(prow, ctx.meta.expired) : "";
+        const indicator = settled ? (pts ? ptsBadge(pts) : "") : (ctx ? (pchip ? ` ${pchip}` : "") : (pts ? ptsBadge(pts) : ""));
+        return `<td class="${pts ? "hit" : ""}">${pickText(c, c.picks[p.id])}${indicator}</td>`;
       }).join("");
       return `<tr><td class="catcol">${esc(c.name)}<div class="meta">${chip(c.status)}</div></td>${cells}<td>${resultText(c) || "—"}</td></tr>`;
     }).join("");
-    const totalLabel = ctx ? "Total (incl. today's prices)" : "Total (incl. projected)";
-    const total = `<tr class="total"><td class="catcol">${totalLabel}</td>${d.players.map((p) => `<td>${totals[p.id] || 0}</td>`).join("")}<td></td></tr>`;
-    const expRow = ctx
-      ? `<tr class="total proj-grid-total"><td class="catcol">Expected (market odds · ${ctx.p.covered_questions.length}/${ctx.p.unsettled_questions.length})<div class="meta">Not official; adds to Locked in</div></td>${d.players.map((p) => {
+    if (!ctx) {
+      const total = `<tr class="total"><td class="catcol">Total${isActive() ? " (incl. projected)" : ""}</td>${d.players.map((p) => `<td>${allTotals[p.id] || 0}</td>`).join("")}<td></td></tr>`;
+      return `<div class="scroll" style="margin-top:12px"><table class="pickgrid"><thead>${head}</thead><tbody>${body}${total}</tbody></table></div>`;
+    }
+    const lockedRow = `<tr class="total"><td class="catcol">Locked in</td>${d.players.map((p) => `<td>${settledTotals[p.id] || 0}</td>`).join("")}<td></td></tr>`;
+    let projRow = "";
+    if (ctx.p) {
+      projRow = `<tr class="total proj-grid-total"><td class="catcol">Projected (${ctx.p.covered_questions.length}/${ctx.p.unsettled_questions.length} unsettled)<div class="meta">Rounded to whole numbers · not official</div></td>${d.players.map((p) => {
         const pe = ctx.meta.byPlayer[p.id];
         if (!pe || ctx.meta.hideTotals) return "<td>—</td>";
-        return `<td>+${expectedPts(pe.expected_remaining)}<div class="meta">${expectedPts(pe.projected_total)} total</div></td>`;
-      }).join("")}<td></td></tr>`
-      : "";
-    return `<div class="scroll" style="margin-top:12px"><table class="pickgrid"><thead>${head}</thead><tbody>${body}${total}${expRow}</tbody></table></div>`;
+        return `<td>${projRounded(pe)}<div class="meta">+${expectedPts(pe.expected_remaining)} exp.</div></td>`;
+      }).join("")}<td></td></tr>`;
+    } else if (ctx.fb) {
+      const byP = Object.fromEntries(ctx.fb.rows.map((r) => [r.player, r]));
+      projRow = `<tr class="total proj-grid-total"><td class="catcol">Projected (market odds unavailable)<div class="meta">Today's values + 50/50 · not official</div></td>${d.players.map((p) => {
+        const fr = byP[p.id];
+        return `<td>${fr ? fr.points : 0}</td>`;
+      }).join("")}<td></td></tr>`;
+    }
+    return `<div class="scroll" style="margin-top:12px"><table class="pickgrid"><thead>${head}</thead><tbody>${body}${lockedRow}${projRow}</tbody></table></div>`;
   }
 
   // ---------------------------------------------------------------- schedule
@@ -1676,15 +1737,15 @@
   }
 
   // ---------------------------------------------------------------- projections
-  // Expected points from scripts/expected_points.py. Separate from the official standings, and
-  // checked for age here, at viewing time, so an old file never shows old estimates as current.
-  const PROJECTION_DISCLAIMER = "Projection from prediction-market prices: not official; points are awarded only from certified results.";
+  // Unified expected points from scripts/expected_points.py (plus non-market fallback when the
+  // deploy-time projections file is absent or expired). Checked for age here at viewing time.
+  const PROJECTION_DISCLAIMER = "Projected standings combine prediction-market odds, today's values and 50/50 coin-flip odds: not official; points are awarded only from certified results.";
   const PROJECTION_WHY = {
-    partial: "only a winner price, no runner-up price",
+    partial: "winner price only, no runner-up price",
     awaiting_certification: "awaiting the official result",
-    unsupported: "no expected-points rule (closest and ranking questions)",
+    unsupported: "no expected-points rule",
     postponed: "postponed",
-    missing_market: "no market",
+    missing_market: "no market odds yet",
     low_liquidity: "too little trading",
     wide_spread: "buy and sell prices too far apart",
     expired: "prices too old",
@@ -1695,27 +1756,210 @@
     incompatible_definition: "the market asks a different question",
     no_pick: "no picks to estimate",
   };
-  const why = (code) => PROJECTION_WHY[code] || "no estimate";
+  const why = (code) => PROJECTION_WHY[code] || "no market odds yet";
   const expectedPts = (n) => Number(n).toFixed(1);
+  const roundHalfUp = (n) => (n >= 0 ? Math.floor(n + 0.5 + 1e-12) : -Math.floor(-n + 0.5 + 1e-12));
+  const projRounded = (entry) => (typeof entry.projected_rounded === "number" ? entry.projected_rounded : roundHalfUp(entry.projected_total));
+  const projActual = (entry) => (typeof entry.actual === "number" ? entry.actual : (entry.current_points ?? entry.official_points ?? 0));
 
-  function projectionRow(row, cat, covered, expired) {
+  function parseClosestNumber(raw, unit) {
+    if (raw === null || raw === undefined || raw === "" || typeof raw === "boolean") return null;
+    if (unit === "date") {
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(raw).trim());
+      if (!m) return null;
+      return Math.round(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])) / 86400000);
+    }
+    if (typeof raw === "number") return Number.isFinite(raw) ? raw : null;
+    const s = String(raw).trim();
+    if (unit === "rate") {
+      const n = Number(s.replace(/%$/, "").trim());
+      return Number.isFinite(n) ? n : null;
+    }
+    const pct = s.endsWith("%");
+    const n = Number(s.replace(/[$,%]/g, "").trim());
+    if (!Number.isFinite(n)) return null;
+    return pct ? n / 100 : n;
+  }
+
+  function denseTierAwards(dists, tiers) {
+    const distinct = [...new Set(Object.values(dists).map((v) => Number(v.toFixed(9))))].sort((a, b) => a - b);
+    const rank = Object.fromEntries(distinct.map((v, i) => [v, i]));
+    const out = {};
+    for (const [p, v] of Object.entries(dists)) {
+      const r = rank[Number(v.toFixed(9))];
+      out[p] = r < tiers.length ? tiers[r] : 0;
+    }
+    return out;
+  }
+
+  function defendingChampionOf(season) {
+    if (season.defending_champion) return season.defending_champion;
+    if (!season.year || !state.index || !Array.isArray(state.index.history)) return null;
+    const prev = `GL${String((season.year - 1) % 100).padStart(2, "0")}`;
+    const entry = state.index.history.find((h) => h.season === prev && Array.isArray(h.champions) && h.champions.length === 1);
+    return entry ? entry.champions[0] : null;
+  }
+
+  function applyTiebreakClient(season, rows) {
+    const top = rows.filter((r) => r.rank === 1).map((r) => r.player);
+    if (top.length < 2 || !rows[0].points || (season.tiebreak || "defending_champion") !== "defending_champion") {
+      return { rows, tiebreak: null };
+    }
+    const holder = defendingChampionOf(season);
+    if (!holder || !top.includes(holder)) return { rows, tiebreak: null };
+    const sorted = [...rows].sort((a, b) => (a.rank - b.rank) || ((a.player !== holder) - (b.player !== holder)));
+    const updated = sorted.map((r) => (r.rank === 1 && r.player !== holder ? { ...r, rank: 2 } : r));
+    return { rows: updated, tiebreak: { rule: "defending_champion", holder, tied: top, points: updated[0].points } };
+  }
+
+  // Non-market fallback when the deploy-time projections file is absent or expired: committed
+  // interim projection plus non-market questions (fed_rate, mlb_opening, sb_coin_flip, scotus).
+  function fallbackProjection(d) {
+    const players = d.players.map((p) => p.id);
+    const withdrawn = new Set(d.season.withdrawn_dnp_players || []);
+    const base = Object.fromEntries(d.standings_projected.map((r) => [r.player, r.points]));
+    const extra = Object.fromEntries(players.map((p) => [p, 0]));
+    const byPlayerCat = Object.fromEntries(players.map((p) => [p, {}]));
+    let hasNonMarket = false;
+
+    for (const c of d.categories) {
+      if (c.status === "final" || isCategoryCancelled(c) || c.status === "postponed") continue;
+      if (c.status === "live") {
+        hasNonMarket = true;
+        for (const p of players) {
+          const pk = (c.picks || {})[p];
+          if (withdrawn.has(p)) byPlayerCat[p][c.id] = { id: c.id, state: "withdrawn", expected: 0 };
+          else if (pk === null || pk === undefined || String(pk).trim() === "") byPlayerCat[p][c.id] = { id: c.id, state: "no_pick", expected: 0 };
+          else byPlayerCat[p][c.id] = { id: c.id, state: "full", expected: Number((c.points_awarded || {})[p] || 0), source: "todays_value" };
+        }
+        continue;
+      }
+      if (c.type === "closest") {
+        const ref = c.reference !== undefined && c.reference !== null ? c.reference : (c.unit === "date" ? c.date : null);
+        const refNum = ref !== null && ref !== undefined ? parseClosestNumber(ref, c.unit) : null;
+        if (refNum !== null) {
+          hasNonMarket = true;
+          const dists = {};
+          for (const p of players) {
+            const n = parseClosestNumber((c.picks || {})[p], c.unit);
+            if (n !== null) dists[p] = Math.abs(n - refNum);
+          }
+          const tiers = Array.isArray(c.points) ? c.points : [5, 3, 1];
+          const ptsMap = denseTierAwards(dists, tiers);
+          for (const p of players) {
+            const pk = (c.picks || {})[p];
+            if (withdrawn.has(p)) byPlayerCat[p][c.id] = { id: c.id, state: "withdrawn", expected: 0 };
+            else if (pk === null || pk === undefined || String(pk).trim() === "") byPlayerCat[p][c.id] = { id: c.id, state: "no_pick", expected: 0 };
+            else {
+              const v = Number(ptsMap[p] || 0);
+              extra[p] += v;
+              byPlayerCat[p][c.id] = { id: c.id, state: "full", expected: v, source: "todays_value" };
+            }
+          }
+        }
+      } else if (c.type === "exact") {
+        const choices = new Set((c.choices || []).map((v) => String(v).trim().toLowerCase()));
+        const isCoinFlip = c.id === "sb_coin_flip" || (choices.size === 2 && choices.has("heads") && choices.has("tails"));
+        const pt = Array.isArray(c.points) ? c.points[0] : (c.points ?? 1);
+        if (isCoinFlip) {
+          hasNonMarket = true;
+          for (const p of players) {
+            const pk = (c.picks || {})[p];
+            if (withdrawn.has(p)) byPlayerCat[p][c.id] = { id: c.id, state: "withdrawn", expected: 0 };
+            else if (pk === null || pk === undefined || String(pk).trim() === "") byPlayerCat[p][c.id] = { id: c.id, state: "no_pick", expected: 0 };
+            else {
+              const v = 0.5 * pt;
+              extra[p] += v;
+              byPlayerCat[p][c.id] = { id: c.id, state: "full", expected: v, source: "fixed_odds" };
+            }
+          }
+        } else if (c.id === "scotus") {
+          hasNonMarket = true;
+          for (const p of players) {
+            const pk = (c.picks || {})[p];
+            if (withdrawn.has(p)) byPlayerCat[p][c.id] = { id: c.id, state: "withdrawn", expected: 0 };
+            else if (pk === null || pk === undefined || String(pk).trim() === "") byPlayerCat[p][c.id] = { id: c.id, state: "no_pick", expected: 0 };
+            else {
+              const v = String(pk).trim().toLowerCase() === "no" ? pt : 0;
+              extra[p] += v;
+              byPlayerCat[p][c.id] = { id: c.id, state: "full", expected: v, source: "todays_value" };
+            }
+          }
+        }
+      }
+    }
+
+    const totals = Object.fromEntries(players.map((p) => [p, roundHalfUp((base[p] || 0) + (extra[p] || 0))]));
+    const order = [...players].sort((a, b) => totals[b] - totals[a]);
+    const rankedRows = [];
+    let last = null;
+    let rank = 0;
+    order.forEach((p, i) => {
+      if (totals[p] !== last) {
+        rank = i + 1;
+        last = totals[p];
+      }
+      rankedRows.push({ player: p, points: totals[p], rank });
+    });
+    const { rows, tiebreak } = applyTiebreakClient(d.season, rankedRows);
+    return { rows, tiebreak, byPlayerCat, hasNonMarket };
+  }
+
+  function sourceLabel(row) {
+    if (row.source === "market_odds") return "Market odds";
+    if (row.source === "todays_value") return "Today's value";
+    if (row.source === "fixed_odds") return "50/50";
+    if (row.source === "no_odds") return "No market odds yet";
+    return row.state === "unavailable" ? "No market odds yet" : "Market odds";
+  }
+
+  function isMarketRow(row) {
+    return !row.source || row.source === "market_odds" || row.source === "no_odds";
+  }
+
+  function rowSortValue(row, expired) {
+    if (!row) return -1;
+    if (expired && isMarketRow(row)) return -1;
+    if (row.state === "full" && typeof row.expected === "number") return row.expected;
+    if (row.state === "partial" && typeof row.lower_bound === "number") return row.lower_bound;
+    return -1;
+  }
+
+  function projectionRow(row, cat, expired) {
     const player = row.player;
     let value = "—";
-    let note = "";
-    if (row.state === "awaiting_certification") note = "Awaiting official result";
-    else if (row.state === "no_pick") { value = "0"; note = "No pick, so nothing to win"; }
-    else if (row.state === "withdrawn") { value = "0"; note = "Withdrawn"; }
-    else if (row.state === "unavailable") note = `No estimate: ${why(row.unavailable_state)}`;
-    else if (expired) note = "Estimate out of date";
-    else if (row.state === "partial") {
+    const notes = [];
+    if (row.state === "settled") {
+      value = row.points ? `+${row.points}` : "0";
+      notes.push("Certified result");
+    } else if (row.state === "cancelled") {
+      value = "0";
+      notes.push("Cancelled");
+    } else if (row.state === "awaiting_certification") {
+      notes.push("Awaiting official result");
+    } else if (row.state === "no_pick") {
+      value = "0.0";
+      notes.push("No pick, so nothing to win");
+    } else if (row.state === "withdrawn") {
+      value = "0.0";
+      notes.push("Withdrawn");
+    } else if (row.state === "unavailable") {
+      value = "0.0";
+      const detail = why(row.unavailable_state);
+      notes.push(detail === "no market odds yet" ? "No odds yet" : `No odds yet · ${detail}`);
+    } else if (expired && isMarketRow(row)) {
+      notes.push("Estimate out of date");
+    } else if (row.state === "partial") {
       value = `≥ ${expectedPts(row.lower_bound)}`;
-      note = "Lower bound from the winner price only · not in the total";
+      notes.push("Market odds", "Lower bound from the winner price only · not in the total");
     } else if (row.state === "full") {
       value = expectedPts(row.expected);
-      if (!covered) note = "Not in the total: someone else's pick here has no complete estimate";
+      notes.push(sourceLabel(row));
+      if (row.runner_up_note) notes.push(row.runner_up_note);
     }
-    if (!expired && (row.flags || []).some((f) => f.endsWith("_per_market"))) note += `${note ? " · " : ""}uses a market settlement, not an official result`;
-    if (!expired && (row.flags || []).includes("stale")) note += `${note ? " · " : ""}stale price`;
+    if (!expired && (row.flags || []).some((f) => f.endsWith("_per_market"))) notes.push("uses a market settlement, not an official result");
+    if (!expired && (row.flags || []).includes("stale")) notes.push("stale price");
+    const note = notes.join(" · ");
     return `<li><span class="who">${esc(cat.name)}</span><span class="pick">${pickText(cat, cat.picks[player])}${note ? `<span class="sub2">${esc(note)}</span>` : ""}</span><span class="proj-pts">${esc(value)}</span></li>`;
   }
 
@@ -1725,7 +1969,7 @@
     const serverWarnings = expired ? [] : p.warnings || [];
     const hasStaleWarning = serverWarnings.some((w) => /stale/i.test(w));
     const warnings = [
-      expired ? "These projections are out of date, so estimates are hidden." : "",
+      expired ? "These market odds are out of date, so sports estimates are hidden." : "",
       stale && !hasStaleWarning ? "The prices behind these projections are stale." : "",
       ...serverWarnings,
     ].filter(Boolean);
@@ -1737,33 +1981,57 @@
   }
 
   function pickProjLookup() {
-    if (!hasProjections()) return null;
-    const p = state.data.projections;
-    const meta = projectionMeta(p);
-    const byPlayerCat = {};
-    for (const e of p.players || []) {
-      byPlayerCat[e.player] = Object.fromEntries((e.questions || []).map((q) => [q.id, q]));
+    if (isPreview() || !isActive()) return null;
+    const d = state.data;
+    if (hasProjections()) {
+      const p = d.projections;
+      const meta = projectionMeta(p);
+      const fb = meta.expired ? fallbackProjection(d) : null;
+      const byPlayerCat = {};
+      for (const e of p.players || []) {
+        byPlayerCat[e.player] = Object.fromEntries((e.questions || []).map((q) => [q.id, q]));
+      }
+      return { p, meta, byPlayerCat, fb, fallback: false };
     }
-    return { p, meta, byPlayerCat };
+    const fb = fallbackProjection(d);
+    if (!fb.hasNonMarket) return null;
+    return { p: null, meta: { expired: false, hideTotals: false, byPlayer: {} }, byPlayerCat: fb.byPlayerCat, fb, fallback: true };
   }
 
   function pickProjChip(row, expired) {
-    if (!row || (row.state !== "full" && row.state !== "partial")) return "";
-    if (expired) return `<span class="proj-chip is-muted" title="Market odds out of date">—</span>`;
-    if (row.state === "full") {
-      return `<span class="proj-chip" title="Expected points from market odds (not official)">~${expectedPts(row.expected)}</span>`;
+    if (!row) return "";
+    if (row.state === "no_pick" || row.state === "withdrawn") {
+      return `<span class="proj-chip is-zero" title="No pick / withdrawn">~0.0</span>`;
     }
-    return `<span class="proj-chip is-partial" title="Lower bound from winner price only; not in totals">≥${expectedPts(row.lower_bound)}</span>`;
+    if (row.state === "awaiting_certification") {
+      return `<span class="proj-chip is-muted" title="Awaiting official result">—</span>`;
+    }
+    if (row.state === "unavailable") {
+      return `<span class="proj-chip is-muted" title="No market odds yet">—</span>`;
+    }
+    if (expired && isMarketRow(row)) {
+      return `<span class="proj-chip is-muted" title="Market odds out of date">—</span>`;
+    }
+    if (row.state === "full") {
+      const src = sourceLabel(row);
+      const tip = `${src}${row.runner_up_note ? ` (${row.runner_up_note})` : ""} · not official`;
+      const cls = Number(row.expected) === 0 ? "proj-chip is-zero" : "proj-chip";
+      return `<span class="${cls}" title="${esc(tip)}">~${expectedPts(row.expected)}</span>`;
+    }
+    if (row.state === "partial") {
+      return `<span class="proj-chip is-partial" title="Lower bound from winner price only; not in totals">≥${expectedPts(row.lower_bound)}</span>`;
+    }
+    return "";
   }
 
   function projPlayerBreakdownHtml(entry, meta, cats) {
     const rows = entry.questions
-      .filter((r) => r.state !== "settled" && r.state !== "cancelled" && r.unavailable_state !== "unsupported" && cats[r.id])
-      .map((r) => projectionRow({ ...r, player: entry.player }, cats[r.id], meta.covered.has(r.id), meta.expired)).join("");
-    const oldest = entry.oldest_observation ? `Oldest price: ${esc(fmtStamp(entry.oldest_observation))}` : "No price is in use";
+      .filter((r) => cats[r.id])
+      .map((r) => projectionRow({ ...r, player: entry.player }, cats[r.id], meta.expired)).join("");
+    const oldest = entry.oldest_observation ? `Oldest market price: ${esc(fmtStamp(entry.oldest_observation))}` : "No market price in use";
     const urgentWarnings = meta.expired ? [] : (entry.warnings || []).filter((w) => /stale|settlement/i.test(w));
     const pWarnings = urgentWarnings.map((w) => `<p class="proj-warn">${esc(w)}</p>`).join("");
-    return `<p class="meta">Covered: <b>${entry.covered_questions} of ${entry.unsettled_questions}</b> unsettled · ${oldest}</p>`
+    return `<p class="meta">Estimated: <b>${entry.covered_questions} of ${entry.unsettled_questions}</b> unsettled · ${oldest}</p>`
       + pWarnings
       + `<ul class="rows byplayer proj-mini-rows">${rows}</ul>`;
   }
@@ -1784,7 +2052,7 @@
       const expanded = state.sheetPlayer === e.player;
       const subId = `sheet-player-${e.player}`;
       const expVal = meta.hideTotals ? "—" : expectedPts(e.expected_remaining);
-      const totVal = meta.hideTotals ? "—" : expectedPts(e.projected_total);
+      const totVal = meta.hideTotals ? "—" : String(projRounded(e));
       const colSpan = meta.ranked ? 5 : 4;
       const breakdownRow = expanded
         ? `<tr class="outlook-subrow" id="${esc(subId)}"><td colspan="${colSpan}"><div class="outlook-subbox">${projPlayerBreakdownHtml(e, meta, cats)}</div></td></tr>`
@@ -1792,16 +2060,16 @@
       return `<tr class="outlook-row${expanded ? " is-open" : ""}">
         ${meta.ranked ? `<td class="rank">${e.rank}</td>` : ""}
         <td class="name"><button type="button" class="outlook-player-btn" data-sheet-player="${esc(e.player)}" aria-expanded="${expanded}" aria-controls="${esc(subId)}"><span class="outlook-caret" aria-hidden="true">›</span><span>${esc(playerName(e.player))}</span></button></td>
-        <td class="num">${e.actual}</td>
+        <td class="num">${projActual(e)}</td>
         <td class="num">${expVal}</td>
         <td class="num big">${totVal}</td>
       </tr>${breakdownRow}`;
     }).join("");
-    const oldest = p.oldest_observation ? `Oldest price used: ${esc(fmtStamp(p.oldest_observation))}` : "No price is in use";
+    const oldest = p.oldest_observation ? `Oldest market price used: ${esc(fmtStamp(p.oldest_observation))}` : "No market price in use";
     const rankNote = !meta.expired && !meta.ranked && p.rank_note ? ` ${esc(p.rank_note)}` : "";
-    return `<p class="proj-disclaimer" style="margin-top:0"><b>${PROJECTION_DISCLAIMER}</b></p>
-      <p class="note">Separate from Standings' <b>Projected</b> (today's financial prices). Adds <b>Locked in</b> certified points + expected points across <b>${p.covered_questions.length} of ${p.unsettled_questions.length} unsettled questions</b>.${rankNote} Tap a player to inspect each pick.</p>
-      <table class="standings proj-table outlook-table"><thead><tr>${meta.ranked ? "<th>#</th>" : ""}<th>Player</th><th class="num">Locked</th><th class="num">Exp.</th><th class="num">Odds total</th></tr></thead><tbody>${rowsHtml}</tbody></table>
+    return `<p class="proj-disclaimer" style="margin-top:0"><b>${esc(p.disclaimer || PROJECTION_DISCLAIMER)}</b></p>
+      <p class="note">Breakdown of Standings' <b>Projected</b> column: <b>Locked in</b> certified points plus expected points across <b>${p.covered_questions.length} of ${p.unsettled_questions.length} unsettled questions</b>, rounded to whole numbers.${rankNote} Tap a player to inspect every question.</p>
+      <table class="standings proj-table outlook-table"><thead><tr>${meta.ranked ? "<th>#</th>" : ""}<th>Player</th><th class="num">Locked</th><th class="num">Exp.</th><th class="num">Projected</th></tr></thead><tbody>${rowsHtml}</tbody></table>
       <p class="meta" style="margin-top:8px">${oldest}${p.source_label ? ` · Source: ${esc(p.source_label)}` : ""}</p>
       ${meta.warnings.map((w) => `<p class="proj-warn">${esc(w)}</p>`).join("")}
       ${projExcludedListHtml(p)}`;
@@ -1811,8 +2079,8 @@
     const p = d.projections;
     return `<dialog class="team-dialog proj-dialog" id="proj-sheet-dialog" aria-labelledby="proj-sheet-title">
       <div class="team-heading proj-sheet-head">
-        <div><h3 id="proj-sheet-title">Market odds outlook</h3>
-        <p class="team-meta">Covered: ${p.covered_questions.length} of ${p.unsettled_questions.length} unsettled · Not official</p></div>
+        <div><h3 id="proj-sheet-title">Projected standings breakdown</h3>
+        <p class="team-meta">${p.covered_questions.length} of ${p.unsettled_questions.length} unsettled · Not official</p></div>
         <button type="button" class="quote-close proj-sheet-close" data-proj-sheet-close aria-label="Close">×</button>
       </div>
       <div class="proj-sheet-body" id="proj-sheet-body">${projSheetBodyHtml(d)}</div>
@@ -1867,7 +2135,8 @@
     return `<h2>How it works</h2><div class="card rules"><dl>
       <dt>The tradition</dt><dd>Everyone predicts the coming year in sports, markets and politics. At the next Gentlemen's Luncheon we crown the winner, who (in addition to collecting $20 from each player) receives the coveted burgundy jacket.</dd>
       <dt>When</dt><dd>Even years settle at Thanksgiving, odd years at Christmas. Market picks use the closing price on the last trading day before the holiday. Picks for next year's pool are due approx. one week after the lunch.</dd>
-      <dt>Ties</dt><dd>If players tie for first and one of them is the defending champion (whoever holds the burgundy jacket), the defending champion keeps the title, the way the Ryder Cup holder keeps the Cup on a tie. If the defending champion isn't in the tie, the tied players are Co-Champions.</dd></dl></div>
+      <dt>Ties</dt><dd>If players tie for first and one of them is the defending champion (whoever holds the burgundy jacket), the defending champion keeps the title, the way the Ryder Cup holder keeps the Cup on a tie. If the defending champion isn't in the tie, the tied players are Co-Champions.</dd>
+      <dt>Projected standings</dt><dd>During an active season, <b>Projected</b> adds locked-in certified points plus expected points across every unsettled question: prediction-market odds for sports (with runner-up odds from finalist/conference markets or a knockout-round estimate where noted), today's values for closest/ranking markets and props, and 50/50 for the Super Bowl coin flip. Standings show whole numbers rounded to the nearest point (with the defending-champion tiebreak on a shared first); Picks show each unsettled pick to one decimal. Projections are not official; points are awarded only from certified results.</dd></dl></div>
       <h2>Scoring</h2><div class="card rules"><table>
       <tr><th>Type</th><th>Points</th></tr>
       <tr><td>Pick the champion (Super Bowl, Masters, World Series…)</td><td><b>5</b> if your pick wins, <b>3</b> if your pick is the runner-up</td></tr>

@@ -43,6 +43,7 @@ EVENT_PRECEDENCE = (AMBIGUOUS_MAPPING, MISSING_MARKET, SETTLED_MARKET, CLOSED_MA
 
 CLIPPED = "clipped_minor_inconsistency"  # a small negative runner-up was set to 0
 NOT_OPEN = "not_open"                    # not trading, and not known to be closed or settled
+RUNNER_UP_ESTIMATED = "runner_up_estimated"  # runner-up derived from a model rather than a direct finalist market
 
 # Neutral quote statuses. Anything else is treated as not open.
 OPEN_STATUSES = ("open", "active")
@@ -333,3 +334,75 @@ def derive_runner_up(win: Probability, finalist: Probability, settings: Settings
         state=STALE if STALE in (win.state, finalist.state, *flags) else OK, value=difference, normalized=True,
         observed_at=min(win.observed_at, finalist.observed_at),
         retrieved_at=min(win.retrieved_at, finalist.retrieved_at), flags=flags, reason=reason)
+
+
+def derive_runner_up_from_final_four(win: Probability, region: Probability, settings: Settings) -> Probability:
+    """Estimate P(runner-up) from title and Final Four (region-winner) odds.
+
+    Assuming equal per-game win probability s in the semifinal and final:
+      P(title) = P(region) * s^2  and  P(final) = P(region) * s
+      => P(final) = sqrt(P(title) * P(region)),  P(runner-up) = sqrt(P(title) * P(region)) - P(title).
+    """
+    for source in (win, region):
+        if not source.usable:
+            return unavailable(source.state, source.reason or "source probability unavailable")
+    if not _same_window([win.retrieved_at, region.retrieved_at], settings):
+        return unavailable(INCONSISTENT, "winner and Final Four quotes come from different observation windows")
+    if region.state == ELIMINATED and win.state != ELIMINATED and win.value > EPS:
+        return unavailable(INCONSISTENT, "eliminated from Final Four while winner market is still open")
+    if region.value + settings.runner_up_tolerance + EPS < win.value:
+        return unavailable(INCONSISTENT, "reaching the Final Four is priced below winning the title")
+    flags = set(win.flags) | set(region.flags) | {RUNNER_UP_ESTIMATED}
+    reason = None
+    if region.value < win.value:
+        if region.value < win.value - EPS:
+            flags.add(CLIPPED)
+            reason = "a small negative runner-up probability was set to 0"
+        difference = 0.0
+    else:
+        p_final = math.sqrt(max(0.0, win.value * region.value))
+        difference = max(0.0, p_final - win.value)
+    return Probability(
+        state=STALE if STALE in (win.state, region.state, *flags) else OK, value=difference, normalized=True,
+        observed_at=min(win.observed_at, region.observed_at),
+        retrieved_at=min(win.retrieved_at, region.retrieved_at), flags=tuple(sorted(flags)), reason=reason)
+
+
+def derive_runner_up_from_rounds(win: Probability, rounds: int, settings: Settings) -> Probability:
+    """Estimate P(runner-up) from title odds over k remaining knockout rounds with equal per-round chance.
+
+      P(final) = P(title)^((k - 1) / k),  P(runner-up) = P(final) - P(title).
+    """
+    if isinstance(rounds, bool) or not isinstance(rounds, int) or rounds < 2:
+        raise ValueError(f"knockout rounds must be an integer >= 2, got {rounds!r}")
+    if not win.usable:
+        return unavailable(win.state, win.reason or "source probability unavailable")
+    if win.value <= EPS:
+        difference = 0.0
+    else:
+        p_final = min(1.0, win.value ** ((rounds - 1) / rounds))
+        difference = max(0.0, p_final - win.value)
+    flags = tuple(sorted(set(win.flags) | {RUNNER_UP_ESTIMATED}))
+    return Probability(
+        state=STALE if STALE in (win.state, *flags) else OK, value=difference, normalized=True,
+        observed_at=win.observed_at, retrieved_at=win.retrieved_at, flags=flags)
+
+
+def combine_mutually_exclusive(parts: Sequence[Probability], settings: Settings) -> Probability:
+    """Combine mutually exclusive normalized outcomes from the same event (e.g. Europe + Tie)."""
+    if not parts:
+        return unavailable(MISSING_MARKET, "no outcomes to combine")
+    for part in parts:
+        if not part.usable:
+            return unavailable(part.state, part.reason or "source probability unavailable")
+    times = [p.retrieved_at for p in parts if p.retrieved_at is not None]
+    if len(times) >= 2 and not _same_window(times, settings):
+        return unavailable(INCONSISTENT, "combined quotes come from different observation windows")
+    value = min(1.0, sum(p.value for p in parts))
+    flags = tuple(sorted({f for p in parts for f in p.flags}))
+    observed = min(p.observed_at for p in parts if p.observed_at is not None)
+    retrieved = min(times) if times else None
+    stale = any(p.state == STALE or STALE in p.flags for p in parts)
+    return Probability(
+        state=STALE if stale else OK, value=value, normalized=all(p.normalized for p in parts),
+        observed_at=observed, retrieved_at=retrieved, flags=flags)

@@ -361,5 +361,37 @@ class TestSettings(unittest.TestCase):
             P.load_settings(None)
 
 
+class TestApproximationsAndCombine(unittest.TestCase):
+    def _prob(self, val, state=P.OK, flags=()):
+        return P.Probability(state=state, value=val, normalized=True, observed_at=NOW, retrieved_at=NOW, flags=flags)
+
+    def test_runner_up_from_final_four(self):
+        # P(title)=0.16, P(region)=0.64 -> P(final)=sqrt(0.16*0.64)=0.32 -> runner-up=0.16
+        ru = P.derive_runner_up_from_final_four(self._prob(0.16), self._prob(0.64), SETTINGS)
+        self.assertEqual(ru.state, P.OK)
+        self.assertAlmostEqual(ru.value, 0.16)
+        self.assertIn(P.RUNNER_UP_ESTIMATED, ru.flags)
+        # Inconsistent when Final Four is far below winning
+        bad = P.derive_runner_up_from_final_four(self._prob(0.30), self._prob(0.10), SETTINGS)
+        self.assertEqual(bad.state, P.INCONSISTENT)
+
+    def test_runner_up_from_knockout_rounds(self):
+        # P(title)=0.16, k=4 -> P(final)=0.16^(3/4) -> runner-up = 0.16^0.75 - 0.16
+        ru = P.derive_runner_up_from_rounds(self._prob(0.16), 4, SETTINGS)
+        self.assertEqual(ru.state, P.OK)
+        self.assertAlmostEqual(ru.value, 0.16 ** 0.75 - 0.16)
+        self.assertIn(P.RUNNER_UP_ESTIMATED, ru.flags)
+        # Eliminated/zero stays 0
+        z = P.derive_runner_up_from_rounds(self._prob(0.0, state=P.ELIMINATED, flags=(P.ELIMINATED,)), 4, SETTINGS)
+        self.assertEqual(z.value, 0.0)
+        with self.assertRaises(ValueError):
+            P.derive_runner_up_from_rounds(self._prob(0.16), 1, SETTINGS)
+
+    def test_combine_mutually_exclusive(self):
+        combined = P.combine_mutually_exclusive([self._prob(0.51), self._prob(0.065)], SETTINGS)
+        self.assertEqual(combined.state, P.OK)
+        self.assertAlmostEqual(combined.value, 0.575)
+
+
 if __name__ == "__main__":
     unittest.main()

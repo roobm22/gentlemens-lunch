@@ -402,33 +402,41 @@ async function checkProjectionsView() {
   assert.equal(routed.hash, "#standings");
   assert.doesNotMatch(routed.tabs, /data-tab="projections"|Projections/i);
 
-  // Standings: leader card trigger pill + native modal sheet with full breakdown.
+  // Standings: unified whole-number Projected == Market odds sheet total, plus defending-champion tiebreak.
   const page = await runProjectionsPage({ hash: "#standings" });
   assert.equal(page.hash, "#standings");
   assert.doesNotMatch(page.tabs, /projections/i);
   assert.match(page.html, /card leader has-odds-trigger/);
   assert.match(page.html, /data-proj-sheet-open[^>]*>.*Market odds ›/);
   assert.match(page.html, /<dialog class="team-dialog proj-dialog" id="proj-sheet-dialog"/);
-  assert.match(page.html, /Projection from prediction-market prices: not official; points are awarded only from certified results\./);
-  assert.match(page.html, /Separate from Standings' <b>Projected<\/b>/);
+  assert.match(page.html, /not official; points are awarded only from certified results\./);
+  assert.doesNotMatch(page.html, /Separate from Standings' <b>Projected<\/b>/);
+  assert.match(page.html, /Breakdown of Standings' <b>Projected<\/b> column/);
   assert.match(page.html, /1 of 4 unsettled questions/);
-  assert.match(page.html, /data-sheet-player="p1"[\s\S]*Synthetic One<\/span><\/button><\/td>\s*<td class="num">3<\/td>\s*<td class="num">1\.6<\/td>\s*<td class="num big">4\.6</);
-  assert.doesNotMatch(page.html, /1\.5678|4\.5678/, "fractions are shown with one decimal");
-  assert.match(page.html, /Oldest price used: /);
+  // p1: actual 3 + 1.5678 = 4.5678 -> rounds to 5; p2: actual 0 + 3.5 = 3.5 -> rounds to 4.
+  // Both Standings table and sheet total show the exact same whole numbers (5 and 4).
+  assert.match(page.html, /<div class="pts-big">5 points<\/div>/);
+  assert.match(page.html, /Synthetic One[\s\S]*?<td class="num">3<\/td>\s*<td class="num big">5<\/td>/);
+  assert.match(page.html, /data-sheet-player="p1"[\s\S]*Synthetic One<\/span><\/button><\/td>\s*<td class="num">3<\/td>\s*<td class="num">1\.6<\/td>\s*<td class="num big">5<\/td>/);
+  assert.match(page.html, /data-sheet-player="p2"[\s\S]*Synthetic Two<\/span><\/button><\/td>\s*<td class="num">0<\/td>\s*<td class="num">3\.5<\/td>\s*<td class="num big">4<\/td>/);
+  assert.doesNotMatch(page.html, /1\.5678|4\.5678/, "fractions are shown with one decimal or rounded whole numbers");
+  assert.match(page.html, /Oldest market price used: /);
   assert.match(page.html, /Some prices are stale\./);
   assert.doesNotMatch(page.html, /The prices behind these projections are stale\./, "do not duplicate stale warning");
   assert.match(page.html, /Not in the totals \(2\)[\s\S]*Waiting Cup[\s\S]*awaiting the official result/);
   assert.doesNotMatch(page.html, /kalshi|Source:/i, "no provider is named without permission");
 
-  // Expanding a player row inside the sheet shows question-by-question breakdown.
+  // Expanding a player row inside the sheet shows every question with one-decimal expected points and source.
   await page.click({ sheetPlayer: "p1" });
+  assert.match(page.sheetBodyHtml, /Full Cup[\s\S]*Market odds[\s\S]*1\.6/);
   assert.match(page.sheetBodyHtml, /≥ 1\.1|≥ 1\.2/);
-  assert.match(page.sheetBodyHtml, /Lower bound from the winner price only · not in the total · uses a market settlement, not an official result/);
+  assert.match(page.sheetBodyHtml, /Market odds · Lower bound from the winner price only · not in the total · uses a market settlement, not an official result/);
   assert.match(page.sheetBodyHtml, /Awaiting official result/);
-  assert.match(page.sheetBodyHtml, /No estimate: buy and sell prices too far apart/);
+  assert.match(page.sheetBodyHtml, /No odds yet · buy and sell prices too far apart/);
 
-  // Uncovered / unranked projections hide totals and include rank_note.
+  // Uncovered / unranked projections fall back cleanly on Standings and hide sheet totals with rank_note.
   const uncovered = await runProjectionsPage({ extra: { covered_questions: [], ranked: false, rank_note: "No ranking: 0 unsettled question(s)." } });
+  assert.match(uncovered.html, /market odds unavailable/);
   assert.match(uncovered.html, /Synthetic One<\/span><\/button><\/td>\s*<td class="num">3<\/td>\s*<td class="num">—<\/td>\s*<td class="num big">—<\/td>/);
   assert.match(uncovered.html, /No ranking: 0 unsettled question\(s\)\./);
 
@@ -436,46 +444,182 @@ async function checkProjectionsView() {
   const attributed = await runProjectionsPage({ extra: { source_label: "Synthetic Exchange" } });
   assert.match(attributed.html, /Source: Synthetic Exchange/);
 
-  // Expired projections hide estimates everywhere.
+  // Expired projections hide sports estimates and fall back on Standings with visible label.
   const old = await runProjectionsPage({ expiresIn: -1 });
-  assert.match(old.html, /out of date, so estimates are hidden/);
+  assert.match(old.html, /out of date, so sports estimates are hidden/);
+  assert.match(old.html, /market odds unavailable/);
   assert.doesNotMatch(old.html, />1\.6<|>4\.6<|≥ 1\./);
 
-  // Picks tab: single legend line + inline chips across By category, By player and Full grid.
+  // Picks tab: updated legend line, visible "Expected points" header, and one-decimal chips across views.
   const picksPage = await runProjectionsPage({ hash: "#picks" });
   assert.equal(picksPage.hash, "#picks");
-  assert.match(picksPage.html, /picks-odds-legend[\s\S]*~pts<\/b> = expected points from market odds · [\s\S]*not official · [\s\S]*data-proj-sheet-open[^>]*>Market odds ›/);
+  assert.match(picksPage.html, /picks-odds-legend[\s\S]*~pts<\/b> = expected points \(market odds, today's values, 50\/50 coin flip\) · [\s\S]*not official · [\s\S]*data-proj-sheet-open[^>]*>Market odds ›/);
   assert.match(picksPage.html, /<dialog class="team-dialog proj-dialog" id="proj-sheet-dialog"/);
+  assert.match(picksPage.html, /<div class="rows-head"><span>Player<\/span><span>Pick<\/span><span class="num">Expected points<\/span><\/div>/);
   assert.match(picksPage.html, /<span class="proj-chip"[^>]*>~1\.6<\/span>/);
   assert.match(picksPage.html, /<span class="proj-chip is-partial"[^>]*>≥1\.[12]<\/span>/);
   assert.doesNotMatch(picksPage.html, /picks-odds-pop|proj-cat-note|proj-player-strip/, "no separate popover, per-card footer or player banner");
 
   await picksPage.click({ pv: "player" });
+  assert.match(picksPage.html, /<div class="rows-head byplayer"><span>Category<\/span><span>Pick<\/span><span class="num">Expected points<\/span><\/div>/);
   assert.match(picksPage.html, /<span class="proj-chip"[^>]*>~1\.6<\/span>/);
   assert.match(picksPage.html, /<span class="proj-chip is-partial"[^>]*>≥1\.[12]<\/span>/);
 
   await picksPage.click({ pv: "grid" });
   assert.match(picksPage.html, /<span class="proj-chip"[^>]*>~1\.6<\/span>/);
   assert.match(picksPage.html, /<span class="proj-chip is-partial"[^>]*>≥1\.[12]<\/span>/);
-  assert.match(picksPage.html, /proj-grid-total[\s\S]*Expected \(market odds · 1\/4\)[\s\S]*\+1\.6[\s\S]*4\.6 total/);
+  assert.match(picksPage.html, /proj-grid-total[\s\S]*Projected \(1\/4 unsettled\)[\s\S]*<td>5<div class="meta">\+1\.6 exp\.<\/div><\/td>/);
 
-  // Expired projections on Picks hide numbers and show muted chips.
+  // Expired projections on Picks hide sports numbers and show muted chips.
   const oldPicks = await runProjectionsPage({ hash: "#picks", expiresIn: -1 });
   assert.match(oldPicks.html, /Market odds are out of date/);
   assert.match(oldPicks.html, /proj-chip is-muted/);
   assert.doesNotMatch(oldPicks.html, /~1\.6|≥1\.[12]|\+1\.6/);
 
-  // With projections disabled (not advertised) or in preview, nothing projection-related renders.
-  for (const options of [{ advertised: false }, { status: "planning" }]) {
-    const hiddenStandings = await runProjectionsPage({ ...options, hash: "#projections" });
-    assert.doesNotMatch(hiddenStandings.tabs, /projections/i);
-    assert.equal(hiddenStandings.hash, "#standings");
-    assert.doesNotMatch(hiddenStandings.html, /proj-sheet-dialog|data-proj-sheet-open|Market odds|proj-chip|Expected points/);
-    if (options.advertised === false) assert(!hiddenStandings.requests.some((url) => url.includes("projections")));
+  // With projections disabled (not advertised) on a sports-only season, Standings shows fallback label
+  // and no sheet/trigger renders. In preview (planning), nothing projection-related renders.
+  const noProjStandings = await runProjectionsPage({ advertised: false, hash: "#projections" });
+  assert.doesNotMatch(noProjStandings.tabs, /projections/i);
+  assert.equal(noProjStandings.hash, "#standings");
+  assert.match(noProjStandings.html, /market odds unavailable/);
+  assert.doesNotMatch(noProjStandings.html, /proj-sheet-dialog|data-proj-sheet-open|Market odds ›|proj-chip/);
+  assert(!noProjStandings.requests.some((url) => url.includes("projections")));
 
-    const hiddenPicks = await runProjectionsPage({ ...options, hash: "#picks" });
-    assert.doesNotMatch(hiddenPicks.html, /proj-sheet-dialog|data-proj-sheet-open|picks-odds-legend|proj-chip|proj-grid-total/);
+  const noProjPicks = await runProjectionsPage({ advertised: false, hash: "#picks" });
+  assert.doesNotMatch(noProjPicks.html, /proj-sheet-dialog|data-proj-sheet-open|picks-odds-legend|proj-chip|proj-grid-total/);
+
+  const planningStandings = await runProjectionsPage({ status: "planning", hash: "#projections" });
+  assert.equal(planningStandings.hash, "#standings");
+  assert.doesNotMatch(planningStandings.html, /proj-sheet-dialog|data-proj-sheet-open|Market odds|proj-chip|Expected points|market odds unavailable/);
+
+  const planningPicks = await runProjectionsPage({ status: "planning", hash: "#picks" });
+  assert.doesNotMatch(planningPicks.html, /proj-sheet-dialog|data-proj-sheet-open|picks-odds-legend|proj-chip|proj-grid-total/);
+
+  // Unified Standings + Picks + fallback with money questions, coin flip, props, and runner-up estimate.
+  await checkUnifiedStandingsAndFallback();
+}
+
+async function checkUnifiedStandingsAndFallback() {
+  const hours = (n) => new Date(Date.now() + n * 3600e3).toISOString();
+  const baseSeason = {
+    generated_at: hours(-1),
+    season: { id: "GL99", year: 2027, status: "revealed", settlement_date: "2027-12-23", players: ["p1", "p2"], defending_champion: "p1" },
+    players: [{ id: "p1", name: "Alice" }, { id: "p2", name: "Bob" }],
+    categories: [
+      { id: "cfp", name: "CFP", group: "Sports", type: "winner_runnerup", points: [5, 3], status: "final",
+        result: { winner: "Georgia", runner_up: "Texas" }, picks: { p1: "Georgia", p2: "Texas" },
+        points_awarded: { p1: 5, p2: 3 }, detail: {}, market: {} },
+      { id: "ucl", name: "Champions League", group: "Sports", type: "winner_runnerup", points: [5, 3], status: "pending",
+        result: {}, picks: { p1: "Barcelona", p2: "Real Madrid" }, points_awarded: { p1: 0, p2: 0 }, detail: {}, market: {} },
+      { id: "sb_coin_flip", name: "Super Bowl coin flip", group: "Sports", type: "exact", points: 1, choices: ["Heads", "Tails"],
+        status: "pending", result: {}, picks: { p1: "Heads", p2: "Tails" }, points_awarded: { p1: 0, p2: 0 }, detail: {}, market: {} },
+      { id: "sp500", name: "S&P 500", group: "Markets", type: "closest", points: [5, 3, 1], unit: "index", status: "live",
+        result: { value: 7000 }, picks: { p1: 7000, p2: 7500 }, points_awarded: { p1: 5, p2: 3 }, detail: { p1: { distance: 0 }, p2: { distance: 500 } }, market: {} },
+      { id: "scotus", name: "Supreme Court vacancy", group: "Props", type: "exact", points: 3, choices: ["Yes", "No"],
+        status: "pending", result: {}, picks: { p1: "No", p2: "Yes" }, points_awarded: { p1: 0, p2: 0 }, detail: {}, market: {} },
+    ],
+    standings_current: [{ player: "p1", points: 5, rank: 1 }, { player: "p2", points: 3, rank: 2 }],
+    standings_projected: [{ player: "p1", points: 10, rank: 1 }, { player: "p2", points: 6, rank: 2 }],
+    champions: ["p1"], market_caps: {}, today: {},
+  };
+  const projections = {
+    season: "GL99", ranked: true,
+    tiebreak: { rule: "defending_champion", holder: "p1", tied: ["p1", "p2"], points: 15 },
+    covered_questions: ["ucl", "sb_coin_flip", "sp500", "scotus"],
+    unsettled_questions: ["ucl", "sb_coin_flip", "sp500", "scotus"],
+    oldest_observation: hours(-1), stale_after: hours(2), expires_after: hours(20),
+    warnings: [], excluded_questions: [],
+    players: [
+      {
+        player: "p1", actual: 5, expected_remaining: 9.7, projected_total: 14.7, projected_rounded: 15, rank: 1,
+        covered_questions: 4, unsettled_questions: 4, oldest_observation: hours(-1), warnings: [],
+        questions: [
+          { id: "cfp", state: "settled", points: 5 },
+          { id: "ucl", state: "full", expected: 1.2, source: "market_odds", runner_up_note: "runner-up estimated from championship odds (4-round model)", flags: ["runner_up_estimated"] },
+          { id: "sb_coin_flip", state: "full", expected: 0.5, source: "fixed_odds", flags: [] },
+          { id: "sp500", state: "full", expected: 5.0, source: "todays_value", flags: [] },
+          { id: "scotus", state: "full", expected: 3.0, source: "todays_value", flags: [] },
+        ],
+      },
+      {
+        player: "p2", actual: 3, expected_remaining: 11.6, projected_total: 14.6, projected_rounded: 15, rank: 2,
+        covered_questions: 4, unsettled_questions: 4, oldest_observation: hours(-1), warnings: [],
+        questions: [
+          { id: "cfp", state: "settled", points: 3 },
+          { id: "ucl", state: "full", expected: 8.1, source: "market_odds", runner_up_note: "runner-up estimated from championship odds (4-round model)", flags: ["runner_up_estimated"] },
+          { id: "sb_coin_flip", state: "full", expected: 0.5, source: "fixed_odds", flags: [] },
+          { id: "sp500", state: "full", expected: 3.0, source: "todays_value", flags: [] },
+          { id: "scotus", state: "full", expected: 0.0, source: "todays_value", flags: [] },
+        ],
+      },
+    ],
+  };
+
+  async function mount(withProj, hash) {
+    const season = structuredClone(baseSeason);
+    if (withProj) season.projections_file = "data/GL99-projections.json";
+    const index = { active: "GL99", seasons: [{ id: "GL99", title: "GL99", status: "revealed" }], players: {}, history: [] };
+    const location = { hash };
+    const sheetBody = { innerHTML: "", querySelector: () => null };
+    const elements = { "#season": { options: [], addEventListener() {} }, "#tabs": { children: [] }, "#sub": {}, "#foot": {}, "#view": {}, "#proj-sheet-body": sheetBody };
+    const clickListeners = [];
+    const errors = [];
+    vm.runInNewContext(fs.readFileSync(path.join(SITE_DIR, "app.js"), "utf8"), {
+      location,
+      history: { replaceState: (_s, _t, h) => { location.hash = h; } },
+      window: { addEventListener() {}, scrollTo() {} },
+      document: { addEventListener: (t, fn) => { if (t === "click") clickListeners.push(fn); }, querySelector: (s) => elements[s] ?? null, querySelectorAll: () => [], body: { classList: { toggle() {} } } },
+      fetch: async (url) => ({ ok: true, json: async () => structuredClone(url === "data/index.json" ? index : url === "data/GL99.json" ? season : projections) }),
+      console: { error: (e) => errors.push(e) },
+    });
+    for (let i = 0; i < 4; i += 1) await new Promise((r) => setImmediate(r));
+    assert.deepEqual(errors, []);
+    const click = async (dataset) => {
+      const target = { dataset, closest: () => target, hasAttribute: () => false };
+      for (const fn of clickListeners) await fn({ target, preventDefault() {} });
+    };
+    return { get html() { return elements["#view"].innerHTML; }, get sheet() { return sheetBody.innerHTML; }, click };
   }
+
+  // 1. Unified Standings + Sheet agree on rounded total (15) & defending-champion tiebreak.
+  const unified = await mount(true, "#standings");
+  assert.match(unified.html, /<div class="who">Alice<\/div><div class="pts-big">15 points<\/div>/);
+  assert.match(unified.html, /Alice and Bob are tied at 15\. Alice, the defending champion, holds the tiebreak\./);
+  assert.match(unified.html, /data-sheet-player="p1"[\s\S]*<td class="num">5<\/td>\s*<td class="num">9\.7<\/td>\s*<td class="num big">15<\/td>/);
+  assert.match(unified.html, /data-sheet-player="p2"[\s\S]*<td class="num">3<\/td>\s*<td class="num">11\.6<\/td>\s*<td class="num big">15<\/td>/);
+
+  // Sheet breakdown lists every question with one-decimal expected points and source.
+  await unified.click({ sheetPlayer: "p1" });
+  assert.match(unified.sheet, /CFP[\s\S]*Certified result[\s\S]*\+5/);
+  assert.match(unified.sheet, /Champions League[\s\S]*Market odds · runner-up estimated from championship odds \(4-round model\)[\s\S]*1\.2/);
+  assert.match(unified.sheet, /Super Bowl coin flip[\s\S]*50\/50[\s\S]*0\.5/);
+  assert.match(unified.sheet, /S&amp;P 500[\s\S]*Today&#39;s value[\s\S]*5\.0/);
+  assert.match(unified.sheet, /Supreme Court vacancy[\s\S]*Today&#39;s value[\s\S]*3\.0/);
+
+  // 2. Picks tab: settled CFP keeps +5/+3 badge; unsettled live S&P 500, coin flip, props show ~5.0, ~0.5, ~3.0, ~0.0.
+  const picksUnified = await mount(true, "#picks");
+  assert.match(picksUnified.html, /<span class="pts p5">\+5<\/span>/);
+  assert.match(picksUnified.html, /<span class="proj-chip"[^>]*>~5\.0<\/span>/);
+  assert.match(picksUnified.html, /<span class="proj-chip"[^>]*>~0\.5<\/span>/);
+  assert.match(picksUnified.html, /<span class="proj-chip"[^>]*>~3\.0<\/span>/);
+  assert.match(picksUnified.html, /<span class="proj-chip is-zero"[^>]*>~0\.0<\/span>/);
+
+  // 3. Fallback when projections file is absent: committed interim + coin flip + scotus, visible label.
+  // p1: committed 10 + coin flip 0.5 + scotus 3 = 13.5 -> rounds half-up to 14
+  // p2: committed 6 + coin flip 0.5 + scotus 0 = 6.5 -> rounds half-up to 7
+  const fbStandings = await mount(false, "#standings");
+  assert.match(fbStandings.html, /market odds unavailable/);
+  assert.match(fbStandings.html, /<div class="who">Alice<\/div><div class="pts-big">14 points<\/div>/);
+  assert.match(fbStandings.html, /Alice[\s\S]*?<td class="num">5<\/td>\s*<td class="num big">14<\/td>/);
+  assert.match(fbStandings.html, /Bob[\s\S]*?<td class="num">3<\/td>\s*<td class="num big">7<\/td>/);
+  assert.doesNotMatch(fbStandings.html, /proj-sheet-dialog/);
+
+  const fbPicks = await mount(false, "#picks");
+  assert.match(fbPicks.html, /market odds unavailable/);
+  assert.match(fbPicks.html, /Expected points/);
+  assert.match(fbPicks.html, /~0\.5/);
+  assert.match(fbPicks.html, /~5\.0/);
+  assert.match(fbPicks.html, /~3\.0/);
 }
 
 // Schedule & Results (Phase 6.4): event states judged at viewing time, and candidates that are
@@ -730,7 +874,7 @@ async function checkCollegePickDisplayLabels() {
 
   // Market odds sheet breakdown uses mascot labels
   await click({ sheetPlayer: "p1" });
-  assert.match(sheetBody.innerHTML, /<span class="pick">Illinois Fighting Illini<\/span>/);
+  assert.match(sheetBody.innerHTML, /<span class="pick">Illinois Fighting Illini<span class="sub2">Market odds<\/span><\/span>/);
 
   // Schedule & Results: certified result and reported candidate result both use mascot labels
   location.hash = "#schedule";
