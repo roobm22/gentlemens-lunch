@@ -104,8 +104,11 @@ function isValidRoleAssurancePair(role: ActorRole, assurance: IdentityAssurance)
   }
   switch (role) {
     case "participant":
+      // `self_selected` stays valid: rows written before migration 0008 (and by any
+      // Worker released before it) keep that value and are verified unchanged.
       return (
         assurance === "self_selected" ||
+        assurance === "invitation_link" ||
         assurance === "synthetic_local_test" ||
         assurance === "historical_import"
       );

@@ -206,6 +206,88 @@ Commands run from `worker/` on the operator’s computer. Time Travel rewinds th
 
 **Questions that need the maintainer.** Whether to send or reissue invitations before the merge (recommended, so no contestant ever loses access), and which contestants have already received a link. An invitation expires at the cutoff `2026-12-09T05:00:00.000Z`, so a contestant who writes after the cutoff gets `401 INVITATION_EXPIRED` rather than `409 DEADLINE_PASSED`.
 
+## Apply migration 0008 (invitation-link assurance)
+
+**Status: not applied in production.** Migration `0008_invitation_link_assurance.sql` (issue #63) adds the `identity_assurance` level `invitation_link`, which the Worker records on every participant write made with a private invitation link. Until it is applied and that Worker is released, production keeps storing link writes as `self_selected`. This is a documented procedure for the maintainer to run **with approval**. A pull request runs none of it.
+
+**What it changes.** SQLite cannot alter a `CHECK` constraint in place, so `0008` repeats the table rebuild that `0007` performed in production on 2026-12-09, with the same statements in the same order. It snapshots `audit_events`, `prediction_versions`, `effective_predictions` and `idempotency_records`, recreates them with `invitation_link` added to the two `identity_assurance` `CHECK` lists, copies every row back unchanged and recreates the 4 indexes and all 14 triggers. The only trigger change is that `trg_audit_events_validate_identity_assurance` also accepts `invitation_link` for `participant` actors. Admin and system actors still cannot use it. Existing rows keep their recorded level (`self_selected`, `verified_operator`, `historical_import`) and their event hashes, so the audit chain verifies unchanged. `self_selected` stays valid, so a Worker released before this change can still write.
+
+**Order.** Apply the migration **before** releasing the Worker that records `invitation_link`. A Worker released first refuses every participant write with `500 TRANSACTION_ABORTED` and stores nothing. No data is harmed, but no contestant can save picks until the migration is applied. Apply it while no intake is open, ideally before the next season opens, so that season's writes all carry the new level.
+
+**Pre-apply checklist** (all required):
+
+- [ ] **Maintainer approval** for this migration and the Worker release, recorded with the date in the [operations log](operations-log.md).
+- [ ] **Not during a reveal window.** No competition is between its cutoff and a completed reveal, and no lifecycle, reveal, settlement or manual-entry operation is running.
+- [ ] **Paused.** Run `npx wrangler secret put SUBMISSIONS_PAUSED --env production` and enter `true` ([Pause or roll back submissions](#pause-or-roll-back-submissions)), even if intake is closed. Do not run the invitation operator until you resume.
+- [ ] **Time Travel bookmark** recorded in the operations log: `npx wrangler d1 time-travel info gentlemens-lunch-production --env production`.
+- [ ] **Only `0008` pending:** `npx wrangler d1 migrations list gentlemens-lunch-production --remote --env production`. Stop if anything else is listed.
+- [ ] **Before counts saved** from the verification queries below (metadata only).
+
+Commands run from `worker/` on the operator’s computer.
+
+1. **Save the before counts.** Run all three queries and keep the output:
+
+   ```sh
+   npx wrangler d1 execute gentlemens-lunch-production --env production --remote --command \
+     "SELECT 'audit_events' AS t, count(*) AS n FROM audit_events
+      UNION ALL SELECT 'prediction_versions', count(*) FROM prediction_versions
+      UNION ALL SELECT 'effective_predictions', count(*) FROM effective_predictions
+      UNION ALL SELECT 'idempotency_records', count(*) FROM idempotency_records;"
+   npx wrangler d1 execute gentlemens-lunch-production --env production --remote --command \
+     "SELECT actor_role, identity_assurance, count(*) AS n FROM audit_events GROUP BY 1, 2 ORDER BY 1, 2;"
+   npx wrangler d1 execute gentlemens-lunch-production --env production --remote --command \
+     "SELECT c.id, c.audit_head_seq,
+        (SELECT count(*) FROM audit_events a WHERE a.competition_id = c.id) AS events,
+        (SELECT a.event_hash = c.audit_head_hash FROM audit_events a WHERE a.id = c.audit_head_event_id) AS head_matches,
+        (SELECT count(*) FROM audit_events a JOIN audit_events p ON p.id = a.previous_event_id
+          WHERE a.competition_id = c.id AND a.previous_event_hash != p.event_hash) AS broken_links
+      FROM competitions c WHERE c.audit_head_seq > 0 ORDER BY c.id;"
+   ```
+
+2. **Apply `0008`** (approval required; `CI=1` skips the interactive prompt after the list above was reviewed):
+
+   ```sh
+   CI=1 npx wrangler d1 migrations apply gentlemens-lunch-production --remote --env production
+   npx wrangler d1 migrations list gentlemens-lunch-production --remote --env production
+   ```
+
+   Wrangler applies the file atomically. If it fails, do not retry blindly. Check the list to see what was recorded, and restore to the bookmark only if the database is damaged.
+
+3. **Verify** (metadata only):
+
+   ```sh
+   npx wrangler d1 execute gentlemens-lunch-production --env production --remote --command \
+     "SELECT name, instr(sql, 'invitation_link') > 0 AS widened FROM sqlite_master
+      WHERE name IN ('audit_events', 'prediction_versions', 'trg_audit_events_validate_identity_assurance') ORDER BY name;"
+   npx wrangler d1 execute gentlemens-lunch-production --env production --remote --command \
+     "SELECT type, count(*) AS n FROM sqlite_master
+      WHERE tbl_name IN ('audit_events', 'prediction_versions', 'effective_predictions', 'idempotency_records')
+        AND name NOT LIKE 'sqlite_%' GROUP BY type ORDER BY type;"
+   npx wrangler d1 execute gentlemens-lunch-production --env production --remote --command \
+     "SELECT count(*) AS leftovers FROM sqlite_master WHERE name LIKE '_mig0008_%';"
+   npx wrangler d1 execute gentlemens-lunch-production --env production --remote --command "PRAGMA foreign_key_check;"
+   ```
+
+   Expect:
+   - `migrations list` reports nothing pending.
+   - `widened = 1` for all three objects.
+   - `index 4`, `table 4` and `trigger 13` on the rebuilt tables. The fourteenth trigger, `trg_competitions_validate_audit_head`, is on `competitions`.
+   - `leftovers = 0` and an empty `foreign_key_check`.
+   - The three step 1 queries return **exactly** the same output as before, with `head_matches = 1` and `broken_links = 0`.
+
+   For a full cryptographic check of every event hash, export and verify a copy with `backup-d1.mjs` and `restore-verify.mjs` ([Backup and recovery](#backup-and-recovery)); that needs the backup key and approval.
+
+4. **Release the Worker** from the merged commit following [Release the Worker](#release-the-worker) (approval required), recording the rollback target first.
+
+5. **Resume** with `SUBMISSIONS_PAUSED=false`. The first participant write after the release can be confirmed without reading values: `SELECT identity_assurance, count(*) FROM prediction_versions WHERE created_at > '<release time>' GROUP BY 1;` should show only `invitation_link`.
+
+6. **Log it.** Record the approval, the bookmark, the before and after counts, the Worker version ID, tag and rollback ID in the [operations log](operations-log.md).
+
+**Rollback.**
+- **Worker:** roll back as usual (`npx wrangler rollback <previous-version-id> --env production --message "<reason>"`). The older Worker writes `self_selected`, which `0008` still accepts, so the schema stays in place.
+- **Schema:** there is no down migration, and `0008` stays applied. Removing `invitation_link` again would need another rebuild and would fail once any row uses it.
+- **Failed or damaging apply:** if the apply damages the database, restore to the checklist bookmark ([Backup and recovery](#backup-and-recovery)). This rewinds the whole database, which is why intake is paused first. `0008` changes no stored prediction, audit event, deadline or score.
+
 ## Market data refresh
 
 [Workflow](../.github/workflows/refresh-and-deploy.yml) · [Sources, freshness and file format](data-sources.md)

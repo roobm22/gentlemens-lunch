@@ -28,11 +28,12 @@ The implementation in [`worker/`](../worker/) delivers the Phase 3 simplified, t
 
 ## 2. Trust Model and Identity Provenance (`identity_assurance`)
 
-Every row in `audit_events` and `prediction_versions` records an explicit `identity_assurance` level enforced by SQLite `BEFORE INSERT` triggers (`0002_simplified_competition_backend.sql`) and included in the canonical SHA-256 `event_hash`:
+Every row in `audit_events` and `prediction_versions` records an explicit `identity_assurance` level enforced by column `CHECK` constraints and SQLite `BEFORE INSERT` triggers (`0002_simplified_competition_backend.sql`, rebuilt unchanged by `0007` and widened by `0008_invitation_link_assurance.sql`) and included in the canonical SHA-256 `event_hash`:
 
 | Level | Meaning | Allowed `actor_role` |
 | --- | --- | --- |
-| `self_selected` | Legacy label for participant writes. Before 2026-12-04 it meant the participant chose their name from the public roster. Since then every write that reaches the database holds a valid invitation token for that contestant, but the stored value is unchanged because a new value needs a schema migration (follow-up: add an `invitation_link` level to the `0002` CHECK constraints and triggers). Rows written before 2026-12-04 cannot be told apart by this column. Neither proves who held the link. | `participant` |
+| `invitation_link` | Participant write made with the contestant’s own private invitation link. Recorded by the Worker on every participant write once migration `0008` is applied and that Worker is released (issue #63; **not applied in production yet**, see the [procedure](operations-runbook.md#apply-migration-0008-invitation-link-assurance)). Proves possession of the link, not an independently verified identity. | `participant` |
+| `self_selected` | Earlier label for participant writes, kept valid and never rewritten. Before 2026-12-04 it meant the participant chose their name from the public roster. From 2026-12-04 until `0008` and the Worker that records `invitation_link` are both live in production, link-authenticated writes were still stored as `self_selected`, so rows from before and after 2026-12-04 cannot be told apart by this column (use the timestamp). A Worker version older than that release (a rollback target) still writes it. | `participant` |
 | `verified_operator` | Authenticated Cloudflare/repository operator acting via privileged tooling. | `admin`, `system` |
 | `synthetic_local_test` | Isolated Vitest Miniflare test harness actor (`ENVIRONMENT === "local_test"` + `TEST_MIGRATIONS`). Blocked outside `local_test`. | `participant`, `admin` |
 | `historical_import` | Authoritative archive migration provenance. | `participant`, `system` |

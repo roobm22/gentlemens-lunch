@@ -52,10 +52,11 @@ function sqliteJson(dbPath, sql) {
   return out ? JSON.parse(out) : [];
 }
 
-// Writes one prediction the way the website does (participant actor, self_selected, no reason).
+// Writes one prediction the way the website does (participant actor, no reason). The default
+// level is the pre-0008 'self_selected'; pass { assurance: "invitation_link" } for a post-0008 write.
 // With { orphan: true } it records only the audit event and head, as a partially applied write
 // would leave them (no prediction version, no effective pointer).
-function nativeWrite(dbPath, comp, pid, qid, value, ts, { orphan = false } = {}) {
+function nativeWrite(dbPath, comp, pid, qid, value, ts, { orphan = false, assurance = "self_selected" } = {}) {
   const q = (v) => (v === null || v === undefined ? "NULL" : `'${String(v).replace(/'/g, "''")}'`);
   const [head] = sqliteJson(
     dbPath,
@@ -87,7 +88,7 @@ function nativeWrite(dbPath, comp, pid, qid, value, ts, { orphan = false } = {})
       actionType,
       actorId: pid,
       actorRole: "participant",
-      identityAssurance: "self_selected",
+      identityAssurance: assurance,
       participantId: pid,
       questionId: qid,
       serverTimestamp: ts,
@@ -116,7 +117,7 @@ function nativeWrite(dbPath, comp, pid, qid, value, ts, { orphan = false } = {})
     : `INSERT INTO prediction_versions (id, competition_id, participant_id, question_id, version_number, action_kind, value_json,
   previous_version_id, audit_event_id, created_at, created_by_actor_id, created_by_role, identity_assurance, request_id)
 VALUES (${q(pv)}, ${q(comp)}, ${q(pid)}, ${q(qid)}, ${newN}, ${q(kind)}, ${q(valueJson)}, ${q(eff ? eff.vid : null)}, ${q(evt)},
-  ${q(ts)}, ${q(pid)}, 'participant', 'self_selected', ${q(req)});
+  ${q(ts)}, ${q(pid)}, 'participant', ${q(assurance)}, ${q(req)});
 ${effectiveSql}`;
   execFileSync("sqlite3", ["-bail", dbPath], {
     encoding: "utf8",
@@ -126,7 +127,7 @@ INSERT INTO audit_events (id, schema_version, competition_id, sequence_number, a
   identity_assurance, participant_id, question_id, server_timestamp, previous_version_id, new_version_id,
   previous_version_number, new_version_number, before_value_json, after_value_json, reason, evidence_ref,
   request_id, idempotency_key, previous_event_id, previous_event_hash, event_hash)
-VALUES (${q(evt)}, 1, ${q(comp)}, ${seq}, ${q(actionType)}, ${q(pid)}, 'participant', 'self_selected', ${q(pid)}, ${q(qid)},
+VALUES (${q(evt)}, 1, ${q(comp)}, ${seq}, ${q(actionType)}, ${q(pid)}, 'participant', ${q(assurance)}, ${q(pid)}, ${q(qid)},
   ${q(ts)}, ${q(eff ? eff.vid : null)}, ${q(pv)}, ${prevN}, ${newN}, ${q(eff ? eff.v : null)}, ${q(valueJson)}, NULL, NULL,
   ${q(req)}, NULL, ${q(head.eid)}, ${q(head.hash)}, ${q(hash)});
 UPDATE competitions SET audit_head_seq = ${seq}, audit_head_event_id = ${q(evt)}, audit_head_hash = ${q(hash)} WHERE id = ${q(comp)};
@@ -896,6 +897,82 @@ function main() {
     assert.equal(privExportAfter.picks.bob.mlb_opening, "2027-04-01");
     assert.equal(privExportAfter.picks.mike.sp500, 7600);
 
+    // 11. Migration 0008 (issue #63) on the populated DB: self_selected, verified_operator and
+    // historical rows survive verbatim; the chain then continues with invitation_link writes.
+    const rebuiltTables = ["audit_events", "prediction_versions", "effective_predictions", "idempotency_records", "competitions"];
+    const snapshot0008 = () =>
+      Object.fromEntries(
+        rebuiltTables.map((table) => {
+          const cols = sqliteJson(dbPath, `SELECT name FROM pragma_table_info('${table}') ORDER BY cid;`).map((c) => c.name);
+          const select = cols.map((c) => `${c}, typeof(${c}) AS ${c}__type`).join(", ");
+          return [table, sqliteJson(dbPath, `SELECT ${select} FROM ${table} ORDER BY ${cols.slice(0, 3).join(", ")};`)];
+        }),
+      );
+    const schema0008 = () =>
+      sqliteJson(dbPath, "SELECT type, name, tbl_name FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name;");
+    const levelsBefore = sqliteJson(dbPath, "SELECT identity_assurance AS level, count(*) AS n FROM audit_events GROUP BY 1 ORDER BY 1;");
+    assert(levelsBefore.some((r) => r.level === "self_selected"), "fixture must hold pre-0008 self_selected rows");
+    assert(levelsBefore.some((r) => r.level === "verified_operator"), "fixture must hold operator rows");
+    const rowsBefore0008 = snapshot0008();
+    const schemaBefore0008 = schema0008();
+    execFileSync("sqlite3", ["-bail", dbPath], {
+      input: `PRAGMA foreign_keys=ON;\nBEGIN IMMEDIATE;\n${fs.readFileSync(path.join(WORKER_DIR, "migrations", "0008_invitation_link_assurance.sql"), "utf8")}\nCOMMIT;\n`,
+      encoding: "utf8",
+    });
+    assert.deepEqual(snapshot0008(), rowsBefore0008, "migration 0008 must copy every row byte-for-byte");
+    assert.deepEqual(schema0008(), schemaBefore0008, "migration 0008 must recreate the same tables, indexes and triggers");
+    assert.equal(execFileSync("sqlite3", [dbPath, "PRAGMA foreign_key_check;"], { encoding: "utf8" }).trim(), "");
+    assert.equal(execFileSync("sqlite3", [dbPath, "PRAGMA integrity_check;"], { encoding: "utf8" }).trim(), "ok");
+    for (const comp of sqliteJson(dbPath, "SELECT id FROM competitions ORDER BY id;")) {
+      assert.deepEqual(
+        verifyCompetitionAuditChain({ target: "sqlite", sqlitePath: dbPath }, comp.id),
+        [],
+        `migration 0008 must leave the ${comp.id} audit chain verifiable`,
+      );
+    }
+    execFileSync("sqlite3", [dbPath, `UPDATE competitions SET lifecycle_state = 'open' WHERE id = '${exportCompId}';`]);
+    nativeWrite(dbPath, exportCompId, "mike", "sp500", { kind: "number", value: 7700 }, "2026-12-02T18:40:00.000Z", {
+      assurance: "invitation_link",
+    });
+    nativeWrite(dbPath, exportCompId, "bob", "sp500", { kind: "number", value: 5600 }, "2026-12-02T18:41:00.000Z", {
+      assurance: "invitation_link",
+    });
+    assert.deepEqual(
+      verifyCompetitionAuditChain({ target: "sqlite", sqlitePath: dbPath }, exportCompId),
+      [],
+      "one chain must span self_selected, verified_operator and invitation_link writes",
+    );
+    assert.deepEqual(
+      sqliteJson(
+        dbPath,
+        `SELECT pv.identity_assurance AS level FROM prediction_versions pv WHERE pv.competition_id = '${exportCompId}'
+         AND pv.participant_id = 'mike' AND pv.question_id = 'sp500' ORDER BY pv.version_number;`,
+      ).map((r) => r.level).slice(-2),
+      ["self_selected", "invitation_link"],
+    );
+    // A Worker released before 0008 (rollback target) can still write self_selected after it.
+    nativeWrite(dbPath, exportCompId, "mike", "sp500", { kind: "number", value: 7800 }, "2026-12-02T18:42:00.000Z");
+    assert.deepEqual(verifyCompetitionAuditChain({ target: "sqlite", sqlitePath: dbPath }, exportCompId), []);
+    // The trigger still refuses the new level for operator actors.
+    assert.throws(() =>
+      execFileSync("sqlite3", ["-bail", dbPath], {
+        encoding: "utf8",
+        stdio: "pipe",
+        input: `INSERT INTO audit_events (id, schema_version, competition_id, sequence_number, action_type, actor_id, actor_role,
+  identity_assurance, server_timestamp, request_id, previous_event_id, previous_event_hash, event_hash)
+SELECT 'evt_admin_link', 1, id, audit_head_seq + 1, 'competition.lifecycle_changed', 'jack', 'admin', 'invitation_link',
+  '2026-12-02T18:43:00.000Z', 'req_admin_link', audit_head_event_id, audit_head_hash, '${"d".repeat(64)}'
+FROM competitions WHERE id = '${exportCompId}';`,
+      }),
+    /INVALID_IDENTITY_ASSURANCE/);
+    const linkExportPath = path.join(tmpDir, "private-provisional-after-0008.json");
+    runNode("scripts/export-scoring-input.mjs", [
+      "--competition", exportCompId, "--mode", "private-provisional", "--sqlite", dbPath, "--out", linkExportPath,
+    ]);
+    const linkExport = JSON.parse(fs.readFileSync(linkExportPath, "utf8"));
+    assert.equal(linkExport.picks.mike.sp500, 7800);
+    assert.equal(linkExport.picks.bob.sp500, 5600);
+
     process.stdout.write(
       JSON.stringify({
         ok: true,
@@ -914,6 +991,7 @@ function main() {
           "production_time_travel_and_manifest_gate",
           "d1_scoring_export_boundary",
           "migration_0007_and_operator_manual_entry_cli",
+          "migration_0008_invitation_link_assurance",
         ],
       }) + "\n",
     );
