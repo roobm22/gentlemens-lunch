@@ -311,7 +311,16 @@ A quote is: `market_id`, `outcome`, `bid`, `ask`, `last_price`, `volume`, `open_
 | ask − bid within the limit | `max_spread` 0.05 | `wide_spread`, midpoint kept |
 | volume **or** open interest at the floor; unknown does not pass | `min_volume` 100, `min_open_interest` 100 | `low_liquidity`, midpoint kept |
 
-The probability is the bid/ask midpoint, so a long shot with bid 0 and ask 0.02 is 0.01. Age runs from `updated_time`, or from `retrieved_at` when the provider gives none; older than `stale_after_hours` (3) the value is still used and marked `stale`. A market that fails has **no value, never 0**.
+**Rough mode (opt-in per question, authorized by Robert, 2026-12-09).** A question with `rough_estimate` in its [market mapping](#market-mapping) may be read with looser limits after the strict rules fail for thinness ([when and how](expected-points.md#rough-estimates-for-thin-markets)). Thresholds live in the mapping entry, not in `data_sources.json`:
+
+| Limit | Strict | Rough (`wimbledon`) |
+| --- | --- | --- |
+| Largest bid/ask spread for a pick’s own market | `max_spread` 0.05 | `rough_estimate.max_spread` 0.30 |
+| Midpoint sum per place | `event_sum_per_place` 0.90–1.20, every unsettled market at its midpoint | `rough_estimate.event_sum_band` 0.80–1.60, a bid of 0 counting as 0 |
+| Bid | may be 0 | must be above 0 for a pick |
+| Liquidity floor | volume or open interest 100 | the same (not loosened) |
+
+The probability is the bid/ask midpoint, so a long shot with bid 0 and ask 0.02 is 0.01. Age runs from `updated_time`, or from `retrieved_at` when the provider gives none; older than `stale_after_hours` (3) the value is still used and marked `stale`. A market that fails has **no value, never 0** (rough mode counts a bid-0 market as 0 in the event’s sum only, and gives it no value of its own).
 
 **Settlement.** A settled `no` is exactly 0 (`eliminated_per_market`) and a settled `yes` exactly 1 (`settled_yes_per_market`). Both are labelled as coming from market settlement, are not official results and never change one. Their age runs from `retrieved_at` only: a settlement does not grow old, but a snapshot does.
 
@@ -365,13 +374,14 @@ An event-state map (`scheduled`, `in_progress`, `completed`) may be supplied; wi
 }
 ```
 
+- `rough_estimate` (optional, only on a mapped question): exactly `max_spread` (between 0 and 1) and `event_sum_band` (`[low, high]` around 1). It opts the winner or answer tier in to [rough estimates](expected-points.md#rough-estimates-for-thin-markets); runner-up market sources stay strict. A malformed block fails the check and, in a build, disables rough mode only.
 - `coverage`: `full`, `winner_only`, `not_yet`, `blocked` or `excluded`. The last three need a `reason` and carry no markets.
 - `verified` is set by a reviewer. Only verified entries produce estimates.
 - `exact` questions use an `answer` tier with outcome `is_answer`. An outcome row on an `answer` tier may set `"folds_into": "<primary answer>"` when a third market outcome settles for one of the pool’s choices (e.g. Ryder Cup `Tie` → `Europe`). `wins_conference` sources come in pairs; `reaches_final_four` is a single 4-place set; and `runner_up` may alternatively specify `{"rule": "loses_final", "method": "knockout_rounds", "rounds": k}` ($k \ge 2$) or `{"rule": "second_place_with_ties", "method": "equal_to_win"}`.
 - Rejected: an unmapped choice; an answer outside the choices (unless `folds_into` a primary answer); a market mapped twice; one choice with two markets; another season, event or year; `settles` differing from the season file; a finalist-market runner-up rule other than `loses_final` (or a method/rule mismatch); runner-up sources that do not cover the winner outcomes exactly.
 - Names match only as the scorer matches them (case, accents, spacing, `aliases.json`, category `aliases`). A pick matching no market or more than one is excluded and flagged, never guessed.
 
-The GL27 mapping (`seasons/GL27/market_map.json`) covers 17 Kalshi events (516 markets), all `full`: `cfp`, `super_bowl`, `nba`, `stanley_cup` (direct finalist/conference runner-up), `ryder_cup` (`KXPGARYDER-RC27` with `Tie` folded into `Europe`), `march_madness` (`KXMARMAD-27`, $k=6$), `ucl` (`KXUCL-27`, $k=4$), `world_series` (`KXMLB-27`, $k=4$ until 2027 AL/NL pennant markets are listed), `wimbledon` (`KXATP-27WIM`, $k=7$; unavailable until spreads tighten), and `masters` (`KXPGATOUR-MAST27`, `equal_to_win`). `sb_coin_flip`, `scotus`, and `mlb_opening` stay `excluded` from market mapping and use 50/50 or as-if-today scoring.
+The GL27 mapping (`seasons/GL27/market_map.json`) covers 17 Kalshi events (516 markets), all `full`: `cfp`, `super_bowl`, `nba`, `stanley_cup` (direct finalist/conference runner-up), `ryder_cup` (`KXPGARYDER-RC27` with `Tie` folded into `Europe`), `march_madness` (`KXMARMAD-27`, $k=6$), `ucl` (`KXUCL-27`, $k=4$), `world_series` (`KXMLB-27`, $k=4$ until 2027 AL/NL pennant markets are listed), `wimbledon` (`KXATP-27WIM`, $k=7$; opted in to a rough estimate while the market is thin), and `masters` (`KXPGATOUR-MAST27`, `equal_to_win`). `sb_coin_flip`, `scotus`, and `mlb_opening` stay `excluded` from market mapping and use 50/50 or as-if-today scoring.
 
 ## Probability snapshot
 

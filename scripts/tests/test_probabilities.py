@@ -12,7 +12,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _probability_fixtures import (  # noqa: E402
-    FINAL, NOW, SETTINGS, SETTINGS_BLOCK, TEAMS, WIN, at, by_id, change, market_id, quote, quotes, settle, without,
+    FINAL, NOW, ROUGH_BLOCK, SETTINGS, SETTINGS_BLOCK, TEAMS, THIN_SUM, WIN, at, books, by_id, change, market_id,
+    quote, quotes, settle, without,
 )
 import probabilities as P  # noqa: E402
 
@@ -306,6 +307,107 @@ class TestSettledEvents(unittest.TestCase):
     def test_a_failed_set_publishes_no_settled_value_either(self):
         result = event(without(settle(quotes(), "WIN", "Dogs", "no"), "WIN", "Cats"))
         self.assertEqual((result.state, result.outcomes["Dogs"].value), ("missing_market", None))
+
+
+ROUGH = P.load_rough_settings(ROUGH_BLOCK)
+
+
+def rough(rows, markets=WINNERS, places=1):
+    strict = P.evaluate_event(markets, by_id(rows), places, SETTINGS, NOW)
+    return P.rough_event(strict, markets, by_id(rows), places, ROUGH, SETTINGS, NOW)
+
+
+class TestRoughEvent(unittest.TestCase):
+    def test_bid_zero_counts_as_zero_and_the_rest_rescale_to_the_places(self):
+        self.assertEqual(event(books()).state, "inconsistent")
+        result = rough(books())
+        self.assertEqual(result.state, "ok")
+        self.assertAlmostEqual(result.midpoint_sum, THIN_SUM)  # Dogs' 0.025 is not in it
+        self.assertAlmostEqual(result.outcomes["Ants"].value, 0.46 / THIN_SUM)
+        self.assertAlmostEqual(result.outcomes["Bees"].value, 0.32 / THIN_SUM)
+        self.assertAlmostEqual(result.outcomes["Ants"].midpoint, 0.46)
+        self.assertAlmostEqual(sum(p.value for p in result.outcomes.values() if p.usable), 1.0)
+        for answer in ("Ants", "Bees", "Cats"):
+            self.assertIn(P.ROUGH_ESTIMATE, result.outcomes[answer].flags)
+            self.assertTrue(result.outcomes[answer].normalized)
+        self.assertIsNone(result.outcomes["Dogs"].value)  # never a stand-in 0
+
+    def test_band_edges(self):
+        # Two priced teams and two nobody bids on: the priced midpoints are the whole sum.
+        for low, high, passes in ((0.40, 0.40, True), (0.80, 0.80, True), (0.39, 0.40, False),
+                                  (0.80, 0.81, False)):
+            rows = books(Ants=(low - 0.05, low + 0.05), Bees=(high - 0.05, high + 0.05),
+                         Cats=(0.0, 0.05), Dogs=(0.0, 0.05))
+            result = rough(rows)
+            self.assertEqual(result is not None, passes, (low, high))
+            if passes:
+                self.assertAlmostEqual(sum(p.value for p in result.outcomes.values() if p.usable), 1.0)
+
+    def test_a_market_needs_a_bid_a_rough_spread_and_the_liquidity_floor(self):
+        for changes in ({"bid": 0.0, "ask": 0.30}, {"bid": None, "ask": 0.30}, {"bid": 0.13, "ask": 0.44},
+                        {"volume": 99, "open_interest": 99}, {"volume": None, "open_interest": None}):
+            result = rough(change(books(), "WIN", "Bees", **changes))
+            self.assertIsNone(result.outcomes["Bees"].value, changes)
+            self.assertTrue(result.outcomes["Ants"].usable, changes)
+        for changes in ({"bid": 0.17, "ask": 0.47}, {"volume": 100, "open_interest": 0},
+                        {"volume": 0, "open_interest": 100}):
+            self.assertTrue(rough(change(books(), "WIN", "Bees", **changes)).outcomes["Bees"].usable, changes)
+
+    def test_a_missing_ask_counts_as_zero_only_with_a_bid_of_zero(self):
+        rows = change(books(), "WIN", "Dogs", ask=None)
+        self.assertEqual(event(rows).state, "low_liquidity")
+        self.assertAlmostEqual(rough(rows).midpoint_sum, THIN_SUM)
+        for bid in (0.02, None):  # someone bids, or the bid could not be read
+            self.assertIsNone(rough(change(books(), "WIN", "Dogs", ask=None, bid=bid)))
+
+    def test_other_failures_are_never_overridden(self):
+        cases = (
+            without(books(), "WIN", "Dogs"),
+            books() + books()[:1],
+            change(books(), "WIN", "Dogs", bid=0.12, ask=0.08),
+            change(books(), "WIN", "Dogs", ask=1.2, bid=1.1),
+            change(books(), "WIN", "Dogs", status="closed"),
+            change(books(), "WIN", "Dogs", status="initialized"),
+            change(books(), "WIN", "Dogs", status="settled"),
+            change(books(), "WIN", "Dogs", updated_time=at(30 * 60)),
+            change(books(), "WIN", "Dogs", retrieved_at="soon"),
+            change(books(), "WIN", "Cats", retrieved_at=at(90), updated_time=at(90)),
+            # No ask fails the strict event before its window check, so rough mode checks it.
+            change(books(), "WIN", "Dogs", ask=None, retrieved_at=at(90), updated_time=at(90)),
+        )
+        for i, rows in enumerate(cases):
+            self.assertIsNone(rough(rows), i)
+
+    def test_settlements_keep_their_exact_values(self):
+        result = rough(settle(books(Ants=(0.40, 0.60)), "WIN", "Cats", "no"))
+        self.assertEqual((result.outcomes["Cats"].state, result.outcomes["Cats"].value), (P.ELIMINATED, 0.0))
+        self.assertNotIn(P.ROUGH_ESTIMATE, result.outcomes["Cats"].flags)
+        self.assertAlmostEqual(result.outcomes["Ants"].value, 0.50 / (0.50 + 0.32))
+        self.assertIsNone(rough(settle(books(), "WIN", "Cats", "no")))  # 0.78 left: under the band
+        self.assertIsNone(rough(settle(settle(books(), "WIN", "Cats", "yes"), "WIN", "Ants", "yes")))
+
+    def test_stale_quotes_stay_labelled(self):
+        result = rough(change(books(), "WIN", "Dogs", updated_time=at(240)))
+        self.assertEqual((result.state, result.outcomes["Ants"].state), ("stale", "stale"))
+        self.assertEqual(result.outcomes["Ants"].observed_at, dt.datetime.fromisoformat(at(240)))
+
+    def test_runner_up_rounds_carry_the_flag(self):
+        win = rough(books()).outcomes["Ants"]
+        second = P.derive_runner_up_from_rounds(win, 7, SETTINGS)
+        self.assertAlmostEqual(second.value, win.value ** (6 / 7) - win.value)
+        self.assertLessEqual({P.ROUGH_ESTIMATE, P.RUNNER_UP_ESTIMATED}, set(second.flags))
+
+    def test_settings_problems(self):
+        self.assertEqual(P.rough_settings_problems(ROUGH_BLOCK), [])
+        for bad in (None, [], {}, {"max_spread": 0.3}, {**ROUGH_BLOCK, "extra": 1},
+                    {**ROUGH_BLOCK, "max_spread": 0}, {**ROUGH_BLOCK, "max_spread": 1},
+                    {**ROUGH_BLOCK, "max_spread": "0.3"}, {**ROUGH_BLOCK, "max_spread": True},
+                    {**ROUGH_BLOCK, "event_sum_band": [0.8]}, {**ROUGH_BLOCK, "event_sum_band": [1.1, 1.6]},
+                    {**ROUGH_BLOCK, "event_sum_band": [0, 1.6]}, {**ROUGH_BLOCK, "event_sum_band": [0.8, 0.9]},
+                    {**ROUGH_BLOCK, "event_sum_band": [0.8, float("inf")]}):
+            self.assertTrue(P.rough_settings_problems(bad), bad)
+        with self.assertRaises(ValueError):
+            P.load_rough_settings({})
 
 
 class TestRunnerUp(unittest.TestCase):

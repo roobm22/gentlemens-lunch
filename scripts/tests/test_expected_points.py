@@ -17,8 +17,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _fixtures import certify  # noqa: E402
 from _probability_fixtures import (  # noqa: E402
-    FINAL, NOW, SETTINGS, TEAMS, WIN, YESNO, at, category, change, entry, mapping, market_id, picks, quote,
-    quotes, season, settle, without,
+    FINAL, NOW, ROUGH_BLOCK, SETTINGS, TEAMS, THIN_SUM, WIN, YESNO, at, books, category, change, entry, mapping,
+    market_id, picks, quote, quotes, season, settle, without,
 )
 import expected_points as ep  # noqa: E402
 import glcore  # noqa: E402
@@ -772,6 +772,128 @@ class TestUnifiedMethods(Case):
         locked["status"] = "locked"
         with self.assertRaises(PrivacyViolationError):
             ep.fallback_projection(locked, self.picks, self.results, now=self.now, prices=self.prices)
+
+
+class TestRoughEstimate(Case):
+    """Thin markets on a question that opts in (Wimbledon's shape: knockout-round runner-up)."""
+
+    FLAG = probabilities.ROUGH_ESTIMATE
+
+    def setUp(self):
+        super().setUp()
+        self.cup = self.map["questions"]["cup"]
+        self.cup["runner_up"] = {"rule": "loses_final", "method": "knockout_rounds", "rounds": 7,
+                                 "note": "runner-up estimated from championship odds (7-round Grand Slam model)"}
+        self.cup["rough_estimate"] = dict(ROUGH_BLOCK)
+        self.thin()
+
+    def thin(self, **teams):
+        self.quotes = books(**teams) + [q for q in quotes() if "-PROP-" in q.market_id]
+
+    @staticmethod
+    def on_5_3(midpoint, total=THIN_SUM):
+        win = midpoint / total
+        return 5 * win + 3 * (win ** (6 / 7) - win)
+
+    def assertStrictExclusion(self, out, *states):
+        self.assertIn("cup", self.excluded(out))
+        got = {self.row(out, p)["state"] for p in ("p1", "p2", "p3")}
+        self.assertEqual(got, {"unavailable"})
+        if states:
+            self.assertEqual({self.row(out, p)["unavailable_state"] for p in ("p1", "p2", "p3")}, set(states))
+        for p in ("p1", "p2", "p3"):
+            self.assertNotIn(self.FLAG, self.row(out, p).get("flags", []))
+            self.assertNoEstimate(self.row(out, p))
+
+    def test_opted_in_question_is_estimated_labelled_and_counted(self):
+        out = self.run_projection()
+        for player, midpoint in (("p1", 0.46), ("p2", 0.32), ("p3", 0.45)):
+            row = self.row(out, player)
+            self.assertEqual((row["state"], row["source"]), ("full", "market_odds"))
+            self.assertAlmostEqual(row["expected"], self.on_5_3(midpoint), places=5)
+            self.assertLessEqual({self.FLAG, "runner_up_estimated"}, set(row["flags"]))
+            self.assertIn("7-round", row["runner_up_note"])
+            self.assertEqual(self.player(out, player)["covered_questions"], 2)
+        self.assertIn("cup", out["covered_questions"])
+        self.assertEqual(self.excluded(out), {})
+        self.assertNotIn(self.FLAG, self.row(out, "p1", "prop")["flags"])
+        text = json.dumps(out)
+        self.assertNotIn("SYN-", text)
+        self.assertNotIn("0.46,", text)
+        self.assertNotIn("midpoint\"", text)
+
+    def test_a_question_that_did_not_opt_in_stays_excluded(self):
+        del self.cup["rough_estimate"]
+        self.assertStrictExclusion(self.run_projection(), "wide_spread")
+
+    def test_a_strict_pass_wins_and_carries_no_rough_flag(self):
+        self.quotes = quotes()
+        out = self.run_projection()
+        self.assertAlmostEqual(self.row(out)["expected"], 5 * 0.23 + 3 * (0.23 ** (6 / 7) - 0.23), places=5)
+        self.assertNotIn(self.FLAG, self.row(out)["flags"])
+
+    def test_a_strict_pass_for_every_pick_ignores_a_wide_unpicked_market(self):
+        self.quotes = change(quotes(), "WIN", "Dogs", bid=0.02, ask=0.18)
+        out = self.run_projection()
+        self.assertAlmostEqual(self.row(out)["expected"], 5 * 0.23 + 3 * (0.23 ** (6 / 7) - 0.23), places=5)
+        self.assertNotIn(self.FLAG, self.row(out)["flags"])
+
+    def test_one_wide_pick_in_a_normal_event_puts_every_pick_on_one_method(self):
+        self.quotes = change(quotes(), "WIN", "Bees", bid=0.30, ask=0.50)  # midpoints still sum to 1
+        out = self.run_projection()
+        for player, midpoint in (("p1", 0.23), ("p2", 0.40), ("p3", 0.27)):
+            self.assertIn(self.FLAG, self.row(out, player)["flags"])
+            self.assertAlmostEqual(self.row(out, player)["expected"], self.on_5_3(midpoint, 1.0), places=5)
+
+    def test_a_thin_traded_pick_is_low_liquidity_in_both_modes(self):
+        self.quotes = change(quotes(), "WIN", "Bees", volume=0, open_interest=0)
+        out = self.run_projection()
+        self.assertEqual(self.row(out, "p2")["unavailable_state"], "low_liquidity")
+        self.assertEqual(self.row(out)["state"], "full")
+        self.assertNotIn(self.FLAG, self.row(out)["flags"])
+
+    def test_a_picked_player_below_the_rough_bar_keeps_the_question_excluded(self):
+        for bees in ((0.0, 0.20), (0.20, 0.51)):  # bid 0, then a spread over 0.30
+            self.thin(Bees=bees)
+            self.assertStrictExclusion(self.run_projection(), "wide_spread")
+
+    def test_an_unmatched_pick_keeps_the_strict_result(self):
+        self.picks["p2"]["cup"] = "Eels"
+        out = self.run_projection()
+        self.assertEqual(self.row(out)["state"], "unavailable")
+        self.assertIn("cup", self.excluded(out))
+
+    def test_no_pick_and_withdrawn_players_do_not_block_it(self):
+        del self.picks["p2"]["cup"]
+        self.thin(Bees=(0.0, 0.20))
+        out = self.run_projection()
+        self.assertEqual(self.row(out)["state"], "full")
+        self.assertEqual(self.row(out, "p2")["state"], "no_pick")
+        self.season["withdrawn_dnp_players"] = ["p2"]
+        self.picks["p2"]["cup"] = "Bees"
+        self.assertEqual(self.row(self.run_projection())["state"], "full")
+
+    def test_a_sum_outside_the_rough_band_stays_excluded(self):
+        self.thin(Ants=(0.60, 0.80), Cats=(0.60, 0.80))
+        self.assertStrictExclusion(self.run_projection())
+
+    def test_other_failures_are_never_overridden(self):
+        base = self.quotes
+        for rows, state in ((without(base, "WIN", "Dogs"), None),
+                            (change(base, "WIN", "Dogs", bid=0.12, ask=0.08), None),
+                            (change(base, "WIN", "Dogs", updated_time=at(30 * 60)), None),
+                            (change(base, "WIN", "Cats", retrieved_at=at(90), updated_time=at(90)), None)):
+            self.quotes = rows
+            out = self.run_projection()
+            self.assertIn("cup", self.excluded(out))
+            for p in ("p1", "p2"):
+                self.assertNotEqual(self.row(out, p)["state"], "full")
+
+    def test_a_malformed_block_disables_only_rough_mode(self):
+        self.cup["rough_estimate"] = {"max_spread": 5}
+        self.assertStrictExclusion(self.run_projection(), "wide_spread")
+        self.quotes = quotes()
+        self.assertEqual(self.row(self.run_projection())["state"], "full")
 
 
 class TestPrivacyGate(Case):

@@ -8,6 +8,9 @@ settlement with a yes or no result, which is labelled as such and is never an of
 Two questions are kept apart. A market with a midpoint, or settled yes or no, lets its event be
 normalized. Its own value is usable only if it also passes the spread and liquidity rules.
 
+A question may opt in to a labelled rough estimate for a thin market (`rough_event`): looser
+spread and sum limits, applied only on top of a strict evaluation that failed for thinness.
+
 Prices are on a 0-1 scale (0.05 is 5 cents on a 1-dollar contract). The thresholds are
 configurable defaults ("probability" in data_sources.json), not evidence that a market price
 is an accurate probability.
@@ -44,6 +47,7 @@ EVENT_PRECEDENCE = (AMBIGUOUS_MAPPING, MISSING_MARKET, SETTLED_MARKET, CLOSED_MA
 CLIPPED = "clipped_minor_inconsistency"  # a small negative runner-up was set to 0
 NOT_OPEN = "not_open"                    # not trading, and not known to be closed or settled
 RUNNER_UP_ESTIMATED = "runner_up_estimated"  # runner-up derived from a model rather than a direct finalist market
+ROUGH_ESTIMATE = "rough_estimate_thin_market"  # a thin market read under a question's opt-in rough limits
 
 # Neutral quote statuses. Anything else is treated as not open.
 OPEN_STATUSES = ("open", "active")
@@ -136,6 +140,35 @@ def load_settings(block: Any) -> Settings:
     values = {f.name: block[f.name] for f in fields(Settings)}
     values["event_sum_per_place"] = tuple(values["event_sum_per_place"])
     return Settings(**values)
+
+
+@dataclass(frozen=True)
+class RoughSettings:
+    """One question's opt-in ("rough_estimate" in market_map.json). The liquidity floor is not loosened."""
+
+    max_spread: float
+    event_sum_band: tuple[float, float]
+
+
+def rough_settings_problems(block: Any) -> list[str]:
+    """Problems with a "rough_estimate" block."""
+    names = {f.name for f in fields(RoughSettings)}
+    if not isinstance(block, dict) or set(block) != names:
+        return [f"needs exactly these fields: {', '.join(sorted(names))}"]
+    problems = []
+    if not (_number(block["max_spread"]) and 0 < block["max_spread"] < 1):
+        problems.append("max_spread must be a number between 0 and 1")
+    band = block["event_sum_band"]
+    if not (isinstance(band, list) and len(band) == 2 and all(map(_number, band)) and 0 < band[0] <= 1 <= band[1]):
+        problems.append("event_sum_band must be [low, high] around 1")
+    return problems
+
+
+def load_rough_settings(block: Any) -> RoughSettings:
+    problems = rough_settings_problems(block)
+    if problems:
+        raise ValueError("rough_estimate: " + "; ".join(problems))
+    return RoughSettings(max_spread=block["max_spread"], event_sum_band=tuple(block["event_sum_band"]))
 
 
 # ---------------------------------------------------------------- results
@@ -250,6 +283,7 @@ class Event:
     own: Mapping[str, Probability]       # by answer; each market judged on its own
     midpoint_sum: float | None = None    # of the unsettled outcomes
     reason: str | None = None
+    outside_band: bool = False           # failed only because the midpoints sum outside the band
 
     @property
     def usable(self) -> bool:
@@ -257,11 +291,12 @@ class Event:
 
 
 def _failed_event(state: str, reason: str, own: Mapping[str, Probability],
-                  midpoint_sum: float | None = None) -> Event:
+                  midpoint_sum: float | None = None, outside_band: bool = False) -> Event:
     outcomes = {a: (unavailable(state, reason, midpoint=p.midpoint, observed_at=p.observed_at,
                                 retrieved_at=p.retrieved_at, flags=p.flags) if p.usable else p)
                 for a, p in own.items()}
-    return Event(state=state, outcomes=outcomes, own=own, midpoint_sum=midpoint_sum, reason=reason)
+    return Event(state=state, outcomes=outcomes, own=own, midpoint_sum=midpoint_sum, reason=reason,
+                 outside_band=outside_band)
 
 
 def _same_window(times: Sequence[dt.datetime], settings: Settings) -> bool:
@@ -295,7 +330,8 @@ def evaluate_event(markets: Mapping[str, str], quotes: Mapping[str, Sequence[Quo
     low, high = (bound * left for bound in settings.event_sum_per_place)
     if left < 0 or not low - EPS <= total <= high + EPS:
         # Reasons can reach a published file, so they never quote a price or a market id.
-        return _failed_event(INCONSISTENT, "the event's midpoints sum outside the accepted band", own, total)
+        return _failed_event(INCONSISTENT, "the event's midpoints sum outside the accepted band", own, total,
+                             outside_band=left >= 0)
     scaled = {a: m * left / total for a, m in priced.items()}
     if any(v > 1 + EPS for v in scaled.values()):
         return _failed_event(INCONSISTENT, "a normalized probability would exceed 1", own, total)
@@ -306,6 +342,61 @@ def evaluate_event(markets: Mapping[str, str], quotes: Mapping[str, Sequence[Quo
                     if p.state in (OK, STALE) else p)  # settled, or counted but unusable on its own
                 for a, p in own.items()}
     return Event(state=state, outcomes=outcomes, own=own, midpoint_sum=total)
+
+
+def rough_event(strict: Event, markets: Mapping[str, str], quotes: Mapping[str, Sequence[Quote]], places: int,
+                rough: RoughSettings, settings: Settings, now: dt.datetime) -> Event | None:
+    """The same outcome set read as a thin market, or None when rough mode does not apply to it.
+
+    It applies only to a strict event that passed (leaving some outcome too wide or thin), or that
+    failed for a missing ask or for its midpoint sum. A market with a bid of 0 counts as 0; every
+    other unsettled market counts at its midpoint. That sum must be within the rough band times the
+    places left, and the midpoints are rescaled to fill them (p = midpoint * left / sum). An
+    outcome has a value only with a bid above 0, a spread within the rough limit and the liquidity
+    floor, or when it is settled. Anything else has none, never 0."""
+    if not (strict.usable or strict.state == LOW_LIQUIDITY or strict.outside_band):
+        return None
+    own = strict.own
+    # A strict failure for a missing ask stops before the window check, so it is repeated here.
+    if not _same_window([p.retrieved_at for p in own.values()], settings):
+        return None
+    counted: dict[str, float] = {}
+    for answer, p in own.items():
+        if p.state in SETTLEMENTS:
+            continue
+        bid = quotes[markets[answer]][0].bid
+        if bid == 0 or (bid is None and p.midpoint is not None):  # nobody will pay anything
+            counted[answer] = 0.0
+        elif p.midpoint is None:  # a bid without an ask, or an unreadable book
+            return None
+        else:
+            counted[answer] = p.midpoint
+    left = places - sum(p.state == SETTLED_YES for p in own.values())
+    total = sum(counted.values())
+    low, high = (bound * left for bound in rough.event_sum_band)
+    if left < 0 or total <= 0 or not low - EPS <= total <= high + EPS:
+        return None
+    if any(m * left / total > 1 + EPS for m in counted.values()):
+        return None
+    state = STALE if any(_is_stale(p.observed_at, settings, now) for p in own.values()) else OK
+    oldest = min(p.observed_at for p in own.values())
+
+    def read(answer: str, p: Probability) -> Probability:
+        if p.state in SETTLEMENTS:
+            return p
+        quote = quotes[markets[answer]][0]
+        liquid = ((_number(quote.volume) and quote.volume >= settings.min_volume)
+                  or (_number(quote.open_interest) and quote.open_interest >= settings.min_open_interest))
+        if counted[answer] > 0 and quote.ask - quote.bid <= rough.max_spread + EPS and liquid:
+            return replace(p, state=state, value=min(counted[answer] * left / total, 1.0), normalized=True,
+                           observed_at=oldest, flags=(*p.flags, ROUGH_ESTIMATE),
+                           reason="includes a stale quote" if state == STALE else None)
+        if not p.usable:
+            return p
+        return unavailable(LOW_LIQUIDITY, "below the rough-estimate limits", midpoint=p.midpoint,
+                           observed_at=p.observed_at, retrieved_at=p.retrieved_at, flags=p.flags)
+
+    return Event(state=state, outcomes={a: read(a, p) for a, p in own.items()}, own=own, midpoint_sum=total)
 
 
 def derive_runner_up(win: Probability, finalist: Probability, settings: Settings) -> Probability:
