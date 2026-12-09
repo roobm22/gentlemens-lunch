@@ -613,12 +613,12 @@
     },
     "gl27_ucl": {
       "season": "GL27", "category_id": "ucl", "official_provider": "uefa",
-      "expected_completion_date": "2027-05-29", "result_source_status": "manual",
+      "expected_completion_date": "2027-06-05", "result_source_status": "manual",
       "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"}, "unresolved": []
     },
     "gl27_stanley_cup": {
       "season": "GL27", "category_id": "stanley_cup", "official_provider": "nhl",
-      "expected_completion_date": "2027-06-15", "result_source_status": "manual",
+      "expected_completion_date": "2027-06-19", "result_source_status": "manual",
       "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"}, "unresolved": []
     },
     "gl27_nba": {
