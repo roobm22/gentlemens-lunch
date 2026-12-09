@@ -143,9 +143,9 @@
         5,
         3
       ],
-      "date": "2027-05-29",
+      "date": "2027-06-05",
       "settles": "Winner of the 2027 Champions League final (extra time and penalties count). Runner-up = the losing finalist.",
-      "sheet_settles": "Final, May 2027 (extra time and penalties count). Runner-up = the losing team."
+      "sheet_settles": "Final, June 2027 (extra time and penalties count). Runner-up = the losing team."
     },
     {
       "id": "stanley_cup",
@@ -157,7 +157,7 @@
         5,
         3
       ],
-      "date": "2027-06-15",
+      "date": "2027-06-19",
       "choices": [
         "Anaheim Ducks",
         "Boston Bruins",
