@@ -99,7 +99,7 @@ class TestHistoricalWebsiteIntegration(unittest.TestCase):
     def test_site_data_index_and_published_champions(self) -> None:
         site_data = REPO_ROOT / "site" / "data"
         idx = json.loads((site_data / "index.json").read_text(encoding="utf-8"))
-        self.assertEqual(idx["active"], "GL26")
+        self.assertEqual(idx["active"], "GL27")
         season_ids = [s["id"] for s in idx["seasons"]]
         expected_ids = [
             "GL27", "GL26", "GL25", "GL24", "GL23", "GL22",
@@ -496,13 +496,16 @@ class TestD1ScoringBridgeAndPhase4Integration(unittest.TestCase):
             conn.close()
 
             pub_export_path = tdp / "public-reveal.json"
-            # Even when finalized in DB metadata, pre-reveals_at clock MUST fail closed without --as-of past reveals_at
+            # Even when finalized in DB metadata, a pre-reveals_at clock MUST fail closed.
+            # Pin the clock just before the fixture's reveals_at (2026-12-05T05:00Z) so this
+            # check does not depend on the wall clock.
             early_final_fail = _run_worker_node(
                 "export-scoring-input.mjs",
                 [
                     "--sqlite", str(db_path),
                     "--competition", "SYNTH-GL27",
                     "--mode", "public-reveal",
+                    "--as-of", "2026-12-05T04:59:59.999Z",
                     "--out", str(pub_export_path),
                 ],
                 expect_ok=False,
