@@ -32,7 +32,9 @@ In practice: most paragraphs carry a point of view, nearly every point of view c
 
 ## What good writing looks like here
 
-**Find the story.** A recap that lists every pick is a spreadsheet with verbs. Pick the two or three things that are interesting (a lonely contrarian, a leader whose cushion depends on one event, a question the whole table got wrong) and build around them. Leave the rest to the [site](https://molinagentlemen.us), which already shows every pick.
+**Be even-handed.** Every contestant and every question gets a fair hearing. Give each contestant roughly the same space, and cover the whole sheet rather than a favorite corner of it. No single pick should frame a piece, least of all one that cannot change the standings. Coverage can be uneven only when the results are: a recap of a month in which one contestant scored all the points is about that contestant.
+
+**Find the story within that.** A recap that lists every pick is a spreadsheet with verbs. Look for patterns across the sheet (where the table agrees, where it splits, who stands apart on which questions, what the history says) and tell them briefly. Leave the full pick list to the [site](https://molinagentlemen.us).
 
 **Open with something specific.** A fact, a number, a name, a small scene from the record. The reader should know within two sentences what this piece is about and why it is worth their time.
 

@@ -82,6 +82,7 @@ Goal: decide what the piece is about before writing it. Write `plan.md`, under a
 
 - **Lead story:** one sentence. If it could describe any season, it is not the lead.
 - **Two to four supporting stories,** each with the facts that carry it.
+- **Balance check:** how much space each contestant and each question group gets. Fix any lopsidedness the results do not justify.
 - **What is deliberately left out.** Most picks and most questions should be on this list.
 - **Opening and ending ideas.**
 - **Sensitive items:** anything that touches a person rather than a pick, and any fact you are unsure of.
@@ -105,7 +106,7 @@ Goal: make it read better without changing what it claims. The copy editor gets 
 Check, in this order:
 
 1. Does the opening earn the second sentence? Does the ending land, then stop?
-2. Is there one clear story, or a list of everything?
+2. Is there one clear story, or a list of everything? Is coverage even across contestants and questions, or does one pick or person dominate without a reason in the results?
 3. The avoid list in the [style guide](STYLE_GUIDE.md#what-to-avoid): dashes, formulaic contrasts, forced threes, stock words, transitions, adjectives, manufactured excitement, explained jokes, excess formatting.
 4. Rhythm: sentence and paragraph length, repeated words and sentence shapes.
 5. Tone: every jab aimed at a pick or a result, nothing that only the writer would find funny, no invented motives or anecdotes.
@@ -150,7 +151,7 @@ Corrections after sending follow the same five stages at the scale of the correc
 
 ## Piece types
 
-**Annual preview** (after the reveal). The season’s storylines from the picks: consensus, contrarians, the defending champion, history that applies this year, the first dates that matter. Never written before the reveal.
+**Annual preview** (after the reveal). A tour of the whole sheet: every question group in turn, where the table agrees and splits, and a comparable look at each contestant’s picks, with the history that applies this year and the first dates that matter. No single pick or contestant frames the piece. Never written before the reveal.
 
 **Monthly recap.** What settled, who moved, what is next. Short. Skip a month with nothing to say rather than padding it.
 

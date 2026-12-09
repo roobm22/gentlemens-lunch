@@ -41,13 +41,14 @@ All paths are from the repository root.
 
 ## While writing
 
-Find the story; do not summarize every pick. Open with something specific, end on something worth remembering, keep jokes dry and unexplained, back opinions with numbers, and vary the rhythm. The avoid list in the style guide (dashes by habit, “not X but Y”, forced threes, stock AI words, transitions, corporate language, manufactured excitement, excess formatting) is for editing, not for writing against. A draft that obeys every rule and says nothing interesting has failed.
+Keep coverage even: every contestant gets roughly the same space and no single pick frames the piece. Find the patterns across the sheet; do not list every pick. Open with something specific, end on something worth remembering, keep jokes dry and unexplained, back opinions with numbers, and vary the rhythm. The avoid list in the style guide (dashes by habit, “not X but Y”, forced threes, stock AI words, transitions, corporate language, manufactured excitement, excess formatting) is for editing, not for writing against. A draft that obeys every rule and says nothing interesting has failed.
 
 ## Common mistakes
 
 | Mistake | Fix |
 | --- | --- |
 | A recap that walks through every question | Choose the stories in stage 2; the site already lists every pick |
+| One dramatic pick or one contestant framing the whole piece | Rebalance: comparable space for each contestant, the whole sheet covered |
 | Projected points presented as real points | Name the standings table every time |
 | “Nobody has ever…” checked against a few seasons | Check the whole record, or cut the superlative |
 | A colorful detail about someone with no source | Cut it, or ask the maintainer whether it is public and approved |
