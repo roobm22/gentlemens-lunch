@@ -250,7 +250,7 @@ class TestRuleDrift(unittest.TestCase):
     def test_matching_configuration_has_no_drift(self):
         res = rule_config.compare(self.season, self.d1, d1_players=list(self.season["players"]),
                                   d1_cutoff="2026-12-09T05:00:00.000Z")
-        self.assertEqual(res, {"drift": [], "amended": []})
+        self.assertEqual(res, {"drift": [], "amended": [], "invalid_amendments": []})
 
     def test_each_rule_field_change_is_detected(self):
         edits = {
@@ -300,6 +300,7 @@ class TestRuleDrift(unittest.TestCase):
         oil["settles"] = "Amended rule"
         season["rule_amendments"] = [{"question_id": "oil", "field": "settles", "approved_by": "Synthetic",
                                       "approved_at": "2027-01-01T00:00:00Z", "reason": "test",
+                                      "impact": "Synthetic: oil settlement only",
                                       "season_value": "Amended rule", "d1_value": d1_value}]
         res = rule_config.compare(season, self.d1)
         self.assertEqual(res["drift"], [])
