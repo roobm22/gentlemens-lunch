@@ -1,0 +1,928 @@
+{
+  "schema_version": "1.0.0",
+  "snapshot_type": "weekly_standings_snapshot",
+  "provenance": "contemporaneous",
+  "snapshot_id": "GL27-2026-12-06",
+  "scheduled_period": {
+    "date": "2026-12-06",
+    "iso_week": "2026-W49",
+    "timezone": "America/New_York",
+    "scheduled_window": "Sunday 20:00 America/New_York"
+  },
+  "captured_at": "2026-12-07T09:20:00Z",
+  "captured_at_et": "2026-12-07T04:20:00-05:00",
+  "previous_snapshot": {
+    "snapshot_id": "GL27-2026-12-02",
+    "path": "archive/weekly-snapshots/GL27/2026-12-02.json",
+    "period_date": "2026-12-02",
+    "comparable_current": false,
+    "comparable_expected": false,
+    "reason": "Current snapshot predictions are not yet publicly revealed."
+  },
+  "competition": {
+    "id": "GL27",
+    "year": 2027,
+    "title": "Gentlemen's Lunch 2027",
+    "status": "planning",
+    "picks_revealed": false,
+    "settlement_date": "2027-12-23",
+    "tiebreak_rule": "defending_champion",
+    "defending_champion": "bob",
+    "question_counts": {
+      "total": 23,
+      "completed": 0,
+      "live_projected": 9,
+      "unresolved": 23,
+      "pending": 14,
+      "postponed": 0,
+      "cancelled": 0
+    },
+    "last_data_update": {
+      "prices_as_of": "2026-12-07T02:46+00:00",
+      "prices_source": "Yahoo Finance (yfinance), interim only",
+      "site_generated_at": "2026-12-07T02:46+00:00",
+      "latest_result_date": null
+    },
+    "data_freshness": {
+      "status": "fresh",
+      "prices_age_hours": 6.57,
+      "stale_threshold_hours": 84.0,
+      "missing_market_symbols": [],
+      "warnings": []
+    },
+    "completeness": {
+      "status": "unrevealed",
+      "current_standings_available": false,
+      "expected_standings_available": false,
+      "limitations": [
+        "Predictions for GL27 are not yet publicly revealed (Season status 'planning' is pre-reveal; submissions may still be open.). Current standings, expected standings, and per-question participant points are withheld (null) rather than fabricated or zero-filled."
+      ]
+    }
+  },
+  "current_standings": {
+    "available": false,
+    "unavailable_reason": "Season status 'planning' is pre-reveal; submissions may still be open.",
+    "delta_convention": "rank_change = previous_rank - current_rank (positive = moved up)",
+    "tiebreak_applied": null,
+    "leaders": null,
+    "entries": [
+      {
+        "participant_id": "robert",
+        "display_name": "Robert",
+        "rank": null,
+        "points": null,
+        "points_by_question": null,
+        "previous_rank": null,
+        "rank_change": null,
+        "previous_points": null,
+        "points_change": null
+      },
+      {
+        "participant_id": "carlos",
+        "display_name": "Carlos",
+        "rank": null,
+        "points": null,
+        "points_by_question": null,
+        "previous_rank": null,
+        "rank_change": null,
+        "previous_points": null,
+        "points_change": null
+      },
+      {
+        "participant_id": "jack",
+        "display_name": "Jack",
+        "rank": null,
+        "points": null,
+        "points_by_question": null,
+        "previous_rank": null,
+        "rank_change": null,
+        "previous_points": null,
+        "points_change": null
+      },
+      {
+        "participant_id": "bob",
+        "display_name": "Bob",
+        "rank": null,
+        "points": null,
+        "points_by_question": null,
+        "previous_rank": null,
+        "rank_change": null,
+        "previous_points": null,
+        "points_change": null
+      },
+      {
+        "participant_id": "pablo",
+        "display_name": "Pablo",
+        "rank": null,
+        "points": null,
+        "points_by_question": null,
+        "previous_rank": null,
+        "rank_change": null,
+        "previous_points": null,
+        "points_change": null
+      },
+      {
+        "participant_id": "max",
+        "display_name": "Max",
+        "rank": null,
+        "points": null,
+        "points_by_question": null,
+        "previous_rank": null,
+        "rank_change": null,
+        "previous_points": null,
+        "points_change": null
+      },
+      {
+        "participant_id": "tony",
+        "display_name": "Tony",
+        "rank": null,
+        "points": null,
+        "points_by_question": null,
+        "previous_rank": null,
+        "rank_change": null,
+        "previous_points": null,
+        "points_change": null
+      },
+      {
+        "participant_id": "jose",
+        "display_name": "Jose",
+        "rank": null,
+        "points": null,
+        "points_by_question": null,
+        "previous_rank": null,
+        "rank_change": null,
+        "previous_points": null,
+        "points_change": null
+      },
+      {
+        "participant_id": "mike",
+        "display_name": "Mike",
+        "rank": null,
+        "points": null,
+        "points_by_question": null,
+        "previous_rank": null,
+        "rank_change": null,
+        "previous_points": null,
+        "points_change": null
+      }
+    ]
+  },
+  "expected_standings": {
+    "available": false,
+    "unavailable_reason": "Season status 'planning' is pre-reveal; submissions may still be open.",
+    "methodology": "glcore.score_season (final + live interim categories; dense-tier closest/ranking; defending-champion tiebreak)",
+    "delta_convention": "expected_rank_change = previous_expected_rank - expected_rank (positive = moved up)",
+    "tiebreak_applied": null,
+    "projected_leaders": null,
+    "entries": [
+      {
+        "participant_id": "robert",
+        "display_name": "Robert",
+        "expected_rank": null,
+        "expected_points": null,
+        "projected_points_by_question": null,
+        "previous_expected_rank": null,
+        "expected_rank_change": null,
+        "previous_expected_points": null,
+        "expected_points_change": null
+      },
+      {
+        "participant_id": "carlos",
+        "display_name": "Carlos",
+        "expected_rank": null,
+        "expected_points": null,
+        "projected_points_by_question": null,
+        "previous_expected_rank": null,
+        "expected_rank_change": null,
+        "previous_expected_points": null,
+        "expected_points_change": null
+      },
+      {
+        "participant_id": "jack",
+        "display_name": "Jack",
+        "expected_rank": null,
+        "expected_points": null,
+        "projected_points_by_question": null,
+        "previous_expected_rank": null,
+        "expected_rank_change": null,
+        "previous_expected_points": null,
+        "expected_points_change": null
+      },
+      {
+        "participant_id": "bob",
+        "display_name": "Bob",
+        "expected_rank": null,
+        "expected_points": null,
+        "projected_points_by_question": null,
+        "previous_expected_rank": null,
+        "expected_rank_change": null,
+        "previous_expected_points": null,
+        "expected_points_change": null
+      },
+      {
+        "participant_id": "pablo",
+        "display_name": "Pablo",
+        "expected_rank": null,
+        "expected_points": null,
+        "projected_points_by_question": null,
+        "previous_expected_rank": null,
+        "expected_rank_change": null,
+        "previous_expected_points": null,
+        "expected_points_change": null
+      },
+      {
+        "participant_id": "max",
+        "display_name": "Max",
+        "expected_rank": null,
+        "expected_points": null,
+        "projected_points_by_question": null,
+        "previous_expected_rank": null,
+        "expected_rank_change": null,
+        "previous_expected_points": null,
+        "expected_points_change": null
+      },
+      {
+        "participant_id": "tony",
+        "display_name": "Tony",
+        "expected_rank": null,
+        "expected_points": null,
+        "projected_points_by_question": null,
+        "previous_expected_rank": null,
+        "expected_rank_change": null,
+        "previous_expected_points": null,
+        "expected_points_change": null
+      },
+      {
+        "participant_id": "jose",
+        "display_name": "Jose",
+        "expected_rank": null,
+        "expected_points": null,
+        "projected_points_by_question": null,
+        "previous_expected_rank": null,
+        "expected_rank_change": null,
+        "previous_expected_points": null,
+        "expected_points_change": null
+      },
+      {
+        "participant_id": "mike",
+        "display_name": "Mike",
+        "expected_rank": null,
+        "expected_points": null,
+        "projected_points_by_question": null,
+        "previous_expected_rank": null,
+        "expected_rank_change": null,
+        "previous_expected_points": null,
+        "expected_points_change": null
+      }
+    ]
+  },
+  "questions": [
+    {
+      "id": "cfp",
+      "name": "College Football Playoff",
+      "question": "Who will win the College Football Playoff national championship (January 2027)?",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "scheduled_date": "2027-01-25",
+      "settlement_status": "pending",
+      "actual_outcome": null,
+      "projected_outcome": null,
+      "market_context": null,
+      "observation_timestamp": null,
+      "source_reference": null,
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "super_bowl",
+      "name": "Super Bowl LXI",
+      "question": "Who will win Super Bowl LXI (February 2027)?",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "scheduled_date": "2027-02-14",
+      "settlement_status": "pending",
+      "actual_outcome": null,
+      "projected_outcome": null,
+      "market_context": null,
+      "observation_timestamp": null,
+      "source_reference": null,
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "sb_coin_flip",
+      "name": "Super Bowl coin flip",
+      "question": "Super Bowl LXI opening coin toss: Heads or Tails?",
+      "group": "Sports",
+      "type": "exact",
+      "points_rule": 1,
+      "unit": null,
+      "scheduled_date": "2027-02-14",
+      "settlement_status": "pending",
+      "actual_outcome": null,
+      "projected_outcome": null,
+      "market_context": null,
+      "observation_timestamp": null,
+      "source_reference": null,
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "march_madness",
+      "name": "March Madness",
+      "question": "Who will win the 2027 NCAA men's basketball tournament?",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "scheduled_date": "2027-04-05",
+      "settlement_status": "pending",
+      "actual_outcome": null,
+      "projected_outcome": null,
+      "market_context": null,
+      "observation_timestamp": null,
+      "source_reference": null,
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "masters",
+      "name": "The Masters",
+      "question": "Who will win the 2027 Masters?",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "scheduled_date": "2027-04-11",
+      "settlement_status": "pending",
+      "actual_outcome": null,
+      "projected_outcome": null,
+      "market_context": null,
+      "observation_timestamp": null,
+      "source_reference": null,
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "ucl",
+      "name": "Champions League",
+      "question": "Who will win the 2027 UEFA Champions League?",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "scheduled_date": "2027-05-29",
+      "settlement_status": "pending",
+      "actual_outcome": null,
+      "projected_outcome": null,
+      "market_context": null,
+      "observation_timestamp": null,
+      "source_reference": null,
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "stanley_cup",
+      "name": "Stanley Cup",
+      "question": "Who will win the 2027 Stanley Cup?",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "scheduled_date": "2027-06-15",
+      "settlement_status": "pending",
+      "actual_outcome": null,
+      "projected_outcome": null,
+      "market_context": null,
+      "observation_timestamp": null,
+      "source_reference": null,
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "nba",
+      "name": "NBA Finals",
+      "question": "Who will win the 2027 NBA championship?",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "scheduled_date": "2027-06-17",
+      "settlement_status": "pending",
+      "actual_outcome": null,
+      "projected_outcome": null,
+      "market_context": null,
+      "observation_timestamp": null,
+      "source_reference": null,
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "wimbledon",
+      "name": "Men's Wimbledon",
+      "question": "Who will win 2027 Wimbledon men's singles?",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "scheduled_date": "2027-07-11",
+      "settlement_status": "pending",
+      "actual_outcome": null,
+      "projected_outcome": null,
+      "market_context": null,
+      "observation_timestamp": null,
+      "source_reference": null,
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "ryder_cup",
+      "name": "Ryder Cup",
+      "question": "Who will win the 2027 Ryder Cup (Adare Manor, Ireland)?",
+      "group": "Sports",
+      "type": "exact",
+      "points_rule": 3,
+      "unit": null,
+      "scheduled_date": "2027-09-19",
+      "settlement_status": "pending",
+      "actual_outcome": null,
+      "projected_outcome": null,
+      "market_context": null,
+      "observation_timestamp": null,
+      "source_reference": null,
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "world_series",
+      "name": "World Series",
+      "question": "Who will win the 2027 World Series?",
+      "group": "Sports",
+      "type": "winner_runnerup",
+      "points_rule": [
+        5,
+        3
+      ],
+      "unit": null,
+      "scheduled_date": "2027-10-31",
+      "settlement_status": "pending",
+      "actual_outcome": null,
+      "projected_outcome": null,
+      "market_context": null,
+      "observation_timestamp": null,
+      "source_reference": null,
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "sp500",
+      "name": "S&P 500",
+      "question": "S&P 500 closing value on 12/23/2027",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "index",
+      "scheduled_date": "2027-12-23",
+      "settlement_status": "live",
+      "actual_outcome": null,
+      "projected_outcome": {
+        "value": 7297.0698
+      },
+      "market_context": {
+        "kind": "price",
+        "observed_at": "2026-12-07T02:46+00:00",
+        "source": "Yahoo Finance (yfinance), interim only",
+        "symbol": "^GSPC",
+        "latest_value": 7297.0698,
+        "start_value": null
+      },
+      "observation_timestamp": "2026-12-07T02:46+00:00",
+      "source_reference": "Yahoo Finance (yfinance), interim only",
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "gold",
+      "name": "Gold",
+      "question": "Price of gold (GC00, marketwatch.com) at the close on 12/23/2027",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "scheduled_date": "2027-12-23",
+      "settlement_status": "live",
+      "actual_outcome": null,
+      "projected_outcome": {
+        "value": 3798.1001
+      },
+      "market_context": {
+        "kind": "price",
+        "observed_at": "2026-12-07T02:46+00:00",
+        "source": "Yahoo Finance (yfinance), interim only",
+        "symbol": "GC=F",
+        "latest_value": 3798.1001,
+        "start_value": null
+      },
+      "observation_timestamp": "2026-12-07T02:46+00:00",
+      "source_reference": "Yahoo Finance (yfinance), interim only",
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "oil",
+      "name": "Crude oil",
+      "question": "Price of crude oil (CL00, marketwatch.com) at the close on 12/23/2027",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "scheduled_date": "2027-12-23",
+      "settlement_status": "live",
+      "actual_outcome": null,
+      "projected_outcome": {
+        "value": 84.21
+      },
+      "market_context": {
+        "kind": "price",
+        "observed_at": "2026-12-07T02:46+00:00",
+        "source": "Yahoo Finance (yfinance), interim only",
+        "symbol": "CL=F",
+        "latest_value": 84.21,
+        "start_value": null
+      },
+      "observation_timestamp": "2026-12-07T02:46+00:00",
+      "source_reference": "Yahoo Finance (yfinance), interim only",
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "bitcoin",
+      "name": "Bitcoin",
+      "question": "Price of Bitcoin (marketwatch.com) at 4:00 pm ET on 12/23/2027",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "scheduled_date": "2027-12-23",
+      "settlement_status": "live",
+      "actual_outcome": null,
+      "projected_outcome": {
+        "value": 46904.2305
+      },
+      "market_context": {
+        "kind": "price",
+        "observed_at": "2026-12-07T02:46+00:00",
+        "source": "Yahoo Finance (yfinance), interim only",
+        "symbol": "BTC-USD",
+        "latest_value": 46904.2305,
+        "start_value": null
+      },
+      "observation_timestamp": "2026-12-07T02:46+00:00",
+      "source_reference": "Yahoo Finance (yfinance), interim only",
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "aapl",
+      "name": "Apple (AAPL)",
+      "question": "Apple stock price at the close on 12/23/2027",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "scheduled_date": "2027-12-23",
+      "settlement_status": "live",
+      "actual_outcome": null,
+      "projected_outcome": {
+        "value": 345.87
+      },
+      "market_context": {
+        "kind": "price",
+        "observed_at": "2026-12-07T02:46+00:00",
+        "source": "Yahoo Finance (yfinance), interim only",
+        "symbol": "AAPL",
+        "latest_value": 345.87,
+        "start_value": null
+      },
+      "observation_timestamp": "2026-12-07T02:46+00:00",
+      "source_reference": "Yahoo Finance (yfinance), interim only",
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "spcx",
+      "name": "SpaceX (SPCX)",
+      "question": "SpaceX stock price at the close on 12/23/2027",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "scheduled_date": "2027-12-23",
+      "settlement_status": "live",
+      "actual_outcome": null,
+      "projected_outcome": {
+        "value": 132.01
+      },
+      "market_context": {
+        "kind": "price",
+        "observed_at": "2026-12-07T02:46+00:00",
+        "source": "Yahoo Finance (yfinance), interim only",
+        "symbol": "SPCX",
+        "latest_value": 132.01,
+        "start_value": null
+      },
+      "observation_timestamp": "2026-12-07T02:46+00:00",
+      "source_reference": "Yahoo Finance (yfinance), interim only",
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "ant",
+      "name": "Anthropic (ANT)",
+      "question": "Anthropic (ANT) stock price at the close on 12/23/2027",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "scheduled_date": "2027-12-23",
+      "settlement_status": "live",
+      "actual_outcome": null,
+      "projected_outcome": {
+        "value": 126.0
+      },
+      "market_context": {
+        "kind": "price",
+        "observed_at": "2026-12-07T02:46+00:00",
+        "source": "Yahoo Finance (yfinance), interim only",
+        "symbol": "ANT",
+        "latest_value": 126.0,
+        "start_value": null
+      },
+      "observation_timestamp": "2026-12-07T02:46+00:00",
+      "source_reference": "Yahoo Finance (yfinance), interim only",
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "nvda",
+      "name": "Nvidia (NVDA)",
+      "question": "Nvidia (NVDA) stock price at the close on 12/23/2027",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "usd",
+      "scheduled_date": "2027-12-23",
+      "settlement_status": "live",
+      "actual_outcome": null,
+      "projected_outcome": {
+        "value": 138.81
+      },
+      "market_context": {
+        "kind": "price",
+        "observed_at": "2026-12-07T02:46+00:00",
+        "source": "Yahoo Finance (yfinance), interim only",
+        "symbol": "NVDA",
+        "latest_value": 138.81,
+        "start_value": null
+      },
+      "observation_timestamp": "2026-12-07T02:46+00:00",
+      "source_reference": "Yahoo Finance (yfinance), interim only",
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "mag7",
+      "name": "Magnificent 7 ranking",
+      "question": "Rank the Magnificent 7 by market cap on 12/23/2027, from largest (1st) to smallest (7th)",
+      "group": "Markets",
+      "type": "ranking",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": null,
+      "scheduled_date": "2027-12-23",
+      "settlement_status": "live",
+      "actual_outcome": null,
+      "projected_outcome": {
+        "order": [
+          "AAPL",
+          "GOOG",
+          "NVDA",
+          "MSFT",
+          "AMZN",
+          "TSLA",
+          "META"
+        ]
+      },
+      "market_context": {
+        "kind": "rank_by_market_cap",
+        "observed_at": "2026-12-07T02:46+00:00",
+        "source": "Yahoo Finance (yfinance), interim only",
+        "items": [
+          "AAPL",
+          "AMZN",
+          "GOOG",
+          "META",
+          "MSFT",
+          "NVDA",
+          "TSLA"
+        ],
+        "market_caps": {
+          "AAPL": 5026245717382,
+          "AMZN": 2752160007841,
+          "GOOG": 3463834500000,
+          "META": 1599440183206,
+          "MSFT": 3341787548400,
+          "NVDA": 3351845011047,
+          "TSLA": 1623200026399
+        }
+      },
+      "observation_timestamp": "2026-12-07T02:46+00:00",
+      "source_reference": "Yahoo Finance (yfinance), interim only",
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "fed_rate",
+      "name": "Fed funds rate",
+      "question": "Upper bound of the Federal Reserve's fed funds target range on 12/23/2027 (in %)",
+      "group": "Markets",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "rate",
+      "scheduled_date": "2027-12-23",
+      "settlement_status": "pending",
+      "actual_outcome": null,
+      "projected_outcome": null,
+      "market_context": null,
+      "observation_timestamp": null,
+      "source_reference": null,
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "mlb_opening",
+      "name": "MLB Opening Day",
+      "question": "On what date will the first official game of the 2027 MLB regular season be played?",
+      "group": "Props",
+      "type": "closest",
+      "points_rule": [
+        5,
+        3,
+        1
+      ],
+      "unit": "date",
+      "scheduled_date": "2027-03-24",
+      "settlement_status": "pending",
+      "actual_outcome": null,
+      "projected_outcome": null,
+      "market_context": null,
+      "observation_timestamp": null,
+      "source_reference": null,
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    },
+    {
+      "id": "scotus",
+      "name": "Supreme Court vacancy",
+      "question": "Will a Supreme Court justice step down or die between the picks deadline and 12/23/2027?",
+      "group": "Props",
+      "type": "exact",
+      "points_rule": 3,
+      "unit": null,
+      "scheduled_date": "2027-12-23",
+      "settlement_status": "pending",
+      "actual_outcome": null,
+      "projected_outcome": null,
+      "market_context": null,
+      "observation_timestamp": null,
+      "source_reference": null,
+      "result_note": null,
+      "points_basis": "withheld_unrevealed",
+      "actual_participant_points": null,
+      "projected_participant_points": null
+    }
+  ],
+  "week_over_week_summary": {
+    "comparable": false,
+    "previous_snapshot_id": "GL27-2026-12-02",
+    "current_leader_changed": null,
+    "expected_leader_changed": null,
+    "newly_finalized_questions": [],
+    "questions_driving_expected_changes": []
+  },
+  "integrity": {
+    "payload_sha256": "79a83e81240877895892a8fb9258d77265404bf4983e63cd216c50e1f5b31ee5",
+    "privacy_checks_passed": true
+  }
+}

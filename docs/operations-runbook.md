@@ -95,6 +95,37 @@ npx wrangler d1 execute gentlemens-lunch-production --env production --remote --
 
 Check delivery status in the Resend dashboard (accepted/delivered/bounced) without opening message bodies. A contestant without a working link cannot submit, so a lost or exposed link is a priority: handle it by [reissue](invitation-email.md#reissue-a-lost-or-disclosed-invitation), which needs migration `0006` in production.
 
+## Record approved manual picks
+
+When a contestant submits picks off-site (for example, on paper) and the commissioner explicitly approves recording them, use the audited operator CLI (`scripts/submit-manual-picks.mjs`). It requires migration `0007_operator_manual_entry.sql` in production and records each initial pick with `action_kind = 'admin_submit'`, `action_type = 'prediction.admin_submitted'`, `actor_role = 'admin'`, `identity_assurance = 'verified_operator'`, `reason`, and `evidence_ref`.
+
+**Rules and boundaries:**
+- Only an active enrolled administrator other than the target contestant may run manual entry (no self-entry).
+- Permitted only while the competition is `open` or `locked` (never `draft`, `revealed`, `settling`, `final`, or historical). Works after the cutoff while `locked` if the commissioner approved an off-site ballot.
+- Initial entries only (version 1): the tool refuses to overwrite any question where the contestant already has a committed prediction.
+- Keep the private JSON ballot file outside the Git repository (e.g., `~/.config/gentlemens-lunch/<season>-<player>-manual-picks.private.json`, mode `600`). The tool rejects any file inside the checkout and never prints answer values.
+
+**First-time migration (`0007`):** Before applying `0007_operator_manual_entry.sql` to production (approval required), pause submissions (`SUBMISSIONS_PAUSED=true`), capture a Time Travel bookmark, review `npx wrangler d1 migrations list gentlemens-lunch-production --remote --env production`, apply `0007`, verify the monitoring counts are unchanged, and resume (`SUBMISSIONS_PAUSED=false`).
+
+**Submit a manual ballot (from `worker/`):**
+
+1. Dry-run and validate all answers against D1 question definitions (writes nothing):
+   ```sh
+   node scripts/submit-manual-picks.mjs \
+     --file ~/.config/gentlemens-lunch/<season>-<player>-manual-picks.private.json \
+     --actor jack \
+     --target production
+   ```
+2. Record a pre-change Time Travel bookmark (`npx wrangler d1 time-travel info gentlemens-lunch-production --env production`), then apply (approval required):
+   ```sh
+   node scripts/submit-manual-picks.mjs \
+     --file ~/.config/gentlemens-lunch/<season>-<player>-manual-picks.private.json \
+     --actor jack \
+     --target production --apply --confirm-production \
+     --time-travel-bookmark <bookmark>
+   ```
+3. Verify the contestant’s answer count with the [monitoring query](#monitor-submissions) above and append the metadata-only record to the [operations log](operations-log.md).
+
 ## Lock after the deadline
 
 ```sh
