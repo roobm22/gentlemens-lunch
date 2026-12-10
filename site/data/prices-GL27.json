@@ -1,53 +1,157 @@
 {
   "latest": {
-    "AAPL": 354.05,
-    "ANT": 116.8,
-    "BTC-USD": 47524.1719,
-    "CL=F": 82.3,
-    "GC=F": 3781.1001,
-    "NVDA": 129.86,
-    "SPCX": 135.13,
-    "^GSPC": 7257.0801
+    "AAPL": 352.27,
+    "ANT": 118.47,
+    "BTC-USD": 47756.02,
+    "CL=F": 82.16,
+    "GC=F": 3787.2,
+    "NVDA": 132.82,
+    "SPCX": 137.98,
+    "^GSPC": 7258.07
   },
   "market_caps": {
-    "AAPL": 5145118859705,
-    "AMZN": 2805252391527,
-    "GOOG": 3443057609985,
-    "META": 1688704084075,
-    "MSFT": 3541403694218,
-    "NVDA": 3135729434738,
-    "TSLA": 1441570871157
+    "AAPL": 5119251593484,
+    "AMZN": 2784923638713,
+    "GOOG": 3424985414978,
+    "META": 1664547573030,
+    "MSFT": 3400380332197,
+    "NVDA": 3207204716857,
+    "TSLA": 1379591534886
   },
-  "as_of": "2026-12-09T06:00+00:00",
+  "as_of": "2026-12-10T09:53+00:00",
   "source": "Yahoo Finance (yfinance), interim only",
   "retrieved_at": {
     "latest": {
-      "AAPL": "2026-12-09T06:00+00:00",
-      "ANT": "2026-12-09T06:00+00:00",
-      "BTC-USD": "2026-12-09T06:00+00:00",
-      "CL=F": "2026-12-09T06:00+00:00",
-      "GC=F": "2026-12-09T06:00+00:00",
-      "NVDA": "2026-12-09T06:00+00:00",
-      "SPCX": "2026-12-09T06:00+00:00",
-      "^GSPC": "2026-12-09T06:00+00:00"
+      "AAPL": "2026-12-10T09:53+00:00",
+      "ANT": "2026-12-10T09:53+00:00",
+      "BTC-USD": "2026-12-10T09:53+00:00",
+      "CL=F": "2026-12-10T09:53+00:00",
+      "GC=F": "2026-12-10T09:53+00:00",
+      "NVDA": "2026-12-10T09:53+00:00",
+      "SPCX": "2026-12-10T09:53+00:00",
+      "^GSPC": "2026-12-10T09:53+00:00"
     },
     "market_caps": {
-      "AAPL": "2026-12-09T06:00+00:00",
-      "AMZN": "2026-12-09T06:00+00:00",
-      "GOOG": "2026-12-09T06:00+00:00",
-      "META": "2026-12-09T06:00+00:00",
-      "MSFT": "2026-12-09T06:00+00:00",
-      "NVDA": "2026-12-09T06:00+00:00",
-      "TSLA": "2026-12-09T06:00+00:00"
+      "AAPL": "2026-12-10T09:53+00:00",
+      "AMZN": "2026-12-10T09:53+00:00",
+      "GOOG": "2026-12-10T09:53+00:00",
+      "META": "2026-12-10T09:53+00:00",
+      "MSFT": "2026-12-10T09:53+00:00",
+      "NVDA": "2026-12-10T09:53+00:00",
+      "TSLA": "2026-12-10T09:53+00:00"
     }
   },
   "refresh": {
-    "attempted_at": "2026-12-09T06:00+00:00",
+    "attempted_at": "2026-12-10T09:53+00:00",
     "status": "complete",
     "updated": 15,
     "expected": 15,
     "retained": [],
     "missing": [],
-    "unknown_age": []
-  }
+    "unknown_age": [],
+    "schedule": "daily"
+  },
+  "observations": {
+    "latest": {
+      "AAPL": {
+        "observed_at": "2026-12-09T21:00:01+00:00",
+        "provider": "yahoo_yfinance",
+        "role": "primary"
+      },
+      "ANT": {
+        "observed_at": "2026-12-09T21:00:01+00:00",
+        "provider": "yahoo_yfinance",
+        "role": "primary"
+      },
+      "BTC-USD": {
+        "observed_at": "2026-12-10T09:53:04+00:00",
+        "provider": "yahoo_yfinance",
+        "role": "primary"
+      },
+      "CL=F": {
+        "observed_at": "2026-12-10T09:43:05+00:00",
+        "provider": "yahoo_yfinance",
+        "role": "primary"
+      },
+      "GC=F": {
+        "observed_at": "2026-12-10T09:43:06+00:00",
+        "provider": "yahoo_yfinance",
+        "role": "primary"
+      },
+      "NVDA": {
+        "observed_at": "2026-12-09T21:00:01+00:00",
+        "provider": "yahoo_yfinance",
+        "role": "primary"
+      },
+      "SPCX": {
+        "observed_at": "2026-12-09T21:00:01+00:00",
+        "provider": "yahoo_yfinance",
+        "role": "primary"
+      },
+      "^GSPC": {
+        "observed_at": "2026-12-09T21:52:42+00:00",
+        "provider": "yahoo_yfinance",
+        "role": "primary"
+      }
+    },
+    "market_caps": {
+      "AAPL": {
+        "observed_at": "2026-12-09T21:00:01+00:00",
+        "provider": "yahoo_yfinance",
+        "role": "primary"
+      },
+      "AMZN": {
+        "observed_at": "2026-12-09T21:00:01+00:00",
+        "provider": "yahoo_yfinance",
+        "role": "primary"
+      },
+      "GOOG": {
+        "observed_at": "2026-12-09T21:00:01+00:00",
+        "provider": "yahoo_yfinance",
+        "role": "primary"
+      },
+      "META": {
+        "observed_at": "2026-12-09T21:00:01+00:00",
+        "provider": "yahoo_yfinance",
+        "role": "primary"
+      },
+      "MSFT": {
+        "observed_at": "2026-12-09T21:00:01+00:00",
+        "provider": "yahoo_yfinance",
+        "role": "primary"
+      },
+      "NVDA": {
+        "observed_at": "2026-12-09T21:00:01+00:00",
+        "provider": "yahoo_yfinance",
+        "role": "primary"
+      },
+      "TSLA": {
+        "observed_at": "2026-12-09T21:00:00+00:00",
+        "provider": "yahoo_yfinance",
+        "role": "primary"
+      }
+    }
+  },
+  "rate_checks": {
+    "fed_funds_upper": {
+      "value": 4.25,
+      "unit": "percent",
+      "provider": "federal_reserve",
+      "id": "openmarket.htm",
+      "role": "primary",
+      "observed_at": null,
+      "retrieved_at": "2026-12-10T09:53+00:00",
+      "effective_date": "2026-12-10",
+      "range_lower": 4.0
+    }
+  },
+  "flags": [
+    {
+      "type": "reference_disagreement",
+      "series": "rate_checks",
+      "symbol": "fed_funds_upper",
+      "detail": "federal_reserve shows 4.25; season.json reference is 4. The reference and the result stay manual.",
+      "raised_at": "2026-12-10T09:53+00:00"
+    }
+  ]
 }
