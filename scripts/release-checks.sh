@@ -54,6 +54,10 @@ for suite in certification propose_results ops_status workflow_safety; do
   python3 -m unittest discover -s scripts/tests -p "test_${suite}.py"
 done
 
+echo "== Rule amendment change records and intake freeze (offline)"
+python3 scripts/rule_config.py --check
+python3 -m unittest discover -s scripts/tests -p "test_rule_amendments.py"
+
 echo "== Phase 6 end to end: one synthetic season through the whole chain"
 python3 -m unittest discover -s scripts/tests -p "test_phase6_integration.py"
 

@@ -8,20 +8,29 @@ and what the Worker enforces. They must agree on every rule-bearing field:
   per-question cutoffs, the roster and the competition cutoff.
 
 A difference is allowed only when season.json records a matching approved
-amendment:
+amendment, which is also the change record for that edit:
 
   "rule_amendments": [
     {"question_id": "fed_rate", "field": "settles", "approved_by": "Robert",
      "approved_at": "2027-03-01T15:00:00Z", "reason": "...",
+     "impact": "Which picks and points the change can affect",
      "season_value": "<normalized season.json value>", "d1_value": "<normalized D1 value>"}
+  ]
 
 The two values are the normalized values this script prints for the drift, so
-the amendment covers exactly that change and not any later edit.
-  ]
+the amendment covers exactly that change and not any later edit. Every entry is
+validated (`validate_amendments`): all eight fields are required, `question_id`
+is an existing category (or "*" for the season-level `players` and
+`picks_close`), `field` is one this script compares, `approved_at` is a UTC
+instant, and the approval falls after intake closed: no definition changes
+while picks are being taken. A malformed entry authorizes nothing and fails the
+check. `GRANDFATHERED` lists entries approved before these rules, exempt only
+from the rules named there.
 
 Usage (read-only):
   python scripts/rule_config.py --season GL27 --api https://api.molinagentlemen.us
   python scripts/rule_config.py --season GL27 --d1-export /path/outside/repo/export.json
+  python scripts/rule_config.py --check    # offline: validate every season's rule_amendments
 """
 from __future__ import annotations
 
@@ -126,21 +135,118 @@ def normalize_question(q: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+SEASON_LEVEL_ID = "*"
+SEASON_LEVEL_FIELDS = ("players", "picks_close")
+QUESTION_FIELDS = ("id",) + RULE_FIELDS
+AMENDMENT_KEYS = ("question_id", "field", "approved_by", "approved_at", "reason", "impact",
+                  "season_value", "d1_value")
+# Statuses in which picks may still be taken (or intake has not yet opened). Definitions
+# are frozen through intake: an amendment is only a record of a change made after the close.
+INTAKE_STATUSES = publication.PREVIEW_STATUSES
+
+# Entries approved before amendments became a validated change record (issue #7), keyed by
+# (season, question_id, field, approved_at) so a later entry cannot inherit the exemption.
+# Each is exempt only from the listed rules; the approved record itself is left untouched.
+GRANDFATHERED: dict[tuple[str, str, str, str], frozenset[str]] = {
+    # Commissioner Ryder Cup tie ruling. Recorded without "impact", and its approved_at is
+    # the ruling date at midnight UTC, five hours before the exact picks_close.
+    ("GL27", "ryder_cup", "settles", "2026-12-09T00:00:00Z"): frozenset({"impact", "after_close"}),
+}
+
+
+def _utc_instant(raw: Any) -> dt.datetime | None:
+    """A timezone-qualified ISO-8601 instant whose offset is zero, else None."""
+    if not isinstance(raw, str) or "T" not in raw:
+        return None
+    text = raw.strip()
+    try:
+        parsed = dt.datetime.fromisoformat(text[:-1] + "+00:00" if text.endswith("Z") else text)
+    except ValueError:
+        return None
+    return parsed if parsed.utcoffset() == dt.timedelta(0) else None
+
+
+def _label(value: Any) -> str:
+    """An identifier for messages: config text only, never a pick value."""
+    return str(value)[:64] if isinstance(value, str) and value.strip() else "?"
+
+
+def amendment_problems(season: dict[str, Any], index: int, entry: Any) -> list[str]:
+    """Reasons one rule_amendments entry is invalid (empty when valid). Never includes values."""
+    sid = _label(season.get("id"))
+    if not isinstance(entry, dict):
+        return [f"seasons/{sid}/season.json rule_amendments[{index}]: must be an object"]
+    qid, field = entry.get("question_id"), entry.get("field")
+    where = f"seasons/{sid}/season.json rule_amendments[{index}] ({_label(qid)}.{_label(field)})"
+    key = (str(season.get("id")), qid, field, entry.get("approved_at"))
+    exempt = GRANDFATHERED.get(key, frozenset()) if all(isinstance(k, str) for k in key) else frozenset()
+    problems: list[str] = []
+
+    categories = {c.get("id") for c in season.get("categories") or [] if isinstance(c, dict)}
+    if not isinstance(qid, str) or not qid.strip():
+        problems.append("question_id is required")
+    elif qid == SEASON_LEVEL_ID:
+        if field not in SEASON_LEVEL_FIELDS:
+            problems.append(f"field must be one of {', '.join(SEASON_LEVEL_FIELDS)} for question_id '*'")
+    elif field not in QUESTION_FIELDS:
+        problems.append(f"field must be one of {', '.join(QUESTION_FIELDS)}")
+    elif field != "id" and qid not in categories:
+        # An "id" amendment may name a question that exists only in D1.
+        problems.append("question_id is not a category in season.json")
+
+    for key in ("approved_by", "reason") + (() if "impact" in exempt else ("impact",)):
+        if not isinstance(entry.get(key), str) or not entry[key].strip():
+            problems.append(f"{key} is required")
+    for key in ("season_value", "d1_value"):
+        if key not in entry:
+            problems.append(f"{key} is required")
+    if "season_value" in entry and "d1_value" in entry and entry["season_value"] == entry["d1_value"]:
+        problems.append("season_value and d1_value are equal, so nothing changed")
+
+    approved_at = _utc_instant(entry.get("approved_at"))
+    if approved_at is None:
+        problems.append("approved_at must be an ISO-8601 UTC instant (Z or +00:00)")
+
+    status = str(season.get("status") or "").strip().lower()
+    if status in INTAKE_STATUSES:
+        problems.append(f"season status '{status}': definitions are frozen until intake closes")
+    elif approved_at is not None and "after_close" not in exempt:
+        close_raw = season.get("picks_close")
+        close = publication._parse_instant(close_raw) if isinstance(close_raw, str) and "T" in close_raw else None
+        if close is None:
+            problems.append("season has no exact picks_close, so the approval cannot be placed after intake")
+        elif approved_at < close:
+            problems.append("approved_at precedes picks_close: definitions are frozen during intake")
+    return [f"{where}: {p}" for p in problems]
+
+
+def validate_amendments(season: dict[str, Any]) -> tuple[list[dict[str, Any]], list[str]]:
+    """Split rule_amendments into (valid entries, problems). Only valid entries authorize drift."""
+    raw = season.get("rule_amendments")
+    if raw is None:
+        return [], []
+    if not isinstance(raw, list):
+        return [], [f"seasons/{_label(season.get('id'))}/season.json rule_amendments must be a list"]
+    valid: list[dict[str, Any]] = []
+    problems: list[str] = []
+    for i, entry in enumerate(raw):
+        found = amendment_problems(season, i, entry)
+        if found:
+            problems.extend(found)
+        else:
+            valid.append(entry)
+    return valid, problems
+
+
 def _amendment_allows(amendments: list[dict[str, Any]], qid: str, field: str,
                       season_value: Any, d1_value: Any) -> bool:
-    """An amendment covers exactly the approved pair of values, not later edits."""
-    for a in amendments:
-        approved_at = _instant(a.get("approved_at"))
-        if (
-            a.get("question_id") == qid
-            and a.get("field") == field
-            and str(a.get("approved_by") or "").strip()
-            and approved_at and not approved_at.startswith(("invalid", "naive"))
-            and a.get("season_value") == season_value
-            and a.get("d1_value") == d1_value
-        ):
-            return True
-    return False
+    """An amendment covers exactly the approved pair of values, not later edits.
+    Callers pass only entries that passed `validate_amendments`."""
+    return any(
+        a.get("question_id") == qid and a.get("field") == field
+        and a.get("season_value") == season_value and a.get("d1_value") == d1_value
+        for a in amendments
+    )
 
 
 def compare(
@@ -149,8 +255,9 @@ def compare(
     d1_players: list[str] | None = None,
     d1_cutoff: Any = None,
 ) -> dict[str, Any]:
-    """Return {"drift": [...unauthorized...], "amended": [...authorized...]}."""
-    amendments = season.get("rule_amendments") or []
+    """Return {"drift": [...unauthorized...], "amended": [...authorized...],
+    "invalid_amendments": [...messages...]}. A malformed amendment authorizes nothing."""
+    amendments, invalid = validate_amendments(season)
     drift: list[dict[str, Any]] = []
     amended: list[dict[str, Any]] = []
 
@@ -189,11 +296,13 @@ def compare(
     # Historical seasons record a date-only (or no) close; D1 stores a derived archival window.
     elif d1_cutoff is not None and exact_close and _instant(season_close) != _instant(d1_cutoff):
         record("*", "picks_close", season.get("picks_close"), d1_cutoff)
-    return {"drift": drift, "amended": amended}
+    return {"drift": drift, "amended": amended, "invalid_amendments": invalid}
 
 
 def assert_no_drift(season: dict[str, Any], d1_questions: list[dict[str, Any]], **kwargs: Any) -> dict[str, Any]:
     result = compare(season, d1_questions, **kwargs)
+    if result["invalid_amendments"]:
+        raise RuleDriftError("Invalid rule_amendments: " + "; ".join(result["invalid_amendments"][:10]))
     if result["drift"]:
         summary = ", ".join(f"{d['question_id']}.{d['field']}" for d in result["drift"][:10])
         raise RuleDriftError(
@@ -217,16 +326,41 @@ def load_from_export(path: Path) -> tuple[list[dict], list[str], Any]:
     return data.get("questions") or [], list(comp.get("players") or []), comp.get("picks_close")
 
 
+def check_amendments(season_id: str | None = None) -> int:
+    """Offline release check: every season's rule_amendments is a valid change record."""
+    paths = ([glcore.SEASONS / season_id / "season.json"] if season_id
+             else sorted(glcore.SEASONS.glob("*/season.json")))
+    problems: list[str] = []
+    entries = 0
+    for path in paths:
+        season = glcore.load_json(path)
+        if not season:
+            print(f"{path.relative_to(glcore.ROOT)} not found", file=sys.stderr)
+            return 2
+        entries += len(season.get("rule_amendments") or [])
+        problems.extend(validate_amendments(season)[1])
+    for problem in problems:
+        print(f"ERROR {problem}", file=sys.stderr)
+    if problems:
+        return 1
+    print(f"rule_amendments ok: {entries} entr{'y' if entries == 1 else 'ies'} across {len(paths)} season(s)")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Detect rule drift between D1 and season.json (read-only).")
     ap.add_argument("--season", help="Season ID (default: every indexed season without a recorded champion)")
     src = ap.add_mutually_exclusive_group(required=True)
     src.add_argument("--api", help="Public Worker base URL (GET only)")
     src.add_argument("--d1-export", type=Path, help="export-scoring-input JSON kept outside the repository")
+    src.add_argument("--check", action="store_true",
+                     help="Offline: validate rule_amendments in every season (or --season) without D1")
     ap.add_argument("--allow-unreachable", action="store_true",
                     help="Warn instead of failing when the API cannot be reached")
     args = ap.parse_args(argv)
 
+    if args.check:
+        return check_amendments(args.season)
     if args.season:
         season_ids = [args.season]
     else:
@@ -248,12 +382,15 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 questions, players, cutoff = load_from_export(args.d1_export)
         except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as exc:
-            print(json.dumps({"season": season_id, "ok": args.allow_unreachable, "unreachable": True,
-                              "error": type(exc).__name__}))
-            exit_code = max(exit_code, 0 if args.allow_unreachable else 2)
+            # The amendment record is checked even when D1 cannot be reached.
+            invalid = validate_amendments(season)[1]
+            ok = args.allow_unreachable and not invalid
+            print(json.dumps({"season": season_id, "ok": ok, "unreachable": True,
+                              "error": type(exc).__name__, "invalid_amendments": invalid}))
+            exit_code = max(exit_code, 1 if invalid else 0 if args.allow_unreachable else 2)
             continue
         result = compare(season, questions, d1_players=players or None, d1_cutoff=cutoff)
-        ok = not result["drift"]
+        ok = not result["drift"] and not result["invalid_amendments"]
         print(json.dumps({"ok": ok, "season": season_id, "questions": len(questions), **result}, indent=2))
         if not ok:
             exit_code = 1

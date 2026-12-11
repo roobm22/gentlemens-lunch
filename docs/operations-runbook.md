@@ -382,7 +382,7 @@ Raw probabilities have no display code; `publish_raw` alone shows nothing. The p
 ## Settle and score
 
 1. Enter each outcome in `seasons/<ID>/results.json` with `status`, `date` and `source` after checking the official source. From GL27 on, a `"final"` entry also needs Robert’s [certification block](candidate-results.md#how-robert-certifies), or the build stops with `UNCERTIFIED_RESULT`. A [candidate or proposal](candidate-results.md) is a starting point, never the source. Cancelled or postponed questions use `"status": "cancelled"` / `"postponed"` and score zero everywhere. To change a certified value, [append a correction](candidate-results.md#correcting-a-certified-result).
-2. Resolve any [open rule interpretation](open-rule-interpretations.md) with Robert before its question settles. Rule changes need a recorded `rule_amendments` entry.
+2. Resolve any [open rule interpretation](open-rule-interpretations.md) with Robert before its question settles. Rule changes need a recorded [`rule_amendments` entry](publication-and-reveal.md#rule-amendments-the-change-record) with `approved_by`, `approved_at`, `reason`, `impact` and the old and new values. Definitions are frozen during intake: an amendment approved before `picks_close`, or recorded while the season is open, fails the release checks.
 3. Run `python3 scripts/build.py` from the repository root. Robert rules on every “FLAGS for Robert” line; add an alias only after his ruling.
 4. Run `bash scripts/release-checks.sh`, review the diff and merge.
 

@@ -24,17 +24,45 @@ Projections follow the same gate. A contestant’s expected points together with
 
 ## Rule configuration drift
 
-[`scripts/rule_config.py`](../scripts/rule_config.py) compares D1 (or the public API) with `season.json` for every rule-bearing field: question IDs, types, prompts, points, choices, units, ranking items, question-scoped answer aliases, settlement text, market sources, question cutoffs, roster and competition cutoff. The D1 bridge refuses drift, and the Pages workflow checks the live API on every run (an unreachable API only warns). Native seasons must have an exact, timezone-qualified cutoff and their market sources stored in D1. An approved change must be recorded in `season.json` with the exact normalized values the comparison prints, so it covers that change and no later edit:
+[`scripts/rule_config.py`](../scripts/rule_config.py) compares D1 (or the public API) with `season.json` for every rule-bearing field: question IDs, types, prompts, points, choices, units, ranking items, question-scoped answer aliases, settlement text, market sources, question cutoffs, roster and competition cutoff. The D1 bridge refuses drift, and the Pages workflow checks the live API on every run (an unreachable API only warns). Native seasons must have an exact, timezone-qualified cutoff and their market sources stored in D1.
+
+### Rule amendments: the change record
+
+A change approved after intake closes must be recorded in `season.json` with the exact normalized values the comparison prints, so it covers that change and no later edit. Each entry is the change record for that edit:
 
 ```json
 "rule_amendments": [
   {"question_id": "fed_rate", "field": "settles", "approved_by": "Robert",
    "approved_at": "2027-03-01T15:00:00Z", "reason": "Why the change was approved",
+   "impact": "Which questions, picks and points the change can affect",
    "season_value": "<printed season value>", "d1_value": "<printed D1 value>"}
 ]
 ```
 
+| Field | Rule |
+|---|---|
+| `question_id` | A category ID in this `season.json`, or `"*"` for the season-level `players` and `picks_close`. An `id` amendment (a question added or removed) may name a question that exists only in D1. |
+| `field` | One the comparison checks: `id`, `type`, `prompt`, `points`, `choices`, `unit`, `items`, `aliases`, `settles`, `live`, `question_cutoff_at` (or `players`, `picks_close` with `"*"`). |
+| `approved_by` | Non-empty. Not checked against a roster (see below). |
+| `approved_at` | ISO-8601 UTC instant (`Z` or `+00:00`), at or after the season’s exact `picks_close`. |
+| `reason`, `impact` | Non-empty text. `impact` says which questions, picks and points the change can affect. Before reveal, describe the effect without naming anyone’s pick. |
+| `season_value`, `d1_value` | The printed old (D1) and new (`season.json`) values; they must differ. |
+
+**No definition changes during intake.** An amendment fails while the season’s `status` is `planning`, `draft`, `picks_open` or `open`, and when its `approved_at` precedes `picks_close`. Before intake opens, change `season.json` and D1 together so there is nothing to amend. The check reads the approval time the maintainer records; it cannot see a matching edit made to both sources during intake. Only a Worker-side freeze could, which is not built.
+
+A malformed entry authorizes nothing and fails the check, with a message naming the season, entry, question and field (never a value). `python3 scripts/rule_config.py --check` validates every season offline and runs in [`release-checks.sh`](../scripts/release-checks.sh); the live and bridge comparisons apply the same validation, even when the API is unreachable.
+
+**Grandfathered entry.** The GL27 Ryder Cup ruling (`ryder_cup`, `settles`, approved 2026-12-09) predates these rules. It has no `impact`, and its `approved_at` (`2026-12-09T00:00:00Z`, the ruling date at midnight UTC) is five hours before GL27’s exact close. `GRANDFATHERED` in `rule_config.py` exempts that one entry, keyed by season, question, field and `approved_at`, from those two rules only. The approved record is unchanged; a maintainer may add `impact` to it later.
+
+**Open decision: who may approve.** `approved_by` is not constrained to [`certifiers.json`](../certifiers.json), which lists who may certify results, a different authority. The runbook names Robert as the commissioner who approves amendments; a maintainer may decide to enforce a roster.
+
 Run it by hand at activation and before settlement: `python3 scripts/rule_config.py --api https://api.molinagentlemen.us`.
+
+### Stable choice and ranking IDs (assessment, not built)
+
+Today a stored answer is the choice text itself. D1 `questions` keeps `choices` and `items` as plain strings in `config_json`, with no definition revision. `prediction_versions.value_json` holds `{"kind": "text", "value": "<choice>"}` or `{"kind": "ranking", "order": ["<item>", …]}`; the Worker (`worker/src/validation.ts`) canonicalizes to the configured spelling, and `site/submissions.js` submits the same text. The submission confirmation names the question but not the answer or a definition version. So a wording change to a choice or ranking item leaves earlier answers pointing at text that no longer matches, and the rule-drift check plus the intake freeze are what prevent that today.
+
+Stable IDs would need a D1 migration (choice and item IDs in each question’s definition, and a definition revision pinned on each prediction version), a Worker change to accept and store IDs and to reject a definition edit after opening, matching changes to `site/submissions.js` and the export used by scoring, and a receipt that records the definition revision. Existing GL27 answers would keep their text and need a reviewed mapping. None of this is in place.
 
 ## Reveal procedure
 
