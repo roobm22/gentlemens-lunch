@@ -439,7 +439,7 @@ describe("Phase 3 Simplified Competition Backend", () => {
     );
     expect(resubmitRes.status).toBe(201);
 
-    // Authenticated test actor verifies all 4 versions of Mike's sp500 exist in audit history with identity_assurance='self_selected'
+    // Authenticated test actor verifies all 4 versions of Mike's sp500 exist in audit history with identity_assurance='invitation_link'
     const mikeTestActor = createSyntheticLocalActor({
       actorId: "mike",
       role: "participant",
@@ -449,7 +449,7 @@ describe("Phase 3 Simplified Competition Backend", () => {
     const history = await service.listPredictionVersions(mikeTestActor, COMP_ID, "mike", "sp500");
     expect(history.map((v) => v.versionNumber)).toEqual([1, 2, 3, 4]);
     expect(history.map((v) => v.actionKind)).toEqual(["submit", "revise", "withdraw", "revise"]);
-    expect(history.every((v) => v.identityAssurance === "self_selected")).toBe(true);
+    expect(history.every((v) => v.identityAssurance === "invitation_link")).toBe(true);
 
     const chain = await verifyCompetitionAuditChain(env.DB, COMP_ID);
     expect(chain.valid).toBe(true);

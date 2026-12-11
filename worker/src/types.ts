@@ -14,6 +14,7 @@ export type MutatingActorRole = "participant" | "admin";
 
 export type IdentityAssurance =
   | "self_selected"
+  | "invitation_link"
   | "verified_operator"
   | "synthetic_local_test"
   | "historical_import"
