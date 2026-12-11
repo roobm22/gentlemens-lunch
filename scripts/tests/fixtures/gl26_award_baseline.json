@@ -1,0 +1,359 @@
+{
+  "schema": "gl-award-baseline/1",
+  "season": "GL26",
+  "status": "proposed — awaiting maintainer approval",
+  "approval": {
+    "approved": false,
+    "approved_by": null,
+    "approved_on": null,
+    "approval_record": null
+  },
+  "anchor": {
+    "git_commit": "a1876854012806aa2ec90c3194ef7d0a6cd10b2a",
+    "files": {
+      "seasons/GL26/season.json": "d7d8a2739737ed2a086fbba29e223c9de8b26f508094cef94a9fd0b366c33052",
+      "seasons/GL26/picks.json": "d996672273969bcdbe7df3b9ed4a592338bfdb6c7a4958fbdf0763cfa6173675",
+      "seasons/GL26/results.json": "101d24f88a2d6f9abdf3c844f6b20441c6a8c33226e500f2974d9087a1ce39ec"
+    }
+  },
+  "derivation": "Scored by glcore.score_season_data from the anchored season, picks and results files (prices not used: all 26 questions are final). Cross-checked against site/data/GL26.json and archive/final-snapshots/GL26.json.",
+  "players": [
+    "robert",
+    "carlos",
+    "jack",
+    "bob",
+    "pablo",
+    "max",
+    "tony",
+    "jose"
+  ],
+  "questions": [
+    "super_bowl",
+    "sb_coin_flip",
+    "cfp",
+    "olympic_hockey",
+    "wbc",
+    "march_madness",
+    "masters",
+    "stanley_cup",
+    "nba",
+    "ucl",
+    "wimbledon",
+    "world_cup",
+    "world_series",
+    "house",
+    "senate",
+    "cabinet_first_out",
+    "sp500",
+    "gold",
+    "oil",
+    "bitcoin",
+    "mag7",
+    "unh",
+    "nflx",
+    "aapl",
+    "ba",
+    "cost"
+  ],
+  "awards": {
+    "super_bowl": {
+      "robert": 0,
+      "carlos": 0,
+      "jack": 0,
+      "bob": 5,
+      "pablo": 0,
+      "max": 0,
+      "tony": 0,
+      "jose": 5
+    },
+    "sb_coin_flip": {
+      "robert": 0,
+      "carlos": 1,
+      "jack": 0,
+      "bob": 0,
+      "pablo": 1,
+      "max": 1,
+      "tony": 1,
+      "jose": 0
+    },
+    "cfp": {
+      "robert": 0,
+      "carlos": 5,
+      "jack": 0,
+      "bob": 0,
+      "pablo": 5,
+      "max": 0,
+      "tony": 0,
+      "jose": 0
+    },
+    "olympic_hockey": {
+      "robert": 3,
+      "carlos": 3,
+      "jack": 3,
+      "bob": 3,
+      "pablo": 3,
+      "max": 5,
+      "tony": 3,
+      "jose": 3
+    },
+    "wbc": {
+      "robert": 3,
+      "carlos": 0,
+      "jack": 0,
+      "bob": 0,
+      "pablo": 3,
+      "max": 3,
+      "tony": 0,
+      "jose": 0
+    },
+    "march_madness": {
+      "robert": 0,
+      "carlos": 5,
+      "jack": 5,
+      "bob": 0,
+      "pablo": 5,
+      "max": 5,
+      "tony": 5,
+      "jose": 5
+    },
+    "masters": {
+      "robert": 0,
+      "carlos": 3,
+      "jack": 3,
+      "bob": 3,
+      "pablo": 3,
+      "max": 3,
+      "tony": 3,
+      "jose": 3
+    },
+    "stanley_cup": {
+      "robert": 0,
+      "carlos": 0,
+      "jack": 0,
+      "bob": 0,
+      "pablo": 0,
+      "max": 0,
+      "tony": 0,
+      "jose": 0
+    },
+    "nba": {
+      "robert": 0,
+      "carlos": 0,
+      "jack": 0,
+      "bob": 0,
+      "pablo": 0,
+      "max": 3,
+      "tony": 0,
+      "jose": 0
+    },
+    "ucl": {
+      "robert": 0,
+      "carlos": 3,
+      "jack": 0,
+      "bob": 3,
+      "pablo": 0,
+      "max": 0,
+      "tony": 0,
+      "jose": 3
+    },
+    "wimbledon": {
+      "robert": 0,
+      "carlos": 0,
+      "jack": 0,
+      "bob": 5,
+      "pablo": 0,
+      "max": 0,
+      "tony": 0,
+      "jose": 0
+    },
+    "world_cup": {
+      "robert": 0,
+      "carlos": 5,
+      "jack": 5,
+      "bob": 5,
+      "pablo": 5,
+      "max": 5,
+      "tony": 5,
+      "jose": 5
+    },
+    "world_series": {
+      "robert": 0,
+      "carlos": 0,
+      "jack": 0,
+      "bob": 0,
+      "pablo": 0,
+      "max": 0,
+      "tony": 0,
+      "jose": 0
+    },
+    "house": {
+      "robert": 3,
+      "carlos": 3,
+      "jack": 3,
+      "bob": 3,
+      "pablo": 3,
+      "max": 3,
+      "tony": 3,
+      "jose": 3
+    },
+    "senate": {
+      "robert": 0,
+      "carlos": 0,
+      "jack": 0,
+      "bob": 0,
+      "pablo": 0,
+      "max": 3,
+      "tony": 0,
+      "jose": 0
+    },
+    "cabinet_first_out": {
+      "robert": 0,
+      "carlos": 0,
+      "jack": 3,
+      "bob": 0,
+      "pablo": 0,
+      "max": 0,
+      "tony": 3,
+      "jose": 0
+    },
+    "sp500": {
+      "robert": 3,
+      "carlos": 1,
+      "jack": 0,
+      "bob": 5,
+      "pablo": 0,
+      "max": 0,
+      "tony": 0,
+      "jose": 0
+    },
+    "gold": {
+      "robert": 1,
+      "carlos": 5,
+      "jack": 0,
+      "bob": 0,
+      "pablo": 0,
+      "max": 3,
+      "tony": 0,
+      "jose": 0
+    },
+    "oil": {
+      "robert": 3,
+      "carlos": 1,
+      "jack": 0,
+      "bob": 0,
+      "pablo": 0,
+      "max": 0,
+      "tony": 1,
+      "jose": 5
+    },
+    "bitcoin": {
+      "robert": 0,
+      "carlos": 0,
+      "jack": 0,
+      "bob": 0,
+      "pablo": 5,
+      "max": 1,
+      "tony": 3,
+      "jose": 0
+    },
+    "mag7": {
+      "robert": 0,
+      "carlos": 0,
+      "jack": 3,
+      "bob": 5,
+      "pablo": 1,
+      "max": 1,
+      "tony": 0,
+      "jose": 3
+    },
+    "unh": {
+      "robert": 0,
+      "carlos": 0,
+      "jack": 0,
+      "bob": 1,
+      "pablo": 0,
+      "max": 5,
+      "tony": 3,
+      "jose": 0
+    },
+    "nflx": {
+      "robert": 0,
+      "carlos": 0,
+      "jack": 0,
+      "bob": 1,
+      "pablo": 5,
+      "max": 0,
+      "tony": 3,
+      "jose": 0
+    },
+    "aapl": {
+      "robert": 0,
+      "carlos": 1,
+      "jack": 1,
+      "bob": 5,
+      "pablo": 3,
+      "max": 0,
+      "tony": 0,
+      "jose": 0
+    },
+    "ba": {
+      "robert": 1,
+      "carlos": 0,
+      "jack": 0,
+      "bob": 1,
+      "pablo": 0,
+      "max": 3,
+      "tony": 5,
+      "jose": 0
+    },
+    "cost": {
+      "robert": 5,
+      "carlos": 1,
+      "jack": 3,
+      "bob": 0,
+      "pablo": 3,
+      "max": 0,
+      "tony": 0,
+      "jose": 0
+    }
+  },
+  "totals": {
+    "bob": 45,
+    "pablo": 45,
+    "max": 44,
+    "tony": 38,
+    "carlos": 37,
+    "jose": 35,
+    "jack": 29,
+    "robert": 22
+  },
+  "total_points": 295,
+  "ranks": {
+    "bob": 1,
+    "pablo": 2,
+    "max": 3,
+    "tony": 4,
+    "carlos": 5,
+    "jose": 6,
+    "jack": 7,
+    "robert": 8
+  },
+  "champions": [
+    "bob"
+  ],
+  "title_ruling": {
+    "rule": "defending_champion",
+    "holder": "bob",
+    "tied": [
+      "bob",
+      "pablo"
+    ],
+    "points": 45,
+    "date": "2026-11-28",
+    "recorded_in": [
+      "seasons/GL26/season.json#tiebreak_note",
+      "history.json#GL26"
+    ]
+  },
+  "not_covered": "Molina reconciliation (#5 criterion 2): Bitcoin observation instant, ranking tie allocation and title rule need evidence approved for review."
+}

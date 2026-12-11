@@ -43,6 +43,16 @@ Three rules explain how the points and title coexist.
 
 The last reported Molina official result also names Bob Heaps at 45. Its source reads the original finalization and any applied correction from an audit record held outside Git. The checkout cannot independently verify that snapshot, its full standings or a later correction. The matching winner and total do not settle item-level differences. Compare the Bitcoin settlement instant (Lunch’s GL26 ruling specifies 11:59 p.m. Eastern), ranking-question tie awards and title decision against authorized evidence. Keep any proposed replay separate from the recorded result.
 
+### Frozen award baseline (proposed — awaiting maintainer approval)
+
+[`gl26_award_baseline.json`](../scripts/tests/fixtures/gl26_award_baseline.json) records every GL26 award by question and player, zeros included (26 × 8 = 208), the eight totals (295 in all), the eight final ranks (Bob 1, Pablo 2 under the title rule, then Max 3 to Robert 8), the champion (Bob) and a pointer to the 2026-11-28 ruling in `season.json` and `history.json`. It holds no predictions. It is anchored to commit `a1876854012806aa2ec90c3194ef7d0a6cd10b2a` and to the SHA-256 of `seasons/GL26/season.json`, `picks.json` and `results.json` at that commit. The values came from the scorer at that revision and match `site/data/GL26.json`, `archive/final-snapshots/GL26.json` and the published ranking above.
+
+[`test_gl26_baseline.py`](../scripts/tests/test_gl26_baseline.py) runs in `release-checks.sh`. It scores GL26 with `glcore.score_season` and fails on any single changed award, total, rank or champion, and when the GL26 input hashes change. It also checks that changing one expected value fails. Tests never write the baseline. `python3 scripts/tests/test_gl26_baseline.py --write` is the only writer, and it refuses to replace the file without `--overwrite` or to run when the GL26 inputs differ from the checked-out commit.
+
+**To approve.** A maintainer checks the 208 awards, totals, ranks and champion against the published record. In a reviewed PR, they then set `status` to `approved`, fill `approval` (`approved: true`, who, date, and a public pointer to the decision, never private evidence), and update `test_marked_proposed_and_anchored` to match. Until then the baseline is a proposal and the published ruling remains the authority. An approved correction needs its own decision and a new versioned baseline. A test run never regenerates it.
+
+**Not covered here.** The Molina comparison in #5 (criterion 2: the Bitcoin observation instant, ranking-question tie allocation and the title rule) needs evidence approved for review. The baseline neither settles nor changes it.
+
 ## Scoring inputs
 
 One function, `glcore.score_season_data`, scores every season for the site build, projected standings, weekly and monthly snapshots, final archives and the D1 bridge. [Scorer](../scripts/glcore.py) · [Tests](../scripts/tests/test_scoring_integrity.py)
@@ -117,4 +127,4 @@ for name, check in tests.items():
 PY
 ```
 
-The public checks cover dense tiers, rankings, market-cap thresholds, date distances, the defending champion rule, recorded champions and aliases. A comparison with every final GL26 award is still an open item. [Prioritized work](TODO.md)
+The public checks cover dense tiers, rankings, market-cap thresholds, date distances, the defending champion rule, recorded champions and aliases. Every final GL26 award, total, rank and the title are compared separately by `test_gl26_baseline.py` against the [proposed frozen baseline](#frozen-award-baseline-proposed--awaiting-maintainer-approval), which still awaits maintainer approval. [Prioritized work](TODO.md)
