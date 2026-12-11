@@ -4,7 +4,9 @@ Old Example Files/
 # Kept local only (full names and family details); OneDrive backs these up
 CLAUDE.md
 BUILD_PLAN.md
-.claude/
+.claude/*
+# Shared agent skills are public and reviewed like docs
+!.claude/skills/
 # Local tooling
 __pycache__/
 *.pyc
