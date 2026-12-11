@@ -6,7 +6,7 @@ This plan replaces the earlier workstream list (6.1–6.8) with five pull reques
 
 ## Where we started
 
-Phase 5 engineering (website submissions, history, D1 bridge) and the [audit remediation](audit-remediation.md) are complete and in `main`. [#15](https://github.com/roobm22/gentlemens-lunch/issues/15), [#61](https://github.com/roobm22/gentlemens-lunch/issues/61) and Robert’s recovery rehearsal stay open.
+Phase 5 engineering (website submissions, history, D1 bridge) and the [audit remediation](archive/audit-remediation.md) are complete and in `main`. [#15](https://github.com/roobm22/gentlemens-lunch/issues/15), [#61](https://github.com/roobm22/gentlemens-lunch/issues/61) and Robert’s recovery rehearsal stay open.
 
 As of 2026-12-04, before Phase 6:
 
@@ -181,7 +181,7 @@ A contestant’s expected points, together with public market prices, would reve
 | Naming the source | no label; the release check refuses the name on the site | Not covered |
 | GL27 choice-to-market rows | none; every entry `verified: false` | Needs authorized data. Whether market identifiers may sit in a public file is itself unanswered |
 
-How each flag is enforced: [data use permissions](data-sources.md#data-use-permissions). How to enable or remove: [operations runbook](operations-runbook.md#expected-points-disabled).
+How each flag is enforced: [data use permissions](data-sources.md#data-use-permissions). How to set up or remove: [operations runbook](operations-runbook.md#expected-points).
 
 Where the build differs from the rules above: stale values (past 3 hours) are still used, with a warning, until they expire at 24 hours. A market that is closed but not yet settled leaves its whole event incomplete, including picks already settled elsewhere in it, until it settles.
 

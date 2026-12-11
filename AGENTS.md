@@ -6,7 +6,7 @@ Use a feature branch and a pull request. A direct push to `main` requires specif
 - Run the relevant [existing checks](README.md#local-build-and-checks). Inspect generated files, logs and the complete staged diff before publishing. State which checks passed or were unavailable.
 - Preserve original predictions, historical awards and commissioner decisions. Describe a proposed recalculation separately, with the evidence and affected entries.
 - Keep credentials, edit links, private response data, raw exports and unreleased picks out of Git, generated JSON, printable sheets, logs and deployment artifacts. Every branch of this repository is public.
-- Label assumptions, unverified settings and unresolved policy decisions. Refer to the [operations runbook](docs/operations-runbook.md), [maintainer notes](docs/maintainer-notes.md) and [backlog](docs/TODO.md) for the current boundaries. Run `bash scripts/release-checks.sh` after `python scripts/build.py` before publishing.
+- Label assumptions, unverified settings and unresolved policy decisions. Refer to the [operations runbook](docs/operations-runbook.md), [scoring and rules](docs/scoring-and-rules.md) and [backlog](docs/TODO.md) for the current boundaries. Run `bash scripts/release-checks.sh` after `python scripts/build.py` before publishing.
 
 ## Documentation in the same PR
 

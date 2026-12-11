@@ -1,6 +1,6 @@
 # Operations runbook
 
-This is the **current, authoritative** procedure for running a Gentlemen’s Lunch season. Robert: [start here](#start-here-running-the-seasons-data). Older phase documents ([production activation](production-activation-runbook.md), [D1 operations](d1-operations.md)) are historical records of how the system was built; where they disagree, this page wins. Record every lifecycle change, release and recovery in the [operations log](operations-log.md).
+This is the **current, authoritative** procedure for running a Gentlemen’s Lunch season. Robert: [start here](#start-here-running-the-seasons-data). Older phase documents in [`docs/archive/`](archive/) (for example [production activation](archive/production-activation-runbook.md) and [D1 operations](archive/d1-operations.md)) are historical records of how the system was built; where they disagree, this page wins. Record every lifecycle change, release and recovery in the [operations log](operations-log.md).
 
 Commands run from `worker/` unless shown otherwise. Production commands need the named approval **before** they run. Private files (rosters, exports, database copies, keys) stay outside the checkout in `~/.config/gentlemens-lunch/` or another private folder.
 
@@ -14,7 +14,7 @@ Commands run from `worker/` unless shown otherwise. Production commands need the
 
 ## Start here: running the season’s data
 
-**Only a result Robert certifies scores points.** Every Phase 6 automation is off until a repository variable is set, none of it certifies, merges or writes a result to `main`, and nothing uses Kalshi. Python commands in this section run from the repository root.
+**Only a result Robert certifies scores points.** Every Phase 6 automation is off until a repository variable is set, and none of it certifies, merges or writes a result to `main`. Kalshi odds are read only to estimate [projected standings](expected-points.md), never to score. Python commands in this section run from the repository root.
 
 ### Routine
 
@@ -39,11 +39,10 @@ Commands run from `worker/` unless shown otherwise. Production commands need the
 | Sports schedule and retrieval | A calendar covers all 13 event questions. Seven can be read from third parties once a key is registered; six are manual | [Sports and event results](#sports-and-event-results) · [Calendar](data-sources.md#event-calendar) |
 | Candidate validation | Only a final, unambiguous report from the right season and stage is `valid`. Anything doubtful needs a person | [Candidate rules](data-sources.md#event_statusjson) |
 | Proposed results and certification | A job may open a PR marked `"proposed"`, which scores nothing. Robert writes `"final"` with a certification block | [Candidate and certified results](candidate-results.md) |
-| Official scoring | One scorer ([`glcore.py`](../scripts/glcore.py)) over `results.json`. A `"final"` entry without certification stops builds, deployments and archives | [Settle and score](#settle-and-score) · [Scoring inputs](maintainer-notes.md#scoring-inputs) |
-| Projected standings | On the site, “projected” standings add what the scorer would award on today’s market values (and any result marked `"live"`). They are not official | [README](../README.md#where-to-make-a-change) |
-| Expected points (disabled) | Dormant Market odds sheet (in the Standings leader card) and inline `~pts` / `≥pts` Picks chips (no extra tab): points × chance, e.g. 5 × 0.23 + 3 × 0.14 = 1.57. Only after the reveal | [Plain explanation](expected-points.md) |
+| Official scoring | One scorer ([`glcore.py`](../scripts/glcore.py)) over `results.json`. A `"final"` entry without certification stops builds, deployments and archives | [Settle and score](#settle-and-score) · [Scoring inputs](scoring-and-rules.md#scoring-inputs) |
+| Projected standings and expected points | Active for GL27 since 2026-12-09. **Projected** = certified points + expected points on every unsettled question (market odds for sports, today’s values for markets, 50/50 for the coin flip). Shown in the Standings leader card’s Market odds sheet and as `~pts` chips on Picks, only after the reveal. Not official | [Expected points](expected-points.md) · [Turn off](#disable-and-delete) |
 | Market mapping and partial coverage | `market_map.json` names which market is which answer; only reviewed entries count. A winner-only question shows a lower bound outside every total; players are ranked only on 3 or more questions complete for everyone | [Market mapping](data-sources.md#market-mapping) · [Probabilities](data-sources.md#market-probabilities) |
-| Kalshi restrictions | Written permission covers **hourly read-only retrieval only**. Storing, publishing anything derived, showing probabilities and naming Kalshi on the site are not covered, and nothing built retrieves | [Gate 0](phase6-data-automation-plan.md#gate-0-authorization-to-use-the-data) · [To enable or delete](#expected-points-disabled) |
+| Kalshi restrictions | Written permission (2026-12-09, superseding 2026-12-04) covers read-only retrieval, derived expected points and projected standings, and naming Kalshi. Storing history and showing raw probabilities stay off; snapshots are built at deploy time and never committed | [Operations log](operations-log.md) · [Expected points](#expected-points) |
 | Monitoring | One rolling GitHub issue. Editing it notifies nobody, so look. A result that needs Robert @mentions him in a comment | [Operations status](#operations-status) · [How Robert hears](candidate-results.md#how-robert-hears-about-a-result) |
 | Deployment and rollback | A merge to `main` deploys the site; a revert PR undoes it. The Worker is released separately | [Deploy and roll back](#deploy-and-roll-back) |
 | Backup and recovery | D1 Time Travel (7 days) for private data; Git and `archive/` for public records | [Backup and recovery](#backup-and-recovery) · [What is archived](backup-and-snapshots.md#6-phase-6-data) |
@@ -59,7 +58,7 @@ Variables are under **Settings → Secrets and variables → Actions → Variabl
 | Result proposals | Delete `PHASE6_RESULT_PROPOSALS` | Close open `results/…` PRs and delete their branches |
 | Operations status | Delete `PHASE6_MONITORING` | Close the issue |
 | One sports provider | Delete its secret and `retrieval` entries | [football-data.org also requires removing its data](#disable) |
-| Anything using Kalshi | In `data_sources.json` keep `retrieval`, `store_history`, `publish_derived`, `publish_raw` and `name_attribution` `false` and `status` `disabled_pending_authorization` (today’s state) | If ever enabled: [disable and delete](#disable-and-delete) |
+| Anything using Kalshi | In `data_sources.json` set every Kalshi `data_use` flag to `false` and `status` to `disabled_pending_authorization` (today `retrieval`, `publish_derived` and `name_attribution` are `true`) | [Disable and delete](#disable-and-delete) |
 | Pick submissions | [Pause](#pause-or-roll-back-submissions) | |
 
 ## Lifecycle at a glance
@@ -80,7 +79,7 @@ Variables are under **Settings → Secrets and variables → Actions → Variabl
 3. Record a recovery point: `npx wrangler d1 time-travel info gentlemens-lunch-production --env production`.
 4. Import (approval required): `node scripts/import-roster.mjs --file ~/.config/gentlemens-lunch/<ID>-roster.private.json --target production --ensure-competition --apply --confirm-production --time-travel-bookmark <bookmark>`.
 5. Verify the configuration matches: `python3 ../scripts/rule_config.py --season <ID> --api https://api.molinagentlemen.us` must report zero drift.
-6. Send invitations one contestant at a time after approval ([invitation email](invitation-email.md)). Since 2026-12-04 a contestant cannot save picks without their own link, so every contestant needs a sent invitation before the cutoff.
+6. Send invitations one contestant at a time after approval ([invitation email](#invitation-email)). Since 2026-12-04 a contestant cannot save picks without their own link, so every contestant needs a sent invitation before the cutoff.
 
 ## Monitor submissions
 
@@ -93,7 +92,7 @@ npx wrangler d1 execute gentlemens-lunch-production --env production --remote --
    WHERE e.competition_id = 'GL27' AND v.action_kind != 'withdraw' GROUP BY participant_id;"
 ```
 
-Check delivery status in the Resend dashboard (accepted/delivered/bounced) without opening message bodies. A contestant without a working link cannot submit, so a lost or exposed link is a priority: handle it by [reissue](invitation-email.md#reissue-a-lost-or-disclosed-invitation), which needs migration `0006` in production.
+Check delivery status in the Resend dashboard (accepted/delivered/bounced) without opening message bodies. A contestant without a working link cannot submit, so a lost or exposed link is a priority: handle it by [reissue](#reissue-a-lost-or-disclosed-invitation), which needs migration `0006` in production.
 
 ## Record approved manual picks
 
@@ -185,7 +184,7 @@ Commands run from `worker/` on the operator’s computer. Time Travel rewinds th
 
    Expect the table `invitation_reissues`, its index and three `trg_invitation_reissue_*` triggers. If the apply fails, do not retry blindly: Wrangler applies each migration file atomically, so check the list again to see what was recorded, and restore to the step 1 bookmark only if the database is damaged.
 
-4. **Send invitations** to every contestant ([invitation email](invitation-email.md)), one at a time, after approval. Confirm each receipt in Resend. First-time `send` works on the currently live Worker. `reissue` does not: the live Worker predates it, so reissue a lost link only after step 6.
+4. **Send invitations** to every contestant ([invitation email](#invitation-email)), one at a time, after approval. Confirm each receipt in Resend. First-time `send` works on the currently live Worker. `reissue` does not: the live Worker predates it, so reissue a lost link only after step 6.
 
 5. **Merge the PR** that enforces links, and record the merge commit (`git rev-parse --short HEAD`). Pages deploys automatically.
 
@@ -205,6 +204,78 @@ Commands run from `worker/` on the operator’s computer. Time Travel rewinds th
 **Rollback.** The Worker rolls back with `npx wrangler rollback <previous-version-id> --env production --message "<reason>"`. That also restores name selection, so it needs the maintainer’s explicit approval and should only be used for an outage; follow step 5 of [Pause or roll back submissions](#pause-or-roll-back-submissions) if the target predates the pause switch. `0006` stays applied (it is additive and unused by older code). Roll back the site with a revert PR. Existing predictions, the audit chain, deadlines, scoring and reveal logic are untouched by either release.
 
 **Questions that need the maintainer.** Whether to send or reissue invitations before the merge (recommended, so no contestant ever loses access), and which contestants have already received a link. An invitation expires at the cutoff `2026-12-09T05:00:00.000Z`, so a contestant who writes after the cutoff gets `401 INVITATION_EXPIRED` rather than `409 DEADLINE_PASSED`.
+
+## Invitation email
+
+Private invitations are sent one contestant at a time through Resend as **Gentlemen’s Lunch <commissioner@molinagentlemen.us>**, an unmonitored address with no personal Reply-To. Commands run from the repository root. Replace `<ID>` with the season, for example `GL28`.
+
+### Send, revoke and reconcile
+
+
+The Worker uses manual redirect handling for the Resend request. A redirect response is a permanent failure, so the Worker can never forward the API key to a redirect target. [Cloudflare redirect compatibility](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#fetch-redirect-error-mode)
+
+Production sending was set up for GL27 (domain verified in Resend, secrets stored); its history is in the [invitation setup archive](archive/invitation-email-setup.md). The operator blocks sends after D1’s competition cutoff, so confirm the season’s `picks_close` is live in D1 before inviting.
+
+Configuration (done for GL27; repeat only to rotate a key or rebuild an environment): after authorization, store `RESEND_API_KEY`, `INVITATION_TOKEN_SECRET`, and `INVITATION_OPERATOR_TOKEN` as Cloudflare Worker secrets. Use distinct cryptographically random 32-byte base64url secrets for token derivation and operator access. Protect the invitation-token secret with the same controls as the private database, and restrict Resend dashboard access because the provider processes the email body. Apply the delivery-ledger migration under the approved recovery plan. Set `INVITATION_EMAIL_ENABLED=true` only in authorized production, after verifying domain settings and the proposed `https://api.molinagentlemen.us` API origin. Keep that flag absent for staging, reviews and local work. The operator works from any authorized computer with network access, Node and the owner-only operator key file at `~/.config/gentlemens-lunch/invitation-operator.key`.
+
+```sh
+npm run invitations:operator -- preview --competition <ID> --player CONTESTANT_ID
+npm run invitations:operator -- send --competition <ID> --player CONTESTANT_ID --confirm
+npm run invitations:operator -- revoke --competition <ID> --player CONTESTANT_ID --confirm
+```
+
+Preview first. The preview contains an inert example link and the current D1 cutoff. Review the HTML before confirming an individual send. The operator accepts only authenticated HTTPS CLI writes and excludes the recipient address and live token from its responses. The same payload and provider idempotency key are retained on retries. The durable ledger allows one first invitation delivery per contestant and season, independent of the [provider’s 24-hour deduplication window](https://resend.com/docs/dashboard/emails/idempotency-keys). After 22 hours without a receipt, or if the payload changes before receipt, reconcile in Resend before any manual follow-up. For a hard rejection such as HTTP 403, correct the provider setup and retry the same approval within the safe window. If the recipient or message must change, confirm in Resend that no request was accepted or remains in flight. With explicit authorization and a recovery point, revoke the old invitation, record the evidence, and have the Cloudflare operator remove only that unaccepted delivery claim. Keep the revoked invitation; a new preview and approval will create a new invitation ID and a different token. If acceptance remains uncertain, keep the claim in place and resolve the case with the maintainer. Preserve delivery records across restore; check Resend for later sends before re-enabling mail after recovery.
+
+The invitation `To` uses the current competition roster’s `displayName` and the existing verified address. The approval covers the formatted mailbox, and the delivery digest covers the exact provider request. Generate a fresh preview for approvals created before recipient names were added. If a previous attempt used a bare address and has no recorded provider receipt, use the reconciliation procedure above. The operator blocks a retry with changed request bytes.
+
+### Reissue a lost or disclosed invitation
+
+
+Since 2026-12-04 the private link is the **only** way to save, revise or withdraw picks: there is no name-selection fallback, and a contestant without a working link sees a message to open their invitation email or contact the commissioner. A reissue is therefore the recovery path for a lost or exposed link. Use it when a contestant lost an accepted invitation or its link was disclosed to someone else, and only with explicit maintainer authorization for that contestant. A reissue sends a new invitation with a new invitation ID and token and revokes the one it replaces. A contestant who never received a first invitation, or whose first send has no receipt, needs `send` or the Resend reconciliation below, not a reissue.
+
+A reissue needs migration `0006_invitation_reissue.sql`. **Apply `0006` to production before the Worker release that enforces mandatory links**, with separate maintainer approval and a recovery point. The exact commands, including the Time Travel bookmark, are in [Enforce mandatory invitation links](#enforce-mandatory-invitation-links). Until `0006` is applied, preview, send and revoke keep working and reissue returns HTTP 503, which would leave a contestant who lost their link unable to submit.
+
+```sh
+# If the link was disclosed, revoke it at once; the reissue can follow later.
+npm run invitations:operator -- revoke --competition <ID> --player CONTESTANT_ID --confirm
+# Fresh preview: prints the current invitation and the ID a reissue may replace.
+npm run invitations:operator -- preview --competition <ID> --player CONTESTANT_ID
+npm run invitations:operator -- reissue --competition <ID> --player CONTESTANT_ID \
+  --replaces CURRENT_INVITATION_ID --reason "Contestant reported a forwarded link" --confirm
+```
+
+- **Reminder wording.** Add `--reminder` to the preview (`preview --competition <ID> --player CONTESTANT_ID --reminder`) to preview the reissue with reminder wording: subject “Gentlemen’s Lunch — Reminder: submit your <year> picks”, a reminder to submit using the link, a note that saved picks are still there, and that the new link replaces the earlier one. The reissue then sends whichever wording was previewed; the approval and any retry are bound to it. The reminder wording is only for a reissue, so a first `send` always uses the standard invitation. Using a reissue as a deadline reminder needs explicit maintainer authorization, like any reissue, and uses one of the contestant’s three reissues.
+- `--replaces` must name the current invitation shown by that preview, and the reissue must use the approval from it. A stale ID, an older approval or a send approval is refused, so two operators cannot both replace the same invitation.
+- The reason is stored privately in D1 with the reissue record. Keep it to one line of 4–280 characters, with no addresses or private evidence.
+- The current invitation must have a Resend receipt. Without one, reconcile it first as described above. At most three reissues are allowed per contestant and competition. Reissue stops at the submission cutoff.
+- Retrying the same command returns the same receipt; a retry without a receipt resends the same request with key `invitation/NEW_INVITATION_ID` inside the 22-hour safe window. A later `send` returns the current receipt and never resends a replaced invitation. `revoke` revokes the current (newest) invitation.
+- Each invitation expires at the submission cutoff, so a link used after the cutoff reports an expired invitation (`401`) rather than a passed deadline (`409`).
+
+Verify that the command printed the email ID and new invitation ID, that Resend shows the email as delivered, and that the contestant confirms the new link opens their ballot. If they still have the old link, it now reports an invalid invitation. The old invitation and its delivery record stay in D1; only their revocation time is set. Reissue records cannot be edited or deleted. A reissue that stays without a receipt past the safe window blocks further reissues for that contestant; resolve it with the maintainer after checking Resend.
+
+### Group announcements
+
+
+For a shared announcement, prepare the approved list from active, opted-in contestants in the protected roster. Pair each current `displayName` with the verified `email`. Use the reviewed announcement text and public website link. Keep the two message types separate: a private invitation link goes only in its one-person invitation, and a shared announcement contains only the approved shared `To` list and no invitation link.
+
+`buildAnnouncementPayload` enforces both rules against the parsed protected roster. Every recipient must be an active contestant with `emailOptIn: true` in the roster for the named competition, use that roster `displayName`, and appear once. It refuses unknown, opted-out, inactive, duplicate or renamed recipients, and a roster for a different competition. It also refuses a subject, text or HTML body that contains an `#invite/` link (including URL- or HTML-encoded forms), the `X-GL-Invitation` header name, or a mixed-case 43-character value shaped like an invitation token. Errors identify recipients by position, not address. `listApprovedAnnouncementRecipients(roster, competitionId)` returns every eligible recipient. One-person invitations keep using `buildResendPayload` and are unchanged.
+
+Every recipient sees the whole `To` list, so each named contestant’s address is disclosed to the other recipients. Approve the list on that basis. The sender is unmonitored: **Reply** goes only to that address and reaches nobody, while **Reply All** goes to every other contestant on the list. State this when the wording and recipients are approved.
+
+```js
+// Import path relative to the repository root. `roster` is the parsed protected roster JSON.
+import { buildAnnouncementPayload } from "./worker/src/invitation-email.mjs";
+
+const payload = buildAnnouncementPayload(announcement, approvedRecipients, { roster, competitionId: "GL27" });
+```
+
+Before dispatch, record the following privately, outside Git and generated files:
+
+- A stable, unique announcement key, such as `announcement/GL27/<name>`. Use it as the Resend `Idempotency-Key` and never reuse it for a different announcement.
+- The exact approved payload bytes, the approved recipient list and the payload’s SHA-256 fingerprint.
+- The attempt time, written before the request leaves.
+
+Send once through the authorized Resend client, such as the existing `sendResendInvitation({ apiKey, payload, idempotencyKey })`. Record the returned provider ID as the receipt. Once a receipt is recorded, the announcement is sent; do not retry it. If the outcome is ambiguous, such as a timeout, network failure or server error without a receipt, reconcile privately in the Resend dashboard before any other action. Retry only if Resend shows no accepted email, within Resend’s 24-hour deduplication window, using the recorded payload bytes and the same key. Use the 22-hour margin from the recorded attempt time, as for invitations. After that margin, the key may no longer prevent a duplicate. Do not retry blindly; confirm in Resend that no request was accepted or remains in flight, and resolve the case with the maintainer before any new approval. [Resend send API](https://resend.com/docs/api-reference/emails/send-email) · [Idempotency keys](https://resend.com/docs/dashboard/emails/idempotency-keys)
 
 ## Market data refresh
 
@@ -355,20 +426,17 @@ The [certification check](candidate-results.md#what-the-gate-does-and-does-not-p
 
 Limits: it reads `main`, so in hourly price mode it can lag the deployed values; it judges the last 30 runs of each workflow; and GitHub disables schedules, this one included, after 60 days without repository activity. A failure to read GitHub fails the run and leaves the issue unchanged.
 
-## Expected points (disabled)
+## Expected points
 
-No season shows projections and nothing retrieves market probabilities. The code is described in [market probabilities](data-sources.md#market-probabilities).
+**Active for GL27 since 2026-12-09** under Kalshi’s written authorization (recorded in the [operations log](operations-log.md)): read-only retrieval, derived expected points and projected standings, and attribution. Kalshi snapshots and `site/data/<ID>-projections.json` are built at Pages deploy time and never committed. How the numbers are made: [expected points](expected-points.md) and [market probabilities](data-sources.md#market-probabilities).
 
-### Enable, only after new written authorization
+### Set up a new season
 
-1. Get the [outstanding permissions](phase6-data-automation-plan.md#outstanding-authorization-requirements) in writing, including an answer on whether derived values may be published when they can disclose probabilities. Keep the document out of Git; record the covered uses and any conditions in the [operations log](operations-log.md).
-2. Build what is still missing in a reviewed PR: the retrieval job, storage if permitted ([proposed design](phase6-data-automation-plan.md#proposed-storage-design-blocked-on-authorization)), and a way to put the latest snapshot into the build without committing it. **Today no step produces a snapshot.**
-3. Confirm the provider’s field names, status and result values and terms against its current documentation ([assumed mapping](data-sources.md#probability-snapshot)).
-4. Complete `seasons/<ID>/market_map.json` from the provider’s full outcome lists, check each definition against `settles`, and mark reviewed entries `verified: true`.
-5. In `data_sources.json`, change the provider’s `status` to `active` and set only the covered `data_use` flags, updating `reference`. In the same PR update the tests that keep the feature off (`test_sources.py`, `test_kalshi_disabled.py`, and the draft checks in `test_market_map.py`).
-6. Run `python3 scripts/build.py` and `bash scripts/release-checks.sh`. Projections appear only for a **revealed** season with `publish_derived` on and a snapshot with at least one usable price.
+1. Confirm the provider’s field names, status and result values and terms against its current documentation ([assumed mapping](data-sources.md#probability-snapshot)), and that the written authorization still covers the new season.
+2. Complete `seasons/<ID>/market_map.json` from the provider’s full outcome lists, check each definition against `settles`, and mark reviewed entries `verified: true`. A thinly traded market can opt in to a [rough estimate](expected-points.md#rough-estimates-for-thin-markets) only with Robert’s approval.
+3. Run `python3 scripts/build.py` and `bash scripts/release-checks.sh`. Projections appear only for a **revealed** season with `publish_derived` on and a snapshot with at least one usable price.
 
-Raw probabilities have no display code; `publish_raw` alone shows nothing. The projections file is ignored by Git, but `data/<ID>.json` (committed by the refresh write-back) would then name it, so decide in step 2 how a run without a snapshot should behave: today it removes both.
+Raw probabilities have no display code; `publish_raw` alone shows nothing.
 
 ### Disable and delete
 
@@ -390,9 +458,35 @@ Raw probabilities have no display code; `publish_raw` alone shows nothing. The p
 
 **Site.** Merging to `main` builds, runs [`release-checks.sh`](../scripts/release-checks.sh) and deploys `site/` to GitHub Pages ([workflow](../.github/workflows/refresh-and-deploy.yml)); merges touching only docs, `archive/`, `worker/` or some workflow files do not. A failed check stops the release and the previous site stays up. Verify that every job succeeded and open the site.
 
-**Roll back** with a revert PR for the bad merge; it deploys the same way. A manual workflow dispatch fetches new data, so it does not reproduce an old release. In hourly mode, [disable hourly refresh](#enable-or-disable-hourly-refresh) before reverting a price. A rollback cannot unpublish what Git history or a download already holds. [Publishing and recovery](maintainer-notes.md#publishing-and-recovery)
+**Roll back** with a revert PR for the bad merge; it deploys the same way. A manual workflow dispatch fetches new data, so it does not reproduce an old release. In hourly mode, [disable hourly refresh](#enable-or-disable-hourly-refresh) before reverting a price. A rollback cannot unpublish what Git history or a download already holds. Details: [publishing and recovery](#publishing-and-recovery).
 
 **Worker.** Released and rolled back separately: [below](#release-the-worker) and [Pause or roll back submissions](#pause-or-roll-back-submissions).
+
+### Publishing and recovery
+
+The [Pages workflow](../.github/workflows/refresh-and-deploy.yml) has three jobs with separate permissions. `build` (read-only, no persisted Git credentials) installs the pinned [requirements](../requirements.txt), fetches prices on scheduled and manual runs, builds, runs [`release-checks.sh`](../scripts/release-checks.sh) and the live rule-drift comparison, and uploads the Pages artifact. `commit` (contents write, scheduled and manual runs only) copies the checked data files and pushes the bot commit. `deploy` (Pages and identity token) runs only after both succeed or the commit is skipped. A failed check stops the release before any commit or deployment.
+
+| Event | Effect |
+| --- | --- |
+| Push to a feature branch or PR | No Pages run. [Worker & D1 CI](../.github/workflows/worker-ci.yml) runs the tests, the publication gate and an artifact inspection read-only. |
+| Maintainer push or merged PR to `main` | Build from committed inputs, check, deploy. No price fetch or write-back. In hourly mode, first restore newer prices from the deployed site. |
+| Daily at 21:30 UTC or manual dispatch | Fetch, build, check, commit refreshed `seasons/*/prices.json` and `site/data`, deploy. Manual dispatch is a publishing operation. |
+| Hourly at `:17`, only when `PHASE6_HOURLY_PRICES` is `true` | Fetch, build, check, deploy. Commit only for a new [flag](#flags). Otherwise every job is skipped. |
+
+In `site/data/`, `generated_at` is the time a file’s content last changed, not the time of the last build or deployment. A rebuild of unchanged inputs writes nothing, so a refresh commit contains only the files whose data changed, and the build log lists them. Market retrieval times (`prices_as_of`) are data and change with the prices. To check when the site was deployed, use the workflow run.
+
+A push using the standard `GITHUB_TOKEN` does not start another push workflow. [GitHub token behavior](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#triggering-a-workflow-from-a-workflow)
+
+**Verify a publish.** Identify the run for the intended source commit and confirm all three jobs. For a refresh, check its bot commit and price coverage. Open the deployed index, season payloads and printable sheets. Check GL26 totals and title against the approved record.
+
+**Recover a bad publish.** Find the last good deployment and its commit. Compare intervening main and bot commits to identify the bad inputs or site files. Prepare a focused revert on a feature branch, preserve subsequent valid changes, rebuild and inspect the complete output. A reviewed revert merged to `main` takes the ordinary deployment path. Verify the resulting run, payloads and standings again. Manual dispatch fetches new data and is unsuitable for reproducing an old deployment. A site rollback cannot retract public Git history or downloaded artifacts. For a disclosure, alert the maintainers privately and review exposed copies, logs and artifacts separately.
+
+## Review and merge
+
+- **GitHub Actions** runs the deterministic release checks (`scripts/release-checks.sh`). A failed required check prevents publication. PR validation needs read access only.
+- **AI review** is optional advisory feedback. CodeRabbit or another compatible reviewer may be evaluated later. Deterministic tests and maintainer approval remain required independently of AI feedback.
+- **Human maintainers.** The owner and authorized collaborator review the PR diff, validation results and any decision affecting the competition before merge. Changes to official scores, champions, deadlines, submission acceptance or prediction release require explicit maintainer authorization recorded with the change.
+- **Recommended main ruleset.** Block force pushes and restrict branch deletion. Once CI exists, consider requiring its successful checks for merge. Verify that the scheduled workflow can still perform its authorized, validated updates with limited permissions. Record active protections only after checking GitHub.
 
 ## Release the Worker
 

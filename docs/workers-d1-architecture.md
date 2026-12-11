@@ -2,7 +2,7 @@
 
 This document records the technical design, transaction invariants, privacy boundaries, and maintainer decisions for the Gentlemen’s Lunch native backend (`#21`, `#22`, `#23`, `#24`, `#25`, `#3`, `#28`, `#29`).
 
-The implementation in [`worker/`](../worker/) delivers the Phase 3 simplified, trust-based competition backend on top of the PR #34/#35 audited D1 foundation. **No Worker is publicly deployed or routed** (`workers_dev: false`, `preview_urls: false`, no `routes`), `gentlemens-lunch-production` remains intentionally empty pending maintainer go-live authorization, and the live GitHub Pages site (`site/`), Python scoring (`scripts/glcore.py`), and GL27 intake remain untouched.
+The implementation in [`worker/`](../worker/) delivers the Phase 3 simplified, trust-based competition backend on top of the PR #34/#35 audited D1 foundation. **Status (December 2026):** the production Worker is live at `api.molinagentlemen.us` and took GL27 picks; the static site, Python scoring (`scripts/glcore.py`) and certification stay as described in the README. Sections below record the original Phase 3 design, written before go-live; where they disagree with the [operations runbook](operations-runbook.md), the runbook wins.
 
 > [!NOTE]
 > **Phase 3 Product Decision (Supersedes `#4` and `#30`), itself superseded on 2026-12-04:** Phase 3 rejected participant registration, access codes, passwords, email logins and web admin portals, and let a contestant select their name from the public roster to write picks (`identity_assurance = 'self_selected'`). On **2026-12-04 the maintainer reversed the name-selection decision for writes** after finding that anyone could open the site, choose another contestant’s name and submit, revise or withdraw that contestant’s picks. **Every prediction write now requires the contestant’s own private invitation link** (see [Participant access](#participant-access-since-2026-12-04)). There are still no accounts, passwords or email logins: possession of the link is the credential. Participant access still grants **zero** read access to hidden pre-reveal answers or historical audit internals.
@@ -69,7 +69,7 @@ Maintainer decision of 2026-12-04: name selection no longer authorizes any write
 2. **Token states.** A missing or blank `X-GL-Invitation` header is `401 INVITATION_REQUIRED`. A malformed, unknown, revoked or reissue-replaced token is `401 INVITATION_INVALID`. An expired token (invitations expire at the cutoff) is `401 INVITATION_EXPIRED`. A token for another competition, or a body `participantId` that differs from the token’s contestant, is `403 INVITATION_MISMATCH`. An invitation for a deactivated contestant does not resolve. Error bodies never contain a token or an address.
 3. **The token decides who acts.** The audited actor is the invitation’s contestant, never a name the caller typed. The body’s `participantId` must equal it.
 4. **No fallback.** No runtime (production, staging, `local_dev`, `local_test`) accepts a tokenless write. Local, review and rehearsal tooling mint synthetic invitations in their disposable databases. The `local_test` gate (`isVerifiedLocalTestRuntime`) still only governs synthetic actors used by direct service tests, which do not go through HTTP.
-5. **Recovery.** A lost or exposed link is replaced with an operator [reissue](invitation-email.md#reissue-a-lost-or-disclosed-invitation), which needs migration `0006`. Apply `0006` to production before releasing the Worker that enforces links ([operations runbook](operations-runbook.md#enforce-mandatory-invitation-links)).
+5. **Recovery.** A lost or exposed link is replaced with an operator [reissue](operations-runbook.md#reissue-a-lost-or-disclosed-invitation), which needs migration `0006`. Apply `0006` to production before releasing the Worker that enforces links ([operations runbook](operations-runbook.md#enforce-mandatory-invitation-links)).
 
 Possession of a link establishes possession of the link, not an independently verified identity. Existing stored predictions, the audit chain, deadlines, scoring and reveal logic are unchanged.
 
@@ -93,7 +93,7 @@ Possession of a link establishes possession of the link, not an independently ve
 
 ---
 
-## 6. Capacity Envelope (`#21`) and Open Go-Live Decisions
+## 6. Capacity Envelope (`#21`) and Go-Live Decisions (resolved at the GL27 activation)
 
 - **Capacity:** Nine contestants × 23 questions × 10 versions ≈ 2,070 mutations/year (~10,350 D1 row writes/year plus historical archive ~1,200 rows) — comfortably within Cloudflare Workers/D1 Free limits (100k writes/day, 5M reads/day, 5 GB storage).
 - **Decisions before live production cutover (`#21`, `#22`, `#32`, `#33`):**

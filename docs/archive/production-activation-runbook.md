@@ -1,7 +1,7 @@
 # Production Activation Runbook
 
 > [!NOTE]
-> **Historical record (December 2026 activation).** For current procedures, see the [operations runbook](operations-runbook.md). This page records how GL27 was activated.
+> **Historical record (December 2026 activation).** For current procedures, see the [operations runbook](../operations-runbook.md). This page records how GL27 was activated.
 
 This runbook documents the exact pre-cutover checks, maintainer authorizations, deployment steps, verification gates, and rollback controls (`#15`, `#21`, `#22`, `#2`) before enabling live native website submissions for Gentlemen’s Lunch (`GL27`).
 
@@ -20,7 +20,7 @@ Confirm each item below with both maintainers (`Robert` and `Jack`) before modif
    - Jack authorized the `www` certificate repair. The existing `www` CNAME to `roobm22.github.io` is proxied, and the Cloudflare Single Redirect for the exact `www.molinagentlemen.us` hostname returns `302` to `https://molinagentlemen.us`, preserving the path and query. The HTTPS redirect and final `200` were verified with certificate validation. The other DNS records were verified against the pre-change list.
    - The apex works over HTTPS through Cloudflare in `Full` mode. Direct connections to the GitHub Pages origin fail hostname verification, and Pages reports no certificate for the custom domain. Verify a valid GitHub Pages origin certificate before switching to `Full (strict)` or enabling Pages HTTPS enforcement. The Worker custom domain and production API remain separate deployment steps. [GitHub Pages certificate troubleshooting](https://docs.github.com/en/pages/getting-started-with-github-pages/securing-your-github-pages-site-with-https#troubleshooting-certificate-provisioning-certificate-not-yet-created-error)
 2. **GL27 Submission Cutoff (`#2`):**
-   - Jack approved the end of Tuesday, December 8, 2026 Eastern. [`seasons/GL27/season.json`](../seasons/GL27/season.json) stores the exclusive instant `2026-12-09T00:00:00-05:00` (`2026-12-09T05:00:00.000Z`).
+   - Jack approved the end of Tuesday, December 8, 2026 Eastern. [`seasons/GL27/season.json`](../../seasons/GL27/season.json) stores the exclusive instant `2026-12-09T00:00:00-05:00` (`2026-12-09T05:00:00.000Z`).
    - Check the exact D1 cutoff once the authorized roster import runs. Confirm any earlier question cutoffs and the separate reveal decision before publishing predictions.
 3. **Private Contestant Roster Verification (`#3`):**
    - Verify `~/.config/gentlemens-lunch/gl27-roster.private.json` (`chmod 600`, outside Git) contains all **9** approved contestants (8 returning `GL16`–`GL26` players plus `mike` with `"returningFromHistory": false`) and verified private email addresses.
@@ -113,7 +113,7 @@ In a separate approved go-live PR:
 
 ### Step F — Open submissions window & activate `site/config.js`
 1. Transition `GL27` `lifecycle_state` to `'open'` with approved `opens_at`, `exclusive_cutoff_at`, and `reveals_at` UTC millisecond timestamps.
-2. In the activation PR, update [`site/config.js`](../site/config.js):
+2. In the activation PR, update [`site/config.js`](../../site/config.js):
    ```js
    window.GL_CONFIG = {
      apiBaseUrl: "https://api.molinagentlemen.us",
@@ -141,7 +141,7 @@ Google Forms was retired on 2026-12-04 by maintainer decision; the website is th
 
 ## 6. Instant Rollback & Recovery Procedure
 
-1. **Immediate website submission disable:** Revert `apiBaseUrl` in [`site/config.js`](../site/config.js) back to `null` (reverts GitHub Pages to read-only static preview with no D1 loss).
+1. **Immediate website submission disable:** Revert `apiBaseUrl` in [`site/config.js`](../../site/config.js) back to `null` (reverts GitHub Pages to read-only static preview with no D1 loss).
 2. **Freeze D1 mutations:** Run `UPDATE competitions SET lifecycle_state = 'locked' WHERE id = 'GL27';` against production D1 to reject all writes while investigating.
 3. **Database point-in-time recovery (Cloudflare Free 7-day window):**
    ```sh
@@ -151,4 +151,4 @@ Google Forms was retired on 2026-12-04 by maintainer decision; the website is th
 
 ## Private invitation delivery
 
-Complete the [invitation email operations](invitation-email.md) checks and obtain explicit authorization before activating Resend. Native submissions and invitation delivery have separate approvals.
+Complete the [invitation email operations](../operations-runbook.md#invitation-email) checks and obtain explicit authorization before activating Resend. Native submissions and invitation delivery have separate approvals.

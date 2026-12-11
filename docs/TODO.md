@@ -1,8 +1,8 @@
 # Maintainer backlog
 
-Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source evidence from a decision or a live setting to verify. [Implementation evidence and recovery procedure](maintainer-notes.md)
+Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source evidence from a decision or a live setting to verify. [Review evidence](archive/maintainer-review-2026-11.md) · [Recovery procedure](operations-runbook.md#publishing-and-recovery)
 
-**Status, December 5, 2026.** Phase 5 (website submissions, history, D1 bridge) and the [audit remediation](audit-remediation.md) engineering are complete. Items below were written before that work; read their status lines. Still open include [#15](https://github.com/roobm22/gentlemens-lunch/issues/15), [#61](https://github.com/roobm22/gentlemens-lunch/issues/61), Robert’s recovery rehearsal, branch protection ([#13](https://github.com/roobm22/gentlemens-lunch/issues/13)) and the [Phase 6 decisions](phase6-data-automation-plan.md#outstanding-external-decisions).
+**Status, December 5, 2026.** Phase 5 (website submissions, history, D1 bridge) and the [audit remediation](archive/audit-remediation.md) engineering are complete. Items below were written before that work; read their status lines. Still open include [#15](https://github.com/roobm22/gentlemens-lunch/issues/15), [#61](https://github.com/roobm22/gentlemens-lunch/issues/61), Robert’s recovery rehearsal, branch protection ([#13](https://github.com/roobm22/gentlemens-lunch/issues/13)) and the [Phase 6 decisions](phase6-data-automation-plan.md#outstanding-external-decisions).
 
 ## P0 · Protect GL27 picks through release
 
@@ -57,13 +57,13 @@ Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source 
 | Main branch | Validate the exact application and data revision. Publish only the artifact produced and checked by that successful run. Any failed required check blocks deployment. |
 | Scheduled refresh | Fetch into a temporary candidate snapshot. Check required symbols, values and freshness, then run all release checks against the refreshed inputs and complete generated site. Finish validation before any automated commit, artifact upload or deployment. Apply the same gate to manual refreshes. |
 
-**Decision and completion.** Define expected quote coverage and freshness for each season. On a partial or failed fetch, retain the last valid snapshot, report the failure and stop publication. Demonstrate that an altered official award, synthetic private pick, unexpected artifact or missing required quote blocks the relevant path. Rehearse a revert locally and verify the resulting release as described in the [recovery procedure](maintainer-notes.md#publishing-and-recovery).
+**Decision and completion.** Define expected quote coverage and freshness for each season. On a partial or failed fetch, retain the last valid snapshot, report the failure and stop publication. Demonstrate that an altered official award, synthetic private pick, unexpected artifact or missing required quote blocks the relevant path. Rehearse a revert locally and verify the resulting release as described in the [recovery procedure](operations-runbook.md#publishing-and-recovery).
 
 ## P1 · Keep two-maintainer collaboration practical
 
 **Observed settings.** The public repository belongs to `roobm22`. GitHub confirmed collaborator write access for `jackheaps98` on November 28, 2026. It reported `main` unprotected and no effective rules from the branch-rules endpoint. Pages reported workflow deployment. The workflow requests write access for its refresh. Effective token policies, environment restrictions and installed integrations were unverified.
 
-**Decision and completion.** Review the proposed [review and merge process](maintainer-notes.md#review-and-merge). Confirm the effective rules in GitHub after implementation and verify the next authorized bot update.
+**Decision and completion.** Review the proposed [review and merge process](operations-runbook.md#review-and-merge). Confirm the effective rules in GitHub after implementation and verify the next authorized bot update.
 
 ## P1 · Keep one authoritative question definition
 
@@ -75,9 +75,9 @@ Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source 
 
 ## P1 · Reconcile historical coverage year by year
 
-**Evidence and risk.** Lunch records the 2022 champion and detailed 2023–26 seasons. Molina has year-specific archive coverage back to 2017. An original award, a recovered outcome and a recomputed leader can have different evidentiary support. [Lunch history](../history.json) · [Coverage comparison](maintainer-notes.md#historical-coverage) · [Phase 3.5 archive reconciliation](historical-archive-reconciliation.md)
+**Evidence and risk.** Lunch records the 2022 champion and detailed 2023–26 seasons. Molina has year-specific archive coverage back to 2017. An original award, a recovered outcome and a recomputed leader can have different evidentiary support. [Lunch history](../history.json) · [Coverage comparison](scoring-and-rules.md#historical-coverage) · [Phase 3.5 archive reconciliation](archive/historical-archive-reconciliation.md)
 
-**Decision and completion.** Completed in Phase 3.5: archived 19 privacy-cleared primary source documents (`GL17`–`GL20`, `GL22`–`GL26`; 3 raw `GL21` binaries withheld offline for non-contestant privacy with SHA-256 provenance in `MANIFEST.json`), expanded canonical `history.json` to all 11 confirmed champions (`GL16`–`GL26`) with `GL22`'s corrected final runner-up note (`Carlos 39, Pablo 35`), preserved original official totals while recording independently verified non-champion-changing corrections separately, independently verified `GL23` Biden Approval (`0.46` = Rasmussen `22-Dec-23` Total Approve `46%`; proven swap in hardcoded Dec 23 workbook), and migrated `GL16`–`GL26` into D1 (`0003_historical_founding_seasons.sql` + `migrate-history.mjs`). Official `seasons/GL23`–`GL27` remain unchanged. The GL16 website entry requires complete founding records. [GL16 website coverage](maintainer-notes.md#historical-coverage).
+**Decision and completion.** Completed in Phase 3.5: archived 19 privacy-cleared primary source documents (`GL17`–`GL20`, `GL22`–`GL26`; 3 raw `GL21` binaries withheld offline for non-contestant privacy with SHA-256 provenance in `MANIFEST.json`), expanded canonical `history.json` to all 11 confirmed champions (`GL16`–`GL26`) with `GL22`'s corrected final runner-up note (`Carlos 39, Pablo 35`), preserved original official totals while recording independently verified non-champion-changing corrections separately, independently verified `GL23` Biden Approval (`0.46` = Rasmussen `22-Dec-23` Total Approve `46%`; proven swap in hardcoded Dec 23 workbook), and migrated `GL16`–`GL26` into D1 (`0003_historical_founding_seasons.sql` + `migrate-history.mjs`). Official `seasons/GL23`–`GL27` remain unchanged. The GL16 website entry requires complete founding records. [GL16 website coverage](scoring-and-rules.md#historical-coverage).
 
 ## P2 · Reduce repeat maintenance
 
