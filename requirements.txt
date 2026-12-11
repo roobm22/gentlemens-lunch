@@ -2,6 +2,7 @@
 # with this exact set (resolved locally on Python 3.14), and every pin has a CPython 3.12 manylinux
 # wheel for the Actions runner. To update: install yfinance in a fresh venv, run the fetch in a
 # scratch copy, replace these pins with `pip freeze`, and let the workflow's release checks pass.
+# Upgrade and security review: docs/dependencies.md
 beautifulsoup4==4.15.0
 certifi==2026.11.20
 cffi==2.1.1
