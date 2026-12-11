@@ -146,13 +146,24 @@
     }
   }
 
+  // Resolves true when the caller should render the latest selection: either its data, or (state.data
+  // null) a recoverable error. An older request, successful or not, never touches the current view.
   async function loadSeason(id) {
     const seq = ++loadSeq;
     if (!cache[id]) {
-      const res = await fetch(`data/${id}.json`, { cache: "no-cache" });
-      if (!res.ok) throw new Error(`HTTP ${res.status} loading season ${id}`);
-      const parsed = await res.json();
-      if (parsed.projections_file) parsed.projections = await fetchProjections(id);
+      let parsed;
+      try {
+        const res = await fetch(`data/${id}.json`, { cache: "no-cache" });
+        if (!res.ok) throw new Error(`HTTP ${res.status} loading season ${id}`);
+        parsed = await res.json();
+        if (parsed.projections_file) parsed.projections = await fetchProjections(id);
+      } catch (err) {
+        if (seq !== loadSeq) return false;
+        console.error(err);
+        state.data = null;
+        state.sheetPlayer = null;
+        return true;
+      }
       if (seq !== loadSeq) return false;
       cache[id] = parsed;
     }
@@ -173,7 +184,7 @@
     if (s.id === state.index.active) return " (current)";
     return "";
   }
-  function renderShell() {
+  function renderSeasonPicker() {
     const sel = $("#season");
     if (!sel.options.length) {
       sel.innerHTML = state.index.seasons
@@ -181,6 +192,9 @@
         .join("");
     }
     if (sel.value !== state.season) sel.value = state.season;
+  }
+
+  function renderTabs() {
     const tabsEl = $("#tabs");
     const tabs = TABS;
     const tabKey = tabs.map(([id]) => id).join();
@@ -192,6 +206,11 @@
         btn.setAttribute("aria-selected", String(btn.dataset.tab === state.tab));
       }
     }
+  }
+
+  function renderShell() {
+    renderSeasonPicker();
+    renderTabs();
     const s = state.data.season;
     const nativePicks = isPreview() && state.tab === "picks" && window.GLSubmissions?.resolveApiBaseUrl(window.GL_CONFIG, location)
       && window.GLSubmissions.isNativeSubmissionSeason(s.id, window.GL_CONFIG);
@@ -207,8 +226,22 @@
     $("#foot").innerHTML = esc(parts.join(" · ")) + ". Questions? Ask Robert.";
   }
 
+  // The selected season failed to load: keep the selection, drop every label and score from the
+  // previous season, and offer a retry.
+  function renderSeasonLoadError() {
+    renderSeasonPicker();
+    renderTabs();
+    $("#sub").textContent = `${state.season} · couldn't load`;
+    $("#foot").innerHTML = "Questions? Ask Robert.";
+    $("#view").innerHTML = `<div class="loading" role="alert"><p>Couldn't load ${esc(state.season)}. Check your connection and try again.</p>
+      <button type="button" class="btn-secondary" data-retry-season="${esc(state.season)}">Try again</button></div>`;
+    document.body.classList.toggle("native-ballot-active", false);
+    writeHash();
+  }
+
   function render() {
     if (!TABS.some(([id]) => id === state.tab)) state.tab = "standings";
+    if (!state.data) { renderSeasonLoadError(); return; }
     renderShell();
     let view = { standings, picks, schedule, markets, historyTab, rules }[state.tab === "history" ? "historyTab" : state.tab];
     if (isPreview()) {
@@ -2066,7 +2099,7 @@
   });
 
   document.addEventListener("click", async (e) => {
-    const t = e.target.closest("[data-quote-pop],[data-quote-close],[data-proj-sheet-open],[data-proj-sheet-close],[data-sheet-player],.proj-dialog,[data-tab],[data-pv],[data-player],[data-season],[data-sub-retry-load],[data-fixed-choice],[data-rank-step],[data-rank-accept],[data-rank-clear],[data-details],[data-team-open],[data-team-close],[data-team-pick],[data-team-other],[data-q-sign],[data-jump-q],[data-sub-review],[data-sub-back],[data-sub-submit],[data-sub-start-revise],.team-dialog");
+    const t = e.target.closest("[data-quote-pop],[data-quote-close],[data-proj-sheet-open],[data-proj-sheet-close],[data-sheet-player],.proj-dialog,[data-tab],[data-pv],[data-player],[data-season],[data-retry-season],[data-sub-retry-load],[data-fixed-choice],[data-rank-step],[data-rank-accept],[data-rank-clear],[data-details],[data-team-open],[data-team-close],[data-team-pick],[data-team-other],[data-q-sign],[data-jump-q],[data-sub-review],[data-sub-back],[data-sub-submit],[data-sub-start-revise],.team-dialog");
     if (!t) {
       if (!e.target.closest(".quote-popover")) closeQuotePopovers();
       return;
@@ -2107,6 +2140,8 @@
       if (t.dataset.season !== state.season && !confirmDiscardUnsavedDraft()) return;
       state.season = t.dataset.season;
       state.tab = "standings";
+      if (await loadSeason(state.season)) render();
+    } else if (t.dataset.retrySeason) {
       if (await loadSeason(state.season)) render();
     } else if (t.dataset.subRetryLoad) {
       const subApi = window.GLSubmissions;
