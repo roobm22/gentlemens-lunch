@@ -153,5 +153,19 @@
       "detail": "federal_reserve shows 4.25; season.json reference is 4. The reference and the result stay manual.",
       "raised_at": "2026-12-10T09:53+00:00"
     }
-  ]
+  ],
+  "start": {
+    "date": "2026-12-08",
+    "source": "Yahoo Finance daily close (yfinance), 2026-12-08, the last close before picks closed at the end of 12/8. BTC-USD is the 4:00 pm ET price (Yahoo 1-minute bar; Coinbase 47,463.86), matching GL27's Bitcoin settlement time.",
+    "values": {
+      "AAPL": 354.05,
+      "ANT": 116.8,
+      "BTC-USD": 47437.59,
+      "CL=F": 82.29,
+      "GC=F": 3797.1001,
+      "NVDA": 129.86,
+      "SPCX": 135.13,
+      "^GSPC": 7257.0801
+    }
+  }
 }

@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-12T11:21+00:00",
+  "generated_at": "2026-12-12T20:36+00:00",
   "season": {
     "id": "GL27",
     "year": 2027,
@@ -887,7 +887,7 @@
       "result_meta": {},
       "market": {
         "symbol": "^GSPC",
-        "start": null,
+        "start": 7257.0801,
         "latest": 7066.17,
         "observation": {
           "available": true,
@@ -979,7 +979,7 @@
       "result_meta": {},
       "market": {
         "symbol": "GC=F",
-        "start": null,
+        "start": 3797.1001,
         "latest": 3743.7,
         "observation": {
           "available": true,
@@ -1071,7 +1071,7 @@
       "result_meta": {},
       "market": {
         "symbol": "CL=F",
-        "start": null,
+        "start": 82.29,
         "latest": 77.2,
         "observation": {
           "available": true,
@@ -1163,7 +1163,7 @@
       "result_meta": {},
       "market": {
         "symbol": "BTC-USD",
-        "start": null,
+        "start": 47437.59,
         "latest": 47719.12,
         "observation": {
           "available": true,
@@ -1255,7 +1255,7 @@
       "result_meta": {},
       "market": {
         "symbol": "AAPL",
-        "start": null,
+        "start": 354.05,
         "latest": 338.65,
         "observation": {
           "available": true,
@@ -1347,7 +1347,7 @@
       "result_meta": {},
       "market": {
         "symbol": "SPCX",
-        "start": null,
+        "start": 135.13,
         "latest": 144.76,
         "observation": {
           "available": true,
@@ -1439,7 +1439,7 @@
       "result_meta": {},
       "market": {
         "symbol": "ANT",
-        "start": null,
+        "start": 116.8,
         "latest": 121.64,
         "observation": {
           "available": true,
@@ -1531,7 +1531,7 @@
       "result_meta": {},
       "market": {
         "symbol": "NVDA",
-        "start": null,
+        "start": 129.86,
         "latest": 127.53,
         "observation": {
           "available": true,
@@ -2010,7 +2010,7 @@
   "tiebreak": null,
   "tiebreak_projected": null,
   "prices_as_of": "2026-12-12T11:21+00:00",
-  "prices_start_date": null,
+  "prices_start_date": "2026-12-08",
   "market_caps": {
     "AAPL": 4921323345602,
     "AMZN": 2729127970451,
