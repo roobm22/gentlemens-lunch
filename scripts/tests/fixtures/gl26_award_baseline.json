@@ -1,12 +1,12 @@
 {
   "schema": "gl-award-baseline/1",
   "season": "GL26",
-  "status": "proposed — awaiting maintainer approval",
+  "status": "approved",
   "approval": {
-    "approved": false,
-    "approved_by": null,
-    "approved_on": null,
-    "approval_record": null
+    "approved": true,
+    "approved_by": "Robert (commissioner, GitHub roobm22)",
+    "approved_on": "2026-12-12",
+    "approval_record": "https://github.com/roobm22/gentlemens-lunch/pull/93 (Robert confirmed the published GL26 totals and the 2026-11-28 title ruling on 2026-12-12)"
   },
   "anchor": {
     "git_commit": "a1876854012806aa2ec90c3194ef7d0a6cd10b2a",

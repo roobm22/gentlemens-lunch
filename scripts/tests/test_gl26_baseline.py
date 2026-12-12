@@ -12,7 +12,7 @@ writer is the explicit command below, which refuses to overwrite an existing fil
 
     python3 scripts/tests/test_gl26_baseline.py --write [--overwrite]
 
-Status: proposed, awaiting maintainer approval (see docs/maintainer-notes.md#the-2026-record).
+Status: approved by Robert (commissioner) on 2026-12-12 in PR #93 (see docs/maintainer-notes.md#the-2026-record).
 """
 from __future__ import annotations
 
@@ -128,10 +128,13 @@ class GL26BaselineStructure(unittest.TestCase):
             self.assertEqual(b["totals"][p], sum(b["awards"][q][p] for q in b["questions"]), p)
         self.assertEqual(b["total_points"], sum(b["totals"].values()))
 
-    def test_marked_proposed_and_anchored(self) -> None:
+    def test_marked_approved_and_anchored(self) -> None:
         b = self.baseline
-        self.assertEqual(b["status"], PROPOSED_STATUS)
-        self.assertFalse(b["approval"]["approved"])
+        self.assertEqual(b["status"], "approved")
+        self.assertTrue(b["approval"]["approved"])
+        self.assertTrue(str(b["approval"]["approved_by"] or "").startswith("Robert"))
+        self.assertEqual(b["approval"]["approved_on"], "2026-12-12")
+        self.assertIn("/pull/93", b["approval"]["approval_record"])
         self.assertRegex(b["anchor"]["git_commit"], r"^[0-9a-f]{40}$")
         self.assertEqual(sorted(b["anchor"]["files"]),
                          sorted(f"seasons/{SEASON_ID}/{n}" for n in ANCHORED_FILES))

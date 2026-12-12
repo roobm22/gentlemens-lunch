@@ -18,7 +18,7 @@ for name, check in tests.items():
         print("ok", name)
 PY
 
-echo "== Frozen GL26 award baseline (208 awards, totals, ranks, title; proposed)"
+echo "== Frozen GL26 award baseline (208 awards, totals, ranks, title; approved 2026-12-12)"
 python3 -m unittest discover -s scripts/tests -p "test_gl26_baseline.py"
 
 echo "== Scoring integrity (units, cancellations, aliases, review flags)"
