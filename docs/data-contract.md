@@ -41,7 +41,7 @@
   | --- | --- |
   | `winner_runnerup` | `winner` and `runner_up` (a name or a list of names) |
   | `exact` | `answer` (text or a number) |
-  | `closest` | `value` valid for its unit; see [Scoring inputs](maintainer-notes.md#scoring-inputs) |
+  | `closest` | `value` valid for its unit; see [Scoring inputs](scoring-and-rules.md#scoring-inputs) |
   | `ranking` | `order` listing exactly the category's `items`, once each |
 
 - Certification of seasons after GL26 is checked separately by `certification.py --check`.
@@ -52,7 +52,7 @@
 
 | Where | Exception | Why |
 | --- | --- | --- |
-| `history.json`, `GL16` | `points` is `null` | The founding season's winning total was never recovered ([GL16 website coverage](maintainer-notes.md#historical-coverage)). |
+| `history.json`, `GL16` | `points` is `null` | The founding season's winning total was never recovered ([GL16 website coverage](scoring-and-rules.md#historical-coverage)). |
 
 No other exception is needed: GL23–GL27 meet every rule above. The GL17–GL22 archives are built from `archive/historical-data/` and checked by the archive tooling (`public_archive_lib.py`). Their generated `site/data` files still get the strict parse here.
 

@@ -36,7 +36,7 @@ UNITS = frozenset({"usd", "index", "pct", "rate", "date"})
 RESULT_STATUSES = frozenset({"final", "live", "pending", "proposed", "cancelled", "postponed"})
 OFFICIAL_STATUSES = frozenset({"final", "cancelled", "postponed"})
 # Documented legacy exceptions (docs/data-contract.md). Keep this list short and explicit.
-# GL16: the founding season's winning total was never recovered (docs/maintainer-notes.md, "GL16 website coverage").
+# GL16: the founding season's winning total was never recovered (docs/scoring-and-rules.md, "Historical coverage").
 UNRECOVERED_HISTORY_POINTS = frozenset({"GL16"})
 
 OUTCOME_FIELDS = {"winner_runnerup": ("winner", "runner_up"), "exact": ("answer",),

@@ -18,7 +18,7 @@ What the project installs, where it runs, and how to upgrade and review it. Data
 
 Three locked npm packages run install scripts: `esbuild` and `workerd` (Wrangler's bundler and local runtime) and `fsevents` (macOS file watching). A new entry in that list deserves a look during review.
 
-**Credentials.** Every workflow starts with `permissions: {}` and grants write access per job. Only the jobs that commit or deploy receive it, and only on `main`. `test_workflow_safety.py` enforces this in the release checks. The Pages site receives no credentials. Worker secrets are set with `wrangler secret put` and never stored in Git. [Publishing and recovery](maintainer-notes.md#publishing-and-recovery)
+**Credentials.** Every workflow starts with `permissions: {}` and grants write access per job. Only the jobs that commit or deploy receive it, and only on `main`. `test_workflow_safety.py` enforces this in the release checks. The Pages site receives no credentials. Worker secrets are set with `wrangler secret put` and never stored in Git. [Publishing and recovery](operations-runbook.md#publishing-and-recovery)
 
 ## Routine upgrade
 

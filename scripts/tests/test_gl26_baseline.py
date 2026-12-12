@@ -12,7 +12,7 @@ writer is the explicit command below, which refuses to overwrite an existing fil
 
     python3 scripts/tests/test_gl26_baseline.py --write [--overwrite]
 
-Status: approved by Robert (commissioner) on 2026-12-12 in PR #93 (see docs/maintainer-notes.md#the-2026-record).
+Status: approved by Robert (commissioner) on 2026-12-12 in PR #93 (see docs/scoring-and-rules.md#frozen-award-baseline-approved-2026-12-12).
 """
 from __future__ import annotations
 
