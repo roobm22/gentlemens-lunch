@@ -69,15 +69,17 @@ async function checkSeasonLoadFailure() {
   const errors = [];
   const failing = new Set();
   const held = {};
+  const document = {
+    title: "Gentlemen's Lunch",
+    addEventListener: (event, listener) => { docListeners[event] = listener; },
+    querySelector: (selector) => elements[selector] ?? null,
+    body: { classList: { toggle() {} } },
+  };
   vm.runInNewContext(fs.readFileSync(path.join(SITE_DIR, "app.js"), "utf8"), {
     location,
     history: { replaceState: (_state, _title, hash) => { location.hash = hash; } },
     window: { addEventListener: (event, listener) => { listeners[event] = listener; }, scrollTo() {}, confirm: () => true },
-    document: {
-      addEventListener: (event, listener) => { docListeners[event] = listener; },
-      querySelector: (selector) => elements[selector] ?? null,
-      body: { classList: { toggle() {} } },
-    },
+    document,
     fetch: async (url) => {
       if (held[url]) await held[url].promise;
       if (failing.has(url)) return { ok: false, status: 503, json: async () => ({}) };
@@ -106,6 +108,9 @@ async function checkSeasonLoadFailure() {
   assert.match(failedView, /role="alert"/);
   assert.match(failedView, /GL26/);
   assert.match(failedView, /data-retry-season="GL26"/);
+  // The main region stays named by the section heading, and the title reports the error.
+  assert.match(failedView, /^<h2 class="visually-hidden" id="section-heading">Standings<\/h2>/);
+  assert.equal(document.title, "Couldn't load GL26 · Gentlemen's Lunch");
   assert.doesNotMatch(failedView, /GL27|2027/, "old standings must not stay under the new selection");
   assert.doesNotMatch(elements["#sub"].textContent, /2027/);
   assert.doesNotMatch(elements["#foot"].innerHTML, /Data last changed/);
@@ -114,12 +119,14 @@ async function checkSeasonLoadFailure() {
   // Switching tabs while the season is unavailable keeps the error instead of throwing.
   await click({ tab: "markets" });
   assert.match(elements["#view"].innerHTML, /data-retry-season="GL26"/);
+  assert.match(elements["#view"].innerHTML, /^<h2 class="visually-hidden" id="section-heading">Markets<\/h2>/);
   await click({ tab: "standings" });
 
   // Retry recovers once the data loads.
   failing.delete("data/GL26.json");
   await click({ retrySeason: "GL26" });
   assert.match(elements["#sub"].textContent, /^2026 season/);
+  assert.equal(document.title, "Standings · Gentlemen's Lunch");
   assert.doesNotMatch(elements["#view"].innerHTML, /data-retry-season/);
   assert.match(elements["#foot"].innerHTML, /Data last changed/);
 
