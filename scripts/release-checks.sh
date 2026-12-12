@@ -18,6 +18,9 @@ for name, check in tests.items():
         print("ok", name)
 PY
 
+echo "== Frozen GL26 award baseline (208 awards, totals, ranks, title; approved 2026-12-12)"
+python3 -m unittest discover -s scripts/tests -p "test_gl26_baseline.py"
+
 echo "== Scoring integrity (units, cancellations, aliases, review flags)"
 python3 -m unittest discover -s scripts/tests -p "test_scoring_integrity.py"
 
@@ -27,6 +30,9 @@ python3 -m unittest discover -s scripts/tests -p "test_validate_inputs.py"
 
 echo "== Publication gate, rule drift and synthetic reveal rehearsal"
 python3 -m unittest discover -s scripts/tests -p "test_publication_gate.py"
+
+echo "== Hidden answers do not change public output (two synthetic answer sets)"
+python3 -m unittest discover -s scripts/tests -p "test_hidden_answer_equivalence.py"
 
 echo "== Market refresh retention and asset versioning"
 python3 -m unittest discover -s scripts/tests -p "test_market_refresh.py"

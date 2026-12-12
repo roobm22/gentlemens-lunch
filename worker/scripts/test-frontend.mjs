@@ -57,6 +57,94 @@ async function checkHistoricalNavigation() {
   assert.deepEqual(requests, ["data/index.json", "data/GL27.json"]);
 }
 
+// #19: a failed season load must not leave the previous season's standings under the new selection,
+// and an obsolete failure must not replace a newer view. Uses the real built data with injected failures.
+async function checkSeasonLoadFailure() {
+  const location = { hash: "" };
+  const seasonListeners = {};
+  const season = { options: [], addEventListener: (event, listener) => { seasonListeners[event] = listener; } };
+  const elements = { "#season": season, "#tabs": { children: [] }, "#sub": {}, "#foot": {}, "#view": {} };
+  const listeners = {};
+  const docListeners = {};
+  const errors = [];
+  const failing = new Set();
+  const held = {};
+  vm.runInNewContext(fs.readFileSync(path.join(SITE_DIR, "app.js"), "utf8"), {
+    location,
+    history: { replaceState: (_state, _title, hash) => { location.hash = hash; } },
+    window: { addEventListener: (event, listener) => { listeners[event] = listener; }, scrollTo() {}, confirm: () => true },
+    document: {
+      addEventListener: (event, listener) => { docListeners[event] = listener; },
+      querySelector: (selector) => elements[selector] ?? null,
+      body: { classList: { toggle() {} } },
+    },
+    fetch: async (url) => {
+      if (held[url]) await held[url].promise;
+      if (failing.has(url)) return { ok: false, status: 503, json: async () => ({}) };
+      const data = JSON.parse(fs.readFileSync(path.join(SITE_DIR, url), "utf8"));
+      return { ok: true, json: async () => data };
+    },
+    console: { error: (error) => errors.push(error) },
+  });
+  const settle = async () => { for (let i = 0; i < 6; i += 1) await new Promise((resolve) => setImmediate(resolve)); };
+  const choose = (id) => { season.value = id; return seasonListeners.change({ target: season }); };
+  const click = (dataset) => {
+    const target = { dataset, hasAttribute: (name) => name.replace(/^data-/, "").replace(/-(\w)/g, (_m, c) => c.toUpperCase()) in dataset };
+    target.closest = () => target;
+    return docListeners.click({ target, preventDefault() {} });
+  };
+  await settle();
+  assert.deepEqual(errors, []);
+  assert.match(elements["#sub"].textContent, /^2027 season/);
+
+  // A failed current load shows a recoverable error and drops the old season's standings and labels.
+  failing.add("data/GL26.json");
+  await choose("GL26");
+  assert.equal(season.value, "GL26");
+  assert.equal(location.hash, "#standings/GL26");
+  const failedView = elements["#view"].innerHTML;
+  assert.match(failedView, /role="alert"/);
+  assert.match(failedView, /GL26/);
+  assert.match(failedView, /data-retry-season="GL26"/);
+  assert.doesNotMatch(failedView, /GL27|2027/, "old standings must not stay under the new selection");
+  assert.doesNotMatch(elements["#sub"].textContent, /2027/);
+  assert.doesNotMatch(elements["#foot"].innerHTML, /Data last changed/);
+  assert.equal(errors.length, 1);
+
+  // Switching tabs while the season is unavailable keeps the error instead of throwing.
+  await click({ tab: "markets" });
+  assert.match(elements["#view"].innerHTML, /data-retry-season="GL26"/);
+  await click({ tab: "standings" });
+
+  // Retry recovers once the data loads.
+  failing.delete("data/GL26.json");
+  await click({ retrySeason: "GL26" });
+  assert.match(elements["#sub"].textContent, /^2026 season/);
+  assert.doesNotMatch(elements["#view"].innerHTML, /data-retry-season/);
+  assert.match(elements["#foot"].innerHTML, /Data last changed/);
+
+  // An obsolete failure (GL25, slow) cannot replace a newer successful selection (GL24).
+  let release;
+  held["data/GL25.json"] = { promise: new Promise((resolve) => { release = resolve; }) };
+  failing.add("data/GL25.json");
+  const slow = choose("GL25");
+  await choose("GL24");
+  release();
+  await slow;
+  await settle();
+  assert.equal(season.value, "GL24");
+  assert.equal(location.hash, "#standings/GL24");
+  assert.match(elements["#sub"].textContent, /^2024 season/);
+  assert.doesNotMatch(elements["#view"].innerHTML, /data-retry-season/);
+
+  // A failed load through a season link in the page behaves the same way.
+  failing.add("data/GL23.json");
+  await click({ season: "GL23" });
+  assert.equal(season.value, "GL23");
+  assert.match(elements["#view"].innerHTML, /data-retry-season="GL23"/);
+  assert.doesNotMatch(elements["#sub"].textContent, /2024/);
+}
+
 // GL27 is the active, revealed season: every public tab must render it from the real built data
 // (no fixture overrides), and GL26 must stay reachable through the season selector.
 async function checkActiveRevealedSeason() {
@@ -933,13 +1021,87 @@ async function checkCollegePickDisplayLabels() {
   assert.match(elements["#view"].innerHTML, /<b>Houston Cougars<\/b> over Duke Blue Devils/);
 }
 
+// #17: the section bar is plain navigation, not a half-built tablist. Buttons persist across renders
+// (so keyboard focus stays put), exactly one carries aria-current="page", and each view opens with a
+// heading naming the section. Uses the real built data.
+async function checkSectionNavigation() {
+  const location = { hash: "" };
+  const buttons = [];
+  const tabsEl = {
+    children: buttons,
+    querySelectorAll: () => buttons,
+    set innerHTML(html) {
+      this.html = html;
+      buttons.length = 0;
+      for (const [tag, attrs] of html.matchAll(/<button ([^>]*)>/g)) {
+        const map = Object.fromEntries([...attrs.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+        buttons.push({ tag, attrs: map, dataset: { tab: map["data-tab"] },
+          setAttribute(name, value) { this.attrs[name] = String(value); },
+          removeAttribute(name) { delete this.attrs[name]; } });
+      }
+    },
+    get innerHTML() { return this.html; },
+  };
+  const elements = { "#season": { options: [], addEventListener() {} }, "#tabs": tabsEl, "#sub": {}, "#foot": {}, "#view": {} };
+  const docListeners = {};
+  const errors = [];
+  const document = {
+    title: "Gentlemen's Lunch",
+    addEventListener: (event, listener) => { docListeners[event] = listener; },
+    querySelector: (selector) => elements[selector] ?? null,
+    body: { classList: { toggle() {} } },
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(SITE_DIR, "app.js"), "utf8"), {
+    location, document,
+    history: { replaceState: (_state, _title, hash) => { location.hash = hash; } },
+    window: { addEventListener() {}, scrollTo() {}, confirm: () => true },
+    fetch: async (url) => {
+      const data = JSON.parse(fs.readFileSync(path.join(SITE_DIR, url), "utf8"));
+      return { ok: true, json: async () => data };
+    },
+    console: { error: (error) => errors.push(error) },
+  });
+  for (let i = 0; i < 6; i += 1) await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(errors, []);
+
+  assert.doesNotMatch(tabsEl.innerHTML, /role="tab"|aria-selected/, "no tab roles without tab keyboard behaviour");
+  assert.equal(buttons.length, 6);
+  for (const b of buttons) assert.equal(b.attrs.type, "button");
+  const current = () => buttons.filter((b) => b.attrs["aria-current"] === "page").map((b) => b.dataset.tab);
+  assert.deepEqual(current(), ["standings"]);
+  const heading = /^<h2 class="visually-hidden" id="section-heading">Standings<\/h2>/;
+  assert.match(elements["#view"].innerHTML, heading);
+  assert.equal(document.title, "Standings · Gentlemen's Lunch");
+
+  const htmlSrc = fs.readFileSync(path.join(SITE_DIR, "index.html"), "utf8");
+  assert.doesNotMatch(htmlSrc, /role="tablist"/);
+  assert.match(htmlSrc, /<main [^>]*aria-labelledby="section-heading"/);
+
+  const firstButtons = [...buttons];
+  for (const [tab, label] of [["markets", "Markets"], ["rules", "Background &amp; Rules"], ["schedule", "Schedule &amp; Results"]]) {
+    const target = buttons.find((b) => b.dataset.tab === tab);
+    target.closest = () => target;
+    target.hasAttribute = () => false;
+    await docListeners.click({ target, preventDefault() {} });
+    assert.deepEqual(current(), [tab]);
+    assert.deepEqual(buttons, firstButtons, "buttons are updated in place, so focus stays on the activated one");
+    assert.match(elements["#view"].innerHTML, new RegExp(`^<h2 class="visually-hidden" id="section-heading">${label}</h2>`));
+    assert.equal(document.title, `${label.replace("&amp;", "&")} · Gentlemen's Lunch`);
+  }
+  const css = fs.readFileSync(path.join(SITE_DIR, "style.css"), "utf8");
+  assert.match(css, /\.tab\[aria-current="page"\]/);
+  assert.doesNotMatch(css, /\.tab\[aria-selected/);
+}
+
 async function main() {
   await checkScheduleView();
   await checkCollegePickDisplayLabels();
   await checkProjectionsView();
   await checkMarketsFreshness();
   await checkHistoricalNavigation();
+  await checkSeasonLoadFailure();
   await checkActiveRevealedSeason();
+  await checkSectionNavigation();
   await checkPicksRequireInvitation();
   // 1. Verify production runtime config points to the authorized HTTPS API custom domain.
   const cfgSrc = fs.readFileSync(path.join(SITE_DIR, "config.js"), "utf8");
@@ -1337,12 +1499,14 @@ async function main() {
           "error-mapping",
           "privacy-and-script-order",
           "historical-navigation",
+          "season-load-failure",
     "active-revealed-season",
           "picks-require-invitation",
           "markets-freshness",
           "projections-view",
           "schedule-view",
           "college-pick-display-labels",
+          "section-navigation",
         ],
       },
       null,

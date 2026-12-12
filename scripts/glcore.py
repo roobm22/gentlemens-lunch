@@ -41,8 +41,9 @@ def load_json(path: Path, default=None):
 
 
 def json_text(data) -> str:
-    """The repository's JSON layout, as save_json writes it."""
-    return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
+    """The repository's JSON layout, as save_json writes it. NaN and Infinity are not JSON (a browser
+    cannot parse them), so a non-finite number raises ValueError instead of reaching a file."""
+    return json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
 
 
 def save_json(path: Path, data) -> None:
@@ -257,8 +258,9 @@ DATE_FORMATS = ("%Y-%m-%d", "%m/%d/%Y", "%m/%d/%y", "%B %d, %Y", "%b %d, %Y", "%
 
 
 def to_date(value) -> dt.date | None:
-    """Parse a date pick or result (ISO, M/D/YYYY, the format of historical records, or 'March 24, 2027')."""
-    if value is None:
+    """Parse a date pick or result (ISO, M/D/YYYY, the format of historical records, or 'March 24, 2027').
+    The whole value must match one format: '2027-03-24' with trailing text or a time is not a date."""
+    if value is None or isinstance(value, bool):
         return None
     if isinstance(value, dt.datetime):
         return value.date()
@@ -267,7 +269,7 @@ def to_date(value) -> dt.date | None:
     s = str(value).strip()
     for f in DATE_FORMATS:
         try:
-            return dt.datetime.strptime(s[:10] if f == "%Y-%m-%d" else s, f).date()
+            return dt.datetime.strptime(s, f).date()
         except ValueError:
             continue
     return None
@@ -474,22 +476,61 @@ def defending_champion(season: dict) -> str | None:
     return None
 
 
-def apply_tiebreak(season: dict, rows: list[dict]) -> tuple[list[dict], list[str], dict | None]:
-    """Standing rule (Robert, 2026-11-28; first used in GL26): on a tie for first, the defending
-    champion (the jacket holder) keeps the title if he is one of the tied players, like the Ryder Cup
-    holder on a 14-14 tie. Otherwise the tied players are Co-Champions. A season can opt out with
-    "tiebreak": "co_champions". Returns (rows re-ranked, champions, tiebreak info or None)."""
+TIEBREAK_DEFAULT = "split_pot"  # the rule for every season that doesn't name another one
+
+
+def first_places(categories: list[dict], final_only: bool) -> dict[str, int]:
+    """How many 5-point (first-place) finishes each player has, for the jacket tiebreak."""
+    counts: dict[str, int] = {}
+    for c in categories:
+        if final_only and c.get("status") != "final":
+            continue
+        for p, pts in (c.get("points_awarded") or {}).items():
+            counts[p] = counts.get(p, 0) + (1 if pts == 5 else 0)
+    return counts
+
+
+def _jacket_to(rows: list[dict], winners: list[str]) -> list[dict]:
+    """Tied leaders outside `winners` drop to rank 2; winners are listed first."""
+    rows = sorted(rows, key=lambda r: (r["rank"], r["player"] not in winners))  # stable
+    return [{**r, "rank": 2} if r["rank"] == 1 and r["player"] not in winners else r for r in rows]
+
+
+def apply_tiebreak(season: dict, rows: list[dict],
+                   firsts: dict[str, int] | None = None) -> tuple[list[dict], list[str], dict | None]:
+    """Ties for first. Returns (rows re-ranked, champions, tiebreak info or None).
+
+    "split_pot" (the default; Robert, 2026-12-12, from GL27): tied leaders split the pot evenly,
+    and one of them wins the burgundy jacket: the defending champion if he is in the tie; otherwise
+    whoever has the most first-place (5-point) finishes (`firsts`); if that is tied too, a coin flip
+    at the lunch, recorded as season.json "jacket_coin_flip" (the winner's ID). Until it is
+    recorded the coin-flip players stay tied at rank 1.
+    "defending_champion" (GL26's rule, Robert 2026-11-28): the defending champion keeps the title
+    if tied; otherwise the tied players are Co-Champions. "co_champions": no tiebreak.
+    A 0-0 "tie" before anything is scored isn't a tie for first."""
+    mode = season.get("tiebreak", TIEBREAK_DEFAULT)
     top = [r["player"] for r in rows if r["rank"] == 1]
-    if len(top) < 2 or not rows[0]["points"] or season.get("tiebreak", "defending_champion") != "defending_champion":
-        # a 0-0 "tie" before anything is scored isn't a tie for first
+    if len(top) < 2 or not rows[0]["points"] or mode not in ("defending_champion", "split_pot"):
         return rows, top, None
+    points = rows[0]["points"]
     holder = defending_champion(season)
-    if holder not in top:
-        return rows, top, None
-    rows = sorted(rows, key=lambda r: (r["rank"], r["player"] != holder))  # stable: holder first
-    rows = [{**r, "rank": 2} if r["rank"] == 1 and r["player"] != holder else r for r in rows]
-    return rows, [holder], {"rule": "defending_champion", "holder": holder, "tied": top,
-                            "points": rows[0]["points"]}
+    if holder in top:
+        return _jacket_to(rows, [holder]), [holder], {
+            "rule": "defending_champion", "holder": holder, "tied": top, "points": points}
+    if mode == "defending_champion" or firsts is None:
+        return rows, top, None  # Co-Champions, or a projection that can't count first places
+    counts = {p: firsts.get(p, 0) for p in top}
+    best = max(counts.values())
+    leaders = [p for p in top if counts[p] == best]
+    info = {"tied": top, "points": points, "first_places": counts}
+    if len(leaders) == 1:
+        return _jacket_to(rows, leaders), leaders, {**info, "rule": "most_first_places", "holder": leaders[0]}
+    flip = season.get("jacket_coin_flip")
+    if flip in leaders:
+        return _jacket_to(rows, [flip]), [flip], {**info, "rule": "coin_flip", "holder": flip,
+                                                    "coin_flip": leaders}
+    return _jacket_to(rows, leaders), leaders, {**info, "rule": "coin_flip_pending", "holder": None,
+                                                "coin_flip": leaders}
 
 
 def score_season_data(season: dict, picks: dict | None, results: dict | None,
@@ -532,8 +573,10 @@ def score_season_data(season: dict, picks: dict | None, results: dict | None,
             rows.append({"player": p, "points": totals[p], "rank": rank})
         return rows
 
-    standings_current, champions, tiebreak = apply_tiebreak(season, ranked(current))
-    standings_projected, projected_leaders, tiebreak_projected = apply_tiebreak(season, ranked(projected))
+    standings_current, champions, tiebreak = apply_tiebreak(
+        season, ranked(current), first_places(cats_out, final_only=True))
+    standings_projected, projected_leaders, tiebreak_projected = apply_tiebreak(
+        season, ranked(projected), first_places(cats_out, final_only=False))
     return {
         "season": season,
         "categories": cats_out,

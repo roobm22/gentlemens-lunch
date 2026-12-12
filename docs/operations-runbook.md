@@ -84,13 +84,13 @@ Variables are under **Settings → Secrets and variables → Actions → Variabl
 
 ## Monitor submissions
 
-Use metadata only; never read answer values before the reveal.
+Use metadata only; never read answer values before the reveal. The query returns each contestant’s count of saved picks and nothing else; `worker/test/hidden-answer-privacy.spec.ts` runs it exactly as written here.
 
 ```sh
 npx wrangler d1 execute gentlemens-lunch-production --env production --remote --command \
-  "SELECT participant_id, count(*) AS answered FROM effective_predictions e
+  "SELECT e.participant_id, count(*) AS answered FROM effective_predictions e
    JOIN prediction_versions v ON v.id = e.current_version_id
-   WHERE e.competition_id = 'GL27' AND v.action_kind != 'withdraw' GROUP BY participant_id;"
+   WHERE e.competition_id = 'GL27' AND v.action_kind != 'withdraw' GROUP BY e.participant_id;"
 ```
 
 Check delivery status in the Resend dashboard (accepted/delivered/bounced) without opening message bodies. A contestant without a working link cannot submit, so a lost or exposed link is a priority: handle it by [reissue](invitation-email.md#reissue-a-lost-or-disclosed-invitation), which needs migration `0006` in production.
