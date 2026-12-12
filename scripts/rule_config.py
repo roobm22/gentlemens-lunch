@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import sys
 import urllib.error
@@ -145,16 +146,38 @@ AMENDMENT_KEYS = ("question_id", "field", "approved_by", "approved_at", "reason"
 INTAKE_STATUSES = publication.PREVIEW_STATUSES
 
 # Entries approved before amendments became a validated change record (issue #7), keyed by
-# (season, question_id, field, approved_at) so a later entry cannot inherit the exemption.
+# (season, question_id, field, approved_at) and bound to a SHA-256 fingerprint of the approved
+# record (every field except "impact", which a maintainer may still add). An entry with other
+# values, approver or reason, or a second entry under the same key, gets no exemption.
 # Each is exempt only from the listed rules; the approved record itself is left untouched.
-GRANDFATHERED: dict[tuple[str, str, str, str], frozenset[str]] = {
+GRANDFATHERED: dict[tuple[str, str, str, str], tuple[frozenset[str], str]] = {
     # Commissioner Ryder Cup tie ruling. Recorded without "impact", and its approved_at is
     # the ruling date at midnight UTC, five hours before the exact picks_close.
-    ("GL27", "ryder_cup", "settles", "2026-12-09T00:00:00Z"): frozenset({"impact", "after_close"}),
+    ("GL27", "ryder_cup", "settles", "2026-12-09T00:00:00Z"): (
+        frozenset({"impact", "after_close"}),
+        "5f1cf75deb505d2d7aa5253554d95be3e2aef82df38b3c352e1b6dfdf6337f1c",
+    ),
     # Commissioner Bitcoin source and instant ruling, recorded without "impact" before the
     # field was required. It is approved after the close, so only "impact" is exempt.
-    ("GL27", "bitcoin", "settles", "2026-12-12T00:00:00Z"): frozenset({"impact"}),
+    ("GL27", "bitcoin", "settles", "2026-12-12T00:00:00Z"): (
+        frozenset({"impact"}),
+        "87b9be5ca2edadd5b6344a3369bf089e244de479aea51b25b6b8719a622a8931",
+    ),
 }
+
+
+def amendment_fingerprint(entry: dict[str, Any]) -> str:
+    """SHA-256 of an amendment's canonical JSON, ignoring "impact"."""
+    body = {k: v for k, v in entry.items() if k != "impact"}
+    canonical = json.dumps(body, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _grandfather_key(season: dict[str, Any], entry: Any) -> tuple[str, str, str, str] | None:
+    if not isinstance(entry, dict):
+        return None
+    key = (season.get("id"), entry.get("question_id"), entry.get("field"), entry.get("approved_at"))
+    return key if all(isinstance(k, str) for k in key) and key in GRANDFATHERED else None
 
 
 def _utc_instant(raw: Any) -> dt.datetime | None:
@@ -174,15 +197,21 @@ def _label(value: Any) -> str:
     return str(value)[:64] if isinstance(value, str) and value.strip() else "?"
 
 
-def amendment_problems(season: dict[str, Any], index: int, entry: Any) -> list[str]:
-    """Reasons one rule_amendments entry is invalid (empty when valid). Never includes values."""
+def amendment_problems(season: dict[str, Any], index: int, entry: Any,
+                       allow_exemption: bool = True) -> list[str]:
+    """Reasons one rule_amendments entry is invalid (empty when valid). Never includes values.
+    `allow_exemption=False` withholds any GRANDFATHERED exemption (used for duplicates)."""
     sid = _label(season.get("id"))
     if not isinstance(entry, dict):
         return [f"seasons/{sid}/season.json rule_amendments[{index}]: must be an object"]
     qid, field = entry.get("question_id"), entry.get("field")
     where = f"seasons/{sid}/season.json rule_amendments[{index}] ({_label(qid)}.{_label(field)})"
-    key = (str(season.get("id")), qid, field, entry.get("approved_at"))
-    exempt = GRANDFATHERED.get(key, frozenset()) if all(isinstance(k, str) for k in key) else frozenset()
+    gkey = _grandfather_key(season, entry) if allow_exemption else None
+    exempt: frozenset[str] = frozenset()
+    if gkey is not None:
+        rules, fingerprint = GRANDFATHERED[gkey]
+        if amendment_fingerprint(entry) == fingerprint:
+            exempt = rules
     problems: list[str] = []
 
     categories = {c.get("id") for c in season.get("categories") or [] if isinstance(c, dict)}
@@ -232,8 +261,11 @@ def validate_amendments(season: dict[str, Any]) -> tuple[list[dict[str, Any]], l
         return [], [f"seasons/{_label(season.get('id'))}/season.json rule_amendments must be a list"]
     valid: list[dict[str, Any]] = []
     problems: list[str] = []
+    keys = [_grandfather_key(season, entry) for entry in raw]
     for i, entry in enumerate(raw):
-        found = amendment_problems(season, i, entry)
+        # A grandfathered key names one approved record; if it appears twice, neither is exempt.
+        unique = keys[i] is None or keys.count(keys[i]) == 1
+        found = amendment_problems(season, i, entry, allow_exemption=unique)
         if found:
             problems.extend(found)
         else:

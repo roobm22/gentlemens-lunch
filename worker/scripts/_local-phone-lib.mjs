@@ -791,6 +791,10 @@ export function syncLocalOverlayAndBackups(paths, sqlitePath, options = {}) {
   const syntheticSeason = JSON.parse(
     fs.readFileSync(path.join(REPO_ROOT, "seasons", "GL27", "season.json"), "utf8"),
   );
+  // The local D1 is seeded from the current season text, so no committed amendment explains
+  // drift here, and their approval times predate the simulated cutoff. Start with an empty
+  // change record rather than carry real approvals into a synthetic timeline.
+  syntheticSeason.rule_amendments = [];
   syntheticSeason.picks_close = exportedCompetition.picks_close;
   syntheticSeason.reveals_at = exportedCompetition.reveals_at ?? exportedCompetition.picks_close;
   syntheticSeason.reveal_authorization = {

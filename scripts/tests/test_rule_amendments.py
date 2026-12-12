@@ -181,6 +181,29 @@ class TestGrandfathered(unittest.TestCase):
         btc["approved_at"] = "2026-12-01T00:00:00Z"
         self.assertTrue(any("(bitcoin.settles): impact is required" in p
                             for p in rule_config.validate_amendments(early)[1]))
+        # The exemption is bound to the approved record: changed values, approver or reason
+        # under the same key lose it, and so does a duplicate of the approved entry.
+        for qid in ("ryder_cup", "bitcoin"):
+            for field, value in (("season_value", "Synthetic replacement settlement"),
+                                 ("d1_value", "Synthetic replacement prior text"),
+                                 ("approved_by", "Synthetic Approver"),
+                                 ("reason", "Synthetic replacement reason")):
+                changed = copy.deepcopy(self.gl27)
+                next(a for a in changed["rule_amendments"] if a["question_id"] == qid)[field] = value
+                problems = rule_config.validate_amendments(changed)[1]
+                self.assertTrue(any(f"({qid}.settles): impact is required" in p for p in problems),
+                                (qid, field))
+            dup = copy.deepcopy(self.gl27)
+            dup["rule_amendments"].append(copy.deepcopy(
+                next(a for a in dup["rule_amendments"] if a["question_id"] == qid)))
+            valid, problems = rule_config.validate_amendments(dup)
+            self.assertTrue(any(f"({qid}.settles): impact is required" in p for p in problems), qid)
+            self.assertFalse(any(a["question_id"] == qid for a in valid), qid)
+        # Adding "impact" later keeps the fingerprint, so a maintainer may still add it.
+        with_impact = copy.deepcopy(self.gl27)
+        for a in with_impact["rule_amendments"]:
+            a["impact"] = "Synthetic impact note"
+        self.assertEqual(rule_config.validate_amendments(with_impact)[1], [])
         blank_reason = copy.deepcopy(self.gl27)
         blank_reason["rule_amendments"][0]["reason"] = ""
         self.assertTrue(any("reason is required" in p for p in rule_config.validate_amendments(blank_reason)[1]))
