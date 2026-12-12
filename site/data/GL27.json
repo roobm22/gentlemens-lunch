@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T09:17+00:00",
+  "generated_at": "2026-12-12T21:14+00:00",
   "season": {
     "id": "GL27",
     "year": 2027,
@@ -43,6 +43,15 @@
         "reason": "Commissioner ruling (Robert, 2026-12-09): a 14-14 tie settles as Europe because Europe holds the Cup.",
         "season_value": "The team that wins the 2027 Ryder Cup at Adare Manor (Sept 2027), per the official result at rydercup.com. A 14-14 tie settles as Europe, because Europe holds the Cup (Robert, 2026-12-09).",
         "d1_value": "The team that wins the 2027 Ryder Cup at Adare Manor (Sept 2027), per the official result at rydercup.com."
+      },
+      {
+        "question_id": "bitcoin",
+        "field": "settles",
+        "approved_by": "Robert",
+        "approved_at": "2026-12-12T00:00:00Z",
+        "reason": "Commissioner ruling (Robert, 2026-12-12): open rule interpretation 1, the Bitcoin source and instant. MarketWatch's daily close governs; Coinbase at 4:00 pm ET is the fallback.",
+        "season_value": "The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening. If MarketWatch's daily close is unavailable or isn't taken at 4:00 pm ET, the Coinbase BTC-USD price at 4:00 pm ET governs (the close of the 3:59 pm one-minute candle) (Robert, 2026-12-12).",
+        "d1_value": "The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening."
       }
     ],
     "settlement": {
@@ -831,7 +840,7 @@
       "sheet_settles": "Official close at 4:00 pm ET.",
       "status": "live",
       "result": {
-        "value": 7257.0801
+        "value": 7066.17
       },
       "points_awarded": {
         "robert": 1,
@@ -839,38 +848,38 @@
         "jack": 0,
         "bob": 1,
         "pablo": 0,
-        "max": 5,
+        "max": 3,
         "tony": 0,
-        "jose": 3,
+        "jose": 5,
         "mike": 0
       },
       "detail": {
         "robert": {
-          "distance": 743.9198999999999
+          "distance": 934.8299999999999
         },
         "carlos": {
-          "distance": 917.9198999999999
+          "distance": 1108.83
         },
         "jack": {
-          "distance": 1257.9198999999999
+          "distance": 1448.83
         },
         "bob": {
-          "distance": 743.9198999999999
+          "distance": 934.8299999999999
         },
         "pablo": {
-          "distance": 1293.9198999999999
+          "distance": 1484.83
         },
         "max": {
-          "distance": 542.9198999999999
+          "distance": 733.8299999999999
         },
         "tony": {
-          "distance": 1192.9198999999999
+          "distance": 1383.83
         },
         "jose": {
-          "distance": 557.0801000000001
+          "distance": 366.1700000000001
         },
         "mike": {
-          "distance": 1162.9198999999999
+          "distance": 1353.83
         }
       },
       "picks": {
@@ -887,18 +896,18 @@
       "result_meta": {},
       "market": {
         "symbol": "^GSPC",
-        "start": null,
-        "latest": 7257.0801,
+        "start": 7257.0801,
+        "latest": 7066.17,
         "observation": {
           "available": true,
-          "observed_at": null,
-          "retrieved_at": "2026-12-09T06:00+00:00",
+          "observed_at": "2026-12-11T21:39:52+00:00",
+          "retrieved_at": "2026-12-12T11:21+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": null,
-          "closed_from": null,
-          "closed_until": null
+          "stale_after": "2026-12-14T16:30:00+00:00",
+          "closed_from": "2026-12-11T21:39:52+00:00",
+          "closed_until": "2026-12-14T14:30:00+00:00"
         }
       }
     },
@@ -923,7 +932,7 @@
       "sheet_settles": "MarketWatch GC00 daily close = COMEX futures settlement, about 1:30 pm ET.",
       "status": "live",
       "result": {
-        "value": 3781.1001
+        "value": 3743.7
       },
       "points_awarded": {
         "robert": 5,
@@ -938,31 +947,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 12.100100000000111
+          "distance": 25.300000000000182
         },
         "carlos": {
-          "distance": 668.8998999999999
+          "distance": 706.3000000000002
         },
         "jack": {
-          "distance": 533.8998999999999
+          "distance": 571.3000000000002
         },
         "bob": {
-          "distance": 818.8998999999999
+          "distance": 856.3000000000002
         },
         "pablo": {
-          "distance": 869.8998999999999
+          "distance": 907.3000000000002
         },
         "max": {
-          "distance": 418.8998999999999
+          "distance": 456.3000000000002
         },
         "tony": {
-          "distance": 318.8998999999999
+          "distance": 356.3000000000002
         },
         "jose": {
-          "distance": 1018.8998999999999
+          "distance": 1056.3000000000002
         },
         "mike": {
-          "distance": 130.1001000000001
+          "distance": 92.69999999999982
         }
       },
       "picks": {
@@ -979,18 +988,18 @@
       "result_meta": {},
       "market": {
         "symbol": "GC=F",
-        "start": null,
-        "latest": 3781.1001,
+        "start": 3797.1001,
+        "latest": 3743.7,
         "observation": {
           "available": true,
-          "observed_at": null,
-          "retrieved_at": "2026-12-09T06:00+00:00",
+          "observed_at": "2026-12-11T21:59:55+00:00",
+          "retrieved_at": "2026-12-12T11:21+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": null,
-          "closed_from": null,
-          "closed_until": null
+          "stale_after": "2026-12-14T00:59:55+00:00",
+          "closed_from": "2026-12-11T22:00:00+00:00",
+          "closed_until": "2026-12-13T23:00:00+00:00"
         }
       }
     },
@@ -1015,46 +1024,46 @@
       "sheet_settles": "MarketWatch CL00 daily close = NYMEX WTI futures settlement, about 2:30 pm ET.",
       "status": "live",
       "result": {
-        "value": 82.3
+        "value": 77.2
       },
       "points_awarded": {
         "robert": 0,
         "carlos": 0,
         "jack": 0,
-        "bob": 5,
+        "bob": 3,
         "pablo": 1,
         "max": 0,
         "tony": 0,
         "jose": 0,
-        "mike": 3
+        "mike": 5
       },
       "detail": {
         "robert": {
-          "distance": 8.299999999999997
+          "distance": 3.200000000000003
         },
         "carlos": {
-          "distance": 10.049999999999997
+          "distance": 4.950000000000003
         },
         "jack": {
-          "distance": 12.799999999999997
+          "distance": 7.700000000000003
         },
         "bob": {
-          "distance": 3.299999999999997
+          "distance": 1.7999999999999972
         },
         "pablo": {
-          "distance": 7.799999999999997
+          "distance": 2.700000000000003
         },
         "max": {
-          "distance": 9.299999999999997
+          "distance": 4.200000000000003
         },
         "tony": {
-          "distance": 12.299999999999997
+          "distance": 7.200000000000003
         },
         "jose": {
-          "distance": 27.299999999999997
+          "distance": 22.200000000000003
         },
         "mike": {
-          "distance": 5.799999999999997
+          "distance": 0.7000000000000028
         }
       },
       "picks": {
@@ -1071,18 +1080,18 @@
       "result_meta": {},
       "market": {
         "symbol": "CL=F",
-        "start": null,
-        "latest": 82.3,
+        "start": 82.29,
+        "latest": 77.2,
         "observation": {
           "available": true,
-          "observed_at": null,
-          "retrieved_at": "2026-12-09T06:00+00:00",
+          "observed_at": "2026-12-11T21:59:58+00:00",
+          "retrieved_at": "2026-12-12T11:21+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": null,
-          "closed_from": null,
-          "closed_until": null
+          "stale_after": "2026-12-14T00:59:58+00:00",
+          "closed_from": "2026-12-11T22:00:00+00:00",
+          "closed_until": "2026-12-13T23:00:00+00:00"
         }
       }
     },
@@ -1103,11 +1112,11 @@
         "kind": "price",
         "symbol": "BTC-USD"
       },
-      "settles": "The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening.",
+      "settles": "The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening. If MarketWatch's daily close is unavailable or isn't taken at 4:00 pm ET, the Coinbase BTC-USD price at 4:00 pm ET governs (the close of the 3:59 pm one-minute candle) (Robert, 2026-12-12).",
       "sheet_settles": "MarketWatch BTCUSD at 4:00 pm ET (its daily close). Not midnight.",
       "status": "live",
       "result": {
-        "value": 47524.1719
+        "value": 47719.12
       },
       "points_awarded": {
         "robert": 0,
@@ -1122,31 +1131,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 15524.171900000001
+          "distance": 15719.120000000003
         },
         "carlos": {
-          "distance": 11975.828099999999
+          "distance": 11780.879999999997
         },
         "jack": {
-          "distance": 18976.8281
+          "distance": 18781.879999999997
         },
         "bob": {
-          "distance": 12475.828099999999
+          "distance": 12280.879999999997
         },
         "pablo": {
-          "distance": 18524.1719
+          "distance": 18719.120000000003
         },
         "max": {
-          "distance": 9475.828099999999
+          "distance": 9280.879999999997
         },
         "tony": {
-          "distance": 88475.8281
+          "distance": 88280.88
         },
         "jose": {
-          "distance": 17524.1719
+          "distance": 17719.120000000003
         },
         "mike": {
-          "distance": 21895.8281
+          "distance": 21700.879999999997
         }
       },
       "picks": {
@@ -1163,16 +1172,16 @@
       "result_meta": {},
       "market": {
         "symbol": "BTC-USD",
-        "start": null,
-        "latest": 47524.1719,
+        "start": 47437.59,
+        "latest": 47719.12,
         "observation": {
           "available": true,
-          "observed_at": null,
-          "retrieved_at": "2026-12-09T06:00+00:00",
+          "observed_at": "2026-12-12T11:21:34+00:00",
+          "retrieved_at": "2026-12-12T11:21+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-09T08:00:00+00:00",
+          "stale_after": "2026-12-12T13:21:34+00:00",
           "closed_from": null,
           "closed_until": null
         }
@@ -1199,46 +1208,46 @@
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
-        "value": 354.05
+        "value": 338.65
       },
       "points_awarded": {
         "robert": 0,
-        "carlos": 3,
-        "jack": 1,
+        "carlos": 1,
+        "jack": 5,
         "bob": 0,
         "pablo": 0,
         "max": 0,
         "tony": 0,
-        "jose": 5,
+        "jose": 3,
         "mike": 0
       },
       "detail": {
         "robert": {
-          "distance": 46.05000000000001
+          "distance": 30.649999999999977
         },
         "carlos": {
-          "distance": 4.949999999999989
+          "distance": 20.350000000000023
         },
         "jack": {
-          "distance": 12.060000000000002
+          "distance": 3.340000000000032
         },
         "bob": {
-          "distance": 48.94999999999999
+          "distance": 64.35000000000002
         },
         "pablo": {
-          "distance": 25.94999999999999
+          "distance": 41.35000000000002
         },
         "max": {
-          "distance": 25.94999999999999
+          "distance": 41.35000000000002
         },
         "tony": {
-          "distance": 35.94999999999999
+          "distance": 51.35000000000002
         },
         "jose": {
-          "distance": 4.050000000000011
+          "distance": 11.350000000000023
         },
         "mike": {
-          "distance": 47.349999999999966
+          "distance": 62.75
         }
       },
       "picks": {
@@ -1255,18 +1264,18 @@
       "result_meta": {},
       "market": {
         "symbol": "AAPL",
-        "start": null,
-        "latest": 354.05,
+        "start": 354.05,
+        "latest": 338.65,
         "observation": {
           "available": true,
-          "observed_at": null,
-          "retrieved_at": "2026-12-09T06:00+00:00",
+          "observed_at": "2026-12-11T21:00:01+00:00",
+          "retrieved_at": "2026-12-12T11:21+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": null,
-          "closed_from": null,
-          "closed_until": null
+          "stale_after": "2026-12-14T16:30:00+00:00",
+          "closed_from": "2026-12-11T21:00:01+00:00",
+          "closed_until": "2026-12-14T14:30:00+00:00"
         }
       }
     },
@@ -1291,46 +1300,46 @@
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
-        "value": 135.13
+        "value": 144.76
       },
       "points_awarded": {
         "robert": 0,
         "carlos": 0,
-        "jack": 1,
-        "bob": 0,
-        "pablo": 0,
+        "jack": 3,
+        "bob": 1,
+        "pablo": 1,
         "max": 0,
         "tony": 5,
         "jose": 0,
-        "mike": 3
+        "mike": 0
       },
       "detail": {
         "robert": {
-          "distance": 33.870000000000005
+          "distance": 24.24000000000001
         },
         "carlos": {
-          "distance": 39.870000000000005
+          "distance": 30.24000000000001
         },
         "jack": {
-          "distance": 23.360000000000014
+          "distance": 13.730000000000018
         },
         "bob": {
-          "distance": 24.870000000000005
+          "distance": 15.240000000000009
         },
         "pablo": {
-          "distance": 24.870000000000005
+          "distance": 15.240000000000009
         },
         "max": {
-          "distance": 27.870000000000005
+          "distance": 18.24000000000001
         },
         "tony": {
-          "distance": 14.870000000000005
+          "distance": 5.240000000000009
         },
         "jose": {
-          "distance": 64.87
+          "distance": 55.24000000000001
         },
         "mike": {
-          "distance": 20.810000000000002
+          "distance": 30.439999999999998
         }
       },
       "picks": {
@@ -1347,18 +1356,18 @@
       "result_meta": {},
       "market": {
         "symbol": "SPCX",
-        "start": null,
-        "latest": 135.13,
+        "start": 135.13,
+        "latest": 144.76,
         "observation": {
           "available": true,
-          "observed_at": null,
-          "retrieved_at": "2026-12-09T06:00+00:00",
+          "observed_at": "2026-12-11T21:00:01+00:00",
+          "retrieved_at": "2026-12-12T11:21+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": null,
-          "closed_from": null,
-          "closed_until": null
+          "stale_after": "2026-12-14T16:30:00+00:00",
+          "closed_from": "2026-12-11T21:00:01+00:00",
+          "closed_until": "2026-12-14T14:30:00+00:00"
         }
       }
     },
@@ -1383,46 +1392,46 @@
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
-        "value": 116.8
+        "value": 121.64
       },
       "points_awarded": {
         "robert": 0,
-        "carlos": 0,
-        "jack": 5,
-        "bob": 1,
+        "carlos": 1,
+        "jack": 3,
+        "bob": 5,
         "pablo": 0,
         "max": 0,
-        "tony": 3,
+        "tony": 0,
         "jose": 0,
         "mike": 0
       },
       "detail": {
         "robert": {
-          "distance": 32.2
+          "distance": 27.36
         },
         "carlos": {
-          "distance": 21.200000000000003
+          "distance": 16.36
         },
         "jack": {
-          "distance": 7.289999999999992
+          "distance": 12.129999999999995
         },
         "bob": {
-          "distance": 13.200000000000003
+          "distance": 8.36
         },
         "pablo": {
-          "distance": 33.2
+          "distance": 28.36
         },
         "max": {
-          "distance": 33.2
+          "distance": 28.36
         },
         "tony": {
-          "distance": 11.799999999999997
+          "distance": 16.64
         },
         "jose": {
-          "distance": 83.2
+          "distance": 78.36
         },
         "mike": {
-          "distance": 94.2
+          "distance": 89.36
         }
       },
       "picks": {
@@ -1439,18 +1448,18 @@
       "result_meta": {},
       "market": {
         "symbol": "ANT",
-        "start": null,
-        "latest": 116.8,
+        "start": 116.8,
+        "latest": 121.64,
         "observation": {
           "available": true,
-          "observed_at": null,
-          "retrieved_at": "2026-12-09T06:00+00:00",
+          "observed_at": "2026-12-11T21:00:01+00:00",
+          "retrieved_at": "2026-12-12T11:21+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": null,
-          "closed_from": null,
-          "closed_until": null
+          "stale_after": "2026-12-14T16:30:00+00:00",
+          "closed_from": "2026-12-11T21:00:01+00:00",
+          "closed_until": "2026-12-14T14:30:00+00:00"
         }
       }
     },
@@ -1475,7 +1484,7 @@
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
-        "value": 129.86
+        "value": 127.53
       },
       "points_awarded": {
         "robert": 0,
@@ -1490,31 +1499,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 71.13999999999999
+          "distance": 73.47
         },
         "carlos": {
-          "distance": 65.13999999999999
+          "distance": 67.47
         },
         "jack": {
-          "distance": 102.63
+          "distance": 104.96000000000001
         },
         "bob": {
-          "distance": 40.139999999999986
+          "distance": 42.47
         },
         "pablo": {
-          "distance": 79.13999999999999
+          "distance": 81.47
         },
         "max": {
-          "distance": 60.139999999999986
+          "distance": 62.47
         },
         "tony": {
-          "distance": 110.13999999999999
+          "distance": 112.47
         },
         "jose": {
-          "distance": 30.139999999999986
+          "distance": 32.47
         },
         "mike": {
-          "distance": 37.60000000000001
+          "distance": 35.269999999999996
         }
       },
       "picks": {
@@ -1531,18 +1540,18 @@
       "result_meta": {},
       "market": {
         "symbol": "NVDA",
-        "start": null,
-        "latest": 129.86,
+        "start": 129.86,
+        "latest": 127.53,
         "observation": {
           "available": true,
-          "observed_at": null,
-          "retrieved_at": "2026-12-09T06:00+00:00",
+          "observed_at": "2026-12-11T21:00:00+00:00",
+          "retrieved_at": "2026-12-12T11:21+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": null,
-          "closed_from": null,
-          "closed_until": null
+          "stale_after": "2026-12-14T16:30:00+00:00",
+          "closed_from": "2026-12-11T21:00:00+00:00",
+          "closed_until": "2026-12-14T14:30:00+00:00"
         }
       }
     },
@@ -1640,94 +1649,94 @@
         "quotes": [
           {
             "symbol": "AAPL",
-            "value": 5145118859705,
+            "value": 4921323345602,
             "available": true,
-            "observed_at": null,
-            "retrieved_at": "2026-12-09T06:00+00:00",
+            "observed_at": "2026-12-11T21:00:01+00:00",
+            "retrieved_at": "2026-12-12T11:21+00:00",
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": null,
-            "closed_from": null,
-            "closed_until": null
+            "stale_after": "2026-12-14T16:30:00+00:00",
+            "closed_from": "2026-12-11T21:00:01+00:00",
+            "closed_until": "2026-12-14T14:30:00+00:00"
           },
           {
             "symbol": "AMZN",
-            "value": 2805252391527,
+            "value": 2729127970451,
             "available": true,
-            "observed_at": null,
-            "retrieved_at": "2026-12-09T06:00+00:00",
+            "observed_at": "2026-12-11T21:00:01+00:00",
+            "retrieved_at": "2026-12-12T11:21+00:00",
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": null,
-            "closed_from": null,
-            "closed_until": null
+            "stale_after": "2026-12-14T16:30:00+00:00",
+            "closed_from": "2026-12-11T21:00:01+00:00",
+            "closed_until": "2026-12-14T14:30:00+00:00"
           },
           {
             "symbol": "GOOG",
-            "value": 3443057609985,
+            "value": 3255451049926,
             "available": true,
-            "observed_at": null,
-            "retrieved_at": "2026-12-09T06:00+00:00",
+            "observed_at": "2026-12-11T21:00:01+00:00",
+            "retrieved_at": "2026-12-12T11:21+00:00",
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": null,
-            "closed_from": null,
-            "closed_until": null
+            "stale_after": "2026-12-14T16:30:00+00:00",
+            "closed_from": "2026-12-11T21:00:01+00:00",
+            "closed_until": "2026-12-14T14:30:00+00:00"
           },
           {
             "symbol": "META",
-            "value": 1688704084075,
+            "value": 1757006931486,
             "available": true,
-            "observed_at": null,
-            "retrieved_at": "2026-12-09T06:00+00:00",
+            "observed_at": "2026-12-11T21:00:01+00:00",
+            "retrieved_at": "2026-12-12T11:21+00:00",
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": null,
-            "closed_from": null,
-            "closed_until": null
+            "stale_after": "2026-12-14T16:30:00+00:00",
+            "closed_from": "2026-12-11T21:00:01+00:00",
+            "closed_until": "2026-12-14T14:30:00+00:00"
           },
           {
             "symbol": "MSFT",
-            "value": 3541403694218,
+            "value": 3266857272565,
             "available": true,
-            "observed_at": null,
-            "retrieved_at": "2026-12-09T06:00+00:00",
+            "observed_at": "2026-12-11T21:00:01+00:00",
+            "retrieved_at": "2026-12-12T11:21+00:00",
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": null,
-            "closed_from": null,
-            "closed_until": null
+            "stale_after": "2026-12-14T16:30:00+00:00",
+            "closed_from": "2026-12-11T21:00:01+00:00",
+            "closed_until": "2026-12-14T14:30:00+00:00"
           },
           {
             "symbol": "NVDA",
-            "value": 3135729434738,
+            "value": 3060719970703,
             "available": true,
-            "observed_at": null,
-            "retrieved_at": "2026-12-09T06:00+00:00",
+            "observed_at": "2026-12-11T21:00:00+00:00",
+            "retrieved_at": "2026-12-12T11:21+00:00",
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": null,
-            "closed_from": null,
-            "closed_until": null
+            "stale_after": "2026-12-14T16:30:00+00:00",
+            "closed_from": "2026-12-11T21:00:00+00:00",
+            "closed_until": "2026-12-14T14:30:00+00:00"
           },
           {
             "symbol": "TSLA",
-            "value": 1441570871157,
+            "value": 1380184545081,
             "available": true,
-            "observed_at": null,
-            "retrieved_at": "2026-12-09T06:00+00:00",
+            "observed_at": "2026-12-11T21:00:01+00:00",
+            "retrieved_at": "2026-12-12T11:21+00:00",
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": null,
-            "closed_from": null,
-            "closed_until": null
+            "stale_after": "2026-12-14T16:30:00+00:00",
+            "closed_from": "2026-12-11T21:00:01+00:00",
+            "closed_until": "2026-12-14T14:30:00+00:00"
           }
         ]
       }
@@ -1779,9 +1788,17 @@
       "result_meta": {},
       "market": {
         "reference_check": {
-          "available": false,
-          "value": null,
-          "effective_date": null
+          "available": true,
+          "observed_at": null,
+          "retrieved_at": "2026-12-12T11:21+00:00",
+          "source": "federalreserve.gov",
+          "backup": false,
+          "retained": false,
+          "stale_after": "2026-12-16T05:00:00+00:00",
+          "closed_from": null,
+          "closed_until": null,
+          "value": 4.25,
+          "effective_date": "2026-12-10"
         }
       }
     },
@@ -1948,33 +1965,33 @@
       "rank": 1
     },
     {
-      "player": "max",
-      "points": 15,
+      "player": "bob",
+      "points": 17,
       "rank": 2
+    },
+    {
+      "player": "jack",
+      "points": 16,
+      "rank": 3
     },
     {
       "player": "mike",
-      "points": 15,
-      "rank": 2
-    },
-    {
-      "player": "bob",
       "points": 14,
       "rank": 4
     },
     {
-      "player": "jack",
-      "points": 12,
-      "rank": 5
-    },
-    {
-      "player": "tony",
-      "points": 12,
+      "player": "max",
+      "points": 13,
       "rank": 5
     },
     {
       "player": "carlos",
-      "points": 11,
+      "points": 10,
+      "rank": 6
+    },
+    {
+      "player": "tony",
+      "points": 9,
       "rank": 7
     },
     {
@@ -1984,8 +2001,8 @@
     },
     {
       "player": "pablo",
-      "points": 6,
-      "rank": 9
+      "points": 7,
+      "rank": 8
     }
   ],
   "champions": [
@@ -2001,40 +2018,41 @@
   ],
   "tiebreak": null,
   "tiebreak_projected": null,
-  "prices_as_of": "2026-12-09T06:00+00:00",
-  "prices_start_date": null,
+  "prices_as_of": "2026-12-12T11:21+00:00",
+  "prices_start_date": "2026-12-08",
   "market_caps": {
-    "AAPL": 5145118859705,
-    "AMZN": 2805252391527,
-    "GOOG": 3443057609985,
-    "META": 1688704084075,
-    "MSFT": 3541403694218,
-    "NVDA": 3135729434738,
-    "TSLA": 1441570871157
+    "AAPL": 4921323345602,
+    "AMZN": 2729127970451,
+    "GOOG": 3255451049926,
+    "META": 1757006931486,
+    "MSFT": 3266857272565,
+    "NVDA": 3060719970703,
+    "TSLA": 1380184545081
   },
   "today": {
     "ryder_cup": "Europe won in 2025",
-    "sp500": "7,257",
-    "gold": "$3,781",
-    "oil": "$82.30",
-    "bitcoin": "$47,524",
-    "aapl": "$354.05",
-    "spcx": "$135.13",
-    "ant": "$116.80",
-    "nvda": "$129.86",
+    "sp500": "7,066",
+    "gold": "$3,744",
+    "oil": "$77.20",
+    "bitcoin": "$47,719",
+    "aapl": "$338.65",
+    "spcx": "$144.76",
+    "ant": "$121.64",
+    "nvda": "$127.53",
     "mag7": "AAPL > MSFT > GOOG > NVDA > AMZN > META > TSLA",
     "fed_rate": "4.00% (range 3.75-4.00%)",
     "mlb_opening": "Scheduled Wed 3/24/2027 (labor deal expires 12/1/2026)",
     "scotus": "No vacancy now; Thomas is 78, Alito 76"
   },
   "prices_refresh": {
-    "attempted_at": "2026-12-09T06:00+00:00",
+    "attempted_at": "2026-12-12T11:21+00:00",
     "status": "complete",
     "updated": 15,
     "expected": 15,
     "retained": [],
     "missing": [],
-    "unknown_age": []
+    "unknown_age": [],
+    "schedule": "daily"
   },
   "projection_fallback": {
     "tiebreak": null,
@@ -2121,7 +2139,7 @@
           {
             "id": "sp500",
             "state": "full",
-            "expected": 3.0,
+            "expected": 5.0,
             "source": "todays_value"
           },
           {
@@ -2145,7 +2163,7 @@
           {
             "id": "aapl",
             "state": "full",
-            "expected": 5.0,
+            "expected": 3.0,
             "source": "todays_value"
           },
           {
@@ -2193,11 +2211,11 @@
         ]
       },
       {
-        "player": "tony",
+        "player": "bob",
         "actual": 0,
-        "expected_remaining": 21.5,
-        "projected_total": 21.5,
-        "projected_rounded": 22,
+        "expected_remaining": 23.5,
+        "projected_total": 23.5,
+        "projected_rounded": 24,
         "rank": 2,
         "questions": [
           {
@@ -2259,25 +2277,25 @@
           {
             "id": "sp500",
             "state": "full",
-            "expected": 0.0,
+            "expected": 1.0,
             "source": "todays_value"
           },
           {
             "id": "gold",
             "state": "full",
-            "expected": 1.0,
+            "expected": 0.0,
             "source": "todays_value"
           },
           {
             "id": "oil",
             "state": "full",
-            "expected": 0.0,
+            "expected": 3.0,
             "source": "todays_value"
           },
           {
             "id": "bitcoin",
             "state": "full",
-            "expected": 0.0,
+            "expected": 1.0,
             "source": "todays_value"
           },
           {
@@ -2289,25 +2307,25 @@
           {
             "id": "spcx",
             "state": "full",
-            "expected": 5.0,
+            "expected": 1.0,
             "source": "todays_value"
           },
           {
             "id": "ant",
             "state": "full",
-            "expected": 3.0,
+            "expected": 5.0,
             "source": "todays_value"
           },
           {
             "id": "nvda",
             "state": "full",
-            "expected": 0.0,
+            "expected": 1.0,
             "source": "todays_value"
           },
           {
             "id": "mag7",
             "state": "full",
-            "expected": 3.0,
+            "expected": 5.0,
             "source": "todays_value"
           },
           {
@@ -2319,7 +2337,7 @@
           {
             "id": "mlb_opening",
             "state": "full",
-            "expected": 3.0,
+            "expected": 0.0,
             "source": "todays_value"
           },
           {
@@ -2331,7 +2349,7 @@
         ]
       },
       {
-        "player": "bob",
+        "player": "jack",
         "actual": 0,
         "expected_remaining": 20.5,
         "projected_total": 20.5,
@@ -2397,7 +2415,7 @@
           {
             "id": "sp500",
             "state": "full",
-            "expected": 1.0,
+            "expected": 0.0,
             "source": "todays_value"
           },
           {
@@ -2409,37 +2427,37 @@
           {
             "id": "oil",
             "state": "full",
-            "expected": 5.0,
+            "expected": 0.0,
             "source": "todays_value"
           },
           {
             "id": "bitcoin",
             "state": "full",
-            "expected": 1.0,
+            "expected": 0.0,
             "source": "todays_value"
           },
           {
             "id": "aapl",
             "state": "full",
-            "expected": 0.0,
+            "expected": 5.0,
             "source": "todays_value"
           },
           {
             "id": "spcx",
             "state": "full",
-            "expected": 0.0,
+            "expected": 3.0,
             "source": "todays_value"
           },
           {
             "id": "ant",
             "state": "full",
-            "expected": 1.0,
+            "expected": 3.0,
             "source": "todays_value"
           },
           {
             "id": "nvda",
             "state": "full",
-            "expected": 1.0,
+            "expected": 0.0,
             "source": "todays_value"
           },
           {
@@ -2451,7 +2469,7 @@
           {
             "id": "fed_rate",
             "state": "full",
-            "expected": 3.0,
+            "expected": 1.0,
             "source": "todays_value"
           },
           {
@@ -2471,10 +2489,10 @@
       {
         "player": "max",
         "actual": 0,
-        "expected_remaining": 20.5,
-        "projected_total": 20.5,
-        "projected_rounded": 21,
-        "rank": 3,
+        "expected_remaining": 18.5,
+        "projected_total": 18.5,
+        "projected_rounded": 19,
+        "rank": 4,
         "questions": [
           {
             "id": "cfp",
@@ -2535,7 +2553,7 @@
           {
             "id": "sp500",
             "state": "full",
-            "expected": 5.0,
+            "expected": 3.0,
             "source": "todays_value"
           },
           {
@@ -2607,12 +2625,12 @@
         ]
       },
       {
-        "player": "jack",
+        "player": "tony",
         "actual": 0,
-        "expected_remaining": 16.5,
-        "projected_total": 16.5,
-        "projected_rounded": 17,
-        "rank": 5,
+        "expected_remaining": 18.5,
+        "projected_total": 18.5,
+        "projected_rounded": 19,
+        "rank": 4,
         "questions": [
           {
             "id": "cfp",
@@ -2679,7 +2697,7 @@
           {
             "id": "gold",
             "state": "full",
-            "expected": 0.0,
+            "expected": 1.0,
             "source": "todays_value"
           },
           {
@@ -2697,19 +2715,19 @@
           {
             "id": "aapl",
             "state": "full",
-            "expected": 1.0,
+            "expected": 0.0,
             "source": "todays_value"
           },
           {
             "id": "spcx",
             "state": "full",
-            "expected": 1.0,
+            "expected": 5.0,
             "source": "todays_value"
           },
           {
             "id": "ant",
             "state": "full",
-            "expected": 5.0,
+            "expected": 0.0,
             "source": "todays_value"
           },
           {
@@ -2721,19 +2739,19 @@
           {
             "id": "mag7",
             "state": "full",
-            "expected": 5.0,
+            "expected": 3.0,
             "source": "todays_value"
           },
           {
             "id": "fed_rate",
             "state": "full",
-            "expected": 1.0,
+            "expected": 3.0,
             "source": "todays_value"
           },
           {
             "id": "mlb_opening",
             "state": "full",
-            "expected": 0.0,
+            "expected": 3.0,
             "source": "todays_value"
           },
           {
@@ -2745,7 +2763,7 @@
         ]
       },
       {
-        "player": "mike",
+        "player": "pablo",
         "actual": 0,
         "expected_remaining": 15.5,
         "projected_total": 15.5,
@@ -2817,13 +2835,13 @@
           {
             "id": "gold",
             "state": "full",
-            "expected": 3.0,
+            "expected": 0.0,
             "source": "todays_value"
           },
           {
             "id": "oil",
             "state": "full",
-            "expected": 3.0,
+            "expected": 1.0,
             "source": "todays_value"
           },
           {
@@ -2841,7 +2859,145 @@
           {
             "id": "spcx",
             "state": "full",
+            "expected": 1.0,
+            "source": "todays_value"
+          },
+          {
+            "id": "ant",
+            "state": "full",
+            "expected": 0.0,
+            "source": "todays_value"
+          },
+          {
+            "id": "nvda",
+            "state": "full",
+            "expected": 0.0,
+            "source": "todays_value"
+          },
+          {
+            "id": "mag7",
+            "state": "full",
+            "expected": 5.0,
+            "source": "todays_value"
+          },
+          {
+            "id": "fed_rate",
+            "state": "full",
+            "expected": 5.0,
+            "source": "todays_value"
+          },
+          {
+            "id": "mlb_opening",
+            "state": "full",
+            "expected": 0.0,
+            "source": "todays_value"
+          },
+          {
+            "id": "scotus",
+            "state": "full",
             "expected": 3.0,
+            "source": "todays_value"
+          }
+        ]
+      },
+      {
+        "player": "mike",
+        "actual": 0,
+        "expected_remaining": 14.5,
+        "projected_total": 14.5,
+        "projected_rounded": 15,
+        "rank": 7,
+        "questions": [
+          {
+            "id": "cfp",
+            "state": "unavailable",
+            "source": "no_odds"
+          },
+          {
+            "id": "super_bowl",
+            "state": "unavailable",
+            "source": "no_odds"
+          },
+          {
+            "id": "sb_coin_flip",
+            "state": "full",
+            "expected": 0.5,
+            "source": "fixed_odds"
+          },
+          {
+            "id": "march_madness",
+            "state": "unavailable",
+            "source": "no_odds"
+          },
+          {
+            "id": "masters",
+            "state": "unavailable",
+            "source": "no_odds"
+          },
+          {
+            "id": "ucl",
+            "state": "unavailable",
+            "source": "no_odds"
+          },
+          {
+            "id": "stanley_cup",
+            "state": "unavailable",
+            "source": "no_odds"
+          },
+          {
+            "id": "nba",
+            "state": "unavailable",
+            "source": "no_odds"
+          },
+          {
+            "id": "wimbledon",
+            "state": "unavailable",
+            "source": "no_odds"
+          },
+          {
+            "id": "ryder_cup",
+            "state": "unavailable",
+            "source": "no_odds"
+          },
+          {
+            "id": "world_series",
+            "state": "unavailable",
+            "source": "no_odds"
+          },
+          {
+            "id": "sp500",
+            "state": "full",
+            "expected": 0.0,
+            "source": "todays_value"
+          },
+          {
+            "id": "gold",
+            "state": "full",
+            "expected": 3.0,
+            "source": "todays_value"
+          },
+          {
+            "id": "oil",
+            "state": "full",
+            "expected": 5.0,
+            "source": "todays_value"
+          },
+          {
+            "id": "bitcoin",
+            "state": "full",
+            "expected": 0.0,
+            "source": "todays_value"
+          },
+          {
+            "id": "aapl",
+            "state": "full",
+            "expected": 0.0,
+            "source": "todays_value"
+          },
+          {
+            "id": "spcx",
+            "state": "full",
+            "expected": 0.0,
             "source": "todays_value"
           },
           {
@@ -2885,10 +3041,10 @@
       {
         "player": "carlos",
         "actual": 0,
-        "expected_remaining": 14.5,
-        "projected_total": 14.5,
-        "projected_rounded": 15,
-        "rank": 7,
+        "expected_remaining": 13.5,
+        "projected_total": 13.5,
+        "projected_rounded": 14,
+        "rank": 8,
         "questions": [
           {
             "id": "cfp",
@@ -2972,149 +3128,11 @@
           },
           {
             "id": "aapl",
-            "state": "full",
-            "expected": 3.0,
-            "source": "todays_value"
-          },
-          {
-            "id": "spcx",
-            "state": "full",
-            "expected": 0.0,
-            "source": "todays_value"
-          },
-          {
-            "id": "ant",
-            "state": "full",
-            "expected": 0.0,
-            "source": "todays_value"
-          },
-          {
-            "id": "nvda",
-            "state": "full",
-            "expected": 0.0,
-            "source": "todays_value"
-          },
-          {
-            "id": "mag7",
-            "state": "full",
-            "expected": 5.0,
-            "source": "todays_value"
-          },
-          {
-            "id": "fed_rate",
-            "state": "full",
-            "expected": 0.0,
-            "source": "todays_value"
-          },
-          {
-            "id": "mlb_opening",
-            "state": "full",
-            "expected": 0.0,
-            "source": "todays_value"
-          },
-          {
-            "id": "scotus",
-            "state": "full",
-            "expected": 3.0,
-            "source": "todays_value"
-          }
-        ]
-      },
-      {
-        "player": "pablo",
-        "actual": 0,
-        "expected_remaining": 14.5,
-        "projected_total": 14.5,
-        "projected_rounded": 15,
-        "rank": 7,
-        "questions": [
-          {
-            "id": "cfp",
-            "state": "unavailable",
-            "source": "no_odds"
-          },
-          {
-            "id": "super_bowl",
-            "state": "unavailable",
-            "source": "no_odds"
-          },
-          {
-            "id": "sb_coin_flip",
-            "state": "full",
-            "expected": 0.5,
-            "source": "fixed_odds"
-          },
-          {
-            "id": "march_madness",
-            "state": "unavailable",
-            "source": "no_odds"
-          },
-          {
-            "id": "masters",
-            "state": "unavailable",
-            "source": "no_odds"
-          },
-          {
-            "id": "ucl",
-            "state": "unavailable",
-            "source": "no_odds"
-          },
-          {
-            "id": "stanley_cup",
-            "state": "unavailable",
-            "source": "no_odds"
-          },
-          {
-            "id": "nba",
-            "state": "unavailable",
-            "source": "no_odds"
-          },
-          {
-            "id": "wimbledon",
-            "state": "unavailable",
-            "source": "no_odds"
-          },
-          {
-            "id": "ryder_cup",
-            "state": "unavailable",
-            "source": "no_odds"
-          },
-          {
-            "id": "world_series",
-            "state": "unavailable",
-            "source": "no_odds"
-          },
-          {
-            "id": "sp500",
-            "state": "full",
-            "expected": 0.0,
-            "source": "todays_value"
-          },
-          {
-            "id": "gold",
-            "state": "full",
-            "expected": 0.0,
-            "source": "todays_value"
-          },
-          {
-            "id": "oil",
             "state": "full",
             "expected": 1.0,
             "source": "todays_value"
           },
           {
-            "id": "bitcoin",
-            "state": "full",
-            "expected": 0.0,
-            "source": "todays_value"
-          },
-          {
-            "id": "aapl",
-            "state": "full",
-            "expected": 0.0,
-            "source": "todays_value"
-          },
-          {
             "id": "spcx",
             "state": "full",
             "expected": 0.0,
@@ -3123,7 +3141,7 @@
           {
             "id": "ant",
             "state": "full",
-            "expected": 0.0,
+            "expected": 1.0,
             "source": "todays_value"
           },
           {
@@ -3141,7 +3159,7 @@
           {
             "id": "fed_rate",
             "state": "full",
-            "expected": 5.0,
+            "expected": 0.0,
             "source": "todays_value"
           },
           {

@@ -83,13 +83,13 @@ Variables are under **Settings → Secrets and variables → Actions → Variabl
 
 ## Monitor submissions
 
-Use metadata only; never read answer values before the reveal.
+Use metadata only; never read answer values before the reveal. The query returns each contestant’s count of saved picks and nothing else; `worker/test/hidden-answer-privacy.spec.ts` runs it exactly as written here.
 
 ```sh
 npx wrangler d1 execute gentlemens-lunch-production --env production --remote --command \
-  "SELECT participant_id, count(*) AS answered FROM effective_predictions e
+  "SELECT e.participant_id, count(*) AS answered FROM effective_predictions e
    JOIN prediction_versions v ON v.id = e.current_version_id
-   WHERE e.competition_id = 'GL27' AND v.action_kind != 'withdraw' GROUP BY participant_id;"
+   WHERE e.competition_id = 'GL27' AND v.action_kind != 'withdraw' GROUP BY e.participant_id;"
 ```
 
 Check delivery status in the Resend dashboard (accepted/delivered/bounced) without opening message bodies. A contestant without a working link cannot submit, so a lost or exposed link is a priority: handle it by [reissue](#reissue-a-lost-or-disclosed-invitation), which needs migration `0006` in production.
@@ -464,7 +464,7 @@ Raw probabilities have no display code; `publish_raw` alone shows nothing.
 
 ### Publishing and recovery
 
-The [Pages workflow](../.github/workflows/refresh-and-deploy.yml) has three jobs with separate permissions. `build` (read-only, no persisted Git credentials) installs the pinned [requirements](../requirements.txt), fetches prices on scheduled and manual runs, builds, runs [`release-checks.sh`](../scripts/release-checks.sh) and the live rule-drift comparison, and uploads the Pages artifact. `commit` (contents write, scheduled and manual runs only) copies the checked data files and pushes the bot commit. `deploy` (Pages and identity token) runs only after both succeed or the commit is skipped. A failed check stops the release before any commit or deployment.
+The [Pages workflow](../.github/workflows/refresh-and-deploy.yml) has three jobs with separate permissions. `build` (read-only, no persisted Git credentials) installs the pinned [requirements](../requirements.txt), fetches prices on scheduled and manual runs, builds, runs [`release-checks.sh`](../scripts/release-checks.sh) and the live rule-drift comparison, and uploads the Pages artifact. `commit` (contents write, scheduled and manual runs only) copies the checked data files and pushes the bot commit. `deploy` (Pages and identity token) runs only after both succeed or the commit is skipped. A failed check stops the release before any commit or deployment. What each part installs, and how to upgrade and review it: [dependencies and security review](dependencies.md).
 
 | Event | Effect |
 | --- | --- |

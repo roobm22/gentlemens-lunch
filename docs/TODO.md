@@ -30,6 +30,8 @@ Reviewed against `4fb42b6` on November 28, 2026. Each item distinguishes source 
 
 **Decision.** Maintainers identify the authoritative evidence and who may approve an amendment. Until then, retain the published Lunch ruling and label the cross-project reconciliation incomplete.
 
+**Status (December 9, 2026).** A revision-anchored GL26 baseline (208 awards, eight totals and ranks, and the title) and its release-check test were approved by Robert on 2026-12-12 in PR #93 ([baseline notes](scoring-and-rules.md#frozen-award-baseline-approved-2026-12-12)). The Molina comparison is still open.
+
 ## P0 · Make scoring tests self-contained
 
 **Confirmed gap.** The existing script imports `openpyxl` and opens a private GL25 workbook before its seven portable checks. Its history test compares champions and winning points only for seasons with detailed inputs. [Tests](../scripts/tests/test_scoring.py) · [Python scorer](../scripts/glcore.py)

@@ -8,10 +8,12 @@ Start with the [operations runbook](operations-runbook.md): it is the authoritat
 | --- | --- |
 | [Operations runbook](operations-runbook.md) | Running a season: activation, invitations, submissions, refreshes, results, settlement, deploy, rollback, backup and recovery |
 | [Operations log](operations-log.md) | The dated record of every production change and maintainer decision |
-| [Scoring and rules](scoring-and-rules.md) | How picks score, units and aliases, the GL26 tie ruling, historical coverage, the public scoring checks |
+| [Scoring and rules](scoring-and-rules.md) | How picks score, units and aliases, the tie rules, the frozen GL26 baseline, historical coverage, the public scoring checks |
 | [Open rule interpretations](open-rule-interpretations.md) | GL27 settlement wording waiting for Robert’s ruling (read by `propose_results.py`) |
 | [Candidate and certified results](candidate-results.md) | How a result is proposed, reviewed and certified by Robert |
 | [Data sources](data-sources.md) | Where prices, odds and results come from, freshness, market mapping |
+| [Input data contract](data-contract.md) | What `validate_inputs.py` checks in the season and history files before every release |
+| [Dependencies](dependencies.md) | Installed dependencies, upgrades and the security review |
 | [Expected points](expected-points.md) | How projected standings are estimated |
 | [Publication and reveal](publication-and-reveal.md) | Keeping picks private until the commissioner authorizes the reveal |
 | [Backup and snapshots](backup-and-snapshots.md) | Monthly backups, weekly snapshots and what each archive holds |
