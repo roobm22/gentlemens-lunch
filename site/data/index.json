@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T09:00+00:00",
+  "generated_at": "2026-12-12T21:14+00:00",
   "active": "GL27",
   "seasons": [
     {
@@ -113,7 +113,12 @@
         "bob"
       ],
       "points": 45,
-      "note": "Tied with Pablo at 45; Bob kept the title as defending champion (Commissioner's ruling 2026-11-28). Max 44."
+      "note": "Tied with Pablo at 45; Bob kept the title as defending champion (Commissioner's ruling 2026-11-28). Max 44.",
+      "tied_with": [
+        "pablo"
+      ],
+      "jacket_rule": "defending_champion",
+      "pot_split": false
     },
     {
       "season": "GL25",
@@ -270,7 +275,7 @@
       {
         "name": "Bitcoin",
         "group": "Markets",
-        "settles": "The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening."
+        "settles": "The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening. If MarketWatch's daily close is unavailable or isn't taken at 4:00 pm ET, the Coinbase BTC-USD price at 4:00 pm ET governs (the close of the 3:59 pm one-minute candle) (Robert, 2026-12-12)."
       },
       {
         "name": "Apple (AAPL)",
