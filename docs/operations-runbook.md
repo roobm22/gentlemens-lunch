@@ -278,7 +278,7 @@ Commands run from `worker/` on the operator’s computer.
 
 4. **Release the Worker** from the merged commit following [Release the Worker](#release-the-worker) (approval required), recording the rollback target first.
 
-5. **Resume** with `SUBMISSIONS_PAUSED=false`. The first participant write after the release can be confirmed without reading values: `SELECT identity_assurance, count(*) FROM prediction_versions WHERE created_at > '<release time>' GROUP BY 1;` should show only `invitation_link`.
+5. **Resume** with `SUBMISSIONS_PAUSED=false`. The first participant write after the release can be confirmed without reading values: `SELECT identity_assurance, count(*) FROM prediction_versions WHERE created_at > '<release time>' AND created_by_role = 'participant' GROUP BY 1;` should show only `invitation_link` (operator manual entries keep `verified_operator` and are excluded).
 
 6. **Log it.** Record the approval, the bookmark, the before and after counts, the Worker version ID, tag and rollback ID in the [operations log](operations-log.md).
 
