@@ -1,0 +1,81 @@
+name: Email updates
+
+# Season update emails (scripts/email_updates.py, docs/email-updates.md). Morning run: if an update
+# is due, email a preview to Robert and Jack and record it in updates/<season>/. Evening run: send
+# that exact preview to the family, unless an open issue carries the hold-update label, the season's
+# schedule isn't confirmed in updates/<season>/config.json, or EMAIL_UPDATES_SEND isn't "true".
+# Off until a maintainer sets the repository variable EMAIL_UPDATES_PREVIEW to "true".
+
+on:
+  schedule:
+    - cron: "0 13 * * *"   # preview, morning in the US
+    - cron: "0 23 * * *"   # send, evening in the US
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: "preview or send"
+        type: choice
+        options: [preview, send]
+        default: preview
+      date:
+        description: "Run as of this date (YYYY-MM-DD); blank for today"
+        required: false
+      dry_run:
+        description: "Print only: no email, no record"
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: email-updates
+  cancel-in-progress: false
+
+jobs:
+  updates:
+    name: Preview or send a season update
+    if: vars.EMAIL_UPDATES_PREVIEW == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      issues: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install the Claude API client (commentary only)
+        run: python3 -m pip install --quiet "anthropic>=1,<2"
+      - name: Preview or send
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PHASE: ${{ github.event_name == 'workflow_dispatch' && inputs.phase || (github.event.schedule == '0 13 * * *' && 'preview' || 'send') }}
+          RUN_DATE: ${{ inputs.date }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          MANUAL_RUN: ${{ github.event_name == 'workflow_dispatch' }}
+          EMAIL_UPDATES_SEND: ${{ vars.EMAIL_UPDATES_SEND == 'true' }}
+          EMAIL_RESEND_API_KEY: ${{ secrets.EMAIL_RESEND_API_KEY }}
+          EMAIL_RECIPIENTS: ${{ secrets.EMAIL_RECIPIENTS }}
+          EMAIL_PREVIEW_TO: ${{ secrets.EMAIL_PREVIEW_TO }}
+          EMAIL_REPLY_TO: ${{ secrets.EMAIL_REPLY_TO }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          args=(run "$PHASE")
+          [ -n "$RUN_DATE" ] && args+=(--date "$RUN_DATE")
+          [ "$DRY_RUN" = "true" ] && args+=(--dry-run)
+          python3 scripts/email_updates.py "${args[@]}"
+      - name: Record what was previewed or sent
+        run: |
+          git add updates
+          git diff --cached --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Record the season update email ($PHASE)"
+          for attempt in 1 2 3; do
+            git pull --rebase --quiet origin main && git push --quiet origin HEAD:main && exit 0
+            sleep 10
+          done
+          exit 1
+        env:
+          PHASE: ${{ github.event_name == 'workflow_dispatch' && inputs.phase || (github.event.schedule == '0 13 * * *' && 'preview' || 'send') }}

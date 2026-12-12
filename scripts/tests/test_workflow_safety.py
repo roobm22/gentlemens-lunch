@@ -17,7 +17,8 @@ from pathlib import Path
 
 WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
 MAIN = "github.ref == 'refs/heads/main'"
-GATES = {"PHASE6_HOURLY_PRICES", "PHASE6_SPORTS_RESULTS", "PHASE6_RESULT_PROPOSALS", "PHASE6_MONITORING"}
+GATES = {"PHASE6_HOURLY_PRICES", "PHASE6_SPORTS_RESULTS", "PHASE6_RESULT_PROPOSALS", "PHASE6_MONITORING",
+         "EMAIL_UPDATES_PREVIEW", "EMAIL_UPDATES_SEND"}
 # Every write permission in the repository. Adding one is a decision, made by editing this list.
 WRITES = {
     ("refresh-and-deploy.yml", "commit"): {"contents"},
@@ -26,9 +27,13 @@ WRITES = {
     ("weekly-standings-snapshot.yml", "weekly-snapshot"): {"contents"},
     ("propose-results.yml", "propose"): {"contents", "pull-requests"},
     ("ops-status.yml", "report"): {"issues"},
+    ("email-updates.yml", "updates"): {"contents"},  # records sent emails in updates/ (Robert, 2026-12-12)
 }
 WRITING_STEP = re.compile(r"git push|actions/deploy-pages|propose_results\.py|--publish")
 SECRETS = {"CFBD_API_KEY", "BALLDONTLIE_API_KEY", "FOOTBALL_DATA_API_KEY"}
+# The update emails: a sending key, the address lists (never in the repository) and the commentary key.
+EMAIL_SECRETS = {"EMAIL_RESEND_API_KEY", "EMAIL_RECIPIENTS", "EMAIL_PREVIEW_TO", "EMAIL_REPLY_TO",
+                 "ANTHROPIC_API_KEY"}
 
 
 def parse(path: Path) -> dict:
@@ -120,7 +125,8 @@ class TestWorkflowSafety(unittest.TestCase):
     def test_secrets_stay_in_the_one_result_check_step(self):
         for name, text in self.text.items():
             named = set(re.findall(r"secrets\.(\w+)", text))
-            self.assertEqual(named, SECRETS if name == "refresh-and-deploy.yml" else set(), name)
+            expected = {"refresh-and-deploy.yml": SECRETS, "email-updates.yml": EMAIL_SECRETS}.get(name, set())
+            self.assertEqual(named, expected, name)
             self.assertNotIn("CLOUDFLARE", text, name)
 
     def test_no_market_probability_provider_and_no_result_write(self):

@@ -277,6 +277,10 @@ Before dispatch, record the following privately, outside Git and generated files
 
 Send once through the authorized Resend client, such as the existing `sendResendInvitation({ apiKey, payload, idempotencyKey })`. Record the returned provider ID as the receipt. Once a receipt is recorded, the announcement is sent; do not retry it. If the outcome is ambiguous, such as a timeout, network failure or server error without a receipt, reconcile privately in the Resend dashboard before any other action. Retry only if Resend shows no accepted email, within Resend’s 24-hour deduplication window, using the recorded payload bytes and the same key. Use the 22-hour margin from the recorded attempt time, as for invitations. After that margin, the key may no longer prevent a duplicate. Do not retry blindly; confirm in Resend that no request was accepted or remains in flight, and resolve the case with the maintainer before any new approval. [Resend send API](https://resend.com/docs/api-reference/emails/send-email) · [Idempotency keys](https://resend.com/docs/dashboard/emails/idempotency-keys)
 
+## Season update emails
+
+The monthly and stretch emails to the players run from `.github/workflows/email-updates.yml`, off until `EMAIL_UPDATES_PREVIEW` is `true`. Robert and Jack get a preview each morning an email is due; it goes to the family that evening unless someone opens a `hold-update` issue. Setup, settings and how to turn it off: [Season update emails](email-updates.md). The yearly order of operations: [Season cycle](season-cycle.md).
+
 ## Market data refresh
 
 [Workflow](../.github/workflows/refresh-and-deploy.yml) · [Sources, freshness and file format](data-sources.md)

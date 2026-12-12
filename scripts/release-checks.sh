@@ -64,6 +64,9 @@ for suite in certification propose_results ops_status workflow_safety; do
   python3 -m unittest discover -s scripts/tests -p "test_${suite}.py"
 done
 
+echo "== Season update emails: schedule, content, commentary guard, send gates (offline)"
+python3 -m unittest discover -s scripts/tests -p "test_email_updates.py"
+
 echo "== Phase 6 end to end: one synthetic season through the whole chain"
 python3 -m unittest discover -s scripts/tests -p "test_phase6_integration.py"
 
