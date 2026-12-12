@@ -114,7 +114,14 @@ class TestHistoricalWebsiteIntegration(unittest.TestCase):
             [(["carlos"], None)],
         )
         self.assertFalse((site_data / "GL16.json").exists())
-        self.assertEqual(idx["history"], [h for h in history if h["season"] != "GL16"])
+        # The index may add display-only tie fields; the official record itself must match.
+        display_only = ("tied_with", "retained")
+        self.assertEqual(
+            [{k: v for k, v in h.items() if k not in display_only} for h in idx["history"]],
+            [h for h in history if h["season"] != "GL16"],
+        )
+        ties = {h["season"]: (h["tied_with"], h["retained"]) for h in idx["history"] if "tied_with" in h}
+        self.assertEqual(ties, {"GL26": (["pablo"], True)})  # Bob kept the jacket (Robert, 2026-12-12)
 
         for h in idx["history"]:
             sid = h["season"]
