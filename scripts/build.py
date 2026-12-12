@@ -420,6 +420,11 @@ def main():
                 c["detail"] = {}  # no per-contestant scoring detail before publication
         if registry:
             add_events(registry, sid, scored)
+            if season.get("status") != "final":
+                # The fed funds "today" value follows the latest federalreserve.gov check.
+                refs = observations.rate_references(registry, raw_season, scored["prices"])
+                for cats in (raw_season["categories"], season["categories"], scored["categories"]):
+                    observations.apply_rate_references(cats, refs)
         if reveal["eligible"]:
             add_pick_labels(sid, scored)
         snapshot = SITE_DATA / f"prices-{sid}.json"

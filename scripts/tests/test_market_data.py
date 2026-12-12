@@ -366,6 +366,18 @@ class TestFedFunds(Case):
         self.assertEqual([f["symbol"] for f in self.flags(out, "reference_disagreement")], ["rate"])
         self.assertEqual(self.season["categories"][-1]["reference"], 4.0)
 
+    def test_the_displayed_reference_follows_the_check(self):
+        out = self.refresh(fed=Quote(4.25))
+        refs = observations.rate_references(self.reg, self.season, out)
+        cid = self.season["categories"][-1]["id"]
+        self.assertEqual(refs[cid]["reference"], 4.25)
+        self.assertTrue(refs[cid]["reference_text"].startswith("4.25%"))
+        cats = [dict(c) for c in self.season["categories"]]
+        observations.apply_rate_references(cats, refs)
+        self.assertEqual(cats[-1]["reference"], 4.25)
+        self.assertEqual(self.season["categories"][-1]["reference"], 4.0)  # season.json untouched
+        self.assertEqual(observations.rate_references(self.reg, self.season, {}), {})  # no check: fallback
+
     def test_checked_daily_and_again_around_a_decision(self):
         dates = ["2027-03-17"]
         at = lambda text: dt.datetime.fromisoformat(text + "-04:00")

@@ -398,8 +398,8 @@ def detect_flags(registry: dict, season: dict, previous: dict, merged: dict, wan
             reference = cat.get("reference")
             if check and isinstance(reference, (int, float)) and abs(check["value"] - reference) > 1e-9:
                 raise_flag("reference_disagreement", "rate_checks", iid,
-                           f"{check['provider']} shows {check['value']:g}; season.json reference is {reference:g}. "
-                           "The reference and the result stay manual.")
+                           f"{check['provider']} shows {check['value']:g}; season.json's fallback reference is "
+                           f"{reference:g}. The site shows the Fed's value; the result stays manual.")
 
     # Carry flags forward: a move stays visible for a day, and a check that could not run keeps its flag.
     now_wanted = set(wanted)
