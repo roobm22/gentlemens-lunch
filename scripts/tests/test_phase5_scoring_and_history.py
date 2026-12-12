@@ -542,19 +542,26 @@ class TestD1ScoringBridgeAndPhase4Integration(unittest.TestCase):
             # A native (non-historical) season needs a recorded reveal authorization.
             synth_cfg = copy.deepcopy(gl27_season)
             synth_cfg["id"] = "SYNTH-GL27"
+            # The synthetic D1 is seeded from GL27's current season text, so the real GL27
+            # Ryder Cup amendment explains no drift here. Copied under SYNTH-GL27 it is not
+            # grandfathered and fails the impact and after-close rules, which would mask the
+            # alias drift below. The synthetic season starts with an empty change record.
+            synth_cfg["rule_amendments"] = []
             synth_cfg["picks_close"] = pub_export["competition"]["picks_close"]
             synth_cfg["reveal_authorization"] = {
                 "approved_by": "Synthetic Commissioner",
                 "approved_at": "2026-12-05T06:00:00.000Z",
             }
             # Aliases are rule-bearing: a reviewed season config without them is drift.
-            with self.assertRaisesRegex(pal.IntegrityError, r"ucl\.aliases"):
+            with self.assertRaisesRegex(pal.IntegrityError, r"ucl\.aliases") as drift:
                 bridge.run_bridge(
                     pub_export,
                     season_config=synth_cfg,
                     as_of=dt.datetime(2027, 12, 24, 0, 0, tzinfo=dt.timezone.utc),
                     root=REPO_ROOT,
                 )
+            # The failure must be the alias drift itself, not an invalid change record.
+            self.assertNotIn("rule_amendments", str(drift.exception))
             next(c for c in synth_cfg["categories"] if c["id"] == "ucl")["aliases"] = ucl_aliases
             bridged = bridge.run_bridge(
                 pub_export,
