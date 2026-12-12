@@ -262,6 +262,8 @@ table { width: 100%; border-collapse: collapse; }
 .hof li { padding: 10px 0; border-top: 1px solid var(--line); list-style: none; }
 .hof { padding: 0; margin: 0; }
 .hof li:first-child { border-top: 0; }
+.story p { margin: 0 0 12px; line-height: 1.55; }
+.story p:last-child { margin-bottom: 0; }
 .rules dt { font-weight: 700; margin-top: 12px; }
 .rules dd { margin: 4px 0 0; color: var(--ink); }
 .rules table td, .rules table th { padding: 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
