@@ -41,9 +41,9 @@ export interface AuthenticatedActor {
 /**
  * Branded participant identity for public prediction writes. Since 2026-12-04 the
  * HTTP layer builds it only after resolving the contestant's own private
- * invitation token (`api.ts`), never from a name the caller typed. The stored
- * `identityAssurance` stays `"self_selected"` because widening the D1 CHECK
- * constraint needs a schema migration (follow-up: an `invitation_link` value).
+ * invitation token (`api.ts`), never from a name the caller typed, and records
+ * `identityAssurance = "invitation_link"` (migration 0008, issue #63). Rows written
+ * earlier keep `"self_selected"`. The type keeps its historical name.
  * Possession of the link is not an independently verified identity, so the actor
  * still marks `isAuthenticated: false` and can NEVER be used for private reads,
  * submission history, or administrative actions.
@@ -54,7 +54,7 @@ export interface SelfSelectedParticipantActor {
   readonly role: "participant";
   readonly competitionId: string;
   readonly authMode: "trust_self_selected";
-  readonly identityAssurance: "self_selected";
+  readonly identityAssurance: "invitation_link";
   readonly isAuthenticated: false;
 }
 
@@ -89,7 +89,7 @@ export function createSelfSelectedParticipantActor(
     role: "participant" as const,
     competitionId,
     authMode: "trust_self_selected" as const,
-    identityAssurance: "self_selected" as const,
+    identityAssurance: "invitation_link" as const,
     isAuthenticated: false as const,
   });
 }
