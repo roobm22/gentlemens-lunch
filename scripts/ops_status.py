@@ -47,6 +47,7 @@ WORKFLOWS = {
     "weekly-standings-snapshot.yml": "Weekly snapshot",
     "worker-ci.yml": "Build and tests",
     "propose-results.yml": "Result proposals",
+    "email-updates.yml": "Season update emails",
 }
 FAILED = ("failure", "timed_out", "startup_failure", "action_required")
 FILE_LIMIT = 5_000_000      # the publication check's private-data scan skips larger files

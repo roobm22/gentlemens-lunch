@@ -68,6 +68,9 @@ echo "== Rule amendment change records and intake freeze (offline)"
 python3 scripts/rule_config.py --check
 python3 -m unittest discover -s scripts/tests -p "test_rule_amendments.py"
 
+echo "== Season update emails: schedule, content, commentary guard, send gates (offline)"
+python3 -m unittest discover -s scripts/tests -p "test_email_updates.py"
+
 echo "== Phase 6 end to end: one synthetic season through the whole chain"
 python3 -m unittest discover -s scripts/tests -p "test_phase6_integration.py"
 

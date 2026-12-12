@@ -7,6 +7,8 @@ Start with the [operations runbook](operations-runbook.md): it is the authoritat
 | Document | Read it for |
 | --- | --- |
 | [Operations runbook](operations-runbook.md) | Running a season: activation, invitations, submissions, refreshes, results, settlement, deploy, rollback, backup and recovery |
+| [Season cycle](season-cycle.md) | The yearly checklist: close the books, open the next season, confirm the email schedule |
+| [Season update emails](email-updates.md) | The automatic monthly and stretch emails: schedule, preview and hold, settings |
 | [Operations log](operations-log.md) | The dated record of every production change and maintainer decision |
 | [Scoring and rules](scoring-and-rules.md) | How picks score, units and aliases, the tie rules, the frozen GL26 baseline, historical coverage, the public scoring checks |
 | [Open rule interpretations](open-rule-interpretations.md) | GL27 settlement wording waiting for Robert’s ruling (read by `propose_results.py`) |

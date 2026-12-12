@@ -1,0 +1,8 @@
+{
+  "_note": "GL27 update-email schedule settings (docs/email-updates.md). Family sending starts only once `confirmed` records who confirmed the schedule and when.",
+  "lock_margin": 8,
+  "tight_margin": 3,
+  "skip": [],
+  "extra": [],
+  "confirmed": null
+}
