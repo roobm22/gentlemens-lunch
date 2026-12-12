@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-12T21:10+00:00",
+  "generated_at": "2026-12-12T21:14+00:00",
   "active": "GL27",
   "seasons": [
     {
@@ -275,7 +275,7 @@
       {
         "name": "Bitcoin",
         "group": "Markets",
-        "settles": "The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening."
+        "settles": "The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening. If MarketWatch's daily close is unavailable or isn't taken at 4:00 pm ET, the Coinbase BTC-USD price at 4:00 pm ET governs (the close of the 3:59 pm one-minute candle) (Robert, 2026-12-12)."
       },
       {
         "name": "Apple (AAPL)",
