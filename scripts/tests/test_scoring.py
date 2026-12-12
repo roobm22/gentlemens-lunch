@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import openpyxl
 
-from glcore import (ROOT, SEASONS, apply_tiebreak, defending_champion, load_json, score_category, same,
+from glcore import (ROOT, SEASONS, apply_tiebreak, defending_champion, first_places, load_json, score_category, same,
                     dense_tier_points)
 
 PLAYERS = ["robert", "carlos", "jack", "bob", "pablo", "max", "tony", "jose"]
@@ -131,6 +131,40 @@ def test_defending_champion_tiebreak():
     assert apply_tiebreak(season, zeros) == (zeros, ["pablo", "bob", "max"], None)
     # holder comes from history.json when season.json doesn't name one (GL25 champion = Bob)
     assert defending_champion({"year": 2026}) == "bob"
+
+
+def test_split_pot_jacket_tiebreak():
+    """Default rule from GL27 (Robert, 2026-12-12): tied leaders split the pot; the jacket goes to the
+    defending champion, else the most 5-point finishes, else a coin flip at the lunch."""
+    rows = [{"player": "pablo", "points": 45, "rank": 1}, {"player": "max", "points": 45, "rank": 1},
+            {"player": "jose", "points": 45, "rank": 1}, {"player": "bob", "points": 40, "rank": 4}]
+    season = {"year": 2027, "defending_champion": "jose"}
+    # defending champion in the tie keeps the jacket
+    out, champs, tb = apply_tiebreak(season, rows, {"pablo": 9, "max": 1, "jose": 0})
+    assert champs == ["jose"] and tb["rule"] == "defending_champion", tb
+    assert [(r["player"], r["rank"]) for r in out][:3] == [("jose", 1), ("pablo", 2), ("max", 2)], out
+    # no defending champion in the tie -> most first places
+    season = {"year": 2027, "defending_champion": "bob"}
+    out, champs, tb = apply_tiebreak(season, rows, {"pablo": 4, "max": 6, "jose": 5})
+    assert champs == ["max"] and tb["rule"] == "most_first_places" and tb["holder"] == "max", tb
+    assert tb["first_places"] == {"pablo": 4, "max": 6, "jose": 5} and tb["tied"] == ["pablo", "max", "jose"]
+    assert [(r["player"], r["rank"]) for r in out][:3] == [("max", 1), ("pablo", 2), ("jose", 2)], out
+    # first places tied too -> coin flip pending; those two stay tied at rank 1
+    out, champs, tb = apply_tiebreak(season, rows, {"pablo": 6, "max": 6, "jose": 5})
+    assert champs == ["pablo", "max"] and tb["rule"] == "coin_flip_pending" and tb["holder"] is None, tb
+    assert [(r["player"], r["rank"]) for r in out][:3] == [("pablo", 1), ("max", 1), ("jose", 2)], out
+    # the recorded coin flip decides it; a flip by someone outside the coin flip is ignored
+    _, champs, tb = apply_tiebreak({**season, "jacket_coin_flip": "max"}, rows, {"pablo": 6, "max": 6, "jose": 5})
+    assert champs == ["max"] and tb["rule"] == "coin_flip" and tb["coin_flip"] == ["pablo", "max"], tb
+    _, champs, tb = apply_tiebreak({**season, "jacket_coin_flip": "jose"}, rows, {"pablo": 6, "max": 6, "jose": 5})
+    assert tb["rule"] == "coin_flip_pending", tb
+    # a projection without first-place counts doesn't guess
+    assert apply_tiebreak(season, rows) == (rows, ["pablo", "max", "jose"], None)
+    # first places count only final categories in the current standings
+    cats = [{"status": "final", "points_awarded": {"a": 5, "b": 3}},
+            {"status": "live", "points_awarded": {"a": 0, "b": 5}}]
+    assert first_places(cats, final_only=True) == {"a": 1, "b": 0}
+    assert first_places(cats, final_only=False) == {"a": 1, "b": 1}
 
 
 def test_past_champions_unchanged():
