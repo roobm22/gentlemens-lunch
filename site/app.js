@@ -2045,7 +2045,7 @@
     return `<h2>Background</h2><div class="card story">
       <p>The Gentlemen's Lunch began at Thanksgiving 2015. With the whole Molina family in town, the men slipped away to Fogo de Chão, and somewhere between the skewers a sheet of paper made its way around the table: predict the year ahead. A tradition was born.</p>
       <p>The idea hasn't changed since. At each lunch, every player calls the year to come: who wins the Super Bowl and the Masters, where the S&amp;P 500 and Bitcoin finish, and whatever else is worth arguing about that year. The questions have ranged from the serious to the absurd: elections and stock prices, but also snowfall at Reagan National and whether Punxsutawney Phil would see his shadow.</p>
-      <p>A year later, at the next lunch, the points are tallied. The winner collects the pot and wears the burgundy jacket, Masters-style, until someone takes it from him.</p></div>
+      <p>A year later, at the next lunch, the points are tallied. The winner collects the pot and wears the burgundy jacket, Masters-style, until it's back on the line a year later.</p></div>
       <h2>How it works</h2><div class="card rules"><dl>
       <dt>When</dt><dd>Even years settle at Thanksgiving, odd years at Christmas. Market picks use the closing price on the last trading day before the holiday. Picks for next year's pool are due approx. one week after the lunch.</dd>
       <dt>Ties</dt><dd>If players tie for first on points, they split the pot evenly. The burgundy jacket goes to one of them: the <b>defending champion</b> if he's in the tie (the way the Ryder Cup holder keeps the Cup on a tie); otherwise whoever has the <b>most first-place (5-point) finishes</b>; and if that's tied too, a <b>coin flip at the lunch</b>.</dd>
