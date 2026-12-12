@@ -42,4 +42,4 @@ CI=1 npx wrangler d1 migrations apply gentlemens-lunch-local-synth --local
   npm run backup:pre-migration -- --source d1 --env staging --out-dir ~/Backups/gentlemens-lunch-staging
   ```
 
-See [docs/workers-d1-architecture.md](../docs/workers-d1-architecture.md) for the simplified trust model, API contract, and audit guarantees, [docs/backup-and-snapshots.md](../docs/backup-and-snapshots.md) for Cloudflare D1 Time Travel recovery and automated GitHub Actions backups/snapshots, and [docs/d1-operations.md](../docs/d1-operations.md) for D1 inventory and go-live prerequisites.
+See [docs/workers-d1-architecture.md](../docs/workers-d1-architecture.md) for the simplified trust model, API contract, and audit guarantees, [docs/backup-and-snapshots.md](../docs/backup-and-snapshots.md) for Cloudflare D1 Time Travel recovery and automated GitHub Actions backups/snapshots, and [docs/archive/d1-operations.md](../docs/archive/d1-operations.md) for D1 inventory and go-live prerequisites.

@@ -8,7 +8,7 @@
     ["schedule", "Schedule & Results"],
     ["markets", "Markets"],
     ["history", "History"],
-    ["rules", "Rules"],
+    ["rules", "Background & Rules"],
   ];
   const state = { index: null, data: null, season: null, tab: "standings", picksView: "category", player: null, sheetPlayer: null };
   let projSheetTrigger = null;
@@ -146,13 +146,24 @@
     }
   }
 
+  // Resolves true when the caller should render the latest selection: either its data, or (state.data
+  // null) a recoverable error. An older request, successful or not, never touches the current view.
   async function loadSeason(id) {
     const seq = ++loadSeq;
     if (!cache[id]) {
-      const res = await fetch(`data/${id}.json`, { cache: "no-cache" });
-      if (!res.ok) throw new Error(`HTTP ${res.status} loading season ${id}`);
-      const parsed = await res.json();
-      if (parsed.projections_file) parsed.projections = await fetchProjections(id);
+      let parsed;
+      try {
+        const res = await fetch(`data/${id}.json`, { cache: "no-cache" });
+        if (!res.ok) throw new Error(`HTTP ${res.status} loading season ${id}`);
+        parsed = await res.json();
+        if (parsed.projections_file) parsed.projections = await fetchProjections(id);
+      } catch (err) {
+        if (seq !== loadSeq) return false;
+        console.error(err);
+        state.data = null;
+        state.sheetPlayer = null;
+        return true;
+      }
       if (seq !== loadSeq) return false;
       cache[id] = parsed;
     }
@@ -173,7 +184,7 @@
     if (s.id === state.index.active) return " (current)";
     return "";
   }
-  function renderShell() {
+  function renderSeasonPicker() {
     const sel = $("#season");
     if (!sel.options.length) {
       sel.innerHTML = state.index.seasons
@@ -181,17 +192,28 @@
         .join("");
     }
     if (sel.value !== state.season) sel.value = state.season;
+  }
+
+  function renderTabs() {
     const tabsEl = $("#tabs");
     const tabs = TABS;
     const tabKey = tabs.map(([id]) => id).join();
     if (!tabsEl.children.length || tabsEl.tabKey !== tabKey) {
       tabsEl.tabKey = tabKey;
-      tabsEl.innerHTML = tabs.map(([id, label]) => `<button class="tab" role="tab" data-tab="${id}" aria-selected="${id === state.tab}">${label}</button>`).join("");
+      // Plain section navigation: the active button is marked aria-current. The buttons are updated in
+      // place on later renders, so keyboard focus stays on the one just activated.
+      tabsEl.innerHTML = tabs.map(([id, label]) => `<button type="button" class="tab" data-tab="${id}"${id === state.tab ? ' aria-current="page"' : ""}>${esc(label)}</button>`).join("");
     } else {
       for (const btn of tabsEl.querySelectorAll("[data-tab]")) {
-        btn.setAttribute("aria-selected", String(btn.dataset.tab === state.tab));
+        if (btn.dataset.tab === state.tab) btn.setAttribute("aria-current", "page");
+        else btn.removeAttribute("aria-current");
       }
     }
+  }
+
+  function renderShell() {
+    renderSeasonPicker();
+    renderTabs();
     const s = state.data.season;
     const nativePicks = isPreview() && state.tab === "picks" && window.GLSubmissions?.resolveApiBaseUrl(window.GL_CONFIG, location)
       && window.GLSubmissions.isNativeSubmissionSeason(s.id, window.GL_CONFIG);
@@ -207,8 +229,22 @@
     $("#foot").innerHTML = esc(parts.join(" · ")) + ". Questions? Ask Robert.";
   }
 
+  // The selected season failed to load: keep the selection, drop every label and score from the
+  // previous season, and offer a retry.
+  function renderSeasonLoadError() {
+    renderSeasonPicker();
+    renderTabs();
+    $("#sub").textContent = `${state.season} · couldn't load`;
+    $("#foot").innerHTML = "Questions? Ask Robert.";
+    $("#view").innerHTML = `<div class="loading" role="alert"><p>Couldn't load ${esc(state.season)}. Check your connection and try again.</p>
+      <button type="button" class="btn-secondary" data-retry-season="${esc(state.season)}">Try again</button></div>`;
+    document.body.classList.toggle("native-ballot-active", false);
+    writeHash();
+  }
+
   function render() {
     if (!TABS.some(([id]) => id === state.tab)) state.tab = "standings";
+    if (!state.data) { renderSeasonLoadError(); return; }
     renderShell();
     let view = { standings, picks, schedule, markets, historyTab, rules }[state.tab === "history" ? "historyTab" : state.tab];
     if (isPreview()) {
@@ -216,7 +252,10 @@
       if (state.tab === "markets") view = () => underConstruction("Markets", "Starting prices get locked in when picks close. Until then, today's prices are on the Picks tab.");
       if (state.tab === "picks") view = previewPicks;
     }
-    $("#view").innerHTML = view();
+    // Names the main region (aria-labelledby in index.html) and the browser tab after the section.
+    const label = TABS.find(([id]) => id === state.tab)[1];
+    $("#view").innerHTML = `<h2 class="visually-hidden" id="section-heading">${esc(label)}</h2>` + view();
+    document.title = `${label} · Gentlemen's Lunch`;
     document.body.classList.toggle("native-ballot-active", Boolean($(".ballot")));
     writeHash();
   }
@@ -1161,14 +1200,19 @@
     if (!rows.length) return `<div class="card"><p class="note">No standings available for this season.</p></div>`;
     const top = rows.filter((r) => r.rank === 1);
     const names = top.map((r) => playerName(r.player)).join(" & ");
-    const eyebrow = active ? (top.length > 1 ? "Tied for the lead (projected)" : "Leading (projected)") : top.length > 1 ? "Co-Champions" : "Champion";
+    const tbFinal = !active ? d.tiebreak : null;
+    const eyebrow = active ? (top.length > 1 ? "Tied for the lead (projected)" : "Leading (projected)")
+      : tbFinal && tbFinal.rule === "coin_flip_pending" ? "Tied: coin flip for the jacket"
+      : top.length > 1 ? "Co-Champions" : "Champion";
     const tb = !active ? d.tiebreak : useUnified ? (d.projections.tiebreak || null) : fallback.tiebreak;
     let tbText = "";
     if (tb) {
       const tied = tb.tied.map(playerName);
       const tiedText = tied.length === 2 ? tied.join(" and ") : tied.slice(0, -1).join(", ") + " and " + tied[tied.length - 1];
+      const potSplit = (d.season.tiebreak || "split_pot") === "split_pot";
       tbText = !active && d.season.tiebreak_note ? d.season.tiebreak_note
-        : `${tiedText} are tied at ${tb.points}. ${playerName(tb.holder)}, the defending champion, ${active ? "holds the tiebreak" : "keeps the title"}.`;
+        : active && tb.rule === "defending_champion" ? `${tiedText} are tied at ${tb.points}. ${playerName(tb.holder)}, the defending champion, holds the tiebreak.`
+        : `${tiedText} are tied at ${tb.points}${potSplit && !active ? " and split the pot" : ""}. ${jacketText(tb.rule, tb.holder, tb)}`;
     }
     const tbNote = tbText ? `<div class="meta" style="margin-top:4px">${esc(tbText)}</div>` : "";
     const showOdds = hasProjFile;
@@ -1998,11 +2042,32 @@
     }
   }
 
+  // How a tie for first was settled (glcore.apply_tiebreak): who gets the burgundy jacket.
+  const nameList = (ids) => {
+    const n = ids.map(playerName);
+    return n.length <= 2 ? n.join(" and ") : n.slice(0, -1).join(", ") + " and " + n[n.length - 1];
+  };
+  function jacketText(rule, holder, tb) {
+    const h = holder ? playerName(holder) : "";
+    if (rule === "defending_champion") return `${h} retained the burgundy jacket as defending champion.`;
+    if (rule === "most_first_places") {
+      const fp = tb && tb.first_places ? ` (${tb.tied.map((p) => `${playerName(p)} ${tb.first_places[p]}`).join(", ")})` : "";
+      return `${h} won the burgundy jacket with the most first-place finishes${fp}.`;
+    }
+    if (rule === "coin_flip") return `${h} won the burgundy jacket on a coin flip at the lunch.`;
+    if (rule === "coin_flip_pending") return `${nameList(tb.coin_flip)} are also tied on first-place finishes, so a coin flip at the lunch decides the burgundy jacket.`;
+    return "";
+  }
+
   // ---------------------------------------------------------------- history
   function historyTab() {
     const hist = state.index.history || [];
+    const pname = (c) => (state.index.players[c] || { name: c }).name;
+    const tieLine = (h) => h.tied_with && h.tied_with.length
+      ? `<div class="meta">Tied with ${esc(nameList(h.tied_with))} at ${esc(h.points)}${h.pot_split ? ", pot split" : ""}. ${esc(jacketText(h.jacket_rule, h.champions[0]))}</div>`
+      : "";
     const hof = hist.length
-      ? `<ul class="hof">${hist.map((h) => `<li><b>${esc(h.season)}</b> · ${esc(h.champions.map((c) => (state.index.players[c] || { name: c }).name).join(" & "))}${h.points ? ` · ${h.points} pts` : " · final total unrecovered"}</li>`).join("")}</ul>`
+      ? `<ul class="hof">${hist.map((h) => `<li><b>${esc(h.season)}</b> · ${esc(h.champions.map(pname).join(" & "))}${h.points ? ` · ${h.points} pts` : " · final total unrecovered"}${tieLine(h)}</li>`).join("")}</ul>`
       : `<p>Coming soon. Robert is double-checking past results before the champions go up on the wall.</p>`;
     const seasons = state.index.seasons.map((s) => {
       const detail = s.archive_mode === "founding_partial_archive" || !s.settlement_date
@@ -2016,11 +2081,14 @@
 
   // ---------------------------------------------------------------- rules
   function rules() {
-    return `<h2>How it works</h2><div class="card rules"><dl>
-      <dt>The tradition</dt><dd>Everyone predicts the coming year in sports, markets and politics. At the next Gentlemen's Luncheon we crown the winner, who (in addition to collecting $20 from each player) receives the coveted burgundy jacket.</dd>
+    return `<h2>Background</h2><div class="card story">
+      <p>The Gentlemen's Lunch began at Thanksgiving 2015. With the whole Molina family in town, the men slipped away to Fogo de Chão, and somewhere between the skewers a sheet of paper made its way around the table: predict the year ahead. A tradition was born.</p>
+      <p>The idea hasn't changed since. At each lunch, every player calls the year to come: who wins the Super Bowl and the Masters, where the S&amp;P 500 and Bitcoin finish, and whatever else is worth arguing about that year. The questions have ranged from the serious to the absurd: elections and stock prices, but also snowfall at Reagan National and whether Punxsutawney Phil would see his shadow.</p>
+      <p>A year later, at the next lunch, the points are tallied. The winner collects the pot and wears the burgundy jacket, Masters-style, until it's back on the line a year later.</p></div>
+      <h2>How it works</h2><div class="card rules"><dl>
       <dt>When</dt><dd>Even years settle at Thanksgiving, odd years at Christmas. Market picks use the closing price on the last trading day before the holiday. Picks for next year's pool are due approx. one week after the lunch.</dd>
-      <dt>Ties</dt><dd>If players tie for first and one of them is the defending champion (whoever holds the burgundy jacket), the defending champion keeps the title, the way the Ryder Cup holder keeps the Cup on a tie. If the defending champion isn't in the tie, the tied players are Co-Champions.</dd>
-      <dt>Projected standings</dt><dd>During an active season, <b>Projected</b> adds locked-in certified points plus expected points across every unsettled question: prediction-market odds for sports (with runner-up odds from finalist/conference markets, or estimated from winner odds where noted, and a labelled rough estimate where a market is still thinly traded), today's values for closest/ranking markets and props, and 50/50 for the Super Bowl coin flip. Standings show whole numbers rounded to the nearest point (with the defending-champion tiebreak on a shared first); Picks show each unsettled pick to one decimal. Projections are not official; points are awarded only from certified results.</dd></dl></div>
+      <dt>Ties</dt><dd>If players tie for first on points, they split the pot evenly. The burgundy jacket goes to one of them: the <b>defending champion</b> if he's in the tie (the way the Ryder Cup holder keeps the Cup on a tie); otherwise whoever has the <b>most first-place (5-point) finishes</b>; and if that's tied too, a <b>coin flip at the lunch</b>.</dd>
+      <dt>Projected standings</dt><dd>During an active season, <b>Projected</b> adds locked-in certified points plus expected points across every unsettled question: prediction-market odds for sports (with runner-up odds from finalist/conference markets, or estimated from winner odds where noted, and a labelled rough estimate where a market is still thinly traded), today's values for closest/ranking markets and props, and 50/50 for the Super Bowl coin flip. Standings show whole numbers rounded to the nearest point (with the defending-champion tiebreak on a shared first; the other jacket tiebreaks are settled at the end of the season); Picks show each unsettled pick to one decimal. Projections are not official; points are awarded only from certified results.</dd></dl></div>
       <h2>Scoring</h2><div class="card rules"><table>
       <tr><th>Type</th><th>Points</th></tr>
       <tr><td>Pick the champion (Super Bowl, Masters, World Series…)</td><td><b>5</b> if your pick wins, <b>3</b> if your pick is the runner-up</td></tr>
@@ -2066,7 +2134,7 @@
   });
 
   document.addEventListener("click", async (e) => {
-    const t = e.target.closest("[data-quote-pop],[data-quote-close],[data-proj-sheet-open],[data-proj-sheet-close],[data-sheet-player],.proj-dialog,[data-tab],[data-pv],[data-player],[data-season],[data-sub-retry-load],[data-fixed-choice],[data-rank-step],[data-rank-accept],[data-rank-clear],[data-details],[data-team-open],[data-team-close],[data-team-pick],[data-team-other],[data-q-sign],[data-jump-q],[data-sub-review],[data-sub-back],[data-sub-submit],[data-sub-start-revise],.team-dialog");
+    const t = e.target.closest("[data-quote-pop],[data-quote-close],[data-proj-sheet-open],[data-proj-sheet-close],[data-sheet-player],.proj-dialog,[data-tab],[data-pv],[data-player],[data-season],[data-retry-season],[data-sub-retry-load],[data-fixed-choice],[data-rank-step],[data-rank-accept],[data-rank-clear],[data-details],[data-team-open],[data-team-close],[data-team-pick],[data-team-other],[data-q-sign],[data-jump-q],[data-sub-review],[data-sub-back],[data-sub-submit],[data-sub-start-revise],.team-dialog");
     if (!t) {
       if (!e.target.closest(".quote-popover")) closeQuotePopovers();
       return;
@@ -2107,6 +2175,8 @@
       if (t.dataset.season !== state.season && !confirmDiscardUnsavedDraft()) return;
       state.season = t.dataset.season;
       state.tab = "standings";
+      if (await loadSeason(state.season)) render();
+    } else if (t.dataset.retrySeason) {
       if (await loadSeason(state.season)) render();
     } else if (t.dataset.subRetryLoad) {
       const subApi = window.GLSubmissions;

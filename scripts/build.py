@@ -21,7 +21,7 @@ from pathlib import Path
 
 from glcore import (
     ROOT, SEASONS, answer_review_reason, canon, closest_number, json_text, load_json, match_key,
-    save_json, score_season,
+    TIEBREAK_DEFAULT, save_json, score_season,
 )
 from make_forms import today_values
 import event_status
@@ -397,6 +397,7 @@ def main():
     now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
 
     seasons_meta, all_flags, written = [], [], []
+    title_ties = {}  # final seasons whose title was decided by a tiebreak
     settlement_rules = None
     built_ids = []
     # The release checks require the registry; a scratch copy without it just gets no metadata.
@@ -473,6 +474,10 @@ def main():
         built_ids.append(sid)
         seasons_meta.append({"id": sid, "title": season.get("title", sid), "status": season.get("status"),
                              "settlement_date": season.get("settlement_date")})
+        tb = scored["tiebreak"]
+        if season.get("status") == "final" and tb and tb.get("holder"):
+            # shown in the Hall of Champions (Robert, 2026-12-12)
+            title_ties[sid] = {**tb, "pot_split": season.get("tiebreak", TIEBREAK_DEFAULT) == "split_pot"}
         if reveal["eligible"]:  # flags quote picks, so only for published seasons
             all_flags += flags_for(scored, players)
 
@@ -498,6 +503,15 @@ def main():
     if "GL16" not in seen_ids:
         (SITE_DATA / "GL16.json").unlink(missing_ok=True)
         history = [entry for entry in history if entry["season"] != "GL16"]
+
+    # A title decided by a tiebreak lists the other tied leaders too, while the champion stays the
+    # jacket winner. Only when the scored tie agrees with history.json.
+    for entry in history:
+        tb = title_ties.get(entry["season"])
+        if tb and entry.get("champions") == [tb["holder"]] and entry.get("points") == tb["points"]:
+            entry["tied_with"] = [p for p in tb["tied"] if p != tb["holder"]]
+            entry["jacket_rule"] = tb["rule"]
+            entry["pot_split"] = tb["pot_split"]
 
     index_payload = {
         "generated_at": now, "active": index["active"], "seasons": seasons_meta,

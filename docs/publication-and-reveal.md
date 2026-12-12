@@ -22,6 +22,11 @@ If predictions exist while publication is blocked, the build stops without print
 
 Projections follow the same gate. A contestant’s expected points together with market prices would reveal their pick, so `expected_points.py` refuses any unrevealed season, with no override, and `check_publication.py` refuses a projections file for one. Projections are also off for lack of permission ([expected points](expected-points.md)).
 
+Two tests show that hidden answers cannot change public output (issue #3). Each runs the same synthetic roster and questions twice, with two different synthetic answer sets:
+
+- [`test_hidden_answer_equivalence.py`](../scripts/tests/test_hidden_answer_equivalence.py) seeds a locked, disposable D1 and compares every public step: the refused public export, the refused reveal, the refused build when picks are committed early, every byte of the built `site/` (with a fixed build clock, so `generated_at` matches), `check_publication.py` and the weekly snapshot. All must be identical, and no hidden value may appear.
+- [`hidden-answer-privacy.spec.ts`](../worker/test/hidden-answer-privacy.spec.ts) submits each set through the real invitation write path and records every unauthenticated or non-owner Worker response (status, headers and body) while open, after the cutoff, locked, and revealed before `reveals_at`. The recordings must be identical. A control checks that the owner's own link and the post-reveal predictions do differ, so a leak would be visible. The same spec checks that operator participation tracking (`listMissingPredictionRecipients` and the runbook's [submission monitoring query](operations-runbook.md#monitor-submissions)) returns only participants, question IDs and counts.
+
 ## Rule configuration drift
 
 [`scripts/rule_config.py`](../scripts/rule_config.py) compares D1 (or the public API) with `season.json` for every rule-bearing field: question IDs, types, prompts, points, choices, units, ranking items, question-scoped answer aliases, settlement text, market sources, question cutoffs, roster and competition cutoff. The D1 bridge refuses drift, and the Pages workflow checks the live API on every run (an unreachable API only warns). Native seasons must have an exact, timezone-qualified cutoff and their market sources stored in D1. An approved change must be recorded in `season.json` with the exact normalized values the comparison prints, so it covers that change and no later edit:
@@ -39,7 +44,7 @@ Run it by hand at activation and before settlement: `python3 scripts/rule_config
 ## Reveal procedure
 
 1. **Authorize.** The commissioner approves the reveal time and scope (whole season). Record who and when.
-2. **Reveal in D1.** With production authorization, set the competition's `reveals_at` and `lifecycle_state = 'revealed'` (see the [activation runbook](production-activation-runbook.md)).
+2. **Reveal in D1.** With production authorization, set the competition's `reveals_at` and `lifecycle_state = 'revealed'` (see the [activation runbook](archive/production-activation-runbook.md)).
 3. **Export outside the checkout.** `cd worker && npm run export:scoring -- --competition GL27 --mode public-reveal --target production --out ~/gl-private/GL27-public-reveal.json`. The export refuses unless D1 is revealed with a non-null `reveals_at` that has passed and is not before the cutoff.
 4. **Write canonical inputs.** From the repository root, on a new branch:
 
@@ -62,7 +67,7 @@ Test suites assert pre-reveal behavior against an isolated copy whose GL27 is re
 
 **Prepared changes, in order. Each needs approval before it is applied:**
 
-1. **Cloudflare → SSL/TLS → Overview.** Confirm the encryption mode is still *Full*, as recorded at activation ([activation runbook](production-activation-runbook.md)). Keep it there: the GitHub Pages origin has no valid certificate for the custom domain, so *Full (strict)* and Pages “Enforce HTTPS” must wait until Pages issues one. Never pair *Flexible* with Pages “Enforce HTTPS” (redirect loop).
+1. **Cloudflare → SSL/TLS → Overview.** Confirm the encryption mode is still *Full*, as recorded at activation ([activation runbook](archive/production-activation-runbook.md)). Keep it there: the GitHub Pages origin has no valid certificate for the custom domain, so *Full (strict)* and Pages “Enforce HTTPS” must wait until Pages issues one. Never pair *Flexible* with Pages “Enforce HTTPS” (redirect loop).
 2. **Cloudflare → SSL/TLS → Edge Certificates → Always Use HTTPS: On.** One zone setting redirects HTTP to HTTPS for the apex, `www` and `api`. Email DNS records for Resend are not proxied and are unaffected. Invitation links already use HTTPS, and URL fragments such as `#invite/...` are never sent to the server.
 3. **Deploy the Worker change in this PR** (approved Worker release). The production and staging Worker redirects plain-HTTP `GET`/`HEAD` with `308` and refuses other plain-HTTP methods with `403 HTTPS_REQUIRED`, independent of zone settings.
 4. **Optional hardening:** Minimum TLS version 1.2.
