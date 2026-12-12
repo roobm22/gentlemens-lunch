@@ -309,8 +309,8 @@ describe("Mandatory private invitation for every participant write", () => {
       `SELECT participant_id, action_kind, identity_assurance FROM prediction_versions ORDER BY version_number`,
     ).all<{ participant_id: string; action_kind: string; identity_assurance: string }>();
     expect(versions.results.map((v) => v.participant_id)).toEqual(["jack", "jack", "jack", "jack"]);
-    // The stored label predates mandatory links; a distinct value needs a schema migration (follow-up).
-    expect(new Set(versions.results.map((v) => v.identity_assurance))).toEqual(new Set(["self_selected"]));
+    // Migration 0008 (issue #63): link-authenticated writes record their own level.
+    expect(new Set(versions.results.map((v) => v.identity_assurance))).toEqual(new Set(["invitation_link"]));
     const chain = await verifyCompetitionAuditChain(env.DB, COMP_ID);
     expect(chain.valid).toBe(true);
     const dump = JSON.stringify((await env.DB.prepare(`SELECT * FROM audit_events`).all()).results);

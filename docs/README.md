@@ -22,6 +22,7 @@ Start with the [operations runbook](operations-runbook.md): it is the authoritat
 | [Workers and D1 architecture](workers-d1-architecture.md) | Design of the submission backend and its privacy boundaries |
 | [Phase 6 data automation plan](phase6-data-automation-plan.md) | Release settings, repository variables and outstanding external decisions for the data automation |
 | [Local and mobile testing](local-mobile-testing.md) | Running the site, Worker and D1 locally, including on an iPhone |
+| [Editorial guide](editorial/STYLE_GUIDE.md) | Writing for contestants: style, patterns and the editorial workflow |
 | [Backlog](TODO.md) | Prioritized open work |
 
 ## Archive

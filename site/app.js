@@ -236,8 +236,12 @@
     renderTabs();
     $("#sub").textContent = `${state.season} · couldn't load`;
     $("#foot").innerHTML = "Questions? Ask Robert.";
-    $("#view").innerHTML = `<div class="loading" role="alert"><p>Couldn't load ${esc(state.season)}. Check your connection and try again.</p>
+    // Keep the section heading that names the main region (aria-labelledby in index.html),
+    // and title the page for the error rather than leaving the previous section's title.
+    const label = TABS.find(([id]) => id === state.tab)[1];
+    $("#view").innerHTML = `<h2 class="visually-hidden" id="section-heading">${esc(label)}</h2><div class="loading" role="alert"><p>Couldn't load ${esc(state.season)}. Check your connection and try again.</p>
       <button type="button" class="btn-secondary" data-retry-season="${esc(state.season)}">Try again</button></div>`;
+    document.title = `Couldn't load ${state.season} · Gentlemen's Lunch`;
     document.body.classList.toggle("native-ballot-active", false);
     writeHash();
   }
