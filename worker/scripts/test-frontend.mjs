@@ -1078,7 +1078,7 @@ async function checkSectionNavigation() {
   assert.match(htmlSrc, /<main [^>]*aria-labelledby="section-heading"/);
 
   const firstButtons = [...buttons];
-  for (const [tab, label] of [["markets", "Markets"], ["rules", "Rules"], ["schedule", "Schedule &amp; Results"]]) {
+  for (const [tab, label] of [["markets", "Markets"], ["rules", "Background &amp; Rules"], ["schedule", "Schedule &amp; Results"]]) {
     const target = buttons.find((b) => b.dataset.tab === tab);
     target.closest = () => target;
     target.hasAttribute = () => false;
