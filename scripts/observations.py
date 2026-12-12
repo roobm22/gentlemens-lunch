@@ -207,3 +207,36 @@ def site_view(registry: dict[str, Any], obs: dict[str, Any] | None,
         "retained": obs["availability"] == "retained",
         **{key: _stamp(found.get(key)) for key in ("stale_after", "closed_from", "closed_until")},
     }
+
+
+def rate_references(registry: dict[str, Any], season: dict[str, Any],
+                    prices: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
+    """{category id: {"reference", "reference_text"}} from the latest federalreserve.gov check.
+
+    Display and projections only: the manual reference in season.json becomes a fallback for
+    when no check has run, and the result itself stays manual and certified.
+    """
+    checks = (prices or {}).get("rate_checks") or {}
+    mapping, _ = sources.season_mapping(registry, season)
+    out: dict[str, dict[str, Any]] = {}
+    for cat in season.get("categories") or []:
+        for iid in mapping.get(cat.get("id")) or []:
+            instrument = (registry.get("instruments") or {}).get(iid) or {}
+            check = checks.get(iid)
+            if instrument.get("asset_class") != "policy_rate" or not check \
+                    or not isinstance(check.get("value"), (int, float)):
+                continue
+            value = float(check["value"])
+            text = f"{value:.2f}%"
+            if isinstance(check.get("range_lower"), (int, float)):
+                text += f" (range {float(check['range_lower']):.2f}-{value:.2f}%)"
+            out[cat["id"]] = {"reference": value, "reference_text": text}
+            break
+    return out
+
+
+def apply_rate_references(categories: list[dict[str, Any]], refs: dict[str, dict[str, Any]]) -> None:
+    """Replace the manual reference of each category in refs, in place."""
+    for cat in categories:
+        if cat.get("id") in refs:
+            cat.update(refs[cat["id"]])

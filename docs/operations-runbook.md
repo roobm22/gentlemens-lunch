@@ -400,7 +400,7 @@ A flag asks a person to look. Nothing is adjusted and no result is set. Flags ar
 | `no_recent_quote` | The newest quote is over 5 days old | As for `missing_symbol` |
 | `unusual_move` | Beyond the asset class’s limit since the last valid value; shown for 24 hours | Compare with a second source. A real move needs no action |
 | `source_disagreement` | A second source differs by more than 2% | Compare with the official source |
-| `reference_disagreement` | federalreserve.gov differs from the season’s fed funds reference | If the Fed moved, update `reference` and `reference_text` in a reviewed PR |
+| `reference_disagreement` | federalreserve.gov differs from the season’s fallback fed funds reference | None urgent: the site’s “today” value and projections already follow the Fed’s check (`observations.rate_references`). Update the fallback `reference` and `reference_text` when convenient |
 
 Thresholds are in `anomaly` in [`data_sources.json`](../data_sources.json).
 
