@@ -2042,8 +2042,11 @@
 
   // ---------------------------------------------------------------- rules
   function rules() {
-    return `<h2>How it works</h2><div class="card rules"><dl>
-      <dt>The tradition</dt><dd>Everyone predicts the coming year in sports, markets and politics. At the next Gentlemen's Luncheon we crown the winner, who (in addition to collecting $20 from each player) receives the coveted burgundy jacket.</dd>
+    return `<h2>Background</h2><div class="card story">
+      <p>The Gentlemen's Lunch began at Thanksgiving 2015. With the whole Molina family in town, the men slipped away to Fogo de Chão, and somewhere between the skewers a sheet of paper made its way around the table: predict the year ahead. A tradition was born.</p>
+      <p>The idea hasn't changed since. At each lunch, every player calls the year to come: who wins the Super Bowl and the Masters, where the S&amp;P 500 and Bitcoin finish, and whatever else is worth arguing about that year. The questions have ranged from the serious to the absurd: elections and stock prices, but also snowfall at Reagan National and whether Punxsutawney Phil would see his shadow.</p>
+      <p>A year later, at the next lunch, the points are tallied. The winner collects the pot and wears the burgundy jacket, Masters-style, until someone takes it from him.</p></div>
+      <h2>How it works</h2><div class="card rules"><dl>
       <dt>When</dt><dd>Even years settle at Thanksgiving, odd years at Christmas. Market picks use the closing price on the last trading day before the holiday. Picks for next year's pool are due approx. one week after the lunch.</dd>
       <dt>Ties</dt><dd>If players tie for first on points, they split the pot evenly. The burgundy jacket goes to one of them: the <b>defending champion</b> if he's in the tie (the way the Ryder Cup holder keeps the Cup on a tie); otherwise whoever has the <b>most first-place (5-point) finishes</b>; and if that's tied too, a <b>coin flip at the lunch</b>.</dd>
       <dt>Projected standings</dt><dd>During an active season, <b>Projected</b> adds locked-in certified points plus expected points across every unsettled question: prediction-market odds for sports (with runner-up odds from finalist/conference markets, or estimated from winner odds where noted, and a labelled rough estimate where a market is still thinly traded), today's values for closest/ranking markets and props, and 50/50 for the Super Bowl coin flip. Standings show whole numbers rounded to the nearest point (with the defending-champion tiebreak on a shared first; the other jacket tiebreaks are settled at the end of the season); Picks show each unsettled pick to one decimal. Projections are not official; points are awarded only from certified results.</dd></dl></div>
