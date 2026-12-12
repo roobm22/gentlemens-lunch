@@ -7,7 +7,7 @@ This file separates what the public records establish from what is assumed. Upda
 ## What the records establish
 
 - [`players.json`](../../../players.json) lists Robert as Commissioner and Pablo as Founder.
-- The commissioner issues rulings that are cited as such, for example the November 28, 2026 ruling that Bob kept the GL26 title as defending champion after tying Pablo on 45 ([`history.json`](../../../history.json), [maintainer notes](../../maintainer-notes.md#the-2026-record)).
+- The commissioner issues rulings that are cited as such, for example the November 28, 2026 ruling that Bob kept the GL26 title as defending champion after tying Pablo on 45 ([`history.json`](../../../history.json), [the 2026 record](../../scoring-and-rules.md#the-2026-record)).
 - Robert approved the GL27 question revisions on November 27, 2026 and the GL27 reveal on December 9, 2026 (`seasons/GL27/season.json`).
 - Robert confirmed several historical champions on November 9, 2026. The records cite final-standings emails from Pablo for GL17 to GL19 and from Robert for GL21. Those emails are private and are not examples.
 - Robert is also a contestant. He won GL23 with 40 points.

@@ -940,7 +940,7 @@
       "settlement_ref": "seasons/GL27/season.json#ryder_cup.settles",
       "result_source_status": "manual",
       "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"},
-      "unresolved": ["A tie (open rule interpretation 2)."]
+      "unresolved": []
     },
     "gl27_world_series": {
       "season": "GL27",

@@ -80,7 +80,7 @@ The [editorial workflow](EDITORIAL_WORKFLOW.md#sources-of-truth) lists the autho
 
 - **Picks:** only picks the site already shows, for a season whose status is `revealed` or `final`. Before a reveal, say nothing about any individual pick, including hints, counts or who has submitted.
 - **Results and standings:** `current` standings count only final categories; `projected` standings also count interim awards. Say which one you mean every time. A result is final only once it is certified.
-- **History:** the champions in [`history.json`](../../history.json), the [historical archive](../../archive/README.md) and the [maintainer notes](../maintainer-notes.md). GL16’s winning score was never recovered, GL21 has a redacted question, and some seasons have partial records. Do not fill the gaps.
+- **History:** the champions in [`history.json`](../../history.json), the [historical archive](../../archive/README.md) and [historical coverage](../scoring-and-rules.md#historical-coverage). GL16’s winning score was never recovered, GL21 has a redacted question, and some seasons have partial records. Do not fill the gaps.
 - **Market data:** prices the site publishes may be quoted with their date. Market-implied probabilities and expected points are not published for any season, so do not quote or derive them.
 - **People:** display names from [`players.json`](../../players.json). No surnames, contact details, non-contestant family members, health, work or money matters, and nothing from private emails.
 - **Robert’s writing:** only [approved, sanitized examples](examples/approved-examples.md).

@@ -6,8 +6,9 @@
 For each question of an open season whose candidate in event_status.json is valid and final, and
 needs no person's judgment, one pull request on branch results/<season>/<question> puts a
 "status": "proposed" entry into results.json. Proposed is never scored: nothing here certifies,
-merges or writes to main. Everything else that has a candidate is left for a person and listed
-(ops_status.py reports it). Picks are never read.
+merges or writes to main. Each pull request it opens or updates asks the certifiers in
+certifiers.json to review it, so GitHub notifies them. Everything else that has a candidate is left
+for a person and listed (ops_status.py reports it). Picks are never read.
 """
 from __future__ import annotations
 
@@ -39,6 +40,7 @@ DOCS = "https://github.com/roobm22/gentlemens-lunch/blob/main/docs/candidate-res
 EVIDENCE_FIELDS = ("winner", "runner_up", "answer", "value", "date", "score", "source", "source_url",
                    "provider", "evidence")
 REQUIRED = {"winner_runnerup": ("winner", "runner_up"), "exact": ("answer",), "closest": ("value",)}
+LOGIN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})")
 
 
 class Proposal(NamedTuple):
@@ -53,6 +55,16 @@ class Held(NamedTuple):
     season_id: str
     question_id: str
     reason: str
+
+
+class ReviewNotRequested(RuntimeError):
+    """The pull request exists but its certifiers were not asked to review it. Safe to publish."""
+
+
+def certifier_logins(certifiers: dict[str, dict]) -> list[str]:
+    """The GitHub accounts to notify: every certifier in certifiers.json with a well-formed login."""
+    logins = {str(info.get("github") or "").strip() for info in certifiers.values()}
+    return sorted(login for login in logins if LOGIN.fullmatch(login))
 
 
 def sha256(text: str) -> str:
@@ -207,6 +219,9 @@ def pr_body(proposal: Proposal, diff: str, file_text: str, interpretations: str 
     problems = (candidate.get("validation") or {}).get("problems") or []
     attribution_line = [f"- Source attribution: {_code(attribution)}"] if attribution else []
     body = [
+        f"**For Robert:** check the answer below against {_link(event.get('official_result_url'))}, then "
+        f"[certify it]({DOCS}#how-robert-certifies). Nothing scores until you do.",
+        "",
         "**Merging this pull request does not certify the result.** It records a proposal "
         '(`"status": "proposed"`), which scores nothing and is not shown as a result. '
         f"Robert certifies it: [exact steps]({DOCS}#how-robert-certifies).",
@@ -252,7 +267,8 @@ class Repository:
     ALLOWED = (("GET", r"/git/ref/heads/[A-Za-z0-9_./-]+"), ("POST", r"/git/refs"),
                ("GET", r"/contents/seasons/GL\d{2}/results\.json"),
                ("PUT", r"/contents/seasons/GL\d{2}/results\.json"),
-               ("GET", r"/pulls"), ("POST", r"/pulls"), ("PATCH", r"/pulls/\d+"))
+               ("GET", r"/pulls"), ("POST", r"/pulls"), ("PATCH", r"/pulls/\d+"),
+               ("POST", r"/pulls/\d+/requested_reviewers"))
 
     def __init__(self, repository: str, token: str, **kwargs):
         self.owner = repository.split("/")[0]
@@ -297,11 +313,30 @@ class Repository:
         payload = {"title": title, "body": body, **({"state": state} if state else {})}
         self.api.request("PATCH", f"/pulls/{number}", payload)
 
+    def request_review(self, number: int, logins: list[str]) -> None:
+        """GitHub notifies each requested reviewer (on the web, by email and in GitHub Mobile, as
+        their own settings allow). Requesting again after a change notifies them again."""
+        self.api.request("POST", f"/pulls/{number}/requested_reviewers", {"reviewers": list(logins)})
+
 
 # ---------------------------------------------------------------- one proposal
 
-def propose(repo, proposal: Proposal, interpretations: str = "", attribution: str = "") -> str:
-    """Create or update the one pull request of a question. Returns what happened."""
+def _ask(repo, number: int, reviewers: list[str], outcome: str) -> str:
+    if not reviewers:
+        return outcome
+    try:
+        repo.request_review(number, reviewers)
+    except Exception as e:  # noqa: BLE001 (reported, without the response, as a failed run)
+        raise ReviewNotRequested(f"{outcome}, but the review request to {', '.join(reviewers)} failed "
+                                 f"({sports_results.describe(e)}); request it by hand") from e
+    return f"{outcome}; review requested from {', '.join(reviewers)}"
+
+
+def propose(repo, proposal: Proposal, interpretations: str = "", attribution: str = "",
+            reviewers: list[str] | None = None) -> str:
+    """Create or update the one pull request of a question and ask the reviewers to review it.
+    Returns what happened."""
+    reviewers = list(reviewers or [])
     sid, qid = proposal.season["id"], proposal.category["id"]
     branch, path = branch_name(sid, qid), f"seasons/{sid}/results.json"
     entry = proposed_entry(proposal)
@@ -334,7 +369,8 @@ def propose(repo, proposal: Proposal, interpretations: str = "", attribution: st
         if text != after:
             repo.write(path, branch, after, blob, message)
         repo.edit_pull(open_pull["number"], pr_title(proposal), body)
-        return f"updated pull request #{open_pull['number']} with new evidence"
+        return _ask(repo, open_pull["number"], reviewers,
+                    f"updated pull request #{open_pull['number']} with new evidence")
 
     if any((m := MARKER.search(p.get("body") or "")) and m.group(1) == evidence for p in pulls):
         return "nothing to do: a pull request with this evidence was closed (reopen it to bring it back)"
@@ -347,7 +383,8 @@ def propose(repo, proposal: Proposal, interpretations: str = "", attribution: st
             if tip != base:  # left over from an earlier pull request: never reset or overwritten
                 return f"needs a person: delete the old branch {branch}, then run again"
             repo.write(path, branch, after, blob, message)
-    return f"opened pull request #{repo.open_pull(branch, pr_title(proposal), body)}"
+    number = repo.open_pull(branch, pr_title(proposal), body)
+    return _ask(repo, number, reviewers, f"opened pull request #{number}")
 
 
 def supersede_held(repo, held: Held, entry: dict | None = None) -> str | None:
@@ -388,6 +425,7 @@ def run(root: Path, repo=None, log=print) -> int:
     document = root / INTERPRETATIONS
     interpretations = document.read_text(encoding="utf-8") if document.exists() else ""
     providers = registry.get("providers") or {}
+    reviewers = certifier_logins(certification.load_certifiers(root / "certifiers.json"))
     lines, failed = ["## Result proposals", ""], False
     for season, results, status in seasons:
         ready, held = classify(registry, season, results, status)
@@ -398,7 +436,11 @@ def run(root: Path, repo=None, log=print) -> int:
             attribution = (providers.get(proposal.candidate.get("provider")) or {}).get("attribution") or ""
             try:
                 outcome = ("would propose" if repo is None
-                           else propose(repo, proposal, interpretations, attribution=attribution))
+                           else propose(repo, proposal, interpretations, attribution=attribution,
+                                        reviewers=reviewers))
+            except ReviewNotRequested as e:
+                failed = True
+                outcome = f"failed: {e}"
             except Exception as e:  # noqa: BLE001 (one failure must not stop the other questions)
                 failed = True
                 outcome = f"failed: {sports_results.describe(e)}"

@@ -23,7 +23,7 @@ from unittest import mock
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from _fixtures import reset_season_to_prereveal  # noqa: E402
-from _probability_fixtures import category, mapping, picks, quotes, season, TEAMS  # noqa: E402
+from _probability_fixtures import ROUGH_BLOCK, TEAMS, books, category, mapping, picks, quotes, season  # noqa: E402
 import build as site_build  # noqa: E402
 import check_publication  # noqa: E402
 
@@ -126,6 +126,25 @@ class ProjectionCase(unittest.TestCase):
 
 
 class TestBuild(ProjectionCase):
+    def test_a_rough_estimate_reaches_the_projections_file_without_raw_values(self):
+        cfg = self.read("seasons/GL99/season.json")
+        question_map = mapping(cfg)
+        question_map["questions"]["cup"]["rough_estimate"] = ROUGH_BLOCK
+        question_map["questions"]["cup"]["runner_up"] = {"rule": "loses_final", "method": "knockout_rounds",
+                                                         "rounds": 7}
+        self.write("seasons/GL99/market_map.json", question_map)
+        now = dt.datetime.now(dt.timezone.utc)
+        stamp = (now - dt.timedelta(minutes=10)).isoformat()
+        rows = [dataclasses.replace(q, retrieved_at=stamp, updated_time=stamp) for q in books()]
+        self.authorize()
+        self.snapshot_quotes(rows + [q for q in quotes(now=now) if "-PROP-" in q.market_id])
+        self.build()
+        payload = self.read("site/data/GL99-projections.json")
+        flags = {f for p in payload["players"] for r in p["questions"] if r["id"] == "cup" for f in r["flags"]}
+        self.assertLessEqual({"rough_estimate_thin_market", "runner_up_estimated"}, flags)
+        self.assertEqual(payload["covered_questions"], ["cup", "prop"])
+        self.assertEqual(self.check()["errors"], [])
+
     def test_todays_registry_publishes_nothing_even_with_a_snapshot(self):
         self.snapshot_quotes()
         self.build()
@@ -158,7 +177,7 @@ class TestBuild(ProjectionCase):
         self.snapshot_quotes()
         self.build()
         projected = self.read("site/data/GL99.json")
-        for key in ("standings_current", "standings_projected", "categories", "champions"):
+        for key in ("standings_current", "standings_projected", "projection_fallback", "categories", "champions"):
             self.assertEqual(projected[key], plain[key], key)
 
     def test_withdrawn_permission_removes_the_projection(self):
@@ -194,6 +213,21 @@ class TestBuild(ProjectionCase):
         self.assertEqual(self.check()["errors"], [])
         self.authorize(name_attribution=False)
         self.assertRefused("names a provider")
+
+    def test_committed_site_json_contains_nothing_kalshi_derived(self):
+        self.build()
+        gl27 = self.read("site/data/GL27.json")  # reset to pre-reveal in setUp
+        self.assertNotIn("projections_file", gl27)
+        self.assertNotIn("projection_fallback", gl27)
+        text = (self.root / "site" / "data" / "GL27.json").read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"(?i)kalshi|market_odds|runner_up_note|runner_up_estimated")
+        # Revealed non-final season (GL99) carries build-time projection_fallback with zero market data.
+        gl99 = self.read("site/data/GL99.json")
+        self.assertIn("projection_fallback", gl99)
+        gl99_text = (self.root / "site" / "data" / "GL99.json").read_text(encoding="utf-8")
+        self.assertNotRegex(gl99_text, r"(?i)kalshi|market_odds|runner_up_note|runner_up_estimated")
+        # Final seasons (GL26) do not carry projection_fallback.
+        self.assertNotIn("projection_fallback", self.read("site/data/GL26.json"))
 
 
 class TestReleaseCheckRefuses(ProjectionCase):
@@ -239,6 +273,17 @@ class TestReleaseCheckRefuses(ProjectionCase):
         payload["projections_file"] = "data/GL99-projections.json"
         self.write("site/data/GL99.json", payload)
         self.assertRefused("projections_file does not match")
+
+    def test_projection_fallback_cannot_carry_market_data(self):
+        payload = self.read("site/data/GL99.json")
+        payload["projection_fallback"]["players"][0]["questions"][0]["source"] = "market_odds"
+        self.write("site/data/GL99.json", payload)
+        self.assertRefused("must not contain market_odds rows")
+        payload = self.read("site/data/GL99.json")
+        payload["projection_fallback"]["players"][0]["questions"][0]["source"] = "no_odds"
+        payload["projection_fallback"]["players"][0]["questions"][0]["midpoint"] = 0.25
+        self.write("site/data/GL99.json", payload)
+        self.assertRefused("projection_fallback contains raw market data")
 
     def test_tracked_provider_data(self):
         self.snapshot_quotes()

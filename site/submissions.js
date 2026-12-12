@@ -215,7 +215,9 @@
     return collegeNicknames && Object.hasOwn(collegeNicknames, school) ? collegeNicknames[school] : "";
   }
 
-  function teamDisplayName(questionId, school, collegeNicknames) {
+  function teamDisplayName(questionId, school, collegeNicknames, displayOverrides) {
+    if (questionId !== "cfp" && questionId !== "march_madness") return school;
+    if (displayOverrides && Object.hasOwn(displayOverrides, school)) return displayOverrides[school];
     const nickname = teamNickname(questionId, school, collegeNicknames);
     return nickname ? `${school} ${nickname}` : school;
   }

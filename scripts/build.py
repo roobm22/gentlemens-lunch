@@ -20,7 +20,8 @@ import shutil
 from pathlib import Path
 
 from glcore import (
-    ROOT, SEASONS, answer_review_reason, closest_number, json_text, load_json, save_json, score_season,
+    ROOT, SEASONS, answer_review_reason, canon, closest_number, json_text, load_json, match_key,
+    TIEBREAK_DEFAULT, save_json, score_season,
 )
 from make_forms import today_values
 import event_status
@@ -37,6 +38,84 @@ from publication import PREVIEW_STATUSES, assert_predictions_publishable
 PREVIEW = tuple(sorted(PREVIEW_STATUSES))  # statuses the site renders as a preview
 
 SITE_DATA = ROOT / "site" / "data"
+COLLEGE_MASCOT_CATEGORIES = frozenset({"cfp", "march_madness"})
+
+
+def load_college_display_config(
+    sid: str,
+    site_data: Path = SITE_DATA,
+) -> tuple[dict[str, tuple[str, str]], dict[str, str]]:
+    """Normalized (nicknames, display_overrides) from site/data/<ID>-inputs.json, if present."""
+    inputs = load_json(site_data / f"{sid}-inputs.json")
+    if not isinstance(inputs, dict):
+        return {}, {}
+    raw_nicknames = inputs.get("collegeTeamNicknames")
+    raw_overrides = inputs.get("collegeTeamDisplayOverrides")
+    nicknames = {
+        match_key(school): (school, nickname)
+        for school, nickname in (raw_nicknames.items() if isinstance(raw_nicknames, dict) else ())
+        if isinstance(school, str) and isinstance(nickname, str) and nickname.strip()
+    }
+    overrides = {
+        match_key(school): label
+        for school, label in (raw_overrides.items() if isinstance(raw_overrides, dict) else ())
+        if isinstance(school, str) and isinstance(label, str) and label.strip()
+    }
+    return nicknames, overrides
+
+
+def college_display_label(
+    raw_value,
+    cat: dict,
+    nicknames: dict[str, tuple[str, str]],
+    overrides: dict[str, str],
+) -> str | None:
+    """Canonicalize a college team pick or result and format it as 'School Mascot'."""
+    canonical = canon(raw_value, cat)
+    if canonical is None:
+        return None
+    key = match_key(canonical)
+    if key in overrides:
+        return overrides[key]
+    if key in nicknames:
+        school, nickname = nicknames[key]
+        return f"{school} {nickname}"
+    return canonical
+
+
+def _result_text_values(entry: dict | None) -> list[str]:
+    if not isinstance(entry, dict):
+        return []
+    out: list[str] = []
+    for field in ("winner", "runner_up", "answer"):
+        val = entry.get(field)
+        items = val if isinstance(val, list) else [val]
+        for item in items:
+            if isinstance(item, str) and item.strip():
+                out.append(item)
+    return out
+
+
+def add_pick_labels(sid: str, scored: dict, site_data: Path = SITE_DATA) -> None:
+    """Attach display-only school+mascot labels for college categories. Never changes picks or scores."""
+    nicknames, overrides = load_college_display_config(sid, site_data=site_data)
+    if not nicknames and not overrides:
+        return
+    for cat in scored["categories"]:
+        if cat.get("id") not in COLLEGE_MASCOT_CATEGORIES:
+            continue
+        raw_values: set[str] = {
+            v for v in (cat.get("picks") or {}).values() if isinstance(v, str) and v.strip()
+        }
+        raw_values.update(_result_text_values(cat.get("result")))
+        raw_values.update(_result_text_values((cat.get("event") or {}).get("candidate")))
+        labels = {}
+        for raw in sorted(raw_values):
+            label = college_display_label(raw, cat, nicknames, overrides)
+            if label is not None:
+                labels[raw] = label
+        if labels:
+            cat["pick_labels"] = labels
 
 
 def _content(payload: dict) -> str:
@@ -318,6 +397,7 @@ def main():
     now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
 
     seasons_meta, all_flags, written = [], [], []
+    title_ties = {}  # final seasons whose title was decided by a tiebreak
     settlement_rules = None
     built_ids = []
     # The release checks require the registry; a scratch copy without it just gets no metadata.
@@ -340,6 +420,8 @@ def main():
                 c["detail"] = {}  # no per-contestant scoring detail before publication
         if registry:
             add_events(registry, sid, scored)
+        if reveal["eligible"]:
+            add_pick_labels(sid, scored)
         snapshot = SITE_DATA / f"prices-{sid}.json"
         if season.get("status") == "final" or scored["prices"] is None:
             snapshot.unlink(missing_ok=True)  # a final season's prices are frozen in <ID>.json
@@ -367,6 +449,10 @@ def main():
             out["prices_refresh"] = scored["prices"]["refresh"]
         if sid in reconciliation_by_season:
             out["historical_reconciliation"] = reconciliation_by_season[sid]
+        if reveal["eligible"] and season.get("status") != "final":
+            out["projection_fallback"] = expected_points.site_fallback_projection(
+                SEASONS / sid, raw_season, registry, dt.datetime.now(dt.timezone.utc)
+            )
         projections = write_projection(sid, raw_season, registry, reveal["eligible"], now)
         if projections:
             out["projections_file"] = projections
@@ -388,6 +474,10 @@ def main():
         built_ids.append(sid)
         seasons_meta.append({"id": sid, "title": season.get("title", sid), "status": season.get("status"),
                              "settlement_date": season.get("settlement_date")})
+        tb = scored["tiebreak"]
+        if season.get("status") == "final" and tb and tb.get("holder"):
+            # shown in the Hall of Champions (Robert, 2026-12-12)
+            title_ties[sid] = {**tb, "pot_split": season.get("tiebreak", TIEBREAK_DEFAULT) == "split_pot"}
         if reveal["eligible"]:  # flags quote picks, so only for published seasons
             all_flags += flags_for(scored, players)
 
@@ -413,6 +503,15 @@ def main():
     if "GL16" not in seen_ids:
         (SITE_DATA / "GL16.json").unlink(missing_ok=True)
         history = [entry for entry in history if entry["season"] != "GL16"]
+
+    # A title decided by a tiebreak lists the other tied leaders too, while the champion stays the
+    # jacket winner. Only when the scored tie agrees with history.json.
+    for entry in history:
+        tb = title_ties.get(entry["season"])
+        if tb and entry.get("champions") == [tb["holder"]] and entry.get("points") == tb["points"]:
+            entry["tied_with"] = [p for p in tb["tied"] if p != tb["holder"]]
+            entry["jacket_rule"] = tb["rule"]
+            entry["pot_split"] = tb["pot_split"]
 
     index_payload = {
         "generated_at": now, "active": index["active"], "seasons": seasons_meta,

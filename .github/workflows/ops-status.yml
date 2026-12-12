@@ -1,7 +1,8 @@
 name: Operations status
 
 # One report of what needs an operator (scripts/ops_status.py): the run summary, and one rolling
-# issue rewritten only when the list of actions changes. No email and no contestant contact.
+# issue rewritten only when the list of actions changes. A result that newly needs a certifier gets
+# one comment @mentioning them (certifiers.json); GitHub notifies them. No contestant contact.
 # Off until a maintainer sets the repository variable PHASE6_MONITORING to "true".
 
 on:

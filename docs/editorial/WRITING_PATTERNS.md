@@ -2,7 +2,7 @@
 
 Before-and-after examples for the [style guide](STYLE_GUIDE.md). The weak versions show habits that creep into drafts, particularly drafts written by AI. The better versions show what we are after.
 
-Every fact in the better versions was checked against [`history.json`](../../history.json), the [maintainer notes](../maintainer-notes.md#the-2026-record) and `seasons/GL27/season.json` on 2026-12-09. Examples marked *illustrative* use invented picks and numbers to show a technique, so they leave out contestants’ names. Never copy them into an article.
+Every fact in the better versions was checked against [`history.json`](../../history.json), [the 2026 record](../scoring-and-rules.md#the-2026-record) and `seasons/GL27/season.json` on 2026-12-09. Examples marked *illustrative* use invented picks and numbers to show a technique, so they leave out contestants’ names. Never copy them into an article.
 
 Use these to train the ear, not as templates. If every article opens with a streak and closes on a date, that is a new formula.
 

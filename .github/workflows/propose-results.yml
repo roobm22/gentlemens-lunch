@@ -1,7 +1,8 @@
 name: Propose results
 
 # Opens or updates one pull request per finished event with a clean candidate result
-# (scripts/propose_results.py). It never certifies, merges or writes to main.
+# (scripts/propose_results.py), and requests review from the certifiers in certifiers.json so GitHub
+# notifies them. It never certifies, merges or writes to main.
 # Off until a maintainer sets the repository variable PHASE6_RESULT_PROPOSALS to "true" and
 # allows GitHub Actions to create pull requests (docs/operations-runbook.md#automation-gates).
 # Pull requests opened with GITHUB_TOKEN do not start other workflows.

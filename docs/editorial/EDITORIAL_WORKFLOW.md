@@ -34,7 +34,7 @@ Facts come from these records, on an up-to-date `main` (run `git pull` and, if i
 | Prices | `today`, `prices_as_of` and `site/data/prices-<ID>.json`; always state the as-of date |
 | Champions | [`history.json`](../../history.json) |
 | Earlier seasons | `site/data/GL17.json` to `GL26.json`, [`archive/historical-data/`](../../archive/historical-data/), [`archive/final-snapshots/`](../../archive/final-snapshots/), [historical reconciliation](../historical-archive-reconciliation.md) |
-| Rulings and rule interpretations | [maintainer notes](../maintainer-notes.md#the-2026-record), [open rule interpretations](../open-rule-interpretations.md), `notes` in `season.json` |
+| Rulings and rule interpretations | [the 2026 record](../scoring-and-rules.md#the-2026-record), [open rule interpretations](../open-rule-interpretations.md), `notes` in `season.json` |
 | Names | [`players.json`](../../players.json) |
 
 Real-world facts the records do not hold (a team’s injury, a Fed meeting date) may come from a reputable public source. Record the URL and the date you read it in the ledger. Outside sources never decide what the competition has scored.

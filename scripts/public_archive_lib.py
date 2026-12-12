@@ -85,6 +85,9 @@ ALLOWED_CATEGORY_FIELDS = frozenset({
     "source",
     "cancelled",
     "aliases",
+    "tie_winner",
+    "interim_answer",
+    "fixed_probability",
 })
 ALLOWED_RESULT_FIELDS = frozenset({
     "status",
@@ -671,6 +674,11 @@ def load_public_data_bundle(
         # seasons/<ID>/picks.json or generated site/data/<ID>.json!
         reveal_info = evaluate_reveal_eligibility(raw_season, raw_picks, now=now)
         if not reveal_info["eligible"] and isinstance(site_json, dict):
+            if site_json.get("projection_fallback") is not None:
+                raise PrivacyViolationError(
+                    f"PRIVACY_VIOLATION: generated site/data/{sid}.json contains "
+                    f"projection_fallback for unrevealed season '{sid}'."
+                )
             for cat in site_json.get("categories") or []:
                 cat_picks = cat.get("picks") or {}
                 if any(v not in (None, "") for v in cat_picks.values()):

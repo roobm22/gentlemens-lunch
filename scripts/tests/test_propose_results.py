@@ -77,6 +77,7 @@ class FakeRepository:
         self.files = {"m1": {PATH: main_results} if main_results is not None else {}}
         self.pull_list: list[dict] = []
         self.log: list[tuple] = []
+        self.review_fails = False
 
     def _tree(self, ref):
         return self.files[self.heads.get(ref, ref)]
@@ -114,6 +115,11 @@ class FakeRepository:
         self.log.append(("edit_pull", number) if state is None else ("edit_pull", number, state))
         updates = {"title": title, "body": body, **({"state": state} if state else {})}
         self.pull_list[number - 1].update(updates)
+
+    def request_review(self, number, logins):
+        if self.review_fails:
+            raise urllib.error.HTTPError("https://api.github.com", 422, "no", {}, None)
+        self.log.append(("request_review", number, tuple(logins)))
 
     def entry(self, ref=BRANCH):
         return json.loads(self.read(PATH, ref)[0])["bowl"]
@@ -335,8 +341,62 @@ class FakeGitHub:
             return repo.pulls(query["head"].split(":", 1)[1])
         if path == "/pulls":
             return {"number": repo.open_pull(body["head"], body["title"], body["body"])}
+        if path.endswith("/requested_reviewers"):
+            repo.request_review(int(path.split("/")[2]), body["reviewers"])
+            return {}
         repo.edit_pull(int(path.rsplit("/", 1)[1]), body["title"], body["body"], state=body.get("state"))
         return {}
+
+
+class TestCertifierIsAskedToReview(unittest.TestCase):
+    def test_opening_and_new_evidence_ask_the_certifier_and_nothing_else_does(self):
+        repo = FakeRepository()
+        self.assertEqual(pr.propose(repo, proposal(), reviewers=["roobm22"]),
+                         "opened pull request #1; review requested from roobm22")
+        self.assertIn(("request_review", 1, ("roobm22",)), repo.log)
+        count = len(repo.log)
+        self.assertIn("unchanged", pr.propose(repo, proposal(), reviewers=["roobm22"]))
+        self.assertEqual(len(repo.log), count)
+        self.assertEqual(pr.propose(repo, proposal(score="30-24"), reviewers=["roobm22"]),
+                         "updated pull request #1 with new evidence; review requested from roobm22")
+        self.assertEqual(repo.log[-1], ("request_review", 1, ("roobm22",)))
+
+    def test_without_certifiers_no_review_is_requested(self):
+        repo = FakeRepository()
+        self.assertEqual(pr.propose(repo, proposal()), "opened pull request #1")
+        self.assertFalse(any(entry[0] == "request_review" for entry in repo.log))
+
+    def test_a_failed_request_fails_the_run_and_names_the_pull_request(self):
+        repo = FakeRepository()
+        repo.review_fails = True
+        with self.assertRaises(pr.ReviewNotRequested) as raised:
+            pr.propose(repo, proposal(), reviewers=["roobm22"])
+        self.assertEqual(str(raised.exception), "opened pull request #1, but the review request to roobm22 "
+                                                "failed (HTTP 422); request it by hand")
+        self.assertEqual(len(repo.pull_list), 1)
+
+    def test_certifier_logins_come_from_certifiers_json_and_must_be_well_formed(self):
+        self.assertEqual(pr.certifier_logins({"robert": {"github": "roobm22"}, "x": {"github": "@bad name"},
+                                              "y": {"github": "a" * 40}, "z": {"github": " roobm22 "}}),
+                         ["roobm22"])
+        self.assertEqual(pr.certifier_logins(pr.certification.load_certifiers(REPO / "certifiers.json")),
+                         ["roobm22"])
+
+    def test_the_description_opens_with_what_robert_does(self):
+        body = pr.pr_body(proposal(), "", "{}\n")
+        self.assertTrue(body.startswith("**For Robert:** check the answer below against "
+                                        "<https://example.test/league>, then [certify it]("))
+        self.assertNotIn("@", body.split("\n", 1)[0])
+
+    def test_the_real_client_may_request_reviewers_only_on_a_pull_request(self):
+        github = FakeGitHub()
+        repo = pr.Repository("owner/name", "token", opener=github)
+        self.assertIn("review requested from roobm22", pr.propose(repo, proposal(), reviewers=["roobm22"]))
+        self.assertIn(("POST", "/pulls/1/requested_reviewers"), github.requests)
+        for method, path in (("POST", "/pulls/1/reviews"), ("DELETE", "/pulls/1/requested_reviewers"),
+                             ("POST", "/issues/1/comments")):
+            with self.assertRaises(github_api.Refused):
+                repo.api.request(method, path, {})
 
 
 class TestNoMergeCapability(unittest.TestCase):

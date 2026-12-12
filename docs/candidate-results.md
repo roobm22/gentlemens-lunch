@@ -24,7 +24,7 @@ A review is not certification, and merging a proposal is not certification.
 
 ## Reviewing a proposal
 
-Once enabled ([gate](operations-runbook.md#automation-gates)), a daily job opens one pull request per question, from the branch `results/<season>/<question>`, for a candidate that is final, valid and needs no judgment. Questions with free-text names or any open note are never proposed: they appear under “manual review” in [Operations status](operations-runbook.md#operations-status) and are certified by hand.
+Once enabled ([gate](operations-runbook.md#automation-gates)), a daily job opens one pull request per question, from the branch `results/<season>/<question>`, for a candidate that is final, valid and needs no judgment, and requests Robert’s review ([how he hears](#how-robert-hears-about-a-result)). Questions with free-text names or any open note are never proposed: they appear under “manual review” in [Operations status](operations-runbook.md#operations-status) and are certified by hand.
 
 Jack or Robert:
 
@@ -36,11 +36,29 @@ Jack or Robert:
 What the job does later:
 
 - Same evidence: nothing.
-- Changed evidence: the same branch and pull request are updated. If a person has edited `results.json` on the branch, it is left alone.
+- Changed evidence: the same branch and pull request are updated, and Robert’s review is requested again so he is notified of the change. If a person has edited `results.json` on the branch, it is left alone.
 - Corrected, disputed or retracted report: if an unmodified bot pull request is still open, the job marks its title `[HOLD — SUPERSEDED]` and closes it so an outdated proposal is not certified by mistake. If a person already edited the branch, the pull request is left open and flagged for review.
 - Delete the branch after merging or closing (or turn on **Settings → General → Automatically delete head branches**). A leftover branch is never reset; the run says to delete it.
 - Two open proposals can conflict with each other once one merges. Close the conflicted one, delete its branch and run the job again.
 - **Checks do not start by themselves** on a pull request opened by GitHub Actions: GitHub does not run workflows for events made with `GITHUB_TOKEN`. Certifying directly on the proposal branch (recommended) triggers all checks on Robert’s push; if you want to merge an unedited proposal PR while required checks are enforced, close and reopen the PR (or push an empty commit) so CI runs.
+
+## How Robert hears about a result
+
+Nobody has to remember to tell Robert. GitHub notifies the account in [`certifiers.json`](../certifiers.json) (`roobm22`) in two ways, each behind its own [gate](operations-runbook.md#automation-gates):
+
+| When | What GitHub sends | Gate |
+| --- | --- | --- |
+| A clean result is proposed, or its evidence changes | A **review request** on the proposal pull request. It opens with “For Robert: check the answer below against <official source>, then certify it.” | `PHASE6_RESULT_PROPOSALS` |
+| A result first needs him: pending certification, manual review, conflicting reports or overdue | One **@mention** in a comment on the “Operations status” issue, listing what is new | `PHASE6_MONITORING` |
+
+A clean result can therefore notify him twice: the review request in the evening (22:45 UTC) and a reminder mention the next morning (13:15 UTC). A result that needs judgment never gets a pull request, so the mention is its only notification. Overdue results are mentioned even with the result jobs off.
+
+Neither job sends email itself. Whether a notification reaches Robert’s inbox or phone depends on **his own GitHub settings**, which nobody else can see or check:
+
+- **Email:** **Settings → Notifications**: “Participating, @mentions and custom” has **Email** ticked. Without it, they appear only in his inbox on github.com.
+- **Phone:** the GitHub Mobile app, signed in as `roobm22`, with notifications allowed by the phone and, in the app’s notification settings, review requests and direct mentions on. Its **working hours** setting holds pushes outside the hours he picks; proposals arrive in the evening.
+
+Not verified on this repository: the first real proposal or mention is the test. Ask Robert to confirm it arrived.
 
 ## How Robert certifies
 

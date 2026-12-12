@@ -311,7 +311,16 @@ A quote is: `market_id`, `outcome`, `bid`, `ask`, `last_price`, `volume`, `open_
 | ask − bid within the limit | `max_spread` 0.05 | `wide_spread`, midpoint kept |
 | volume **or** open interest at the floor; unknown does not pass | `min_volume` 100, `min_open_interest` 100 | `low_liquidity`, midpoint kept |
 
-The probability is the bid/ask midpoint, so a long shot with bid 0 and ask 0.02 is 0.01. Age runs from `updated_time`, or from `retrieved_at` when the provider gives none; older than `stale_after_hours` (3) the value is still used and marked `stale`. A market that fails has **no value, never 0**.
+**Rough mode (opt-in per question, authorized by Robert, 2026-12-09).** A question with `rough_estimate` in its [market mapping](#market-mapping) may be read with looser limits after the strict rules fail for thinness ([when and how](expected-points.md#rough-estimates-for-thin-markets)). Thresholds live in the mapping entry, not in `data_sources.json`:
+
+| Limit | Strict | Rough (`wimbledon`) |
+| --- | --- | --- |
+| Largest bid/ask spread for a pick’s own market | `max_spread` 0.05 | `rough_estimate.max_spread` 0.30 |
+| Midpoint sum per place | `event_sum_per_place` 0.90–1.20, every unsettled market at its midpoint | `rough_estimate.event_sum_band` 0.80–1.60, a bid of 0 counting as 0 |
+| Bid | may be 0 | must be above 0 for a pick |
+| Liquidity floor | volume or open interest 100 | the same (not loosened) |
+
+The probability is the bid/ask midpoint, so a long shot with bid 0 and ask 0.02 is 0.01. Age runs from `updated_time`, or from `retrieved_at` when the provider gives none; older than `stale_after_hours` (3) the value is still used and marked `stale`. A market that fails has **no value, never 0** (rough mode counts a bid-0 market as 0 in the event’s sum only, and gives it no value of its own).
 
 **Settlement.** A settled `no` is exactly 0 (`eliminated_per_market`) and a settled `yes` exactly 1 (`settled_yes_per_market`). Both are labelled as coming from market settlement, are not official results and never change one. Their age runs from `retrieved_at` only: a settlement does not grow old, but a snapshot does.
 
@@ -324,22 +333,22 @@ Settled outcomes stay at exactly 0 or 1 and each `yes` fills one of the event’
 
 Because unusable midpoints are counted, a poor quote (say bid 0, ask 0.05 on a contender) still moves the other normalized values, within the limits of the sum band.
 
-**Runner-up** = P(reaches the final) − P(wins), from normalized values of one finalist set, or two conference-champion sets that must both pass. More negative than `runner_up_tolerance` (0.02) is `inconsistent`; a smaller negative becomes 0 and is flagged `clipped_minor_inconsistency`. The two sources must share an observation window.
+**Runner-up** = P(reaches the final) − P(wins), from normalized values of one finalist set (`reaches_final`), or two conference-champion sets (`wins_conference`) that must both pass. More negative than `runner_up_tolerance` (0.02) is `inconsistent`; a smaller negative becomes 0 and is flagged `clipped_minor_inconsistency`. The two sources must share an observation window. When no usable finalist or conference market exists, three labelled approximations are supported ([expected points](expected-points.md#runner-up-approximation-formulas)): `reaches_final_four` ($\sqrt{P(\text{win}) P(\text{region})} - P(\text{win})$), `knockout_rounds` ($P(\text{win})^{(k-1)/k} - P(\text{win})$ for $k \ge 2$), and `equal_to_win` ($P(\text{runner-up, including ties for 2nd}) = P(\text{win})$ for stroke-play golf `second_place_with_ties`).
 
-**Expected points** use the question’s own `points`: `winner_runnerup` [w, r] gives w × P(win) + r × P(runner-up); `exact` p gives p × P(answer). Other types are excluded.
+**Expected points** combine every unsettled question into one unified Projected total (authorized by Robert, 2026-12-09): `winner_runnerup` [w, r] gives w × P(win) + r × P(runner-up); `exact` p gives p × P(answer) (folding any `folds_into` market outcome such as Ryder Cup `Tie` → `Europe`); closest and ranking questions and unmapped as-if-today props (`scotus`) reuse `glcore`’s interim awards; and the coin flip (`sb_coin_flip`) uses 50/50 (`0.5 × points`).
 
 | Contestant’s state on a question | Counts |
 | --- | --- |
 | `settled`, `cancelled` | the scorer’s actual points; no estimate |
 | `awaiting_certification` (event over or its date passed, an uncertified result, the winner or answer event has a market settled `yes`, or the pick’s market is closed or settled without a result) | nothing, and no estimate |
-| `full` | expected points |
-| `partial` (winner tier only) | a labelled lower bound, never in a total |
-| `unavailable`, with the cause | nothing |
+| `full` | expected points (included in totals; tagged with `source`: `market_odds`, `todays_value`, or `fixed_odds`) |
+| `partial` (winner tier only, when a finalist/conference market is unavailable) | a labelled lower bound (`≥pts`), outside totals |
+| `unavailable`, with the cause | 0 (`no_odds`), without blocking ranking |
 | `no_pick`, `withdrawn` | a certain 0 |
 
-A pick whose market settled `no` gets an exact 0 for that tier. It is not unavailable and stays in the common set; the row says it uses a market settlement. Where the runner-up tier is unavailable it is still only `partial`. A settled `yes` in a finalist or conference set means that outcome reaches the final (probability 1) and the question stays open until the winner market settles.
+A pick whose market settled `no` gets an exact 0 for that tier; the row says it uses a market settlement. Where the runner-up tier is unavailable it stays `partial` (lower bound outside totals). A settled `yes` in a finalist or conference set means that outcome reaches the final (probability 1) and the question stays open until the winner market settles.
 
-An event-state map (`scheduled`, `in_progress`, `completed`) may be supplied; without one, a question counts as over once its `date` has passed in Eastern time. The **common set** is the open questions on which every contestant is `full` or a certain 0, with at least one `full`. Projected total = certified points + expected points over that set. Contestants are ranked only when the set has `min_comparable_questions` (3) or more.
+An event-state map (`scheduled`, `in_progress`, `completed`) may be supplied; without one, a question counts as over once its `date` has passed in Eastern time. Projected total = certified points + expected points across every `full` unsettled question for that contestant, rounded half-up to a whole number on Standings and ranked with `glcore.apply_tiebreak`. Questions with no usable market odds yet (or winner-only lower bounds) contribute 0 and do not block ranking.
 
 ## Market mapping
 
@@ -365,17 +374,18 @@ An event-state map (`scheduled`, `in_progress`, `completed`) may be supplied; wi
 }
 ```
 
+- `rough_estimate` (optional, only on a mapped question): exactly `max_spread` (between 0 and 1) and `event_sum_band` (`[low, high]` around 1). It opts the winner or answer tier in to [rough estimates](expected-points.md#rough-estimates-for-thin-markets); runner-up market sources stay strict. A malformed block fails the check and, in a build, disables rough mode only.
 - `coverage`: `full`, `winner_only`, `not_yet`, `blocked` or `excluded`. The last three need a `reason` and carry no markets.
 - `verified` is set by a reviewer. Only verified entries produce estimates.
-- `exact` questions use an `answer` tier with outcome `is_answer`. `wins_conference` sources come in pairs.
-- Rejected: an unmapped choice; an answer outside the choices; a market mapped twice; one choice with two markets; another season, event or year; `settles` differing from the season file; a runner-up rule other than `loses_final` (a golf “2nd place with ties” cannot be derived); runner-up sources that do not cover the winner outcomes exactly.
+- `exact` questions use an `answer` tier with outcome `is_answer`. An outcome row on an `answer` tier may set `"folds_into": "<primary answer>"` when a third market outcome settles for one of the pool’s choices (e.g. Ryder Cup `Tie` → `Europe`). `wins_conference` sources come in pairs; `reaches_final_four` is a single 4-place set; and `runner_up` may alternatively specify `{"rule": "loses_final", "method": "knockout_rounds", "rounds": k}` ($k \ge 2$) or `{"rule": "second_place_with_ties", "method": "equal_to_win"}`.
+- Rejected: an unmapped choice; an answer outside the choices (unless `folds_into` a primary answer); a market mapped twice; one choice with two markets; another season, event or year; `settles` differing from the season file; a finalist-market runner-up rule other than `loses_final` (or a method/rule mismatch); runner-up sources that do not cover the winner outcomes exactly.
 - Names match only as the scorer matches them (case, accents, spacing, `aliases.json`, category `aliases`). A pick matching no market or more than one is excluded and flagged, never guessed.
 
-The GL27 file is a **draft**: coverage classes only, nothing verified, no market identifiers.
+The GL27 mapping (`seasons/GL27/market_map.json`) covers 17 Kalshi events (516 markets), all `full`: `cfp`, `super_bowl`, `nba`, `stanley_cup` (direct finalist/conference runner-up), `ryder_cup` (`KXPGARYDER-RC27` with `Tie` folded into `Europe`), `march_madness` (`KXMARMAD-27`, $k=6$), `ucl` (`KXUCL-27`, $k=4$), `world_series` (`KXMLB-27`, $k=4$ until 2027 AL/NL pennant markets are listed), `wimbledon` (`KXATP-27WIM`, $k=7$; opted in to a rough estimate while the market is thin), and `masters` (`KXPGATOUR-MAST27`, `equal_to_win`). `sb_coin_flip`, `scotus`, and `mlb_opening` stay `excluded` from market mapping and use 50/50 or as-if-today scoring.
 
 ## Probability snapshot
 
-The build reads `seasons/<ID>/probability_snapshot.json`: `{"season": "<ID>", "quotes": [<quote>, …]}`. **Nothing produces it**, Git ignores it and the publication check fails if one is tracked. [`kalshi_adapter.py`](../scripts/kalshi_adapter.py) can convert one market object to a quote; nothing calls it. Its field names, statuses and results are **unconfirmed**:
+The Pages deploy workflow fetches `seasons/<ID>/probability_snapshot.json` ephemerally via [`fetch_probabilities.py`](../scripts/fetch_probabilities.py) (GET-only `/markets`, after the Git write-back manifest), builds `site/data/<ID>-projections.json`, and never commits either file. Git ignores both and `check_publication.py` fails if either is tracked. [`kalshi_adapter.py`](../scripts/kalshi_adapter.py) converts each market object to a neutral quote:
 
 | Provider `status` | Neutral status | `result` read |
 | --- | --- | --- |

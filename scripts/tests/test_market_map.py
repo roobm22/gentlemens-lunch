@@ -7,7 +7,9 @@ the draft mapping, never picks). No network.
 """
 from __future__ import annotations
 
+import contextlib
 import copy
+import io
 import json
 import sys
 import tempfile
@@ -49,6 +51,34 @@ class TestValidation(MapCase):
         self.assertEqual(self.problems(), [])
         self.cup["runner_up"]["sources"].pop()
         self.assertRejected("two 'wins_conference' sets", "incompatible_definition", tier="runner_up")
+
+    def test_final_four_and_knockout_rounds_runner_up_are_valid(self):
+        event = self.cup["event"]
+        self.cup["runner_up"]["sources"] = [
+            {"outcome": "reaches_final_four", "event": event, "markets": rows("F4", TEAMS)}]
+        self.assertEqual(self.problems(), [])
+        self.cup["runner_up"] = {"rule": "loses_final", "method": "knockout_rounds", "rounds": 4, "note": "4-round model"}
+        self.assertEqual(self.problems(), [])
+        self.cup["runner_up"]["rounds"] = 1
+        self.assertRejected("integer 'rounds' of 2 or more", "incompatible_definition", tier="runner_up")
+
+    def test_equal_to_win_runner_up_validation(self):
+        self.cup["runner_up"] = {
+            "rule": "second_place_with_ties", "method": "equal_to_win",
+            "note": "runner-up estimated from winner odds",
+        }
+        self.assertEqual(self.problems(), [])
+        self.cup["runner_up"]["rule"] = "loses_final"
+        self.assertRejected("requires rule 'second_place_with_ties'", "incompatible_definition", tier="runner_up")
+        self.cup["runner_up"] = {"rule": "second_place_with_ties", "method": "equal_to_win", "rounds": 4}
+        self.assertRejected("unknown runner_up field(s)", "incompatible_definition", tier="runner_up")
+
+    def test_folds_into_on_exact_answer_tier(self):
+        self.map["questions"]["prop"]["answer"]["markets"].append(
+            {"answer": "Tie", "market_id": "SYN-PROP-TIE", "folds_into": "Yes"})
+        self.assertEqual(self.problems(), [])
+        self.map["questions"]["prop"]["answer"]["markets"][-1]["folds_into"] = "Maybe"
+        self.assertRejected("not a primary mapped answer", "incompatible_definition", question="prop", tier="answer")
 
     def test_unmapped_choice(self):
         self.cup["winner"]["markets"].pop()
@@ -150,6 +180,37 @@ class TestValidation(MapCase):
         self.assertEqual((self.map, self.season), before)
 
 
+class TestRoughEstimate(MapCase):
+    BLOCK = {"max_spread": 0.30, "event_sum_band": [0.80, 1.60]}
+
+    def test_a_well_formed_block_is_accepted(self):
+        self.cup["rough_estimate"] = dict(self.BLOCK)
+        self.assertEqual(self.problems(), [])
+
+    def test_a_malformed_block_is_rejected(self):
+        for block in (True, {}, {"max_spread": 0.30}, {**self.BLOCK, "min_volume": 1},
+                      {**self.BLOCK, "max_spread": 1.5}, {**self.BLOCK, "event_sum_band": [1.6, 0.8]}):
+            self.cup["rough_estimate"] = block
+            self.assertRejected("rough_estimate", "incompatible_definition", tier="rough_estimate")
+
+    def test_a_question_without_markets_cannot_opt_in(self):
+        self.map["questions"]["cup"] = {"coverage": "excluded", "verified": False, "reason": "Synthetic.",
+                                        "rough_estimate": dict(self.BLOCK)}
+        self.assertRejected("carries no markets", "incompatible_definition")
+
+    def test_check_command_fails_on_a_malformed_block(self):
+        self.cup["rough_estimate"] = {"max_spread": "wide"}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "seasons" / "GL99").mkdir(parents=True)
+            for name, data in (("index.json", {"seasons": ["GL99"]}), ("GL99/season.json", self.season),
+                               (f"GL99/{market_map.FILE_NAME}", self.map)):
+                (root / "seasons" / name).write_text(json.dumps(data), encoding="utf-8")
+            with contextlib.redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(market_map.main(["--check", "--root", str(root)]), 1)
+            self.assertIn("rough_estimate", err.getvalue())
+
+
 class TestGL27Draft(unittest.TestCase):
     def setUp(self):
         self.season = glcore.load_json(glcore.SEASONS / "GL27" / "season.json")
@@ -163,20 +224,26 @@ class TestGL27Draft(unittest.TestCase):
         got = {cid: e["coverage"] for cid, e in self.map["questions"].items()}
         self.assertEqual(set(got), {c["id"] for c in self.season["categories"] if c["group"] != "Markets"})
         expected = {
-            "full": ["cfp", "nba", "stanley_cup", "super_bowl"],
-            "winner_only": ["march_madness", "ucl", "world_series"],
-            "not_yet": ["masters", "wimbledon"],
-            "blocked": ["ryder_cup"],
+            "full": ["cfp", "march_madness", "masters", "nba", "ryder_cup", "stanley_cup", "super_bowl",
+                     "ucl", "wimbledon", "world_series"],
+            "winner_only": [],
+            "not_yet": [],
+            "blocked": [],
             "excluded": ["mlb_opening", "sb_coin_flip", "scotus"],
         }
         self.assertEqual({k: sorted(c for c, v in got.items() if v == k) for k in expected}, expected)
 
+    def test_only_wimbledon_opts_in_to_rough_estimates(self):
+        opted = {cid: e["rough_estimate"] for cid, e in self.map["questions"].items() if "rough_estimate" in e}
+        self.assertEqual(opted, {"wimbledon": {"max_spread": 0.30, "event_sum_band": [0.80, 1.60]}})
+
     def test_gl27_mapped_questions_are_verified_and_unmapped_stay_unverified(self):
-        mapped = {"cfp", "super_bowl", "nba", "stanley_cup", "march_madness", "world_series", "ucl"}
+        mapped = {"cfp", "super_bowl", "nba", "stanley_cup", "march_madness", "world_series", "ucl",
+                  "masters", "wimbledon", "ryder_cup"}
         for cid, row in self.map["questions"].items():
             if cid in mapped:
                 self.assertIs(row["verified"], True, cid)
-                self.assertIn("winner", row, cid)
+                self.assertTrue("winner" in row or "answer" in row, cid)
             else:
                 self.assertIs(row["verified"], False, cid)
                 self.assertEqual(set(row), {"coverage", "verified", "reason"}, cid)
