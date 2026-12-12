@@ -7,13 +7,12 @@ cd "$(dirname "$0")/.."
 
 echo "== Portable scoring regression tests"
 python3 - <<'PY'
-import pathlib, sys, types
+import pathlib, sys
 from runpy import run_path
 sys.path.insert(0, str(pathlib.Path("scripts").resolve()))
-sys.modules.setdefault("openpyxl", types.ModuleType("openpyxl"))
-tests = run_path("scripts/tests/test_scoring.py")
+tests = run_path("scripts/tests/test_scoring.py")  # the GL25 workbook check skips without openpyxl
 for name, check in tests.items():
-    if name.startswith("test_") and name != "test_gl25_workbook":
+    if name.startswith("test_"):
         check()
         print("ok", name)
 PY

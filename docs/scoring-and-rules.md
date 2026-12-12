@@ -43,20 +43,8 @@ Lunch records official champions for GL16–GL26. The website shows GL17–GL27;
 
 **GL16 website coverage.** The founding season is omitted from the website while its archive lacks complete picks, results and final standings. The build removes any stale `site/data/GL16.json` and omits GL16 from both season navigation and the Hall of Champions. A legacy GL16 link opens its requested tab on the active season. The canonical champion is Carlos Molina, with an unrecovered winning total. The archived source, backups and D1 retain that record. If full records are recovered, review and approve them before updating the archive's completeness fields. [Founding archive](../archive/historical-data/GL16.json) · [Canonical champions](../history.json) · [Build](../scripts/build.py).
 
-## Running the scoring checks without the workbook
+## Running the scoring checks
 
-In the activated environment from the [README](../README.md#local-build-and-checks), install `openpyxl` as shown there. The full script opens `Old Example Files/GL Standings 2025.xlsx` first. That ignored workbook stays with its authorized holder. Run the remaining tests from the repository root.
+In the activated environment from the [README](../README.md#local-build-and-checks), install `openpyxl` as shown there and run `python scripts/tests/test_scoring.py` from the repository root. Its first test, `test_gl25_workbook`, compares the scorer with the archived copy of the GL25 workbook, [`archive/historical-sources/GL25/GL Standings 2025.xlsx`](../archive/historical-sources/GL25/), and it runs in CI.
 
-```sh
-python - <<'PY'
-from runpy import run_path
-
-tests = run_path("scripts/tests/test_scoring.py")
-for name, check in tests.items():
-    if name.startswith("test_") and name != "test_gl25_workbook":
-        check()
-        print("ok", name)
-PY
-```
-
-The public checks cover dense tiers, rankings, market-cap thresholds, date distances, the defending champion rule, recorded champions and aliases. Every final GL26 award, total, rank and the title are compared separately by `test_gl26_baseline.py` against the [frozen baseline](#frozen-award-baseline-approved-2026-12-12), approved by Robert on 2026-12-12. [Prioritized work](TODO.md)
+The other checks cover dense tiers, rankings, market-cap thresholds, date distances, the defending champion rule, recorded champions and aliases. Every final GL26 award, total, rank and the title are compared separately by `test_gl26_baseline.py` against the [frozen baseline](#frozen-award-baseline-approved-2026-12-12), approved by Robert on 2026-12-12. [Prioritized work](TODO.md)

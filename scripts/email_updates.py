@@ -29,6 +29,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -36,7 +37,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 UPDATES = ROOT / "updates"
 SITE_URL = "https://molinagentlemen.us/"
-SENDER = "Gentlemen's Lunch <commissioner@molinagentlemen.us>"
+SENDER = "Gentlemen’s Lunch <commissioner@molinagentlemen.us>"  # same as worker/src/invitation-email.mjs
 MODEL = "claude-opus-5-5"
 HOLD_LABEL = "hold-update"
 DEFAULTS = {"lock_margin": 8, "tight_margin": 3, "skip": [], "extra": [], "confirmed": None}
@@ -71,13 +72,49 @@ def active_season() -> str:
     return json.loads((ROOT / "seasons" / "index.json").read_text(encoding="utf-8"))["active"]
 
 
-def load_data(season: str, source: str | None = None) -> dict:
-    source = source or f"{SITE_URL}data/{season}.json"
+def _read_json(source: str) -> dict:
     if re.match(r"https?://", source):
         req = urllib.request.Request(source, headers={"User-Agent": "gl-email-updates", "Cache-Control": "no-cache"})
         with urllib.request.urlopen(req, timeout=30) as resp:
             return json.loads(resp.read().decode("utf-8"))
     return json.loads(Path(source).read_text(encoding="utf-8"))
+
+
+def load_data(season: str, source: str | None = None, now: datetime | None = None) -> dict:
+    """The site's season data, with standings_projected set to what the site's Projected column
+    shows: the projections file (market odds, today's values, 50/50 coin flip) while it is ranked
+    and unexpired, else the site's fallback projection, else the as-if-today numbers."""
+    source = source or f"{SITE_URL}data/{season}.json"
+    data = _read_json(source)
+    return with_site_projection(data, source, now)
+
+
+def with_site_projection(data: dict, source: str, now: datetime | None = None) -> dict:
+    now = now or datetime.now(timezone.utc)
+    players = {r["player"] for r in data.get("standings_projected") or []}
+    rows, label = None, "as_if_today"
+    rel = data.get("projections_file")
+    if rel and data.get("season", {}).get("status") != "final":
+        name = rel.rsplit("/", 1)[-1]  # the projections file sits beside the season data file
+        target = (source.rsplit("/", 1)[0] + "/" + name if re.match(r"https?://", source)
+                  else str(Path(source).with_name(name)))
+        try:
+            proj = _read_json(target)
+            expires = proj.get("expires_after")
+            fresh = not expires or datetime.fromisoformat(expires.replace("Z", "+00:00")) > now
+            if proj.get("ranked") and fresh:
+                rows, label = proj.get("players"), "site_projection"
+        except (OSError, ValueError, urllib.error.URLError) as exc:
+            print(f"WARNING projections file unavailable ({exc}); using the fallback", file=sys.stderr)
+    if not rows and (data.get("projection_fallback") or {}).get("players"):
+        rows, label = data["projection_fallback"]["players"], "site_fallback"
+    if rows and {r.get("player") for r in rows} == players:
+        data = {**data, "standings_projected": [{"player": r["player"], "points": r["projected_rounded"]}
+                                                for r in rows]}
+    else:
+        label = "as_if_today"
+    data["projection_source"] = label
+    return data
 
 
 def config(season: str) -> dict:

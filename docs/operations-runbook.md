@@ -8,13 +8,13 @@ Commands run from `worker/` unless shown otherwise. Production commands need the
 
 | Role | Holder | Notes |
 | --- | --- | --- |
-| Commissioner | Robert | Approves rules, reveal, settlement rulings and amendments, and [certifies results](candidate-results.md#how-robert-certifies) (account in [`certifiers.json`](../certifiers.json), **to be confirmed**). Owns the GitHub repository. |
+| Commissioner | Robert | Approves rules, reveal, settlement rulings and amendments, and [certifies results](candidate-results.md#how-robert-certifies) (account `roobm22` in [`certifiers.json`](../certifiers.json), confirmed 2026-12-09). Owns the GitHub repository. |
 | Operator | Jack | Owns the Cloudflare account (Worker, D1, zone) and Resend. Runs production commands after approval. Reviews proposed results; second code owner of `results.json`, which does not let Jack certify. |
 | Second operator | Robert (not yet verified) | Robert’s Cloudflare access has not been granted or rehearsed. Do not grant or change it without both maintainers’ authorization. |
 
 ## Start here: running the season’s data
 
-**Only a result Robert certifies scores points.** Every Phase 6 automation is off until a repository variable is set, and none of it certifies, merges or writes a result to `main`. Kalshi odds are read only to estimate [projected standings](expected-points.md), never to score. Python commands in this section run from the repository root.
+**Only a result Robert certifies scores points.** Every Phase 6 automation is off until a repository variable is set (hourly prices have been on since 2026-12-12 22:25 UTC; the others are off), and none of it certifies, merges or writes a result to `main`. Kalshi odds are read only to estimate [projected standings](expected-points.md), never to score. Python commands in this section run from the repository root.
 
 ### Routine
 
@@ -32,7 +32,7 @@ Commands run from `worker/` unless shown otherwise. Production commands need the
 | Topic | In short | Detail |
 | --- | --- | --- |
 | Data-source configuration | [`data_sources.json`](../data_sources.json), edited in a reviewed PR and checked by `python3 scripts/sources.py --check`. It holds secret **names**, never keys | [Registry](data-sources.md#registry) |
-| Refresh schedule | Prices daily at 21:30 UTC; also hourly at :17 only when enabled. GitHub may delay or drop a run | [Market data refresh](#market-data-refresh) |
+| Refresh schedule | Prices daily at 21:30 UTC; also hourly at :17 when enabled (on since 2026-12-12 22:25 UTC). GitHub may delay or drop a run | [Market data refresh](#market-data-refresh) |
 | Freshness | Stale after 2 trading hours (stocks, indices, commodities), 2 hours (Bitcoin), 2 business days (fed funds check). A result is overdue 24 hours after its expected finish. A closed market is not stale | [Freshness](data-sources.md#freshness) |
 | Backup price providers | **None is registered**: no free source’s terms clearly allow storing and showing a price. Yahoo is used, then the last valid value. A substitute needs a reviewed registry entry with the same unit and acceptable terms | [Backup providers](data-sources.md#backup-providers) |
 | Provider failures and recovery | The last valid value or report is kept and badged; nothing becomes zero. Deployment continues | [Feed down](#when-the-feed-is-down) · [Result read failures](#read-failures) |
@@ -146,7 +146,7 @@ Use this for an incident while intake is open (a bad release, suspected abuse or
 
 ## Enforce mandatory invitation links
 
-Decision of 2026-12-04: every prediction write needs the contestant’s own private invitation link. Until the Worker with that rule is released, the live Worker still accepts tokenless writes (name selection), so the exposure continues until step 6. This is a documented procedure for the maintainer to run **with approval**. Nothing here has been run, and none of it is run by a pull request.
+Decision of 2026-12-04: every prediction write needs the contestant’s own private invitation link. Until the Worker with that rule is released, the live Worker still accepts tokenless writes (name selection), so the exposure continues until step 6. This is a documented procedure for the maintainer to run **with approval**; none of it is run by a pull request. **Done for GL27:** `0006` was applied and the enforcing Worker released on 2026-12-05 ([operations log](operations-log.md)). Kept for reference.
 
 **Requirements.**
 
@@ -207,7 +207,7 @@ Commands run from `worker/` on the operator’s computer. Time Travel rewinds th
 
 ## Apply migration 0008 (invitation-link assurance)
 
-**Status: not applied in production.** Migration `0008_invitation_link_assurance.sql` (issue #63) adds the `identity_assurance` level `invitation_link`, which the Worker records on every participant write made with a private invitation link. Until it is applied and that Worker is released, production keeps storing link writes as `self_selected`. This is a documented procedure for the maintainer to run **with approval**. A pull request runs none of it.
+**Status: merged in PR #96 (2026-12-12); not yet recorded as applied in production.** Migration `0008_invitation_link_assurance.sql` (issue #63) adds the `identity_assurance` level `invitation_link`, which the Worker records on every participant write made with a private invitation link. Until it is applied and that Worker is released, production keeps storing link writes as `self_selected`. This is a documented procedure for the maintainer to run **with approval**. A pull request runs none of it.
 
 **What it changes.** SQLite cannot alter a `CHECK` constraint in place, so `0008` repeats the table rebuild that `0007` performed in production on 2026-12-09, with the same statements in the same order. It snapshots `audit_events`, `prediction_versions`, `effective_predictions` and `idempotency_records`, recreates them with `invitation_link` added to the two `identity_assurance` `CHECK` lists, copies every row back unchanged and recreates the 4 indexes and all 14 triggers. The only trigger change is that `trg_audit_events_validate_identity_assurance` also accepts `invitation_link` for `participant` actors. Admin and system actors still cannot use it. Existing rows keep their recorded level (`self_selected`, `verified_operator`, `historical_import`) and their event hashes, so the audit chain verifies unchanged. `self_selected` stays valid, so a Worker released before this change can still write.
 
@@ -370,7 +370,7 @@ The monthly and stretch emails to the players run from `.github/workflows/email-
 | Mode | When | What a scheduled run does |
 | --- | --- | --- |
 | Daily (default) | 21:30 UTC | Fetch, build, check, commit refreshed data to `main`, deploy |
-| Hourly (off until enabled) | also at 17 minutes past each hour | Fetch, build, check, deploy. Commits only when it raised a new flag; the 21:30 run still commits daily |
+| Hourly (on since 2026-12-12 22:25 UTC) | also at 17 minutes past each hour | Fetch, build, check, deploy. Commits only when it raised a new flag; the 21:30 run still commits daily |
 
 A manual dispatch from `main` fetches, commits and deploys in either mode. From any other branch it only validates.
 
@@ -394,7 +394,7 @@ A flag asks a person to look. Nothing is adjusted and no result is set. Flags ar
 
 | `type` | Meaning | What to do |
 | --- | --- | --- |
-| `stock_split` | The feed reports a split since picks opened | Tell Robert ([open interpretation 4](open-rule-interpretations.md)) before the question settles. Interim projections compare the post-split price with pre-split picks. Stays while the feed reports it |
+| `stock_split` | The feed reports a split since picks opened | Tell Robert (open interpretation “[Corporate actions](open-rule-interpretations.md#needs-a-ruling)”) before the question settles. Interim projections compare the post-split price with pre-split picks. Stays while the feed reports it |
 | `missing_symbol` | No quote for 24 hours (or ever) while other symbols answered | Check for delisting or a new ticker. A change of symbol needs a reviewed season and registry edit |
 | `possible_ticker_change` | The feed answers with another symbol or company name | Confirm the listing. If it is only a renaming, update `provider_name` |
 | `no_recent_quote` | The newest quote is over 5 days old | As for `missing_symbol` |
@@ -460,7 +460,7 @@ The step writes `seasons/<ID>/event_status.json` and nothing else. The workflow�
 | `overdue` | 24 hours on with no usable candidate. Read the official source; if the event moved, update the registry date in a reviewed PR |
 | `awaiting_certification` | Robert checks the candidate against the official source and, if right, [certifies it](candidate-results.md#how-robert-certifies) |
 | `manual_review` | Read the detail before certifying: a spelling, a tie, a moved date or an open interpretation |
-| `postponed`, `cancelled` | Confirm with the organizer. Robert decides whether `results.json` records `"status": "postponed"` or `"cancelled"` ([open interpretation 3](open-rule-interpretations.md)) |
+| `postponed`, `cancelled` | Confirm with the organizer. Robert decides whether `results.json` records `"status": "postponed"` or `"cancelled"` (open interpretation “[Exceptional cancellations](open-rule-interpretations.md#needs-a-ruling)”) |
 | `corrected`, `disputed` | Check the official source; certify only what it shows |
 
 Flags appear as warnings and in the run summary. This job creates no issue or message; due, overdue and disputed results also appear in [Operations status](#operations-status) once that is enabled.

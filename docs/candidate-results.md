@@ -166,6 +166,6 @@ Even then:
 ## Before the first event
 
 - Confirmed on 2026-12-09: `roobm22` is Robert’s account (`certifiers.json`).
-- Champions League (`2027-06-05`) and Stanley Cup (`2027-06-19`) season dates are updated in PR #78 (pending merge to `main`).
+- Champions League (`2027-06-05`) and Stanley Cup (`2027-06-19`) season dates were updated in PR #78 (merged, `f588226`).
 - The NBA Finals and World Series dates are not announced; the Stanley Cup date shown is the latest possible day.
 - No source has been read live yet. Treat the first candidate with particular care.

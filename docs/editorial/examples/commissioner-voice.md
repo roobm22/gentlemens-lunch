@@ -11,6 +11,7 @@ This file separates what the public records establish from what is assumed. Upda
 - Robert approved the GL27 question revisions on November 27, 2026 and the GL27 reveal on December 9, 2026 (`seasons/GL27/season.json`).
 - Robert confirmed several historical champions on November 9, 2026. The records cite final-standings emails from Pablo for GL17 to GL19 and from Robert for GL21. Those emails are private and are not examples.
 - Robert is also a contestant. He won GL23 with 40 points.
+- Robert decided how the automatic season update emails work on 2026-12-12 ([season update emails](../../email-updates.md)): sent from `commissioner@molinagentlemen.us` with replies to him and him on the To list, short, the site link in every email, signed “— Robert”, and commentary only when there’s a real storyline.
 
 ## Working assumptions (unconfirmed)
 
@@ -25,9 +26,9 @@ Until approved examples exist, write in a voice that fits the role. Each of thes
 
 Fill these in only from approved examples or Robert’s direct instruction. Do not guess.
 
-- Favorite phrases, sign-offs, greetings or running jokes.
-- How long his messages usually are, and how formal.
-- Whether articles go out under his name, under a separate byline, or unsigned.
+- Favorite phrases, greetings or running jokes. (The automatic emails sign off “— Robert”; other sign-offs are unknown.)
+- How long his messages usually are, and how formal. (The automatic emails are short by his decision.)
+- Whether one-off articles go out under his name, under a separate byline, or unsigned. (The automatic emails go out under his name.)
 - Whether AI-assisted drafting should be disclosed.
 - Topics he prefers to leave alone.
 

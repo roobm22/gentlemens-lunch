@@ -103,19 +103,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run portable Python scoring regression tests
+      - name: Run Python scoring regression tests (incl. the archived GL25 workbook)
         run: |
-          python3 - <<'PY'
-          import pathlib, sys, types
-          from runpy import run_path
-          sys.path.insert(0, str(pathlib.Path("scripts").resolve()))
-          sys.modules["openpyxl"] = types.ModuleType("openpyxl")
-          tests = run_path("scripts/tests/test_scoring.py")
-          for name, check in tests.items():
-              if name.startswith("test_") and name != "test_gl25_workbook":
-                  check()
-                  print("ok", name)
-          PY
+          python3 -m pip install --disable-pip-version-check "openpyxl==3.1.5" "et_xmlfile==2.0.0"
+          python3 scripts/tests/test_scoring.py
 
       - name: Run scoring integrity tests (units, cancellations, aliases, review flags)
         run: python3 -m unittest discover -s scripts/tests -p "test_scoring_integrity.py" -v

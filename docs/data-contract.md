@@ -2,7 +2,7 @@
 
 `python3 scripts/validate_inputs.py` checks the hand-maintained data files against this contract. `release-checks.sh` runs it before every commit or deployment. Each problem names the file, ID and JSON path. Messages never include a pick or result value. [Validator](../scripts/validate_inputs.py) · [Tests](../scripts/tests/test_validate_inputs.py)
 
-**Status: proposed.** Version 1 records the rules that every checked-in season already meets. Maintainers have not yet agreed which fields are mandatory at each stage ([#10](https://github.com/roobm22/gentlemens-lunch/issues/10)). Changing a rule means changing `CONTRACT_VERSION`, this page and the tests in the same pull request.
+**Status: in use (release checks).** Version 1 records the rules that every checked-in season already meets. Maintainers have not yet agreed which fields are mandatory at each stage ([#10](https://github.com/roobm22/gentlemens-lunch/issues/10)). Changing a rule means changing `CONTRACT_VERSION`, this page and the tests in the same pull request.
 
 ## Every file
 

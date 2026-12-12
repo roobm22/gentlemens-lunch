@@ -1,6 +1,6 @@
 # Phase 6 plan: market and sports data automation
 
-**Status: approved for implementation; PRs open for independent verification.** Robert remains the authority for official results. Automation only proposes values or projections: it never marks a question final or awards points.
+**Status: implemented.** The five pull requests (#67–#71) and the live Kalshi follow-up (#79) are merged into `main`. Robert remains the authority for official results. Automation only proposes values or projections: it never marks a question final or awards points.
 
 This plan replaces the earlier workstream list (6.1–6.8) with five pull requests, each based on the one before. The read-only Kalshi work, proposed separately as workstream 6.8 ([#65](https://github.com/roobm22/gentlemens-lunch/issues/65)), is now PR 6.3.
 
@@ -12,7 +12,7 @@ As of 2026-12-04, before Phase 6:
 
 - **Markets.** [`fetch_prices.py`](../scripts/fetch_prices.py) pulls interim quotes from Yahoo Finance (yfinance) once a day at 21:30 UTC. Since GL-11 (#53) it keeps the last valid quote per symbol, records per-symbol `retrieved_at` and refresh status, and uses the oldest retrieval as `as_of`. Final settlement values are typed into `seasons/<ID>/results.json` by hand after checking the official source.
 - **Sports and events.** 13 of GL27’s 23 questions (CFP, Super Bowl, coin flip, March Madness, Masters, UCL, Stanley Cup, NBA, Wimbledon, Ryder Cup, World Series, MLB Opening Day, SCOTUS) are entered by hand. Nothing tracks when an event is due.
-- **Other questions.** The fed funds rate is entered by hand. Bitcoin settles on MarketWatch at 4:00 pm ET but is tracked from Yahoo’s `BTC-USD`, whose daily close is a different instant. No feed detects corporate actions or listing changes for `aapl`, `spcx`, `ant` and `nvda` ([open interpretation 4](open-rule-interpretations.md)).
+- **Other questions.** The fed funds rate is entered by hand. Bitcoin settles on MarketWatch at 4:00 pm ET but is tracked from Yahoo’s `BTC-USD`, whose daily close is a different instant. No feed detects corporate actions or listing changes for `aapl`, `spcx`, `ant` and `nvda` (open interpretation “[Corporate actions](open-rule-interpretations.md#needs-a-ruling)”).
 - **Known gaps.** #9 criteria 2–3 (coverage below a threshold marks a projection unavailable; interim quotes never promote a result to final), #20 (every build re-stamped unchanged seasons), #11 (a missing required quote should fail closed), #10 (versioned price-snapshot contract).
 
 ## Goals
@@ -65,7 +65,7 @@ As of 2026-12-04, before Phase 6:
 
 - yfinance stays primary. Backup research found **no free market-price source whose terms clearly allow storing and showing the data**; FRED forbids storing it, so the fed funds upper bound is checked on federalreserve.gov instead. The fallback chain accepts a substitute when one is registered ([data sources](data-sources.md#backup-providers)).
 - Per symbol: the provider’s observation time, source and role, apart from the retrieval time. Market calendars drive the trading-hour and business-day thresholds and the closed-market state. The Markets tab shows an inline status button on each card (with a popover for quote/fetch time, source, and freshness details, including per-company details on the Mag 7 card).
-- Hourly refresh is built and **off** until a maintainer sets the `PHASE6_HOURLY_PRICES` repository variable ([runbook](operations-runbook.md#market-data-refresh)).
+- Hourly refresh is built and **on** since 2026-12-12 22:25 UTC (`PHASE6_HOURLY_PRICES` = `true`; [runbook](operations-runbook.md#market-data-refresh)).
 - Splits, missing symbols, possible ticker changes, unusual moves and source disagreements are flagged, never adjusted.
 - The market-cap ranking projection already needs all seven caps. Interim values never set `final`.
 
@@ -127,7 +127,7 @@ Researched 2026-12-05; liquidity and open events change. Expected points under t
 | `ucl` | 5 / 3 | `KXUCL-27` | No finalist market found | Moderate | **Winner tier only**; free-text picks |
 | `masters` | 5 / 3 | `KXMASTERS` (no 2027 event yet) | No exact second-place market; ties for 2nd all count | — | **Not yet**; winner tier only once listed |
 | `wimbledon` | 5 / 3 | `KXWMENSINGLES` / `KXWIMMEN` (no 2027 event yet) | No finalist market seen | — | **Not yet** |
-| `ryder_cup` | 3 | `KXPGARYDER-RC27` (USA / Europe / tie) | n/a | Thin (4–5¢ spreads) | **Blocked** on Robert’s tie ruling (open interpretation 2) |
+| `ryder_cup` | 3 | `KXPGARYDER-RC27` (USA / Europe / tie) | n/a | Thin (4–5¢ spreads) | **Blocked** on Robert’s tie ruling at the time; ruled 2026-12-09 (a 14–14 tie settles as Europe) and since mapped |
 | `sb_coin_flip` | 1 | none | n/a | — | **Excluded** (not a market question) |
 | `scotus` | 3 | none matching | n/a | — | **Excluded** |
 | `mlb_opening` | 5 / 3 / 1 closest | `KXMLBOPENINGDAY-27` date ladder | n/a | Very thin (22–26¢ spreads) | **Excluded** for now |
@@ -273,13 +273,13 @@ Not built. No migration or cron exists.
 
 ## Still open
 
-- Robert: the Bitcoin 4:00 pm ET source, corporate actions and listing changes, the official source for `scotus`, and the other [open rule interpretations](open-rule-interpretations.md).
-- Maintainers: review of the interim Yahoo Finance feed’s terms (see [data sources](data-sources.md#unverified-facts)).
-- Kalshi: written permission for storage, publication of derived values and naming.
+- Robert: corporate actions and listing changes, the official source for `scotus`, and the other [open rule interpretations](open-rule-interpretations.md). (The Bitcoin source was ruled 2026-12-12.)
+- Kalshi: written permission for storage. Publication of derived values and naming were permitted on 2026-12-09 ([operations log](operations-log.md)).
+- The Yahoo Finance terms risk was accepted by the maintainer on 2026-12-09.
 
 ## Release plan
 
-**Nothing here has been executed.** Merging, changing a setting, adding a secret or enabling a job each needs the maintainer’s authorization. Record each in the [operations log](operations-log.md).
+**Executed:** #67–#71 and #79 are merged; hourly prices were enabled on 2026-12-12; the other variables are unset. Kept as the reference for what remains. Merging, changing a setting, adding a secret or enabling a job each needs the maintainer’s authorization. Record each in the [operations log](operations-log.md).
 
 ### Merge order and retargeting
 
@@ -372,18 +372,18 @@ After each merge; the last five apply once the matching part is in.
 
 | Decision | Who | Holds up |
 | --- | --- | --- |
-| Kalshi written permission: storage, derived values (including what they disclose), raw values, naming | Maintainers, with Kalshi | any live projection ([list](#outstanding-authorization-requirements)) |
+| Kalshi written permission: storage, derived values (including what they disclose), raw values, naming | Maintainers, with Kalshi | **Partly resolved 2026-12-09:** read-only retrieval, derived values and naming permitted; storage and raw values still not ([list](#outstanding-authorization-requirements)) |
 | API keys and acceptance of their terms | Maintainer | automated candidates |
-| Yahoo Finance terms | Maintainers | hourly prices; the daily feed rests on the same unreviewed terms |
-| Bitcoin 4:00 pm ET settlement source | Robert | settling `bitcoin` |
+| Yahoo Finance terms | Maintainers | **Resolved 2026-12-09:** risk accepted for interim display |
+| Bitcoin 4:00 pm ET settlement source | Robert | **Resolved 2026-12-12:** MarketWatch daily close, Coinbase at 4:00 pm ET as fallback |
 | Corporate actions and listing changes | Robert | settling `aapl`, `spcx`, `ant`, `nvda` |
-| Ryder Cup tie | Robert | settling or mapping `ryder_cup` |
-| Other [open rulings](open-rule-interpretations.md) (cancellations, Fed timing, an overseas opener, ranking source, Supreme Court) and the official `scotus` source | Robert | settling those questions |
-| Champions League date (UEFA: 5 June; season file: 29 May) and Stanley Cup date (latest possible 19 June; season file: 15 June) | Robert | the calendar |
-| Confirm `roobm22` is Robert’s account | Maintainers | relying on certification |
+| Ryder Cup tie | Robert | **Resolved 2026-12-09:** a 14–14 tie settles as Europe |
+| Other [open rulings](open-rule-interpretations.md) (cancellations, Fed timing, no MLB season, ranking source, Supreme Court conditional retirement) and the official `scotus` source | Robert | settling those questions |
+| Champions League date (UEFA: 5 June; season file: 29 May) and Stanley Cup date (latest possible 19 June; season file: 15 June) | Robert | **Resolved 2026-12-09:** season file updated to 5 June and 19 June (PR #78) |
+| Confirm `roobm22` is Robert’s account | Maintainers | **Resolved 2026-12-09** |
 | Independent recovery and release rehearsal ([#15](https://github.com/roobm22/gentlemens-lunch/issues/15)) | Robert | closing #15 |
 | Branch protection ([#13](https://github.com/roobm22/gentlemens-lunch/issues/13)) | Repository owner | the certification check being binding |
-| Reveal approver ([#27](https://github.com/roobm22/gentlemens-lunch/issues/27)) | Maintainers | the GL27 reveal |
+| Reveal approver ([#27](https://github.com/roobm22/gentlemens-lunch/issues/27)) | Maintainers | **Resolved 2026-12-09:** Robert authorized the GL27 reveal |
 | HSTS ([#64](https://github.com/roobm22/gentlemens-lunch/issues/64)) | Zone owner | nothing in this release |
 | Production migration approval | none needed | |
 | Enabling scheduled jobs | Maintainer | each automation |

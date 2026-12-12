@@ -62,10 +62,10 @@ GL27. Every price comes from Yahoo Finance through yfinance and is interim: resu
 | S&P 500 (`^GSPC`) | index points | NYSE 9:30–4:00 on trading days | Official 4:00 pm close (Yahoo Finance or WSJ) |
 | Gold (`GC=F`) | USD per troy ounce | CME Globex, Sun 6 pm–Fri 5 pm with a daily 5–6 pm break | MarketWatch `GC00` daily close: COMEX settlement, about 1:30 pm |
 | Crude oil (`CL=F`) | USD per barrel | CME Globex, as gold | MarketWatch `CL00` daily close: NYMEX WTI settlement, about 2:30 pm |
-| Bitcoin (`BTC-USD`) | USD | always | MarketWatch `BTCUSD` at 4:00 pm. The feed’s series is not that one ([open interpretation 1](open-rule-interpretations.md)) |
-| `AAPL`, `SPCX`, `ANT`, `NVDA` | USD | NYSE/Nasdaq regular session | Official Nasdaq close; after-hours does not count ([open interpretation 4](open-rule-interpretations.md)) |
+| Bitcoin (`BTC-USD`) | USD | always | MarketWatch `BTCUSD` daily close at 4:00 pm; if unavailable or not taken at 4:00 pm, Coinbase BTC-USD at 4:00 pm (Robert, ruled 2026-12-12; [settled](open-rule-interpretations.md#settled-elsewhere)). The feed’s series is not that one |
+| `AAPL`, `SPCX`, `ANT`, `NVDA` | USD | NYSE/Nasdaq regular session | Official Nasdaq close; after-hours does not count (open interpretation “[Corporate actions](open-rule-interpretations.md#needs-a-ruling)”) |
 | Magnificent 7 market caps | USD | NYSE/Nasdaq | companiesmarketcap.com at the close, cross-checked with Yahoo; Alphabet counts all share classes |
-| Fed funds upper bound | percent | published around FOMC meetings | The range in effect at 4:00 pm, per federalreserve.gov. Entered by hand |
+| Fed funds upper bound | percent | published around FOMC meetings | The range in effect at 4:00 pm, per federalreserve.gov. The result is entered by hand and certified; the interim value comes from the daily check below |
 
 On 2026-12-05 the feed named `ANT` “Anthropic, PBC Class A Common Stock” and `SPCX` “Space Exploration Technologies Corp.”, both listed on Nasdaq. That is the feed’s own metadata, not an exchange confirmation. A market cap’s time is the time of the share price it is built on; the date of the share count is not given.
 
@@ -86,7 +86,7 @@ Reviewed 2026-12-05. **No free backup for a market price has terms that clearly 
 | Provider | Would cover | Verdict | Evidence |
 | --- | --- | --- | --- |
 | [FRED](https://fred.stlouisfed.org/legal/) (API and `fredgraph.csv`) | `DFEDTARU`, S&P 500 close, WTI spot | Not used | The terms prohibit storing, caching or archiving FRED content and putting it in a database or archive, and prohibit scraping. The S&P 500 series is also third-party copyright, and spot WTI is not the futures contract |
-| [federalreserve.gov](https://www.federalreserve.gov/disclaimer.htm) | Fed funds upper bound | **Used** (informational) | “Unless otherwise indicated” the Board’s information is public domain and may be copied and distributed; cite the Board |
+| [federalreserve.gov](https://www.federalreserve.gov/disclaimer.htm) | Fed funds upper bound | **Used** (interim value; never the result) | “Unless otherwise indicated” the Board’s information is public domain and may be copied and distributed; cite the Board |
 | [Coinbase](https://www.coinbase.com/legal/market_data) | Bitcoin | Not used; terms **unverified** | The page refused an automated read; a search summary says it restricts redistributing and displaying market data. One exchange’s price is also not the aggregate quote or MarketWatch `BTCUSD` |
 | [CoinGecko](https://www.coingecko.com/en/api_terms) | Bitcoin | Not used; terms **unverified** | The page refused an automated read; storage rights for the free plan not confirmed |
 | [Twelve Data](https://twelvedata.com/terms) | Stocks, indices | Not used | External display needs a paid redistribution add-on |
@@ -95,13 +95,13 @@ Reviewed 2026-12-05. **No free backup for a market price has terms that clearly 
 
 No free source was found for COMEX front-month gold. No market adapter needs an API key today (the [sports sources](#result-sources-and-terms) do). One that does is skipped when its environment variable is absent.
 
-The fed funds check reads the Board’s [open market operations table](https://www.federalreserve.gov/monetarypolicy/openmarket.htm) once per Eastern day, and again after 2 pm on a decision day and through the next day. It is informational: `season.json` keeps the manual reference and `results.json` the result. A difference from the reference raises a flag.
+The fed funds check reads the Board’s [open market operations table](https://www.federalreserve.gov/monetarypolicy/openmarket.htm) once per Eastern day, and again after 2 pm on a decision day and through the next day. Since PR #100 (2026-12-12) its latest value drives the site’s “today” value, the Markets card and projected standings (`observations.rate_references`); the `reference` and `reference_text` in `season.json` are only a fallback for when no check exists. The result stays manual and certified in `results.json`. A difference from the `season.json` fallback raises a flag. On 2026-12-12 the check showed 4.25% (range 4.00–4.25%, effective 2026-12-10).
 
 ### Settlement sources
 
 `official_providers` and `official_provider` follow the wording in the season file (`settles` and `settlement`). `cross_check_providers` records a named second source. Where the season names none (GL27 `scotus`), the entry is empty and `unresolved`. For sports questions the season says “official result from the league or event organizer, confirmed with a second source”. `secondary_provider` records a second source to read; it is informational and never settles a question.
 
-These stay open for Robert: the source of the Bitcoin 4:00 pm ET price, corporate actions and listing changes (never adjusted automatically), and the other [open rule interpretations](open-rule-interpretations.md).
+These stay open for Robert: corporate actions and listing changes (never adjusted automatically), and the other [open rule interpretations](open-rule-interpretations.md).
 
 ### Unverified facts
 
@@ -254,7 +254,7 @@ A failed read keeps the last state, candidate and last successful check.
 | Field | Content |
 | --- | --- |
 | `observations.<series>.<symbol>` | `observed_at` (provider’s quote time, or null), `provider`, `role` (`primary` or `backup`). When the feed gives a price without quote metadata, the last daily bar is used and dated at the start of its day |
-| `rate_checks.<instrument>` | the informational fed funds observation: `value`, `retrieved_at` (last successful check), `effective_date`, `range_lower`, source |
+| `rate_checks.<instrument>` | the fed funds observation behind the interim value (never the result): `value`, `retrieved_at` (last successful check), `effective_date`, `range_lower`, source |
 | `flags` | things for a person to review ([meanings](operations-runbook.md#flags)) |
 | `refresh.schedule` | `daily` or `hourly`, which sets the wording on the site |
 

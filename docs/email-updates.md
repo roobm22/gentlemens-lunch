@@ -7,6 +7,10 @@ Automatic emails to the players about the current season: what settled, what's c
 - **Tests:** [`scripts/tests/test_email_updates.py`](../scripts/tests/test_email_updates.py)
 - **Records and settings:** `updates/<season>/`
 
+**Status (2026-12-12): built and merged (PR #98), but off.** `EMAIL_PREVIEW_TO` and `EMAIL_REPLY_TO` are set, and the GL27 schedule is confirmed. Still needed: `EMAIL_RESEND_API_KEY` (requested from Jack in issue #99), `EMAIL_RECIPIENTS` (waiting on one player's address) and, optionally, `ANTHROPIC_API_KEY`. Then set `EMAIL_UPDATES_PREVIEW` and `EMAIL_UPDATES_SEND`. The first monthly email is due 2026-12-31.
+
+**These emails and the editorial guide.** This script covers the routine messages: the "picks are in" note, month-end updates, stretch updates and the final results. Each is short, signed "— Robert", carries the site link, and adds commentary only when there's a real storyline; the script has its own short voice prompt for that. The [editorial system](editorial/EDITORIAL_WORKFLOW.md) (`docs/editorial/`) is the fuller voice and fact-checking reference, and it's for one-off pieces Robert sends himself: an annual preview beyond the automatic note, a midyear review, corrections and special announcements.
+
 ## The schedule
 
 | When | Email |
@@ -34,7 +38,7 @@ python scripts/email_updates.py schedule
 - **Waiting on the official result:** events that have finished but aren't certified yet.
 - **Coming up:** events before the next email, with who picked what.
 - **Markets and year-end questions:** today's value, the change since picks closed, and who's leading.
-- **Standings:** current points and projected points, with the change in projected points since the last email.
+- **Standings:** current points and projected points, with the change in projected points since the last email. "Projected" is the site's Projected column ([expected points](expected-points.md): market odds, today's values and a 50/50 coin flip), read from `data/<season>-projections.json`. If that file is missing, expired or not ranked, the email uses the site's fallback projection (today's values and the coin flip), and failing that the as-if-today numbers.
 
 ### Commentary
 
