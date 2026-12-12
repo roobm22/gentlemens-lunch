@@ -15,5 +15,5 @@ These GL27 questions have settlement wording that admits more than one reading. 
 ## Settled elsewhere
 
 - **Ryder Cup tie (`ryder_cup`, Robert, 2026-12-09).** A 14–14 tie settles as **Europe**, because Europe holds the Cup (2025 winners). Recorded in `seasons/GL27/season.json` (`settles`, `sheet_settles`, `tie_winner: "Europe"`, and `rule_amendments`), enforced in `scripts/glcore.py`, and folded into `Europe` (`P(Europe) + P(Tie)`) in `seasons/GL27/market_map.json`.
-- **Tie on question awards** uses dense tiers, and a **tie for first overall** follows the defending-champion rule. [The 2026 record](maintainer-notes.md#the-2026-record)
+- **Tie on question awards** uses dense tiers, and a **tie for first overall** splits the pot, with the jacket to the defending champion, else the most 5-point finishes, else a coin flip at the lunch (Robert, 2026-12-12). [The 2026 record](maintainer-notes.md#the-2026-record)
 - **Alternative spellings** count only when they are identical after ignoring case, accents, spacing and typographic punctuation, or when they appear in `aliases.json` or the category’s own `aliases`. The build lists picks that fall outside a question’s choices or closely resemble the result as “Robert to rule.” Add an alias only after Robert rules. [Scoring inputs](maintainer-notes.md#scoring-inputs)

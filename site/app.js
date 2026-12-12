@@ -8,7 +8,7 @@
     ["schedule", "Schedule & Results"],
     ["markets", "Markets"],
     ["history", "History"],
-    ["rules", "Rules"],
+    ["rules", "Background & Rules"],
   ];
   const state = { index: null, data: null, season: null, tab: "standings", picksView: "category", player: null, sheetPlayer: null };
   let projSheetTrigger = null;
@@ -1161,14 +1161,19 @@
     if (!rows.length) return `<div class="card"><p class="note">No standings available for this season.</p></div>`;
     const top = rows.filter((r) => r.rank === 1);
     const names = top.map((r) => playerName(r.player)).join(" & ");
-    const eyebrow = active ? (top.length > 1 ? "Tied for the lead (projected)" : "Leading (projected)") : top.length > 1 ? "Co-Champions" : "Champion";
+    const tbFinal = !active ? d.tiebreak : null;
+    const eyebrow = active ? (top.length > 1 ? "Tied for the lead (projected)" : "Leading (projected)")
+      : tbFinal && tbFinal.rule === "coin_flip_pending" ? "Tied: coin flip for the jacket"
+      : top.length > 1 ? "Co-Champions" : "Champion";
     const tb = !active ? d.tiebreak : useUnified ? (d.projections.tiebreak || null) : fallback.tiebreak;
     let tbText = "";
     if (tb) {
       const tied = tb.tied.map(playerName);
       const tiedText = tied.length === 2 ? tied.join(" and ") : tied.slice(0, -1).join(", ") + " and " + tied[tied.length - 1];
+      const potSplit = (d.season.tiebreak || "split_pot") === "split_pot";
       tbText = !active && d.season.tiebreak_note ? d.season.tiebreak_note
-        : `${tiedText} are tied at ${tb.points}. ${playerName(tb.holder)}, the defending champion, ${active ? "holds the tiebreak" : "keeps the title"}.`;
+        : active && tb.rule === "defending_champion" ? `${tiedText} are tied at ${tb.points}. ${playerName(tb.holder)}, the defending champion, holds the tiebreak.`
+        : `${tiedText} are tied at ${tb.points}${potSplit && !active ? " and split the pot" : ""}. ${jacketText(tb.rule, tb.holder, tb)}`;
     }
     const tbNote = tbText ? `<div class="meta" style="margin-top:4px">${esc(tbText)}</div>` : "";
     const showOdds = hasProjFile;
@@ -1998,12 +2003,29 @@
     }
   }
 
+  // How a tie for first was settled (glcore.apply_tiebreak): who gets the burgundy jacket.
+  const nameList = (ids) => {
+    const n = ids.map(playerName);
+    return n.length <= 2 ? n.join(" and ") : n.slice(0, -1).join(", ") + " and " + n[n.length - 1];
+  };
+  function jacketText(rule, holder, tb) {
+    const h = holder ? playerName(holder) : "";
+    if (rule === "defending_champion") return `${h} retained the burgundy jacket as defending champion.`;
+    if (rule === "most_first_places") {
+      const fp = tb && tb.first_places ? ` (${tb.tied.map((p) => `${playerName(p)} ${tb.first_places[p]}`).join(", ")})` : "";
+      return `${h} won the burgundy jacket with the most first-place finishes${fp}.`;
+    }
+    if (rule === "coin_flip") return `${h} won the burgundy jacket on a coin flip at the lunch.`;
+    if (rule === "coin_flip_pending") return `${nameList(tb.coin_flip)} are also tied on first-place finishes, so a coin flip at the lunch decides the burgundy jacket.`;
+    return "";
+  }
+
   // ---------------------------------------------------------------- history
   function historyTab() {
     const hist = state.index.history || [];
     const pname = (c) => (state.index.players[c] || { name: c }).name;
     const tieLine = (h) => h.tied_with && h.tied_with.length
-      ? `<div class="meta">Tied with ${esc(h.tied_with.map(pname).join(" & "))} at ${esc(h.points)}. ${esc(h.champions.map(pname).join(" & "))} kept the burgundy jacket as defending champion.</div>`
+      ? `<div class="meta">Tied with ${esc(nameList(h.tied_with))} at ${esc(h.points)}${h.pot_split ? ", pot split" : ""}. ${esc(jacketText(h.jacket_rule, h.champions[0]))}</div>`
       : "";
     const hof = hist.length
       ? `<ul class="hof">${hist.map((h) => `<li><b>${esc(h.season)}</b> · ${esc(h.champions.map(pname).join(" & "))}${h.points ? ` · ${h.points} pts` : " · final total unrecovered"}${tieLine(h)}</li>`).join("")}</ul>`
@@ -2023,8 +2045,8 @@
     return `<h2>How it works</h2><div class="card rules"><dl>
       <dt>The tradition</dt><dd>Everyone predicts the coming year in sports, markets and politics. At the next Gentlemen's Luncheon we crown the winner, who (in addition to collecting $20 from each player) receives the coveted burgundy jacket.</dd>
       <dt>When</dt><dd>Even years settle at Thanksgiving, odd years at Christmas. Market picks use the closing price on the last trading day before the holiday. Picks for next year's pool are due approx. one week after the lunch.</dd>
-      <dt>Ties</dt><dd>If players tie for first and one of them is the defending champion (whoever holds the burgundy jacket), the defending champion keeps the title, the way the Ryder Cup holder keeps the Cup on a tie. If the defending champion isn't in the tie, the tied players are Co-Champions.</dd>
-      <dt>Projected standings</dt><dd>During an active season, <b>Projected</b> adds locked-in certified points plus expected points across every unsettled question: prediction-market odds for sports (with runner-up odds from finalist/conference markets, or estimated from winner odds where noted, and a labelled rough estimate where a market is still thinly traded), today's values for closest/ranking markets and props, and 50/50 for the Super Bowl coin flip. Standings show whole numbers rounded to the nearest point (with the defending-champion tiebreak on a shared first); Picks show each unsettled pick to one decimal. Projections are not official; points are awarded only from certified results.</dd></dl></div>
+      <dt>Ties</dt><dd>If players tie for first on points, they split the pot evenly. The burgundy jacket goes to one of them: the <b>defending champion</b> if he's in the tie (the way the Ryder Cup holder keeps the Cup on a tie); otherwise whoever has the <b>most first-place (5-point) finishes</b>; and if that's tied too, a <b>coin flip at the lunch</b>.</dd>
+      <dt>Projected standings</dt><dd>During an active season, <b>Projected</b> adds locked-in certified points plus expected points across every unsettled question: prediction-market odds for sports (with runner-up odds from finalist/conference markets, or estimated from winner odds where noted, and a labelled rough estimate where a market is still thinly traded), today's values for closest/ranking markets and props, and 50/50 for the Super Bowl coin flip. Standings show whole numbers rounded to the nearest point (with the defending-champion tiebreak on a shared first; the other jacket tiebreaks are settled at the end of the season); Picks show each unsettled pick to one decimal. Projections are not official; points are awarded only from certified results.</dd></dl></div>
       <h2>Scoring</h2><div class="card rules"><table>
       <tr><th>Type</th><th>Points</th></tr>
       <tr><td>Pick the champion (Super Bowl, Masters, World Series…)</td><td><b>5</b> if your pick wins, <b>3</b> if your pick is the runner-up</td></tr>
