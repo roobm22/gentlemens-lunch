@@ -4,5 +4,9 @@
   "tight_margin": 3,
   "skip": [],
   "extra": [],
-  "confirmed": null
+  "confirmed": {
+    "by": "Robert",
+    "on": "2026-12-12",
+    "note": "Schedule as printed by `email_updates.py schedule` on 2026-12-12, unchanged."
+  }
 }
