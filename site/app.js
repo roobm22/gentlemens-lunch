@@ -2001,8 +2001,12 @@
   // ---------------------------------------------------------------- history
   function historyTab() {
     const hist = state.index.history || [];
+    const pname = (c) => (state.index.players[c] || { name: c }).name;
+    const tieLine = (h) => h.tied_with && h.tied_with.length
+      ? `<div class="meta">Tied with ${esc(h.tied_with.map(pname).join(" & "))} at ${esc(h.points)}. ${esc(h.champions.map(pname).join(" & "))} kept the burgundy jacket as defending champion.</div>`
+      : "";
     const hof = hist.length
-      ? `<ul class="hof">${hist.map((h) => `<li><b>${esc(h.season)}</b> · ${esc(h.champions.map((c) => (state.index.players[c] || { name: c }).name).join(" & "))}${h.points ? ` · ${h.points} pts` : " · final total unrecovered"}</li>`).join("")}</ul>`
+      ? `<ul class="hof">${hist.map((h) => `<li><b>${esc(h.season)}</b> · ${esc(h.champions.map(pname).join(" & "))}${h.points ? ` · ${h.points} pts` : " · final total unrecovered"}${tieLine(h)}</li>`).join("")}</ul>`
       : `<p>Coming soon. Robert is double-checking past results before the champions go up on the wall.</p>`;
     const seasons = state.index.seasons.map((s) => {
       const detail = s.archive_mode === "founding_partial_archive" || !s.settlement_date

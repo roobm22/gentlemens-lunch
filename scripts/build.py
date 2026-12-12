@@ -397,6 +397,7 @@ def main():
     now = dt.datetime.now(dt.timezone.utc).isoformat(timespec="minutes")
 
     seasons_meta, all_flags, written = [], [], []
+    title_ties = {}  # final seasons whose title went to the defending champion on a tie
     settlement_rules = None
     built_ids = []
     # The release checks require the registry; a scratch copy without it just gets no metadata.
@@ -473,6 +474,9 @@ def main():
         built_ids.append(sid)
         seasons_meta.append({"id": sid, "title": season.get("title", sid), "status": season.get("status"),
                              "settlement_date": season.get("settlement_date")})
+        tb = scored["tiebreak"]
+        if season.get("status") == "final" and tb and tb.get("rule") == "defending_champion":
+            title_ties[sid] = tb  # shown in the Hall of Champions (Robert, 2026-12-12)
         if reveal["eligible"]:  # flags quote picks, so only for published seasons
             all_flags += flags_for(scored, players)
 
@@ -498,6 +502,14 @@ def main():
     if "GL16" not in seen_ids:
         (SITE_DATA / "GL16.json").unlink(missing_ok=True)
         history = [entry for entry in history if entry["season"] != "GL16"]
+
+    # A tied title kept by the defending champion lists the other co-leaders too, while the
+    # champion stays the jacket holder. Only when the scored tie agrees with history.json.
+    for entry in history:
+        tb = title_ties.get(entry["season"])
+        if tb and entry.get("champions") == [tb["holder"]] and entry.get("points") == tb["points"]:
+            entry["tied_with"] = [p for p in tb["tied"] if p != tb["holder"]]
+            entry["retained"] = True
 
     index_payload = {
         "generated_at": now, "active": index["active"], "seasons": seasons_meta,

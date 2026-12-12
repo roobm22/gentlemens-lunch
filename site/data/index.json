@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-09T09:00+00:00",
+  "generated_at": "2026-12-12T20:44+00:00",
   "active": "GL27",
   "seasons": [
     {
@@ -113,7 +113,11 @@
         "bob"
       ],
       "points": 45,
-      "note": "Tied with Pablo at 45; Bob kept the title as defending champion (Commissioner's ruling 2026-11-28). Max 44."
+      "note": "Tied with Pablo at 45; Bob kept the title as defending champion (Commissioner's ruling 2026-11-28). Max 44.",
+      "tied_with": [
+        "pablo"
+      ],
+      "retained": true
     },
     {
       "season": "GL25",
