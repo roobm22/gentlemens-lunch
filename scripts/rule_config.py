@@ -24,7 +24,7 @@ is an existing category (or "*" for the season-level `players` and
 `picks_close`), `field` is one this script compares, `approved_at` is a UTC
 instant, and the approval falls after intake closed: no definition changes
 while picks are being taken. A malformed entry authorizes nothing and fails the
-check. `GRANDFATHERED` lists entries approved before these rules, exempt only
+check. `GRANDFATHERED` lists entries recorded before these rules, exempt only
 from the rules named there.
 
 Usage (read-only):
@@ -151,6 +151,9 @@ GRANDFATHERED: dict[tuple[str, str, str, str], frozenset[str]] = {
     # Commissioner Ryder Cup tie ruling. Recorded without "impact", and its approved_at is
     # the ruling date at midnight UTC, five hours before the exact picks_close.
     ("GL27", "ryder_cup", "settles", "2026-12-09T00:00:00Z"): frozenset({"impact", "after_close"}),
+    # Commissioner Bitcoin source and instant ruling, recorded without "impact" before the
+    # field was required. It is approved after the close, so only "impact" is exempt.
+    ("GL27", "bitcoin", "settles", "2026-12-12T00:00:00Z"): frozenset({"impact"}),
 }
 
 

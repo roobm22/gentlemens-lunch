@@ -396,7 +396,7 @@
         "kind": "price",
         "symbol": "BTC-USD"
       },
-      "settles": "The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening.",
+      "settles": "The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening. If MarketWatch's daily close is unavailable or isn't taken at 4:00 pm ET, the Coinbase BTC-USD price at 4:00 pm ET governs (the close of the 3:59 pm one-minute candle) (Robert, 2026-12-12).",
       "sheet_settles": "MarketWatch BTCUSD at 4:00 pm ET (its daily close). Not midnight."
     },
     {
@@ -573,6 +573,15 @@
       "reason": "Commissioner ruling (Robert, 2026-12-09): a 14-14 tie settles as Europe because Europe holds the Cup.",
       "season_value": "The team that wins the 2027 Ryder Cup at Adare Manor (Sept 2027), per the official result at rydercup.com. A 14-14 tie settles as Europe, because Europe holds the Cup (Robert, 2026-12-09).",
       "d1_value": "The team that wins the 2027 Ryder Cup at Adare Manor (Sept 2027), per the official result at rydercup.com."
+    },
+    {
+      "question_id": "bitcoin",
+      "field": "settles",
+      "approved_by": "Robert",
+      "approved_at": "2026-12-12T00:00:00Z",
+      "reason": "Commissioner ruling (Robert, 2026-12-12): open rule interpretation 1, the Bitcoin source and instant. MarketWatch's daily close governs; Coinbase at 4:00 pm ET is the fallback.",
+      "season_value": "The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening. If MarketWatch's daily close is unavailable or isn't taken at 4:00 pm ET, the Coinbase BTC-USD price at 4:00 pm ET governs (the close of the 3:59 pm one-minute candle) (Robert, 2026-12-12).",
+      "d1_value": "The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening."
     }
   ],
   "settlement": {

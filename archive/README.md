@@ -13,4 +13,4 @@ This directory holds privacy-cleared, versioned public records for Gentlemen’s
 | `archive/weekly-snapshots/<SEASON>/YYYY-MM-DD.json` | Weekly current and expected standings snapshots with week-over-week rank/points deltas, question-level actual vs. projected context, freshness warnings, and SHA-256 integrity hashes. | `.github/workflows/weekly-standings-snapshot.yml` (Sunday 20:00 `America/New_York` + manual dispatch) |
 | `archive/backup-health.json` | Latest successful monthly backup and weekly snapshot timestamps, hashes, and health metadata. | Updated automatically when a new backup or snapshot is committed |
 
-See [`docs/backup-and-snapshots.md`](../docs/backup-and-snapshots.md) and [`docs/d1-operations.md`](../docs/d1-operations.md) for Cloudflare D1 Time Travel recovery instructions, schedule details, and privacy controls.
+See [`docs/backup-and-snapshots.md`](../docs/backup-and-snapshots.md) and [`docs/archive/d1-operations.md`](../docs/archive/d1-operations.md) for Cloudflare D1 Time Travel recovery instructions, schedule details, and privacy controls.

@@ -175,6 +175,12 @@ class TestGrandfathered(unittest.TestCase):
         problems = rule_config.validate_amendments(synthetic)[1]
         self.assertTrue(any("impact is required" in p for p in problems))
         self.assertTrue(any("approved_at precedes picks_close" in p for p in problems))
+        # The Bitcoin ruling is exempt from "impact" only: moved before the close, it fails.
+        early = copy.deepcopy(self.gl27)
+        btc = next(a for a in early["rule_amendments"] if a["question_id"] == "bitcoin")
+        btc["approved_at"] = "2026-12-01T00:00:00Z"
+        self.assertTrue(any("(bitcoin.settles): impact is required" in p
+                            for p in rule_config.validate_amendments(early)[1]))
         blank_reason = copy.deepcopy(self.gl27)
         blank_reason["rule_amendments"][0]["reason"] = ""
         self.assertTrue(any("reason is required" in p for p in rule_config.validate_amendments(blank_reason)[1]))
