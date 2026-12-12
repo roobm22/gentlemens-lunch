@@ -33,7 +33,7 @@ Facts come from these records, on an up-to-date `main` (run `git pull` and, if i
 | Standings | `standings_current` (final categories only) and `standings_projected` (also counts interim awards such as live market prices) in `site/data/<ID>.json` |
 | Prices | `today`, `prices_as_of` and `site/data/prices-<ID>.json`; always state the as-of date |
 | Champions | [`history.json`](../../history.json) |
-| Earlier seasons | `site/data/GL17.json` to `GL26.json`, [`archive/historical-data/`](../../archive/historical-data/), [`archive/final-snapshots/`](../../archive/final-snapshots/), [historical reconciliation](../historical-archive-reconciliation.md) |
+| Earlier seasons | `site/data/GL17.json` to `GL26.json`, [`archive/historical-data/`](../../archive/historical-data/), [`archive/final-snapshots/`](../../archive/final-snapshots/), [historical reconciliation](../archive/historical-archive-reconciliation.md) |
 | Rulings and rule interpretations | [the 2026 record](../scoring-and-rules.md#the-2026-record), [open rule interpretations](../open-rule-interpretations.md), `notes` in `season.json` |
 | Names | [`players.json`](../../players.json) |
 
