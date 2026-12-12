@@ -168,6 +168,13 @@ class TestGrandfathered(unittest.TestCase):
         elsewhere = copy.deepcopy(self.gl27)
         elsewhere["id"] = "GLX"
         self.assertTrue(rule_config.validate_amendments(elsewhere)[1])
+        # A synthetic fixture copied from GL27 (as the Phase 5 bridge test once did) gets
+        # no exemption: both the impact and the after-close rules apply to it.
+        synthetic = copy.deepcopy(self.gl27)
+        synthetic["id"] = "SYNTH-GL27"
+        problems = rule_config.validate_amendments(synthetic)[1]
+        self.assertTrue(any("impact is required" in p for p in problems))
+        self.assertTrue(any("approved_at precedes picks_close" in p for p in problems))
         blank_reason = copy.deepcopy(self.gl27)
         blank_reason["rule_amendments"][0]["reason"] = ""
         self.assertTrue(any("reason is required" in p for p in rule_config.validate_amendments(blank_reason)[1]))
