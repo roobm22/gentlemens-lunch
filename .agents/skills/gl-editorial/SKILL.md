@@ -33,11 +33,11 @@ All paths are from the repository root.
 ## Rules that do not bend
 
 - **Picks:** only from `site/data/<ID>.json` for a season whose `season.status` is `revealed` or `final`. Before a reveal, say nothing about any pick or submission.
-- **Standings:** say “current” (final categories only) or “projected” (includes interim awards) every time. A result counts only when `final`, and from GL27 on only when certified.
+- **Standings:** say “current” (final categories only) or “projected” (adds expected points from market odds, today’s values and a 50/50 coin flip) every time. A result counts only when `final`, and from GL27 on only when certified.
 - **People:** display names from `players.json` only. Never invent feelings, motives, habits, rivalries, quotes or anecdotes. Jokes target picks and results, not people’s lives.
-- **Sources:** never use `private/`, `private-exports/`, D1 or Worker data, response exports, emails, contact lists, unapproved writing by Robert, or market-implied probabilities and expected points.
+- **Sources:** never use `private/`, `private-exports/`, D1 or Worker data, response exports, emails, contact lists, unapproved writing by Robert, or raw market-implied probabilities. Expected points and projected standings are on the site (since 2026-12-09, `docs/expected-points.md`); quote them only as the site shows them, labelled projected and dated.
 - **Verification:** every number, pick, result, rule and historical reference is checked against the records in stage 5. Anything unverifiable is cut.
-- **Sending:** nothing goes out without Robert’s approval. Do not send on his behalf.
+- **Sending:** nothing goes out without Robert’s approval. Do not send on his behalf. The routine "picks are in", month-end, stretch and final-results emails are automatic (`scripts/email_updates.py`, `docs/email-updates.md`); this skill is for one-off pieces Robert sends himself.
 
 ## While writing
 

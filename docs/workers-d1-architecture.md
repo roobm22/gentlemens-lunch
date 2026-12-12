@@ -13,10 +13,10 @@ The implementation in [`worker/`](../worker/) delivers the Phase 3 simplified, t
 
 | Component | Selected Approach | Current Status |
 | --- | --- | --- |
-| Public website | Static HTML/CSS/JS on GitHub Pages (`site/`) | Live; `site/config.js` keeps `apiBaseUrl: null` pending cutover |
+| Public website | Static HTML/CSS/JS on GitHub Pages (`site/`) | Live; `site/config.js` sets `apiBaseUrl` to `https://api.molinagentlemen.us` (status as of 2026-12-12) |
 | Official scoring | Existing Python engine (`scripts/glcore.py` + `scripts/d1_scoring_bridge.py`) | Authoritative and unchanged; D1 bridge verified across `GL23`–`GL26` & synthetic `GL27` |
-| Native Worker API | Cloudflare Worker in strict TypeScript (`worker/src/api.ts`) | Origin-allowlisted CORS + `25` Vitest tests passing; undeployed (`workers_dev: false`, `preview_urls: false`, zero routes) |
-| Competition database | Cloudflare D1 (SQLite) with migrations `0001`–`0003` | `gentlemens-lunch-staging` migrated (`0001`–`0003`) & rehearsed; `gentlemens-lunch-production` empty |
+| Native Worker API | Cloudflare Worker in strict TypeScript (`worker/src/api.ts`) | Origin-allowlisted CORS; live in production at `api.molinagentlemen.us` since 2026-12-03 (releases in the [operations log](operations-log.md)) |
+| Competition database | Cloudflare D1 (SQLite) with migrations in `worker/migrations/` | `gentlemens-lunch-production` holds the GL27 picks (revealed 2026-12-09); `0006` applied 2026-12-05, `0007` on 2026-12-09; `0008` [not yet recorded as applied](operations-runbook.md#apply-migration-0008-invitation-link-assurance) |
 | CI validation | Read-only GitHub Actions workflow (`.github/workflows/worker-ci.yml`) | Runs `npm ci`, `tsc`, `workerd` D1 tests (`25`), `test:ops` (`9`), `test:frontend`, Python Phase 4/5 tests, local migrations & offline dry-runs |
 | Permanent users & roster | `users` table linked to annual `participants.user_id` | Implemented in `0002`; repeatable private importer `worker/scripts/import-roster.mjs` |
 | Participant access | Private invitation link (`X-GL-Invitation` token) required for every pre-deadline write; name selection removed | Enforced in `api.ts` (`requireInvitationForWrite`) before the body is read; token store in `invitations.ts` (`0004`–`0006`) |

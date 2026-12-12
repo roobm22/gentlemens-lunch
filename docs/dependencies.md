@@ -9,7 +9,7 @@ What the project installs, where it runs, and how to upgrade and review it. Data
 | Site (`site/`) | Visitors' browsers | Nothing third-party. The page loads only its own `app.js`, `submissions.js`, `config.js` and `style.css`, and an inline icon. `check_publication.py` rejects any other file in the Pages artifact. | Not applicable |
 | Site build, scoring and release checks | Actions `build` job (Python 3.12), maintainers' machines | Python standard library only | Not applicable |
 | Scheduled price refresh | Actions `build` job | `yfinance` and its 21 dependencies, used only by `scripts/providers.py` | Exact versions in [`requirements.txt`](../requirements.txt) |
-| Private workbook check, one-off archive import | A maintainer's machine only | `openpyxl` (`scripts/tests/test_scoring.py`, `scripts/oneoff/import_archive.py`) | Unpinned and never installed in Actions; the public test run stubs it |
+| GL25 workbook check | Worker & D1 CI, maintainers' machines | `openpyxl` and `et_xmlfile` (`scripts/tests/test_scoring.py`, which reads the archived `archive/historical-sources/GL25/GL Standings 2025.xlsx`) | Exact versions (`openpyxl==3.1.5`, `et_xmlfile==2.0.0`) in the `pip install` step of [`worker-ci.yml`](../.github/workflows/worker-ci.yml); `release-checks.sh` skips the workbook test without `openpyxl` |
 | Workflow safety tests | Actions runners, maintainers' machines | The system Ruby's YAML parser (skipped locally without Ruby) | Runner image |
 | Worker runtime (`worker/src`) | Cloudflare | Nothing. The code imports only Cloudflare's built-in `cloudflare:workers`. | Not applicable |
 | Worker tooling | Worker CI (Node 22), operators' machines | 6 direct dev dependencies, 207 packages in total: `wrangler` 4.171.0, `vitest` 4.1.12, `@cloudflare/vitest-plugin` 1.10.3, `@cloudflare/workers-types` 5.20261202.1, `typescript` 5.9.3, `@types/node` 22.20.7 | Exact versions in [`worker/package-lock.json`](../worker/package-lock.json); CI installs with `npm ci` |
@@ -60,4 +60,4 @@ These are open decisions, not settled policy.
 
 - **Actions are pinned by tag, not commit SHA.** A moved tag would change the code that runs with deploy permission. Pinning to full SHAs, with Dependabot to propose updates, would close this.
 - **No automated update or alert configuration in the repository.** There is no `.github/dependabot.yml`. Whether Dependabot alerts are enabled is a repository setting that this review did not verify.
-- **`openpyxl` is unpinned.** It is used only on a maintainer's machine for private checks, never in Actions.
+- **`openpyxl` is pinned only in the CI step, not in `requirements.txt`.** It is used only by the GL25 workbook test.

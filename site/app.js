@@ -363,12 +363,12 @@
         render();
         return;
       }
-      const options = seasonId === "GL27"
-        ? await fetch("data/GL27-inputs.json").then((r) => {
-          if (!r.ok) throw new Error("Couldn't load team options.");
-          return r.json();
-        })
-        : {};
+      // Answer options for the season's ballot; a season without an inputs file has none.
+      const options = await fetch(`data/${seasonId}-inputs.json`).then((r) => {
+        if (r.status === 404) return {};
+        if (!r.ok) throw new Error("Couldn't load team options.");
+        return r.json();
+      });
       let invite = null;
       const comp = body.competition;
       const writable = comp.acceptingSubmissions && !comp.submissionsPaused;
@@ -1752,14 +1752,23 @@
     }
     if (c.type !== "closest") return catCard(c);
     const m = c.market || {};
-    const now = (c.result || {}).value;
+    // A policy rate has no feed price: before the result, show the latest official check.
+    const checked = ((c.result || {}).value === undefined || (c.result || {}).value === null) && c.status !== "final"
+      && m.reference_check && typeof m.reference_check.value === "number" ? m.reference_check.value : undefined;
+    const now = checked !== undefined ? checked : (c.result || {}).value;
+    const distanceOf = (p) => {
+      const det = c.detail[p] || {};
+      if (det.distance !== undefined) return det.distance;
+      const pick = Number(c.picks[p]);
+      return checked !== undefined && c.picks[p] !== null && c.picks[p] !== "" && !Number.isNaN(pick) ? Math.abs(pick - checked) : undefined;
+    };
     let change = "";
     if (m.start && now) {
       const pct = ((now - m.start) / m.start) * 100;
       change = `<span class="${pct >= 0 ? "up" : "down"}">${pct >= 0 ? "▲" : "▼"} ${Math.abs(pct).toFixed(1)}%</span>`;
     }
-    const rows = Object.keys(c.picks).sort((a, b) => (withdrawn.has(a) - withdrawn.has(b)) || (((c.detail[a] || {}).distance ?? 1e18) - ((c.detail[b] || {}).distance ?? 1e18))).map((p) => {
-      const det = c.detail[p] || {};
+    const rows = Object.keys(c.picks).sort((a, b) => (withdrawn.has(a) - withdrawn.has(b)) || ((distanceOf(a) ?? 1e18) - (distanceOf(b) ?? 1e18))).map((p) => {
+      const det = { ...(c.detail[p] || {}), distance: distanceOf(p) };
       const pick = Number(c.picks[p]);
       const dir = now !== undefined && now !== null && !Number.isNaN(pick) ? (pick > now ? "high" : pick < now ? "low" : "exact") : "";
       const wd = withdrawn.has(p) ? ' <span class="meta">(withdrawn)</span>' : "";

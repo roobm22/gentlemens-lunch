@@ -240,6 +240,8 @@ class TestHistoricalWebsiteIntegration(unittest.TestCase):
                 glcore.SEASONS = orig_gl_seasons
 
 
+@unittest.skipUnless(shutil.which("sqlite3") and shutil.which("node"),
+                     "needs the sqlite3 and node programs (CI has both; many Windows machines lack sqlite3)")
 class TestD1ScoringBridgeAndPhase4Integration(unittest.TestCase):
     def test_historical_d1_export_and_bridge_parity_across_gl23_to_gl26(self) -> None:
         with tempfile.TemporaryDirectory() as td:

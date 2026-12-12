@@ -29,6 +29,7 @@ One year of the Gentlemen's Lunch: close the books on the season ending at this 
 | --- | --- | --- |
 | Generate the printable sheet and PDF (one page) | Claude | `scripts/make_forms.py` |
 | Confirm the roster, including each player's email consent | Robert | private roster |
+| Add the new season to `nativeSubmissionSeasons` in `site/config.js` before picks open (and remove the old one once its picks close) | Maintainer | `site/config.js` |
 | Rehearse the picks flow on a phone | Robert | [Local and mobile testing](local-mobile-testing.md) |
 
 ## Settlement day: close the books on the ending season
@@ -38,7 +39,7 @@ One year of the Gentlemen's Lunch: close the books on the season ending at this 
 | Record the official closing values, with their sources, at 4:00 pm ET | Claude, Robert verifies | `results.json`, [Settle and score](operations-runbook.md#settle-and-score) |
 | Certify every result | Robert (`roobm22`) | [How Robert certifies](candidate-results.md#how-robert-certifies) |
 | Mark the season final, add the champion to `history.json`, freeze its prices | Claude, with Robert's OK | `season.json`, `history.json` |
-| A tie for first: split the pot; the jacket goes to the defending champion, else the most 5-point finishes, else a coin flip at the lunch (record `jacket_coin_flip`) | Robert | `season.json` |
+| A tie for first follows the [tie rule](scoring-and-rules.md#the-2026-record); record a coin-flip winner as `jacket_coin_flip` | Robert | `season.json` |
 | The **final results email** goes out automatically once every category is final (preview first) | Automatic | [Season update emails](email-updates.md) |
 
 ## The holiday and the lunch

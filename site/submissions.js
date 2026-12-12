@@ -100,7 +100,7 @@
     const list =
       config && Array.isArray(config.nativeSubmissionSeasons)
         ? config.nativeSubmissionSeasons
-        : ["GL27"];
+        : []; // no config, no ballot: each season is listed in site/config.js
     return list.includes(seasonId);
   }
 

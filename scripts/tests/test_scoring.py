@@ -10,7 +10,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import openpyxl
+try:
+    import openpyxl  # only the GL25 workbook check needs it (not in requirements.txt)
+except ImportError:
+    openpyxl = None
 
 from glcore import (ROOT, SEASONS, apply_tiebreak, defending_champion, first_places, load_json, score_category, same,
                     dense_tier_points)
@@ -23,10 +26,13 @@ SNAPSHOT = {"approval": 0.47, "sp500": 6816.51, "gold": 4329.5, "oil": 55.57, "b
 
 
 def test_gl25_workbook():
+    if openpyxl is None:
+        print("skip test_gl25_workbook: openpyxl is not installed (CI installs it)")
+        return
     season = load_json(SEASONS / "GL25" / "season.json")
     picks = load_json(SEASONS / "GL25" / "picks.json")
     results = load_json(SEASONS / "GL25" / "results.json")
-    wb = openpyxl.load_workbook(ROOT / "Old Example Files" / "GL Standings 2025.xlsx", data_only=True)
+    wb = openpyxl.load_workbook(ROOT / "archive" / "historical-sources" / "GL25" / "GL Standings 2025.xlsx", data_only=True)
     ws = wb["Standings"]
 
     current = {p: 0 for p in PLAYERS}

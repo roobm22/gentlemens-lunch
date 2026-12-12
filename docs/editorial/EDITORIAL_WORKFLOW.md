@@ -39,7 +39,7 @@ Facts come from these records, on an up-to-date `main` (run `git pull` and, if i
 
 Real-world facts the records do not hold (a team’s injury, a Fed meeting date) may come from a reputable public source. Record the URL and the date you read it in the ledger. Outside sources never decide what the competition has scored.
 
-**Off limits, always:** anything under `private/`, `private-exports/` or `Old Example Files/`; D1 or Worker data; response exports; email archives and contact lists; Robert’s unapproved writing; submission status or picks for a season that has not been revealed; and market-implied probabilities or expected points, which are [not published for any season](../expected-points.md). If a fact is only available from one of these, it does not go in the article.
+**Off limits, always:** anything under `private/`, `private-exports/` or `Old Example Files/`; D1 or Worker data; response exports; email archives and contact lists; Robert’s unapproved writing; submission status or picks for a season that has not been revealed; and raw market-implied probabilities, which are not published. Expected points and the Projected column have been [published on the site](../expected-points.md) since 2026-12-09: quote them only as the site shows them, labelled projected and dated, never as official. If a fact is only available from one of these, it does not go in the article.
 
 ## Stage 1: Research
 
@@ -145,7 +145,9 @@ If a claim cannot be verified, it is cut or rewritten. There is no “probably r
 
 After stage 5, the writer applies the corrections and saves `final.md`. A changed claim goes back through the fact check.
 
-Who approves and sends each piece is the commissioner’s decision and is not yet recorded. Until it is, treat Robert’s approval as required before anything goes out, and send nothing on his behalf. Whether to say that a piece was drafted with AI help is also an open decision for Robert.
+Robert approves and sends every piece written with this workflow himself; send nothing on his behalf. Whether to say that a piece was drafted with AI help is an open decision for Robert.
+
+**Automatic emails are separate** (Robert, 2026-12-12). [`scripts/email_updates.py`](../email-updates.md) covers the routine messages: the “picks are in” note, month-end updates, stretch updates and the final results. They go out automatically from `commissioner@molinagentlemen.us` after a morning preview to Robert and Jack, with Reply-To Robert and Robert on the To list. They are short, signed “— Robert”, carry the site link, and add commentary only when there’s a real storyline. That script has its own short voice prompt; this folder is the fuller reference. This workflow is for one-off pieces Robert sends himself: an annual preview beyond the automatic note, a midyear review, corrections and special announcements.
 
 Corrections after sending follow the same five stages at the scale of the correction. A short, plain note is better than a clever one.
 
@@ -157,6 +159,6 @@ Corrections after sending follow the same five stages at the scale of the correc
 
 **Midyear review** (around the end of the sports calendar’s first half, typically June or July). Where everyone stands, current against projected, what remains for each contestant, and how this season compares with earlier ones at the same point.
 
-**Championship announcement** (after settlement, once results are final and certified and the commissioner has confirmed the champion). The final standings, how it was won, the deciding questions, any tiebreak under the defending-champion rule, and the champion’s place in the Hall of Champions. Never announce a champion before that confirmation.
+**Championship announcement** (after settlement, once results are final and certified and the commissioner has confirmed the champion). The final standings, how it was won, the deciding questions, any tiebreak (from GL27: a points tie splits the pot, and the jacket goes to the defending champion, else the most 5-point finishes, else a coin flip at the lunch; GL26 used the defending-champion rule; [details](../scoring-and-rules.md#the-2026-record)), and the champion’s place in the Hall of Champions. Never announce a champion before that confirmation.
 
 **Notices** (deadlines, reminders, corrections). Clarity first; the voice is optional. Operational details follow the [operations runbook](../operations-runbook.md).

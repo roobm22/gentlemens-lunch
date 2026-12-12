@@ -72,19 +72,27 @@ Stable IDs would need a D1 migration (choice and item IDs in each question’s d
 ## Reveal procedure
 
 1. **Authorize.** The commissioner approves the reveal time and scope (whole season). Record who and when.
-2. **Reveal in D1.** With production authorization, set the competition's `reveals_at` and `lifecycle_state = 'revealed'` (see the [activation runbook](archive/production-activation-runbook.md)).
-3. **Export outside the checkout.** `cd worker && npm run export:scoring -- --competition GL27 --mode public-reveal --target production --out ~/gl-private/GL27-public-reveal.json`. The export refuses unless D1 is revealed with a non-null `reveals_at` that has passed and is not before the cutoff.
+2. **Reveal in D1.** With production authorization, record a Time Travel bookmark ([Backup and recovery](operations-runbook.md#backup-and-recovery)), then from `worker/` move the competition from `locked` to `revealed` (dry run without `--apply`):
+
+   ```sh
+   node scripts/lifecycle.mjs --competition <ID> --to revealed --reveals-at <UTC ms timestamp, e.g. 2026-12-09T05:44:00.000Z> \
+     --approved-by "Robert" --reason "Commissioner-authorized reveal" \
+     --target production --apply --confirm-production --time-travel-bookmark <bookmark>
+   ```
+
+   `--reveals-at` must not precede the cutoff. Paste the printed record into the [operations log](operations-log.md).
+3. **Export outside the checkout.** `cd worker && npm run export:scoring -- --competition <ID> --mode public-reveal --target production --out ~/gl-private/<ID>-public-reveal.json`. The export refuses unless D1 is revealed with a non-null `reveals_at` that has passed and is not before the cutoff.
 4. **Write canonical inputs.** From the repository root, on a new branch:
 
    ```sh
-   python3 scripts/publish_reveal.py --season GL27 \
-     --d1-export ~/gl-private/GL27-public-reveal.json \
-     --approved-by "Robert" --approved-at 2026-12-09T15:00:00Z --dry-run
+   python3 scripts/publish_reveal.py --season <ID> \
+     --d1-export ~/gl-private/<ID>-public-reveal.json \
+     --approved-by "Robert" --approved-at <UTC timestamp, e.g. 2026-12-09T05:44:00Z> --dry-run
    ```
 
-   Drop `--dry-run` once it passes. Both modes first check three-way parity in a scratch copy; only the real run then writes the two files (restoring them if a write fails). The command refuses an export inside the repository, a private export, drift, a future reveal and an approval before the cutoff. It writes `status: "revealed"`, `reveals_at` and `reveal_authorization` to `seasons/GL27/season.json` and the revealed picks to `seasons/GL27/picks.json`, then requires the website scorer, archive scorer and D1 bridge to agree on every award and standing.
+   Drop `--dry-run` once it passes. Both modes first check three-way parity in a scratch copy; only the real run then writes the two files (restoring them if a write fails). The command refuses an export inside the repository, a private export, drift, a future reveal and an approval before the cutoff. It writes `status: "revealed"`, `reveals_at` and `reveal_authorization` to `seasons/<ID>/season.json` and the revealed picks to `seasons/<ID>/picks.json`, then requires the website scorer, archive scorer and D1 bridge to agree on every award and standing.
 5. **Check and merge.** Run `python3 scripts/build.py && bash scripts/release-checks.sh`, inspect the diff, and open a PR with only the two season files and generated site data. Merging deploys. Because the daily build, weekly snapshot and monthly backup read the same two files, later runs keep the picks and standings.
-6. **Verify.** Confirm the deployed `data/GL27.json` shows the picks and that the next daily run leaves them unchanged.
+6. **Verify.** Confirm the deployed `data/<ID>.json` shows the picks and that the next daily run leaves them unchanged.
 7. **Make the season the default.** Set `"active"` in `seasons/index.json` to the revealed season (done for GL27 on 2026-12-09) so the homepage, Standings, Picks, Schedule and Markets open on it. Earlier seasons remain in the selector. `site/app.js` treats `revealed` like `active` and `settling`; update `scripts/tests/test_phase5_scoring_and_history.py` and `worker/scripts/test-frontend.mjs`, which assert the default season.
 
 Test suites assert pre-reveal behavior against an isolated copy whose GL27 is reset to its pre-reveal state (`scripts/tests/_fixtures.py`), so committing the real reveal does not break CI. `scripts/tests/test_publication_gate.py` rehearses the reveal on synthetic data: locked and future reveals are refused, drift is refused, the authorized reveal survives two builds and the weekly snapshot matches the website.

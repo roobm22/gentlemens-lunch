@@ -31,6 +31,7 @@ import public_archive_lib as pal
 import publish_reveal
 import rule_config
 import weekly_snapshot
+import shutil
 from publication import PrivacyViolationError, publication_eligibility
 from test_phase5_scoring_and_history import (
     REPO_ROOT,
@@ -210,10 +211,14 @@ class TestArtifactCheck(unittest.TestCase):
     def test_links_inputs_and_sheets_are_checked(self):
         with tempfile.TemporaryDirectory() as td:
             root, site = self._site(Path(td))
-            (site / "data" / "extra.json").symlink_to(root / "players.json")
-            res = check_publication.run(site, root, check_repo=False)
-            self.assertTrue(any("symbolic link" in e for e in res["errors"]), res)
-            (site / "data" / "extra.json").unlink()
+            try:
+                (site / "data" / "extra.json").symlink_to(root / "players.json")
+            except OSError:  # Windows without Developer Mode; CI (Linux) runs this part
+                pass
+            else:
+                res = check_publication.run(site, root, check_repo=False)
+                self.assertTrue(any("symbolic link" in e for e in res["errors"]), res)
+                (site / "data" / "extra.json").unlink()
 
             inputs = site / "data" / "GL27-inputs.json"
             inputs.write_text(json.dumps({"cfp": {"jack": "Synthetic State"}}), encoding="utf-8")
@@ -394,6 +399,8 @@ def _standings_view(payload: dict) -> dict:
     }
 
 
+@unittest.skipUnless(shutil.which("sqlite3") and shutil.which("node"),
+                     "needs the sqlite3 and node programs (CI has both; many Windows machines lack sqlite3)")
 class TestSyntheticRevealRehearsal(unittest.TestCase):
     def test_locked_then_authorized_reveal_survives_two_builds_and_feeds_snapshot(self):
         with tempfile.TemporaryDirectory() as td:

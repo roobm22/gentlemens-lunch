@@ -114,6 +114,41 @@ class TestContent(unittest.TestCase):
         self.assertIsNone(eu.write_commentary(f, []))
 
 
+class TestSiteProjection(unittest.TestCase):
+    """The email's projected standings are the site's Projected column."""
+
+    def setUp(self):
+        self.data = load("GL27")
+        self.data["projections_file"] = "data/GL27-projections.json"
+        self.data["projection_fallback"] = None
+        self.players = [r["player"] for r in self.data["standings_projected"]]
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        (self.dir / "GL27.json").write_text(json.dumps(self.data), encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write_projection(self, expires="2099-01-01T00:00:00+00:00", ranked=True):
+        rows = [{"player": p, "projected_rounded": 40 - i} for i, p in enumerate(self.players)]
+        (self.dir / "GL27-projections.json").write_text(json.dumps(
+            {"ranked": ranked, "expires_after": expires, "players": rows}), encoding="utf-8")
+
+    def test_uses_the_projections_file(self):
+        self.write_projection()
+        data = eu.load_data("GL27", str(self.dir / "GL27.json"))
+        self.assertEqual(data["projection_source"], "site_projection")
+        self.assertEqual(data["standings_projected"][0], {"player": self.players[0], "points": 40})
+
+    def test_expired_or_missing_file_falls_back(self):
+        self.write_projection(expires="2000-01-01T00:00:00+00:00")
+        self.assertEqual(eu.load_data("GL27", str(self.dir / "GL27.json"))["projection_source"], "as_if_today")
+        (self.dir / "GL27-projections.json").unlink()
+        with mock.patch("sys.stderr"):
+            data = eu.load_data("GL27", str(self.dir / "GL27.json"))
+        self.assertEqual(data["standings_projected"], self.data["standings_projected"])
+
+
 class TestCommentaryGuard(unittest.TestCase):
     def setUp(self):
         self.f = eu.build_facts(load("GL26"), "final", date(2026, 11, 26), None, None)

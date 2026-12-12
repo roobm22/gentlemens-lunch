@@ -32,6 +32,7 @@ import build as site_build  # noqa: E402
 import check_publication  # noqa: E402
 import publish_reveal  # noqa: E402
 import weekly_snapshot  # noqa: E402
+import shutil
 from publication import PrivacyViolationError  # noqa: E402
 from test_phase5_scoring_and_history import (  # noqa: E402
     WORKER_DIR,
@@ -161,6 +162,8 @@ def _run(answers: dict, td: Path) -> dict:
     return out
 
 
+@unittest.skipUnless(shutil.which("sqlite3") and shutil.which("node"),
+                     "needs the sqlite3 and node programs (CI has both; many Windows machines lack sqlite3)")
 class TestHiddenAnswerEquivalence(unittest.TestCase):
     def test_two_hidden_answer_sets_produce_identical_public_output(self):
         results = {}

@@ -46,7 +46,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install the Claude API client (commentary only)
-        run: python3 -m pip install --quiet "anthropic>=1,<2"
+        run: python3 -m pip install --quiet "anthropic==1.17.0"  # pinned: this job holds the email keys
       - name: Preview or send
         env:
           GH_TOKEN: ${{ github.token }}
