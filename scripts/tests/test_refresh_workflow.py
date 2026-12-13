@@ -17,9 +17,9 @@ from pathlib import Path
 
 WORKFLOW = (Path(__file__).resolve().parents[2] / ".github" / "workflows"
             / "refresh-and-deploy.yml").read_text(encoding="utf-8")
-HOURLY_CRON = "17 * * * *"
 DAILY_CRON = "30 21 * * *"
 ENABLED = "vars.PHASE6_HOURLY_PRICES == 'true'"
+IS_HOURLY_DISPATCH = "github.event_name == 'workflow_dispatch' && inputs.mode == 'hourly'"
 
 
 def section(start: str, end: str | None = None) -> str:
@@ -37,19 +37,34 @@ DEPLOY = section("\n  deploy:\n")
 
 
 class TestHourlyGate(unittest.TestCase):
-    def test_schedules(self):
-        self.assertEqual(re.findall(r'- cron: "([^"]+)"', WORKFLOW), [DAILY_CRON, HOURLY_CRON])
+    def test_daily_schedule_preserved_without_duplicate_github_hourly_cron(self):
+        self.assertEqual(re.findall(r'- cron: "([^"]+)"', WORKFLOW), [DAILY_CRON])
 
-    def test_hourly_runs_do_nothing_until_the_variable_is_set(self):
-        self.assertTrue(BUILD.startswith(f"    if: github.event.schedule != '{HOURLY_CRON}' || {ENABLED}\n"))
+    def test_workflow_dispatch_mode_defaults_to_daily_with_hourly_option(self):
+        triggers = section("\non:\n", "\npermissions:")
+        self.assertIn("workflow_dispatch:", triggers)
+        self.assertIn("mode:", triggers)
+        self.assertIn("default: daily", triggers)
+        self.assertIn("- daily", triggers)
+        self.assertIn("- hourly", triggers)
+        self.assertIn('"hourly-scheduler/**"', triggers)
+
+    def test_hourly_dispatches_do_nothing_until_the_variable_is_set(self):
+        self.assertTrue(
+            BUILD.startswith(
+                f"    if: github.event_name != 'workflow_dispatch' || inputs.mode != 'hourly' || {ENABLED}\n"
+            )
+        )
         self.assertIn("needs: build", COMMIT)
         self.assertNotIn("always()", COMMIT)  # so it is skipped with the build
         self.assertIn("needs.build.result == 'success'", DEPLOY)
 
-    def test_a_disabled_hourly_run_cannot_displace_a_real_run(self):
+    def test_a_disabled_hourly_dispatch_cannot_displace_a_real_run(self):
         group = section("\nconcurrency:\n", "\njobs:")
-        self.assertIn(f"github.event.schedule == '{HOURLY_CRON}' && vars.PHASE6_HOURLY_PRICES != 'true' "
-                      "&& 'pages-hourly-off' || 'pages'", group)
+        self.assertIn(
+            f"{IS_HOURLY_DISPATCH} && vars.PHASE6_HOURLY_PRICES != 'true' && 'pages-hourly-off' || 'pages'",
+            group,
+        )
         self.assertIn("cancel-in-progress: false", group)
 
     def test_without_the_variable_the_refresh_is_the_daily_one(self):
@@ -63,26 +78,39 @@ class TestHourlyGate(unittest.TestCase):
         self.assertIn("if: github.event_name == 'push' && env.HOURLY == 'true'", restore)
         self.assertIn("--restore-only", restore)
 
-    def decide(self, daily: str, new_flags: str, events: str = "", stale_commit: str = "") -> str:
+    def decide(self, daily: str, new_flags: str, events: str = "", stale_commit: str = "",
+               hourly_dispatch: str = "false") -> str:
         script = textwrap.dedent(step("Decide whether this run writes back to main").split("run: |\n", 1)[1])
         with tempfile.TemporaryDirectory() as td:
             output = Path(td) / "out"
             subprocess.run(["bash", "-euo", "pipefail", "-c", script], check=True,
-                           env={**os.environ, "DAILY": daily, "NEW_FLAGS": new_flags, "EVENTS_CHANGED": events,
+                           env={**os.environ, "DAILY": daily, "HOURLY_DISPATCH": hourly_dispatch,
+                                "NEW_FLAGS": new_flags, "EVENTS_CHANGED": events,
                                 "STALE_COMMIT": stale_commit, "GITHUB_OUTPUT": str(output)})
             return output.read_text(encoding="utf-8").strip()
 
-    def test_write_back_only_daily_manual_or_newly_flagged(self):
+    def test_hourly_dispatch_never_commits_and_daily_still_commits(self):
+        # Daily schedule or default/daily manual dispatch commits.
         self.assertEqual(self.decide("true", ""), "writeback=true")
         self.assertEqual(self.decide("false", "true"), "writeback=true")
         self.assertEqual(self.decide("false", "false", "true"), "writeback=true")
         self.assertEqual(self.decide("false", "false", "false", "true"), "writeback=true")
         self.assertEqual(self.decide("false", "false", "false", "false"), "writeback=false")
         self.assertEqual(self.decide("false", ""), "writeback=false")
-        self.assertIn(f"DAILY: ${{{{ github.event_name == 'workflow_dispatch' || github.event.schedule == "
-                      f"'{DAILY_CRON}' }}}}", BUILD)
+        # Hourly dispatch NEVER commits even if flags, stale commit, or events changed.
+        self.assertEqual(self.decide("false", "true", "true", "true", hourly_dispatch="true"), "writeback=false")
+        self.assertEqual(self.decide("true", "true", "true", "true", hourly_dispatch="true"), "writeback=false")
+
+        self.assertIn(
+            f"DAILY: ${{{{ (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly') "
+            f"|| github.event.schedule == '{DAILY_CRON}' }}}}",
+            BUILD,
+        )
+        self.assertIn(f"HOURLY_DISPATCH: ${{{{ {IS_HOURLY_DISPATCH} }}}}", BUILD)
         self.assertIn("STALE_COMMIT: ${{ steps.report.outputs.stale_commit }}", BUILD)
         self.assertIn("EVENTS_CHANGED: ${{ steps.sports.outputs.changed }}", BUILD)
+        self.assertIn(f"!({IS_HOURLY_DISPATCH})", BUILD)
+        self.assertIn(f"!({IS_HOURLY_DISPATCH})", COMMIT)
         self.assertIn("needs.build.outputs.writeback == 'true'", COMMIT)
 
 
@@ -111,11 +139,12 @@ class TestSportsResultsGate(unittest.TestCase):
         for path in ("seasons/GL27/results.json", "seasons/GL27/picks.json", "seasons/GL27/season.json"):
             self.assertNotRegex(path, pattern)
 
-    def test_an_event_change_is_saved_by_an_hourly_run(self):
+    def test_an_event_change_is_saved_by_non_hourly_runs_only(self):
         self.assertIn("EVENTS_CHANGED: ${{ steps.sports.outputs.changed }}", BUILD)
-        decide = TestHourlyGate("test_write_back_only_daily_manual_or_newly_flagged").decide
+        decide = TestHourlyGate("test_hourly_dispatch_never_commits_and_daily_still_commits").decide
         self.assertEqual(decide("false", "false", "true"), "writeback=true")
         self.assertEqual(decide("false", "false", "false"), "writeback=false")
+        self.assertEqual(decide("false", "false", "true", hourly_dispatch="true"), "writeback=false")
 
     def test_results_are_checked_before_the_build(self):
         self.assertLess(BUILD.index("scripts/sports_results.py"), BUILD.index("scripts/build.py"))

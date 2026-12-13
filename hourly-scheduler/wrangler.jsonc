@@ -1,0 +1,25 @@
+{
+  // Isolated minimal Cloudflare Scheduled Worker for reliable hourly price refreshes (#102).
+  // Strictly separated from the submissions Worker (`worker/`):
+  // - No D1 databases, KV, R2, queues, or Resend/invitation bindings
+  // - No public HTTP routes, custom domains, workers.dev URL, or preview URLs
+  // - Requires only a runtime secret `GITHUB_DISPATCH_TOKEN` set via `wrangler secret put`
+  //   (fine-grained PAT scoped strictly to `roobm22/gentlemens-lunch`, Actions: Read and write)
+  "$schema": "../worker/node_modules/wrangler/config-schema.json",
+  "name": "gentlemens-lunch-hourly-scheduler",
+  "main": "src/index.mjs",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": {
+    "crons": ["17 * * * *"]
+  },
+  "vars": {
+    "GITHUB_OWNER": "roobm22",
+    "GITHUB_REPO": "gentlemens-lunch",
+    "GITHUB_WORKFLOW": "refresh-and-deploy.yml",
+    "GITHUB_REF": "main",
+    "DISPATCH_MODE": "hourly",
+    "MIN_DISPATCH_INTERVAL_MINUTES": "45"
+  }
+}
