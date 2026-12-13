@@ -91,6 +91,13 @@ jobs:
           npx wrangler deploy --dry-run --env staging --outdir "$OUT_DIR/staging"
           npx wrangler deploy --dry-run --env production --outdir "$OUT_DIR/production"
 
+      - name: Validate isolated hourly price scheduler Worker (offline)
+        run: |
+          node --test ../hourly-scheduler/test/index.test.mjs
+          OUT_DIR="$(mktemp -d)"
+          trap 'rm -rf "$OUT_DIR"' EXIT
+          npx wrangler deploy --dry-run --config ../hourly-scheduler/wrangler.jsonc --outdir "$OUT_DIR/hourly-scheduler"
+
   validate-python-backups:
     name: Validate Python scoring, public backups & weekly snapshots
     runs-on: ubuntu-latest
