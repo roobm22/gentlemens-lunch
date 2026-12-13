@@ -67,6 +67,10 @@ echo "== Rule amendment change records and intake freeze (offline)"
 python3 scripts/rule_config.py --check
 python3 -m unittest discover -s scripts/tests -p "test_rule_amendments.py"
 
+echo "== Post-reveal pick corrections and D1 re-export protection (offline)"
+python3 scripts/pick_corrections.py --check
+python3 -m unittest discover -s scripts/tests -p "test_pick_corrections.py"
+
 echo "== Season update emails: schedule, content, commentary guard, send gates (offline)"
 python3 -m unittest discover -s scripts/tests -p "test_email_updates.py"
 

@@ -408,6 +408,10 @@ def main():
         raw_season = load_json(SEASONS / sid / "season.json")
         raw_picks = load_json(SEASONS / sid / "picks.json")
         reveal = assert_predictions_publishable(raw_season, raw_picks, context="site build")
+        if not reveal["eligible"] and raw_season.get("pick_corrections"):
+            raise PrivacyViolationError(
+                f"Refusing site build: pick_corrections present in unpublished season '{sid}'."
+            )
         scored = score_season(sid)
         season = scored["season"]
         for c in scored["categories"]:

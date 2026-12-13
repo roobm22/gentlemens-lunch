@@ -63,6 +63,28 @@ A malformed entry authorizes nothing and fails the check, with a message naming 
 
 Run it by hand at activation and before settlement: `python3 scripts/rule_config.py --api https://api.molinagentlemen.us`.
 
+### Post-reveal pick corrections across D1 re-exports
+
+When the commissioner rules on a revealed typo outside D1 (keeping the original D1 submission record intact), record the approved correction in `seasons/<ID>/season.json` under `pick_corrections` (`scripts/pick_corrections.py`):
+
+```json
+"pick_corrections": [
+  {
+    "participant_id": "pablo",
+    "question_id": "mlb_opening",
+    "original_value": "2026-05-07",
+    "corrected_value": "2027-05-07",
+    "approved_by": "Robert",
+    "approved_at": "2026-12-12T00:00:00Z",
+    "reason": "Commissioner ruling ..."
+  }
+]
+```
+
+- **Post-reveal only:** `pick_corrections` is forbidden before publication is eligible (`build.py`, `public_archive_lib.py`, `check_publication.py` and `pick_corrections.py` all fail closed without printing pick values).
+- **Exact original match:** `d1_scoring_bridge.py` (and `publish_reveal.py`, which calls it) applies a recorded correction only when the exported D1 pick equals `original_value` and the slot is not withdrawn or missing. A mismatch fails closed rather than silently overwriting D1 data.
+- **Offline check:** `python3 scripts/pick_corrections.py --check` runs in `release-checks.sh` and verifies that every entry is valid and reflected in `seasons/<ID>/picks.json`, so future re-exports or edits cannot silently revert an approved ruling. GL27 carries Robert’s 2026-12-12 MLB Opening Day year corrections (`pablo` `2026-05-07` → `2027-05-07`, `robert` `2026-06-10` → `2027-06-10`) while D1 retains the original submitted text.
+
 ### Stable choice and ranking IDs (assessment, not built)
 
 Today a stored answer is the choice text itself. D1 `questions` keeps `choices` and `items` as plain strings in `config_json`, with no definition revision. `prediction_versions.value_json` holds `{"kind": "text", "value": "<choice>"}` or `{"kind": "ranking", "order": ["<item>", …]}`; the Worker (`worker/src/validation.ts`) canonicalizes to the configured spelling, and `site/submissions.js` submits the same text. The submission confirmation names the question but not the answer or a definition version. So a wording change to a choice or ranking item leaves earlier answers pointing at text that no longer matches, and the rule-drift check plus the intake freeze are what prevent that today.

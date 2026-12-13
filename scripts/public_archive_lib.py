@@ -64,6 +64,7 @@ ALLOWED_SEASON_FIELDS = frozenset({
     "settlement_note",
     "notes",
     "rule_amendments",
+    "pick_corrections",
     "settlement",
 })
 ALLOWED_CATEGORY_FIELDS = frozenset({
@@ -670,9 +671,12 @@ def load_public_data_bundle(
         raw_prices = glcore.load_json(sdir / "prices.json")
         site_json = glcore.load_json(root / "site" / "data" / f"{sid}.json")
 
-        # Fail closed if unrevealed season contains non-null picks in either
-        # seasons/<ID>/picks.json or generated site/data/<ID>.json!
+        # Fail closed if unrevealed season contains non-null picks or pick_corrections!
         reveal_info = evaluate_reveal_eligibility(raw_season, raw_picks, now=now)
+        if not reveal_info["eligible"] and raw_season.get("pick_corrections"):
+            raise PrivacyViolationError(
+                f"PRIVACY_VIOLATION: seasons/{sid}/season.json contains pick_corrections for unrevealed season '{sid}'."
+            )
         if not reveal_info["eligible"] and isinstance(site_json, dict):
             if site_json.get("projection_fallback") is not None:
                 raise PrivacyViolationError(
