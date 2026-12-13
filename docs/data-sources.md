@@ -1,6 +1,6 @@
 # Data sources and observations
 
-Where market values and event results come from, how one observed value is described, and when it counts as stale. Part of [Phase 6](phase6-data-automation-plan.md). Settlement rules stay in `seasons/<ID>/season.json`; nothing here changes how a question is scored. Running the refresh: [operations runbook](operations-runbook.md#market-data-refresh).
+Where market values and event results come from, how one observed value is described, and when it counts as stale. Part of [Phase 6](archive/phase6-data-automation-plan.md). Settlement rules stay in `seasons/<ID>/season.json`; nothing here changes how a question is scored. Running the refresh: [operations runbook](operations-runbook.md#market-data-refresh).
 
 ## Registry
 

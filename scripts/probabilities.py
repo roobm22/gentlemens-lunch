@@ -1,4 +1,4 @@
-"""Decide whether market quotes can be read as probabilities (docs/phase6-data-automation-plan.md §6.3).
+"""Decide whether market quotes can be read as probabilities (docs/archive/phase6-data-automation-plan.md §6.3).
 
 Provider neutral and pure: quotes and settings come in, probabilities come out. It reads no
 files, uses no network and never sees a contestant's prediction. A quote that fails a rule

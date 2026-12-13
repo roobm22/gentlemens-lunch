@@ -207,7 +207,7 @@ Commands run from `worker/` on the operator’s computer. Time Travel rewinds th
 
 ## Apply migration 0008 (invitation-link assurance)
 
-**Status: merged in PR #96 (2026-12-12); not yet recorded as applied in production.** Migration `0008_invitation_link_assurance.sql` (issue #63) adds the `identity_assurance` level `invitation_link`, which the Worker records on every participant write made with a private invitation link. Until it is applied and that Worker is released, production keeps storing link writes as `self_selected`. This is a documented procedure for the maintainer to run **with approval**. A pull request runs none of it.
+**Status: merged in PR #96 (2026-12-12); verified not applied in production on 2026-12-13 (only `0008` pending; `sqlite_master` `widened = 0`; live Worker is still `3fb33c92` over tag `27b8ac1`; pending maintainer approval).** Migration `0008_invitation_link_assurance.sql` (issue #63) adds the `identity_assurance` level `invitation_link`, which the Worker records on every participant write made with a private invitation link. Until it is applied and that Worker is released, production keeps storing link writes as `self_selected`. This is a documented procedure for the maintainer to run **with approval**. A pull request runs none of it.
 
 **What it changes.** SQLite cannot alter a `CHECK` constraint in place, so `0008` repeats the table rebuild that `0007` performed in production on 2026-12-09, with the same statements in the same order. It snapshots `audit_events`, `prediction_versions`, `effective_predictions` and `idempotency_records`, recreates them with `invitation_link` added to the two `identity_assurance` `CHECK` lists, copies every row back unchanged and recreates the 4 indexes and all 14 triggers. The only trigger change is that `trg_audit_events_validate_identity_assurance` also accepts `invitation_link` for `participant` actors. Admin and system actors still cannot use it. Existing rows keep their recorded level (`self_selected`, `verified_operator`, `historical_import`) and their event hashes, so the audit chain verifies unchanged. `self_selected` stays valid, so a Worker released before this change can still write.
 
@@ -383,6 +383,19 @@ Enabling is a maintainer decision. Before it: review Yahoo Finance’s terms ([u
 3. **Disable:** delete the variable or set any other value. Hourly runs then appear in Actions with every job skipped. The next push or daily run deploys what is on `main`; the site says “once a day” again after the next daily run.
 
 While hourly mode is on, `main` can be up to a day behind the site. Each run starts from the newest observation of `main` and the deployed snapshot, symbol by symbol, and a push deploy restores that newer data without fetching. So an edit to `prices.json` on `main` does not replace a newer deployed value: to discard a published value, disable hourly mode first, then merge the correction.
+
+### Scheduled run reliability and proposed external-clock remedy
+
+**Observed behavior (2026-12-13, read-only run history):** GitHub Actions `schedule` triggers are best-effort and frequently delayed or dropped on low-traffic repositories. In the ~23.75 hours after `PHASE6_HOURLY_PRICES=true` was enabled on 2026-12-12 22:25 UTC, only **2 of 24** scheduled slots ran: hourly run `49078799408` (2026-12-13 06:51 UTC) and daily run `49091496520` (2026-12-13 09:14 UTC, 11h 44m after its 21:30 UTC cron). Over 2026-12-05 through 2026-12-13, scheduled refresh runs fired only 1–2 times per day and typically 5–14 hours late; `weekly-standings-snapshot.yml` (2026-12-07, run `47788846285`) and `email-updates.yml` (2026-12-13, run `49095009668`) showed the same 10–14 hour lag.
+
+**Proposed safe remedy (not implemented or enabled; requires maintainer approval):**
+
+1. **Workflow prerequisite first (`refresh-and-deploy.yml`).** Today line 96 sets `DAILY` to `true` on every `workflow_dispatch`, so triggering `workflow_dispatch` hourly would commit to `main` 24 times a day. Before adding any external clock, add an optional `workflow_dispatch` input `mode` (`daily` default for manual runs, `hourly` for external triggers) that:
+   - runs hourly mode (`writeback=false` unless a new flag, stale commit, or event change occurred) when `mode == 'hourly'`;
+   - requires `vars.PHASE6_HOURLY_PRICES == 'true'` when `mode == 'hourly'`, so deleting the repository variable still stops hourly refreshes immediately even while the external trigger is active.
+2. **Dedicated minimal Cloudflare Worker Cron Trigger (isolated from submissions/D1).** Deploy a small standalone cron Worker (no D1 binding, no Resend or invitation secrets, no public HTTP routes) on a `17 * * * *` (or US market-hours) schedule that sends `POST /repos/roobm22/gentlemens-lunch/actions/workflows/refresh-and-deploy.yml/dispatches` with `{"ref":"main","inputs":{"mode":"hourly"}}`.
+3. **Least-privilege credential.** Store a fine-grained GitHub PAT as a secret on that cron Worker only, scoped exclusively to `roobm22/gentlemens-lunch` with **Actions: Read and write** (and no `contents: write` permission). Keep GitHub’s native `30 21 * * *` daily cron as a fallback.
+4. **Alternative (zero new infrastructure):** leave the native GitHub schedule as-is (~1–2 refreshes/day plus push deploys) and use manual `workflow_dispatch` when fresher quotes are wanted, revisiting the external clock if intraday freshness becomes important during the season.
 
 ### Reading a run
 
