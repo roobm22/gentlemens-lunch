@@ -2,7 +2,7 @@
   "latest": {
     "AAPL": 338.65,
     "ANT": 121.64,
-    "BTC-USD": 47719.12,
+    "BTC-USD": 48193.3,
     "CL=F": 77.2,
     "GC=F": 3743.7,
     "NVDA": 127.53,
@@ -24,7 +24,7 @@
     "latest": {
       "AAPL": "2026-12-12T11:21+00:00",
       "ANT": "2026-12-12T11:21+00:00",
-      "BTC-USD": "2026-12-12T11:21+00:00",
+      "BTC-USD": "2026-12-13T09:14+00:00",
       "CL=F": "2026-12-12T11:21+00:00",
       "GC=F": "2026-12-12T11:21+00:00",
       "NVDA": "2026-12-12T11:21+00:00",
@@ -42,14 +42,14 @@
     }
   },
   "refresh": {
-    "attempted_at": "2026-12-12T11:21+00:00",
+    "attempted_at": "2026-12-13T09:14+00:00",
     "status": "complete",
     "updated": 15,
     "expected": 15,
     "retained": [],
     "missing": [],
     "unknown_age": [],
-    "schedule": "daily"
+    "schedule": "hourly"
   },
   "observations": {
     "latest": {
@@ -64,7 +64,7 @@
         "role": "primary"
       },
       "BTC-USD": {
-        "observed_at": "2026-12-12T11:21:34+00:00",
+        "observed_at": "2026-12-13T09:14:41+00:00",
         "provider": "yahoo_yfinance",
         "role": "primary"
       },
@@ -140,7 +140,7 @@
       "id": "openmarket.htm",
       "role": "primary",
       "observed_at": null,
-      "retrieved_at": "2026-12-12T11:21+00:00",
+      "retrieved_at": "2026-12-13T06:52+00:00",
       "effective_date": "2026-12-10",
       "range_lower": 4.0
     }
@@ -150,7 +150,7 @@
       "type": "reference_disagreement",
       "series": "rate_checks",
       "symbol": "fed_funds_upper",
-      "detail": "federal_reserve shows 4.25; season.json reference is 4. The reference and the result stay manual.",
+      "detail": "federal_reserve shows 4.25; season.json's fallback reference is 4. The site shows the Fed's value; the result stays manual.",
       "raised_at": "2026-12-10T09:53+00:00"
     }
   ],
