@@ -2,9 +2,9 @@
   "latest": {
     "AAPL": 338.65,
     "ANT": 121.64,
-    "BTC-USD": 48193.3,
-    "CL=F": 77.2,
-    "GC=F": 3743.7,
+    "BTC-USD": 46766.48,
+    "CL=F": 77.98,
+    "GC=F": 3713.8,
     "NVDA": 127.53,
     "SPCX": 144.76,
     "^GSPC": 7066.17
@@ -24,9 +24,9 @@
     "latest": {
       "AAPL": "2026-12-12T11:21+00:00",
       "ANT": "2026-12-12T11:21+00:00",
-      "BTC-USD": "2026-12-13T09:14+00:00",
-      "CL=F": "2026-12-12T11:21+00:00",
-      "GC=F": "2026-12-12T11:21+00:00",
+      "BTC-USD": "2026-12-14T09:38+00:00",
+      "CL=F": "2026-12-14T09:38+00:00",
+      "GC=F": "2026-12-14T09:38+00:00",
       "NVDA": "2026-12-12T11:21+00:00",
       "SPCX": "2026-12-12T11:21+00:00",
       "^GSPC": "2026-12-12T11:21+00:00"
@@ -42,7 +42,7 @@
     }
   },
   "refresh": {
-    "attempted_at": "2026-12-13T09:14+00:00",
+    "attempted_at": "2026-12-14T09:38+00:00",
     "status": "complete",
     "updated": 15,
     "expected": 15,
@@ -64,17 +64,17 @@
         "role": "primary"
       },
       "BTC-USD": {
-        "observed_at": "2026-12-13T09:14:41+00:00",
+        "observed_at": "2026-12-14T09:38:14+00:00",
         "provider": "yahoo_yfinance",
         "role": "primary"
       },
       "CL=F": {
-        "observed_at": "2026-12-11T21:59:58+00:00",
+        "observed_at": "2026-12-14T09:28:13+00:00",
         "provider": "yahoo_yfinance",
         "role": "primary"
       },
       "GC=F": {
-        "observed_at": "2026-12-11T21:59:55+00:00",
+        "observed_at": "2026-12-14T09:28:04+00:00",
         "provider": "yahoo_yfinance",
         "role": "primary"
       },
@@ -140,7 +140,7 @@
       "id": "openmarket.htm",
       "role": "primary",
       "observed_at": null,
-      "retrieved_at": "2026-12-13T06:52+00:00",
+      "retrieved_at": "2026-12-14T09:38+00:00",
       "effective_date": "2026-12-10",
       "range_lower": 4.0
     }
