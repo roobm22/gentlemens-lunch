@@ -1,4 +1,6 @@
-# Phase 6 plan: market and sports data automation
+# Phase 6 plan: market and sports data automation (archived)
+
+> **Archived planning record.** Phase 6 (#67–#71, #79) is implemented and merged into `main`. Current procedures live in the [operations runbook](../operations-runbook.md) and open items in the [backlog](../TODO.md). Kept for design history, release settings reference, and outstanding external decisions.
 
 **Status: implemented.** The five pull requests (#67–#71) and the live Kalshi follow-up (#79) are merged into `main`. Robert remains the authority for official results. Automation only proposes values or projections: it never marks a question final or awards points.
 
@@ -6,13 +8,13 @@ This plan replaces the earlier workstream list (6.1–6.8) with five pull reques
 
 ## Where we started
 
-Phase 5 engineering (website submissions, history, D1 bridge) and the [audit remediation](archive/audit-remediation.md) are complete and in `main`. [#15](https://github.com/roobm22/gentlemens-lunch/issues/15), [#61](https://github.com/roobm22/gentlemens-lunch/issues/61) and Robert’s recovery rehearsal stay open.
+Phase 5 engineering (website submissions, history, D1 bridge) and the [audit remediation](audit-remediation.md) are complete and in `main`. [#15](https://github.com/roobm22/gentlemens-lunch/issues/15), [#61](https://github.com/roobm22/gentlemens-lunch/issues/61) and Robert’s recovery rehearsal stay open.
 
 As of 2026-12-04, before Phase 6:
 
-- **Markets.** [`fetch_prices.py`](../scripts/fetch_prices.py) pulls interim quotes from Yahoo Finance (yfinance) once a day at 21:30 UTC. Since GL-11 (#53) it keeps the last valid quote per symbol, records per-symbol `retrieved_at` and refresh status, and uses the oldest retrieval as `as_of`. Final settlement values are typed into `seasons/<ID>/results.json` by hand after checking the official source.
+- **Markets.** [`fetch_prices.py`](../../scripts/fetch_prices.py) pulls interim quotes from Yahoo Finance (yfinance) once a day at 21:30 UTC. Since GL-11 (#53) it keeps the last valid quote per symbol, records per-symbol `retrieved_at` and refresh status, and uses the oldest retrieval as `as_of`. Final settlement values are typed into `seasons/<ID>/results.json` by hand after checking the official source.
 - **Sports and events.** 13 of GL27’s 23 questions (CFP, Super Bowl, coin flip, March Madness, Masters, UCL, Stanley Cup, NBA, Wimbledon, Ryder Cup, World Series, MLB Opening Day, SCOTUS) are entered by hand. Nothing tracks when an event is due.
-- **Other questions.** The fed funds rate is entered by hand. Bitcoin settles on MarketWatch at 4:00 pm ET but is tracked from Yahoo’s `BTC-USD`, whose daily close is a different instant. No feed detects corporate actions or listing changes for `aapl`, `spcx`, `ant` and `nvda` (open interpretation “[Corporate actions](open-rule-interpretations.md#needs-a-ruling)”).
+- **Other questions.** The fed funds rate is entered by hand. Bitcoin settles on MarketWatch at 4:00 pm ET but is tracked from Yahoo’s `BTC-USD`, whose daily close is a different instant. No feed detects corporate actions or listing changes for `aapl`, `spcx`, `ant` and `nvda` (open interpretation “[Corporate actions](../open-rule-interpretations.md#needs-a-ruling)”).
 - **Known gaps.** #9 criteria 2–3 (coverage below a threshold marks a projection unavailable; interim quotes never promote a result to final), #20 (every build re-stamped unchanged seasons), #11 (a missing required quote should fail closed), #10 (versioned price-snapshot contract).
 
 ## Goals
@@ -48,7 +50,7 @@ As of 2026-12-04, before Phase 6:
 
 | PR | Scope | Closes or advances |
 | --- | --- | --- |
-| 6.1 Data Sources and Deterministic Builds | [Source registry and observation model](data-sources.md); unchanged site data stays byte-identical across builds. | #20; advances #9, #10, #7 |
+| 6.1 Data Sources and Deterministic Builds | [Source registry and observation model](../data-sources.md); unchanged site data stays byte-identical across builds. | #20; advances #9, #10, #7 |
 | 6.2 Financial Data Reliability and Hourly Updates | Hourly refresh, backup providers, market calendars, per-instrument staleness, coverage rules. | #9, #11 |
 | 6.3 Kalshi Sports Probabilities and Expected Points | Expected-points calculations with synthetic tests. Live data, storage and publication stay disabled. [Status](#implemented-and-disabled) | #65 (in part) |
 | 6.4 Sports Event Calendar and Result Retrieval | Due dates for every event question; retrieval of results where a free source permits it. | new; advances #12 |
@@ -56,16 +58,16 @@ As of 2026-12-04, before Phase 6:
 
 ### 6.1 Data Sources and Deterministic Builds
 
-- A reviewed [`data_sources.json`](../data_sources.json) covering every GL27 question, checked by `scripts/sources.py` in the release checks.
+- A reviewed [`data_sources.json`](../../data_sources.json) covering every GL27 question, checked by `scripts/sources.py` in the release checks.
 - An observation model that derives value, source, times, freshness, availability and validation from today’s `prices.json`.
 - A data file’s `generated_at` changes only when its content changes, so a GL27 price refresh leaves closed seasons untouched.
 - No new fetching, no schedule change, no scoring change.
 
 ### 6.2 Financial Data Reliability and Hourly Updates
 
-- yfinance stays primary. Backup research found **no free market-price source whose terms clearly allow storing and showing the data**; FRED forbids storing it, so the fed funds upper bound is checked on federalreserve.gov instead. The fallback chain accepts a substitute when one is registered ([data sources](data-sources.md#backup-providers)).
+- yfinance stays primary. Backup research found **no free market-price source whose terms clearly allow storing and showing the data**; FRED forbids storing it, so the fed funds upper bound is checked on federalreserve.gov instead. The fallback chain accepts a substitute when one is registered ([data sources](../data-sources.md#backup-providers)).
 - Per symbol: the provider’s observation time, source and role, apart from the retrieval time. Market calendars drive the trading-hour and business-day thresholds and the closed-market state. The Markets tab shows an inline status button on each card (with a popover for quote/fetch time, source, and freshness details, including per-company details on the Mag 7 card).
-- Hourly refresh is built and **on** since 2026-12-12 22:25 UTC (`PHASE6_HOURLY_PRICES` = `true`; [runbook](operations-runbook.md#market-data-refresh)).
+- Hourly refresh is built and **on** since 2026-12-12 22:25 UTC (`PHASE6_HOURLY_PRICES` = `true`; [runbook](../operations-runbook.md#market-data-refresh)).
 - Splits, missing symbols, possible ticker changes, unusual moves and source disagreements are flagged, never adjusted.
 - The market-cap ranking projection already needs all seven caps. Interim values never set `final`.
 
@@ -80,7 +82,7 @@ As of 2026-12-04, before Phase 6:
 
 Kalshi’s [Developer Agreement](https://kalshi-public-docs.s3.amazonaws.com/Kalshi-Developer-Agreement.pdf) (v1.1, reviewed 2026-12-05) applies to the public unauthenticated endpoints as well. It limits API use to a member’s own trading (§3), prohibits storing or sharing API data without Kalshi’s prior written authorization (§3.1), prohibits benchmarking or competitive use (§3.5), requires API users to be members (§4.1.1), requires prior written approval for public statements or materials relating to Kalshi or its marks (§6.4), and may change or end access at any time (§2, §5, §8).
 
-**Outcome.** On 2026-12-04 the maintainer confirmed that the written authorization comes from Kalshi staff ([operations log](operations-log.md)). The document itself stays out of Git.
+**Outcome.** On 2026-12-04 the maintainer confirmed that the written authorization comes from Kalshi staff ([operations log](../operations-log.md)). The document itself stays out of Git.
 
 | Scope point | Covered |
 | --- | --- |
@@ -144,9 +146,9 @@ For each mapped market at each observation:
 4. **Age.** Past the stale limit an observation is **stale**; past the expiry limit the question drops out of projections.
 5. **Event state and settlement.** A market settled or determined **no** is an exact 0, and in a finalist event **yes** is an exact 1; both are labelled as market settlement, not official. Once a winner or answer market settles yes, or the event date has passed, the question shows “awaiting official result” until a certified result is in `results.json`. A closed but unsettled market has no price: it is neither 0 nor 1.
 
-Any failure makes that question, tier or pick **unavailable**, which is distinct from 0. Exact rules: [market probabilities](data-sources.md#market-probabilities).
+Any failure makes that question, tier or pick **unavailable**, which is distinct from 0. Exact rules: [market probabilities](../data-sources.md#market-probabilities).
 
-**Totals.** A settled question counts its actual points from the existing scorer and ignores market data. An unsettled question with every tier available contributes Σ tier points × probability (a Super Bowl pick with P(win) 0.23 and P(runner-up) 0.14 is 5 × 0.23 + 3 × 0.14 = 1.57). A question with only some tiers is **partial**: a labelled lower bound, excluded from the projected total. Unavailable, excluded, unmapped or ambiguous picks are excluded and listed. Each contestant’s view separates actual points, expected remaining, projected total, coverage and the oldest observation used, and contestants with different coverage are marked as not directly comparable. The calculation is in Python only ([`expected_points.py`](../scripts/expected_points.py)), next to the scorer; the site displays its output and computes nothing. Any future JavaScript implementation must match it on shared fixtures.
+**Totals.** A settled question counts its actual points from the existing scorer and ignores market data. An unsettled question with every tier available contributes Σ tier points × probability (a Super Bowl pick with P(win) 0.23 and P(runner-up) 0.14 is 5 × 0.23 + 3 × 0.14 = 1.57). A question with only some tiers is **partial**: a labelled lower bound, excluded from the projected total. Unavailable, excluded, unmapped or ambiguous picks are excluded and listed. Each contestant’s view separates actual points, expected remaining, projected total, coverage and the oldest observation used, and contestants with different coverage are marked as not directly comparable. The calculation is in Python only ([`expected_points.py`](../../scripts/expected_points.py)), next to the scorer; the site displays its output and computes nothing. Any future JavaScript implementation must match it on shared fixtures.
 
 A reviewed mapping file (question → event tickers, choice → market ticker) is validated against each market’s settlement wording: same season and event, every choice mapped once, no market mapped twice. Free-text picks map through the existing alias rules only, and an unmatched pick is excluded and flagged, never guessed. Market settlement is never a source for an official result.
 
@@ -161,14 +163,14 @@ A contestant’s expected points, together with public market prices, would reve
 
 #### Implemented and disabled
 
-**Implemented**, with synthetic tests and no network call ([rules](data-sources.md#market-probabilities)):
+**Implemented**, with synthetic tests and no network call ([rules](../data-sources.md#market-probabilities)):
 
-- provider-neutral quality rules, event normalization and runner-up derivation ([`probabilities.py`](../scripts/probabilities.py))
-- the mapping format and validator ([`market_map.py`](../scripts/market_map.py)) and a GL27 draft with coverage classes only
-- expected points, coverage, the common set and rank suppression ([`expected_points.py`](../scripts/expected_points.py))
+- provider-neutral quality rules, event normalization and runner-up derivation ([`probabilities.py`](../../scripts/probabilities.py))
+- the mapping format and validator ([`market_map.py`](../../scripts/market_map.py)) and a GL27 draft with coverage classes only
+- expected points, coverage, the common set and rank suppression ([`expected_points.py`](../../scripts/expected_points.py))
 - the reveal gate on every contestant-level calculation, and publication checks for projections
-- a build step and dormant Market odds UI (a Standings leader-card sheet and inline Picks chips, with no extra tab) ([plain explanation](expected-points.md))
-- a pure converter from one market object to a quote ([`kalshi_adapter.py`](../scripts/kalshi_adapter.py)); its field names are unconfirmed
+- a build step and dormant Market odds UI (a Standings leader-card sheet and inline Picks chips, with no extra tab) ([plain explanation](../expected-points.md))
+- a pure converter from one market object to a quote ([`kalshi_adapter.py`](../../scripts/kalshi_adapter.py)); its field names are unconfirmed
 
 **Disabled or absent, and why:**
 
@@ -181,7 +183,7 @@ A contestant’s expected points, together with public market prices, would reve
 | Naming the source | no label; the release check refuses the name on the site | Not covered |
 | GL27 choice-to-market rows | none; every entry `verified: false` | Needs authorized data. Whether market identifiers may sit in a public file is itself unanswered |
 
-How each flag is enforced: [data use permissions](data-sources.md#data-use-permissions). How to set up or remove: [operations runbook](operations-runbook.md#expected-points).
+How each flag is enforced: [data use permissions](../data-sources.md#data-use-permissions). How to set up or remove: [operations runbook](../operations-runbook.md#expected-points).
 
 Where the build differs from the rules above: stale values (past 3 hours) are still used, with a warning, until they expire at 24 hours. A market that is closed but not yet settled leaves its whole event incomplete, including picks already settled elsewhere in it, until it settles.
 
@@ -215,9 +217,9 @@ Not built. No migration or cron exists.
 - A scheduled job reports what is due or overdue (one issue, with no values and no picks).
 - Retrieval of results only from sources whose terms permit it, recording the source link and retrieval time. Free-text and ambiguous outcomes are flagged “Robert to rule”.
 
-**Built, and off until a maintainer enables it** ([details](data-sources.md#sports-events), [runbook](operations-runbook.md#sports-and-event-results)):
+**Built, and off until a maintainer enables it** ([details](../data-sources.md#sports-events), [runbook](../operations-runbook.md#sports-and-event-results)):
 
-- the [event calendar](data-sources.md#event-calendar) for all 13 event questions, with sources and date status
+- the [event calendar](../data-sources.md#event-calendar) for all 13 event questions, with sources and date status
 - the Schedule tab’s states and clearly labelled candidates
 - candidate retrieval for seven questions from third-party APIs; the other six are manual
 - candidates, flags and last checks in `seasons/<ID>/event_status.json`, behind `PHASE6_SPORTS_RESULTS`
@@ -236,7 +238,7 @@ Not built. No migration or cron exists.
 - Refresh status and staleness appear in one place (workflow summary and the Markets tab note), and failures raise the alert path agreed in #15.
 - An end-to-end verification of the whole chain on synthetic data.
 
-**Built; both new jobs are off until a maintainer enables them** ([gates](operations-runbook.md#automation-gates), [certification](candidate-results.md)):
+**Built; both new jobs are off until a maintainer enables them** ([gates](../operations-runbook.md#automation-gates), [certification](../candidate-results.md)):
 
 - certification required for `"final"` results of seasons after GL26, on every path that can publish points, with a pull request check and CODEOWNERS
 - `"proposed"` read as absent by the scorer and archives (before this, a proposed entry reached projected standings and the site)
@@ -246,15 +248,15 @@ Not built. No migration or cron exists.
 
 **Differs from the plan, or left:**
 
-- The alert path is one GitHub issue. #15 still needs a named responder, and editing the issue notifies nobody. Results that need Robert @mention him in a comment, and result pull requests request his review ([How Robert hears about a result](candidate-results.md#how-robert-hears-about-a-result)).
+- The alert path is one GitHub issue. #15 still needs a named responder, and editing the issue notifies nobody. Results that need Robert @mention him in a comment, and result pull requests request his review ([How Robert hears about a result](../candidate-results.md#how-robert-hears-about-a-result)).
 - The pull request check is not binding until branch protection requires it (#13).
 - Free-text questions and events with open notes are never proposed; they are certified by hand.
 
 **Integrated verification, built:**
 
-- one synthetic season through the whole chain ([`test_phase6_integration.py`](../scripts/tests/test_phase6_integration.py)), with mocked providers; no live provider, GitHub or production system was used
-- [backup and recovery compatibility](backup-and-snapshots.md#6-phase-6-data); monthly backups now keep the price provenance fields
-- the [runbook entry point](operations-runbook.md#start-here-running-the-seasons-data) and the [release plan](#release-plan), which has not been executed
+- one synthetic season through the whole chain ([`test_phase6_integration.py`](../../scripts/tests/test_phase6_integration.py)), with mocked providers; no live provider, GitHub or production system was used
+- [backup and recovery compatibility](../backup-and-snapshots.md#6-phase-6-data); monthly backups now keep the price provenance fields
+- the [runbook entry point](../operations-runbook.md#start-here-running-the-seasons-data) and the [release plan](#release-plan), which has not been executed
 
 ## Safety and privacy rules
 
@@ -273,13 +275,13 @@ Not built. No migration or cron exists.
 
 ## Still open
 
-- Robert: corporate actions and listing changes, the official source for `scotus`, and the other [open rule interpretations](open-rule-interpretations.md). (The Bitcoin source was ruled 2026-12-12.)
-- Kalshi: written permission for storage. Publication of derived values and naming were permitted on 2026-12-09 ([operations log](operations-log.md)).
+- Robert: corporate actions and listing changes, the official source for `scotus`, and the other [open rule interpretations](../open-rule-interpretations.md). (The Bitcoin source was ruled 2026-12-12.)
+- Kalshi: written permission for storage. Publication of derived values and naming were permitted on 2026-12-09 ([operations log](../operations-log.md)).
 - The Yahoo Finance terms risk was accepted by the maintainer on 2026-12-09.
 
 ## Release plan
 
-**Executed:** #67–#71 and #79 are merged; hourly prices were enabled on 2026-12-12; the other variables are unset. Kept as the reference for what remains. Merging, changing a setting, adding a secret or enabling a job each needs the maintainer’s authorization. Record each in the [operations log](operations-log.md).
+**Executed:** #67–#71 and #79 are merged; hourly prices were enabled on 2026-12-12; the other variables are unset. Kept as the reference for what remains. Merging, changing a setting, adding a secret or enabling a job each needs the maintainer’s authorization. Record each in the [operations log](../operations-log.md).
 
 ### Merge order and retargeting
 
@@ -310,7 +312,7 @@ For #67, then #68, #69, #70 and 6.5:
 
 ### Optional secrets
 
-Adding a key accepts that provider’s terms ([verdicts](data-sources.md#result-sources-and-terms)): decide per provider. Without a key its events stay manual.
+Adding a key accepts that provider’s terms ([verdicts](../data-sources.md#result-sources-and-terms)): decide per provider. Without a key its events stay manual.
 
 | Secret | Questions | Condition to accept |
 | --- | --- | --- |
@@ -320,7 +322,7 @@ Adding a key accepts that provider’s terms ([verdicts](data-sources.md#result-
 
 ### Repository variables
 
-All off by default; only the exact value `true` turns one on. Suggested order, each verified before the next ([gates](operations-runbook.md#automation-gates)):
+All off by default; only the exact value `true` turns one on. Suggested order, each verified before the next ([gates](../operations-runbook.md#automation-gates)):
 
 | Order | Variable | Prerequisites |
 | --- | --- | --- |
@@ -331,9 +333,9 @@ All off by default; only the exact value `true` turns one on. Suggested order, e
 
 ### Repository settings
 
-- **Actions may create pull requests** (Settings → Actions → General): needed only for proposals. Read [what it permits](candidate-results.md#what-the-gate-does-and-does-not-prevent).
+- **Actions may create pull requests** (Settings → Actions → General): needed only for proposals. Read [what it permits](../candidate-results.md#what-the-gate-does-and-does-not-prevent).
 - **Automatically delete head branches:** preferred for proposals, but turn it on only after the five merges.
-- **Branch protection** ([#13](https://github.com/roobm22/gentlemens-lunch/issues/13)): after the five merges, using the [settings list](candidate-results.md#what-the-gate-does-and-does-not-prevent). The refresh, snapshot and backup workflows push to `main` and need a bypass; confirm their next scheduled runs succeed.
+- **Branch protection** ([#13](https://github.com/roobm22/gentlemens-lunch/issues/13)): after the five merges, using the [settings list](../candidate-results.md#what-the-gate-does-and-does-not-prevent). The refresh, snapshot and backup workflows push to `main` and need a bypass; confirm their next scheduled runs succeed.
 
 ### Scheduled jobs and Pages
 
@@ -378,7 +380,7 @@ After each merge; the last five apply once the matching part is in.
 | Bitcoin 4:00 pm ET settlement source | Robert | **Resolved 2026-12-12:** MarketWatch daily close, Coinbase at 4:00 pm ET as fallback |
 | Corporate actions and listing changes | Robert | settling `aapl`, `spcx`, `ant`, `nvda` |
 | Ryder Cup tie | Robert | **Resolved 2026-12-09:** a 14–14 tie settles as Europe |
-| Other [open rulings](open-rule-interpretations.md) (cancellations, Fed timing, no MLB season, ranking source, Supreme Court conditional retirement) and the official `scotus` source | Robert | settling those questions |
+| Other [open rulings](../open-rule-interpretations.md) (cancellations, Fed timing, no MLB season, ranking source, Supreme Court conditional retirement) and the official `scotus` source | Robert | settling those questions |
 | Champions League date (UEFA: 5 June; season file: 29 May) and Stanley Cup date (latest possible 19 June; season file: 15 June) | Robert | **Resolved 2026-12-09:** season file updated to 5 June and 19 June (PR #78) |
 | Confirm `roobm22` is Robert’s account | Maintainers | **Resolved 2026-12-09** |
 | Independent recovery and release rehearsal ([#15](https://github.com/roobm22/gentlemens-lunch/issues/15)) | Robert | closing #15 |
