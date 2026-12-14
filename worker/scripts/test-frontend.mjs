@@ -1100,6 +1100,194 @@ async function checkSectionNavigation() {
   assert.doesNotMatch(css, /\.tab\[aria-selected/);
 }
 
+// #102: Background & Rules follows the selected season (tie rule and settlement rules).
+async function checkHistoricalSeasonRules() {
+  const location = { hash: "#rules" };
+  const seasonListeners = {};
+  const season = { options: [], addEventListener: (event, fn) => { seasonListeners[event] = fn; } };
+  const elements = { "#season": season, "#tabs": { children: [] }, "#sub": {}, "#foot": {}, "#view": {} };
+  const listeners = {};
+  const errors = [];
+  vm.runInNewContext(fs.readFileSync(path.join(SITE_DIR, "app.js"), "utf8"), {
+    location,
+    history: { replaceState: (_s, _t, hash) => { location.hash = hash; } },
+    window: { addEventListener: (event, fn) => { listeners[event] = fn; }, scrollTo() {}, confirm: () => true },
+    document: {
+      title: "Gentlemen's Lunch",
+      addEventListener() {},
+      querySelector: (sel) => elements[sel] ?? null,
+      body: { classList: { toggle() {} } },
+    },
+    fetch: async (url) => ({ ok: true, json: async () => JSON.parse(fs.readFileSync(path.join(SITE_DIR, url), "utf8")) }),
+    console: { error: (err) => errors.push(err) },
+  });
+  const settle = async () => { for (let i = 0; i < 6; i += 1) await new Promise((r) => setImmediate(r)); };
+  const choose = async (id) => { season.value = id; await seasonListeners.change({ target: season }); await settle(); };
+  await settle();
+  assert.deepEqual(errors, []);
+
+  // GL27: standing split-pot tie rule and GL27 per-category settlement table.
+  const gl27Html = elements["#view"].innerHTML;
+  assert.match(gl27Html, /How each GL27 category settles/);
+  assert.match(gl27Html, /split the pot evenly/);
+  assert.match(gl27Html, /MLB Opening Day/);
+
+  // GL26: defending-champion tie rule and GL26 settlement note — never GL27's category table.
+  await choose("GL26");
+  const gl26Html = elements["#view"].innerHTML;
+  assert.doesNotMatch(gl26Html, /How each GL27 category settles/, "GL26 rules must not show GL27 category settlement table");
+  assert.doesNotMatch(gl26Html, /<table class="settle">|SpaceX \(SPCX\)|Anthropic \(ANT\)/, "GL26 rules must not list GL27 settlement table rows");
+  assert.match(gl26Html, /GL26 settlement notes/);
+  assert.match(gl26Html, /11:59 pm ET/, "GL26 rules must show the 2026-11-28 Bitcoin settlement ruling");
+  assert.match(gl26Html, /Bob and Pablo tied at 45/, "GL26 rules must show the 2026-11-28 tiebreak ruling");
+  assert.match(gl26Html, /In GL26:.*defending champion/i);
+
+  // Earlier historical seasons (GL25, GL17): no GL27 category table; GL17 shows archive scoring rule.
+  await choose("GL25");
+  const gl25Html = elements["#view"].innerHTML;
+  assert.doesNotMatch(gl25Html, /How each GL27 category settles/);
+  assert.match(gl25Html, /GL25 settlement notes/);
+  assert.match(gl25Html, /GL25 finished without a first-place tie/);
+
+  await choose("GL17");
+  const gl17Html = elements["#view"].innerHTML;
+  assert.doesNotMatch(gl17Html, /How each GL27 category settles/);
+  assert.match(gl17Html, /GL17 settlement notes/);
+  assert.match(gl17Html, /Standard competition ranking/);
+
+  // Switching back to GL27 restores GL27's tie rule and settlement table.
+  await choose("GL27");
+  assert.match(elements["#view"].innerHTML, /How each GL27 category settles/);
+  assert.match(elements["#view"].innerHTML, /split the pot evenly/);
+}
+
+// #102 / #19: switching to GL26 and clicking Standings right away while GL26 is still fetching
+// must never render GL27's projected standings under the GL26 selection/header.
+async function checkSeasonSwitchStandingsRace() {
+  const location = { hash: "#rules" };
+  const seasonListeners = {};
+  const season = { options: [], addEventListener: (event, fn) => { seasonListeners[event] = fn; } };
+  const elements = { "#season": season, "#tabs": { children: [] }, "#sub": {}, "#foot": {}, "#view": {} };
+  const docListeners = {};
+  const errors = [];
+  const held = {};
+  const document = {
+    title: "Gentlemen's Lunch",
+    addEventListener: (event, fn) => { docListeners[event] = fn; },
+    querySelector: (sel) => elements[sel] ?? null,
+    body: { classList: { toggle() {} } },
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(SITE_DIR, "app.js"), "utf8"), {
+    location,
+    history: { replaceState: (_s, _t, hash) => { location.hash = hash; } },
+    window: { addEventListener() {}, scrollTo() {}, confirm: () => true },
+    document,
+    fetch: async (url) => {
+      if (held[url]) await held[url].promise;
+      const data = JSON.parse(fs.readFileSync(path.join(SITE_DIR, url), "utf8"));
+      return { ok: true, json: async () => data };
+    },
+    console: { error: (err) => errors.push(err) },
+  });
+  const settle = async () => { for (let i = 0; i < 6; i += 1) await new Promise((r) => setImmediate(r)); };
+  const click = (dataset) => {
+    const target = {
+      dataset,
+      hasAttribute: (name) => name.replace(/^data-/, "").replace(/-(\w)/g, (_m, c) => c.toUpperCase()) in dataset,
+      closest: () => target,
+    };
+    return docListeners.click({ target, preventDefault() {} });
+  };
+  await settle();
+  assert.deepEqual(errors, []);
+  assert.equal(season.value, "GL27");
+  assert.match(elements["#sub"].textContent, /^2027 season/);
+
+  // Hold data/GL26.json so the fetch stays in flight when Standings is clicked immediately.
+  let releaseGl26;
+  held["data/GL26.json"] = { promise: new Promise((resolve) => { releaseGl26 = resolve; }) };
+  season.value = "GL26";
+  const switching = seasonListeners.change({ target: season });
+  await click({ tab: "standings" });
+
+  // While GL26 is loading, the view must NOT show GL27's projected standings or 2027 subtitle.
+  assert.equal(season.value, "GL26");
+  assert.equal(location.hash, "#standings/GL26");
+  assert.doesNotMatch(elements["#sub"].textContent, /2027/, "subtitle must not show GL27 while loading GL26");
+  assert.doesNotMatch(elements["#view"].innerHTML, /Leading \(projected\)|Locked in|Projected/, "must not render stale GL27 projected standings under GL26");
+  assert.match(elements["#view"].innerHTML, /Loading GL26/);
+
+  // Once GL26 arrives, Standings renders GL26's final standings cleanly.
+  releaseGl26();
+  await switching;
+  await settle();
+  assert.equal(season.value, "GL26");
+  assert.equal(location.hash, "#standings/GL26");
+  assert.match(elements["#sub"].textContent, /^2026 season/);
+  assert.match(elements["#view"].innerHTML, /Champion/);
+  assert.match(elements["#view"].innerHTML, /Bob/);
+  assert.doesNotMatch(elements["#view"].innerHTML, /Leading \(projected\)|Locked in/);
+  assert.deepEqual(errors, []);
+
+  // Reverse-order multi-fetch race: GL27 advertises projections_file that resolves slowly;
+  // switching to GL26 and clicking Standings before projections return must keep GL26 intact.
+  const location2 = { hash: "#rules" };
+  const seasonListeners2 = {};
+  const season2 = { options: [], addEventListener: (event, fn) => { seasonListeners2[event] = fn; } };
+  const elements2 = { "#season": season2, "#tabs": { children: [] }, "#sub": {}, "#foot": {}, "#view": {} };
+  const docListeners2 = {};
+  const errors2 = [];
+  let releaseProj;
+  const projHeld = new Promise((resolve) => { releaseProj = resolve; });
+  vm.runInNewContext(fs.readFileSync(path.join(SITE_DIR, "app.js"), "utf8"), {
+    location: location2,
+    history: { replaceState: (_s, _t, hash) => { location2.hash = hash; } },
+    window: { addEventListener() {}, scrollTo() {}, confirm: () => true },
+    document: {
+      title: "Gentlemen's Lunch",
+      addEventListener: (event, fn) => { docListeners2[event] = fn; },
+      querySelector: (sel) => elements2[sel] ?? null,
+      body: { classList: { toggle() {} } },
+    },
+    fetch: async (url) => {
+      if (url === "data/GL27-projections.json") {
+        await projHeld;
+        return {
+          ok: true,
+          json: async () => ({
+            season: "GL27",
+            ranked: true,
+            covered_questions: ["cfp"],
+            unsettled_questions: ["cfp"],
+            players: [{ player: "jose", actual: 0, expected_remaining: 41, projected_total: 41, projected_rounded: 41, rank: 1, questions: [] }],
+          }),
+        };
+      }
+      const data = JSON.parse(fs.readFileSync(path.join(SITE_DIR, url), "utf8"));
+      if (url === "data/GL27.json") data.projections_file = "data/GL27-projections.json";
+      return { ok: true, json: async () => data };
+    },
+    console: { error: (err) => errors2.push(err) },
+  });
+  await settle();
+  // GL27 is still waiting on GL27-projections.json; switch to GL26 and click Standings right away.
+  season2.value = "GL26";
+  await seasonListeners2.change({ target: season2 });
+  const target2 = { dataset: { tab: "standings" }, hasAttribute: () => false, closest: () => target2 };
+  await docListeners2.click({ target: target2, preventDefault() {} });
+  await settle();
+  // Now let the obsolete GL27 projections request finish late.
+  releaseProj();
+  await settle();
+  assert.equal(season2.value, "GL26");
+  assert.equal(location2.hash, "#standings/GL26");
+  assert.match(elements2["#sub"].textContent, /^2026 season/);
+  assert.match(elements2["#view"].innerHTML, /Champion/);
+  assert.match(elements2["#view"].innerHTML, /Bob/);
+  assert.doesNotMatch(elements2["#view"].innerHTML, /Leading \(projected\)|Locked in|Market odds/);
+  assert.deepEqual(errors2, []);
+}
+
 async function main() {
   await checkScheduleView();
   await checkCollegePickDisplayLabels();
@@ -1107,6 +1295,8 @@ async function main() {
   await checkMarketsFreshness();
   await checkHistoricalNavigation();
   await checkSeasonLoadFailure();
+  await checkHistoricalSeasonRules();
+  await checkSeasonSwitchStandingsRace();
   await checkActiveRevealedSeason();
   await checkSectionNavigation();
   await checkPicksRequireInvitation();
@@ -1507,7 +1697,9 @@ async function main() {
           "privacy-and-script-order",
           "historical-navigation",
           "season-load-failure",
-    "active-revealed-season",
+          "historical-season-rules",
+          "season-switch-standings-race",
+          "active-revealed-season",
           "picks-require-invitation",
           "markets-freshness",
           "projections-view",
