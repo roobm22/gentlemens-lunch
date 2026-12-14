@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-14T09:38+00:00",
+  "generated_at": "2026-12-14T17:21+00:00",
   "season": {
     "id": "GL27",
     "year": 2027,
@@ -52,6 +52,26 @@
         "reason": "Commissioner ruling (Robert, 2026-12-12): open rule interpretation 1, the Bitcoin source and instant. MarketWatch's daily close governs; Coinbase at 4:00 pm ET is the fallback.",
         "season_value": "The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening. If MarketWatch's daily close is unavailable or isn't taken at 4:00 pm ET, the Coinbase BTC-USD price at 4:00 pm ET governs (the close of the 3:59 pm one-minute candle) (Robert, 2026-12-12).",
         "d1_value": "The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening."
+      }
+    ],
+    "pick_corrections": [
+      {
+        "participant_id": "pablo",
+        "question_id": "mlb_opening",
+        "original_value": "2026-05-07",
+        "corrected_value": "2027-05-07",
+        "approved_by": "Robert",
+        "approved_at": "2026-12-12T00:00:00Z",
+        "reason": "Commissioner ruling (Robert, 2026-12-12): year typo in revealed pick for a 2027 question (2026-05-07 meant 2027-05-07). D1 retains the original submission text."
+      },
+      {
+        "participant_id": "robert",
+        "question_id": "mlb_opening",
+        "original_value": "2026-06-10",
+        "corrected_value": "2027-06-10",
+        "approved_by": "Robert",
+        "approved_at": "2026-12-12T00:00:00Z",
+        "reason": "Commissioner ruling (Robert, 2026-12-12): year typo in revealed pick for a 2027 question (2026-06-10 meant 2027-06-10). D1 retains the original submission text."
       }
     ],
     "settlement": {

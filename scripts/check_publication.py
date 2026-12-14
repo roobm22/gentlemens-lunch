@@ -106,6 +106,8 @@ def _season_exposes_predictions(payload: dict[str, Any]) -> list[str]:
             leaks.append(key)
     if payload.get("projection_fallback") is not None:
         leaks.append("projection_fallback")
+    if (payload.get("season") or {}).get("pick_corrections"):
+        leaks.append("season.pick_corrections")
     return leaks
 
 
@@ -288,10 +290,14 @@ def check_tracked_repository(root: Path, errors: list[str]) -> None:
         if any(rx.search(text) for rx in PRIVATE_EXPORT_MARKERS):
             _fail(errors, f"tracked file {rel} looks like a private prediction export")
     for season_dir in sorted((root / "seasons").glob("GL*")):
+        season_cfg = glcore.load_json(season_dir / "season.json") or {}
+        decision = publication_eligibility(season_cfg)
+        if not decision["eligible"] and season_cfg.get("pick_corrections"):
+            _fail(errors, f"{season_dir.name}/season.json holds pick_corrections but publication is blocked "
+                          f"({decision['reason']})")
         picks = glcore.load_json(season_dir / "picks.json")
         if picks is None:
             continue
-        decision = publication_eligibility(glcore.load_json(season_dir / "season.json") or {})
         if not decision["eligible"] and has_predictions(picks):
             _fail(errors, f"{season_dir.name}/picks.json holds predictions but publication is blocked "
                           f"({decision['reason']})")

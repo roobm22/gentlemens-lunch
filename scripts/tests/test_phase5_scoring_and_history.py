@@ -549,6 +549,7 @@ class TestD1ScoringBridgeAndPhase4Integration(unittest.TestCase):
             # grandfathered and fails the impact and after-close rules, which would mask the
             # alias drift below. The synthetic season starts with an empty change record.
             synth_cfg["rule_amendments"] = []
+            synth_cfg["pick_corrections"] = []
             synth_cfg["picks_close"] = pub_export["competition"]["picks_close"]
             synth_cfg["reveal_authorization"] = {
                 "approved_by": "Synthetic Commissioner",

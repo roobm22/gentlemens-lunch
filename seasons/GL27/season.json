@@ -584,6 +584,26 @@
       "d1_value": "The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening."
     }
   ],
+  "pick_corrections": [
+    {
+      "participant_id": "pablo",
+      "question_id": "mlb_opening",
+      "original_value": "2026-05-07",
+      "corrected_value": "2027-05-07",
+      "approved_by": "Robert",
+      "approved_at": "2026-12-12T00:00:00Z",
+      "reason": "Commissioner ruling (Robert, 2026-12-12): year typo in revealed pick for a 2027 question (2026-05-07 meant 2027-05-07). D1 retains the original submission text."
+    },
+    {
+      "participant_id": "robert",
+      "question_id": "mlb_opening",
+      "original_value": "2026-06-10",
+      "corrected_value": "2027-06-10",
+      "approved_by": "Robert",
+      "approved_at": "2026-12-12T00:00:00Z",
+      "reason": "Commissioner ruling (Robert, 2026-12-12): year typo in revealed pick for a 2027 question (2026-06-10 meant 2027-06-10). D1 retains the original submission text."
+    }
+  ],
   "settlement": {
     "Sports": "Official result from the league or event organizer, confirmed with a second source. Runner-up = the losing finalist (golf: 2nd place).",
     "Markets": "All values are taken on Thu 12/23/2027, a normal full trading day (markets are closed Fri 12/24). Close means the official 4:00 pm ET close unless the category says otherwise.",

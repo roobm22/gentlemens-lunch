@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-REVEAL_FIELDS = ("reveals_at", "reveal_authorization", "picks_revealed", "historical")
+REVEAL_FIELDS = ("reveals_at", "reveal_authorization", "picks_revealed", "historical", "pick_corrections")
 
 
 def reset_season_to_prereveal(root: Path, season_id: str = "GL27") -> None:
