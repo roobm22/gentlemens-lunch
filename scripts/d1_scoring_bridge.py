@@ -25,6 +25,7 @@ from typing import Any
 
 import certification
 import glcore
+import pick_corrections
 import rule_config
 from make_forms import today_values
 from public_archive_lib import (
@@ -240,6 +241,17 @@ def run_bridge(
                 f"Withdrawn prediction for ({pid}, {qid}) unexpectedly retained a non-null pick value."
             )
 
+    # Apply approved post-reveal pick corrections (leaves D1 unchanged; fails closed on mismatch).
+    try:
+        sanitized_picks, applied_corrections = pick_corrections.apply_pick_corrections(
+            raw_season,
+            sanitized_picks,
+            withdrawn_slots=withdrawn_slots,
+            now=now,
+        )
+    except pick_corrections.PickCorrectionError as exc:
+        raise IntegrityError(str(exc)) from exc
+
     players_list = list(raw_season.get("players") or [])
     _validate_pick_normalization(raw_season["categories"], players_list, sanitized_picks)
 
@@ -300,6 +312,7 @@ def run_bridge(
         "effective_set_sha256": d1_export.get("effective_set_sha256"),
         "semantic_sha256": sem_hash_1,
         "withdrawn_count": len(withdrawn_slots),
+        "pick_corrections_applied": applied_corrections,
         "coverage": d1_export.get("coverage"),
     }
 

@@ -795,6 +795,7 @@ export function syncLocalOverlayAndBackups(paths, sqlitePath, options = {}) {
   // drift here, and their approval times predate the simulated cutoff. Start with an empty
   // change record rather than carry real approvals into a synthetic timeline.
   syntheticSeason.rule_amendments = [];
+  syntheticSeason.pick_corrections = [];
   syntheticSeason.picks_close = exportedCompetition.picks_close;
   syntheticSeason.reveals_at = exportedCompetition.reveals_at ?? exportedCompetition.picks_close;
   syntheticSeason.reveal_authorization = {
