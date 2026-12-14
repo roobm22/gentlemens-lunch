@@ -6,6 +6,7 @@ on:
     paths-ignore:
       - "archive/**"
       - "docs/**"
+      - "hourly-scheduler/**"
       - "worker/**"
       - ".github/workflows/monthly-public-backup.yml"
       - ".github/workflows/weekly-standings-snapshot.yml"
@@ -15,24 +16,30 @@ on:
       - ".github/workflows/ops-status.yml"
       - ".github/CODEOWNERS"
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Refresh mode: daily (commits refreshed data) or hourly (ephemeral deploy only, requires PHASE6_HOURLY_PRICES=true)"
+        required: false
+        default: daily
+        type: choice
+        options:
+          - daily
+          - hourly
   schedule:
     - cron: "30 21 * * *"   # daily, after the US market close
-    # Hourly refresh. Off until a maintainer sets the repository variable
-    # PHASE6_HOURLY_PRICES to "true"; until then every job in these runs is skipped.
-    - cron: "17 * * * *"
 
 # Each job requests only what it needs (GL-10): the build runs third-party code
 # with read-only access; only the commit job can push; only deploy touches Pages.
 permissions: {}
 
 concurrency:
-  # A disabled hourly run gets its own group, so it can never displace a pending real run.
-  group: ${{ github.event.schedule == '17 * * * *' && vars.PHASE6_HOURLY_PRICES != 'true' && 'pages-hourly-off' || 'pages' }}
+  # A disabled hourly dispatch gets its own group, so it can never displace a pending real run.
+  group: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'hourly' && vars.PHASE6_HOURLY_PRICES != 'true' && 'pages-hourly-off' || 'pages' }}
   cancel-in-progress: false
 
 jobs:
   build:
-    if: github.event.schedule != '17 * * * *' || vars.PHASE6_HOURLY_PRICES == 'true'
+    if: github.event_name != 'workflow_dispatch' || inputs.mode != 'hourly' || vars.PHASE6_HOURLY_PRICES == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -89,16 +96,23 @@ jobs:
           FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
         run: python scripts/sports_results.py
       - name: Decide whether this run writes back to main
-        # Daily and manual runs do. An hourly run does when it raised a new flag, main missed a
-        # daily commit, or an event's reported state, candidate or flags changed.
+        # Daily scheduled runs and daily manual dispatches write back to main.
+        # Hourly dispatches never commit to main (ephemeral Pages deploy only).
         id: writeback
         env:
-          DAILY: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '30 21 * * *' }}
+          DAILY: ${{ (github.event_name == 'workflow_dispatch' && inputs.mode != 'hourly') || github.event.schedule == '30 21 * * *' }}
+          HOURLY_DISPATCH: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'hourly' }}
           NEW_FLAGS: ${{ steps.report.outputs.new_flags }}
           STALE_COMMIT: ${{ steps.report.outputs.stale_commit }}
           EVENTS_CHANGED: ${{ steps.sports.outputs.changed }}
         run: |
-          if [ "$DAILY" = "true" ] || [ "$NEW_FLAGS" = "true" ] || [ "$STALE_COMMIT" = "true" ] || [ "$EVENTS_CHANGED" = "true" ]; then writeback=true; else writeback=false; fi
+          if [ "$HOURLY_DISPATCH" = "true" ]; then
+            writeback=false
+          elif [ "$DAILY" = "true" ] || [ "$NEW_FLAGS" = "true" ] || [ "$STALE_COMMIT" = "true" ] || [ "$EVENTS_CHANGED" = "true" ]; then
+            writeback=true
+          else
+            writeback=false
+          fi
           echo "writeback=$writeback" >> "$GITHUB_OUTPUT"
       - name: Build site data
         run: python scripts/build.py
@@ -133,6 +147,7 @@ jobs:
       - name: Save the checked files for the commit job
         if: >-
           github.ref == 'refs/heads/main' && github.event_name != 'push' &&
+          !(github.event_name == 'workflow_dispatch' && inputs.mode == 'hourly') &&
           steps.diff.outputs.changed == 'true' && steps.writeback.outputs.writeback == 'true'
         run: |
           mkdir -p refreshed
@@ -142,6 +157,7 @@ jobs:
           cp refresh-manifest.txt refreshed/
       - if: >-
           github.ref == 'refs/heads/main' && github.event_name != 'push' &&
+          !(github.event_name == 'workflow_dispatch' && inputs.mode == 'hourly') &&
           steps.diff.outputs.changed == 'true' && steps.writeback.outputs.writeback == 'true'
         uses: actions/upload-artifact@v4
         with:
@@ -167,9 +183,10 @@ jobs:
 
   commit:
     needs: build
-    # Only the default branch writes back; a dispatch from a feature branch validates only.
+    # Only the default branch writes back; hourly dispatches and feature branches never commit.
     if: >-
       github.ref == 'refs/heads/main' && github.event_name != 'push' &&
+      !(github.event_name == 'workflow_dispatch' && inputs.mode == 'hourly') &&
       needs.build.outputs.changed == 'true' && needs.build.outputs.writeback == 'true'
     runs-on: ubuntu-latest
     permissions:
@@ -187,7 +204,7 @@ jobs:
       - name: Commit refreshed prices, event status and site data
         id: writeback
         env:
-          MESSAGE: ${{ github.event.schedule == '17 * * * *' && 'Hourly refresh with a new market flag or event update' || 'Daily price refresh' }}
+          MESSAGE: Daily price refresh
         # Copies exactly the manifest's checked files; no third-party code runs with write access.
         # If main moved since the build, skip the write-back instead of pairing these generated
         # files with newer inputs; the next run regenerates from current main.

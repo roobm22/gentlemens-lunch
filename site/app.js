@@ -10,7 +10,7 @@
     ["history", "History"],
     ["rules", "Background & Rules"],
   ];
-  const state = { index: null, data: null, season: null, tab: "standings", picksView: "category", player: null, sheetPlayer: null };
+  const state = { index: null, data: null, season: null, loading: false, tab: "standings", picksView: "category", player: null, sheetPlayer: null };
   let projSheetTrigger = null;
   const cache = {};
   // Fragments stay off HTTP requests. Remove the link from the address bar before fetching.
@@ -150,16 +150,23 @@
   // null) a recoverable error. An older request, successful or not, never touches the current view.
   async function loadSeason(id) {
     const seq = ++loadSeq;
+    subLoadSeq += 1;
     if (!cache[id]) {
+      state.loading = true;
+      state.data = null;
+      state.sheetPlayer = null;
+      renderSeasonLoading();
       let parsed;
       try {
         const res = await fetch(`data/${id}.json`, { cache: "no-cache" });
         if (!res.ok) throw new Error(`HTTP ${res.status} loading season ${id}`);
         parsed = await res.json();
+        if (seq !== loadSeq) return false;
         if (parsed.projections_file) parsed.projections = await fetchProjections(id);
       } catch (err) {
         if (seq !== loadSeq) return false;
         console.error(err);
+        state.loading = false;
         state.data = null;
         state.sheetPlayer = null;
         return true;
@@ -168,6 +175,7 @@
       cache[id] = parsed;
     }
     if (seq !== loadSeq) return false;
+    state.loading = false;
     state.data = cache[id];
     state.sheetPlayer = null;
     if (!state.data.players.some((p) => p.id === state.player)) {
@@ -229,9 +237,25 @@
     $("#foot").innerHTML = esc(parts.join(" · ")) + ". Questions? Ask Robert.";
   }
 
+  // While a newly selected season is fetching, keep the selector/tabs responsive and never
+  // render the previous season's standings or headings under the new selection.
+  function renderSeasonLoading() {
+    if (!TABS.some(([id]) => id === state.tab)) state.tab = "standings";
+    renderSeasonPicker();
+    renderTabs();
+    $("#sub").textContent = `${state.season} · loading…`;
+    $("#foot").innerHTML = "Questions? Ask Robert.";
+    const label = TABS.find(([id]) => id === state.tab)[1];
+    $("#view").innerHTML = `<h2 class="visually-hidden" id="section-heading">${esc(label)}</h2><p class="loading">Loading ${esc(state.season)}…</p>`;
+    document.title = `${label} · Gentlemen's Lunch`;
+    document.body.classList.toggle("native-ballot-active", false);
+    writeHash();
+  }
+
   // The selected season failed to load: keep the selection, drop every label and score from the
   // previous season, and offer a retry.
   function renderSeasonLoadError() {
+    if (!TABS.some(([id]) => id === state.tab)) state.tab = "standings";
     renderSeasonPicker();
     renderTabs();
     $("#sub").textContent = `${state.season} · couldn't load`;
@@ -248,6 +272,10 @@
 
   function render() {
     if (!TABS.some(([id]) => id === state.tab)) state.tab = "standings";
+    if (state.loading || (state.data && state.data.season && state.data.season.id !== state.season)) {
+      renderSeasonLoading();
+      return;
+    }
     if (!state.data) { renderSeasonLoadError(); return; }
     renderShell();
     let view = { standings, picks, schedule, markets, historyTab, rules }[state.tab === "history" ? "historyTab" : state.tab];
@@ -355,7 +383,7 @@
         method: "GET",
         cache: "no-store",
       });
-      if (seq !== subLoadSeq) return;
+      if (seq !== subLoadSeq || state.season !== seasonId) return;
       const body = await res.json().catch(() => null);
       if (!res.ok || !body || !body.competition) {
         sub.status = "error";
@@ -380,7 +408,7 @@
           redirect: "error",
         });
         invite = await response.json().catch(() => null);
-        if (seq !== subLoadSeq) return;
+        if (seq !== subLoadSeq || state.season !== seasonId) return;
         if (!response.ok || !invite || invite.invitation?.competitionId !== seasonId) {
           sub.status = "error";
           sub.apiError = (response.ok ? "This invitation belongs to another season."
@@ -390,7 +418,7 @@
           return;
         }
       }
-      if (seq !== subLoadSeq) return;
+      if (seq !== subLoadSeq || state.season !== seasonId) return;
       sub.apiDetail = body;
       sub.inputOptions = options;
       sub.status = "ready";
@@ -408,7 +436,7 @@
       }
       render();
     } catch {
-      if (seq !== subLoadSeq) return;
+      if (seq !== subLoadSeq || state.season !== seasonId) return;
       sub.status = "offline";
       sub.apiError = "Couldn't reach the submission service.";
       render();
@@ -2093,14 +2121,33 @@
   }
 
   // ---------------------------------------------------------------- rules
+  function tieRuleHtml(s) {
+    const standing = "Standing rule from GL27 on: tied players split the pot evenly, and the burgundy jacket goes to the defending champion, then the most first-place (5-point) finishes, then a coin flip at the lunch.";
+    if (s.tiebreak === "defending_champion") {
+      return `In ${esc(s.id)}: if players tied for first on points, the <b>defending champion</b> kept the title and the burgundy jacket if he was in the tie (the way the Ryder Cup holder keeps the Cup on a tie; no pot split). Otherwise tied leaders shared the title.`
+        + (s.tiebreak_note ? `<div class="meta" style="margin-top:6px">${esc(s.tiebreak_note)}</div>` : "")
+        + `<div class="meta" style="margin-top:6px">${standing}</div>`;
+    }
+    if (s.tiebreak === "co_champions") {
+      return `In ${esc(s.id)}: players tied for first on points shared the title as co-champions.`
+        + (s.tiebreak_note ? `<div class="meta" style="margin-top:6px">${esc(s.tiebreak_note)}</div>` : "")
+        + `<div class="meta" style="margin-top:6px">${standing}</div>`;
+    }
+    if (s.status === "final" && s.year && s.year < 2027) {
+      return `${esc(s.id)} finished without a first-place tie. The current pot-split and jacket tiebreak rules were adopted starting with GL27 (2026-12-12); GL26 used the defending-champion tiebreak.`;
+    }
+    return `If players tie for first on points, they split the pot evenly. The burgundy jacket goes to one of them: the <b>defending champion</b> if he's in the tie (the way the Ryder Cup holder keeps the Cup on a tie); otherwise whoever has the <b>most first-place (5-point) finishes</b>; and if that's tied too, a <b>coin flip at the lunch</b>.`;
+  }
+
   function rules() {
+    const s = state.data.season;
     return `<h2>Background</h2><div class="card story">
       <p>The Gentlemen's Lunch began at Thanksgiving 2015. With the whole Molina family in town, the men slipped away to Fogo de Chão, and somewhere between the skewers a sheet of paper made its way around the table: predict the year ahead. A tradition was born.</p>
       <p>The idea hasn't changed since. At each lunch, every player calls the year to come: who wins the Super Bowl and the Masters, where the S&amp;P 500 and Bitcoin finish, and whatever else is worth arguing about that year. The questions have ranged from the serious to the absurd: elections and stock prices, but also snowfall at Reagan National and whether Punxsutawney Phil would see his shadow.</p>
       <p>A year later, at the next lunch, the points are tallied. The winner collects the pot and wears the burgundy jacket, Masters-style, until it's back on the line a year later.</p></div>
       <h2>How it works</h2><div class="card rules"><dl>
       <dt>When</dt><dd>Even years settle at Thanksgiving, odd years at Christmas. Market picks use the closing price on the last trading day before the holiday. Picks for next year's pool are due approx. one week after the lunch.</dd>
-      <dt>Ties</dt><dd>If players tie for first on points, they split the pot evenly. The burgundy jacket goes to one of them: the <b>defending champion</b> if he's in the tie (the way the Ryder Cup holder keeps the Cup on a tie); otherwise whoever has the <b>most first-place (5-point) finishes</b>; and if that's tied too, a <b>coin flip at the lunch</b>.</dd>
+      <dt>Ties</dt><dd>${tieRuleHtml(s)}</dd>
       <dt>Projected standings</dt><dd>During an active season, <b>Projected</b> adds locked-in certified points plus expected points across every unsettled question: prediction-market odds for sports (with runner-up odds from finalist/conference markets, or estimated from winner odds where noted, and a labelled rough estimate where a market is still thinly traded), today's values for closest/ranking markets and props, and 50/50 for the Super Bowl coin flip. Standings show whole numbers rounded to the nearest point (with the defending-champion tiebreak on a shared first; the other jacket tiebreaks are settled at the end of the season); Picks show each unsettled pick to one decimal. Projections are not official; points are awarded only from certified results.</dd></dl></div>
       <h2>Scoring</h2><div class="card rules"><table>
       <tr><th>Type</th><th>Points</th></tr>
@@ -2122,14 +2169,38 @@
   }
 
   function settlementRules() {
-    const r = state.index.settlement_rules;
-    if (!r) return "";
-    const groups = [...new Set(r.categories.map((c) => c.group))];
-    const body = groups.map((g) => `<tr class="grp"><td colspan="2"><b>${esc(g)}</b>${r.groups[g] ? `<div class="meta">${esc(r.groups[g])}</div>` : ""}</td></tr>`
-      + r.categories.filter((c) => c.group === g).map((c) => `<tr><td>${esc(c.name)}</td><td>${esc(c.settles)}</td></tr>`).join("")).join("");
-    return `<h2 id="settles">How each ${esc(r.season)} category settles</h2><div class="card rules">
-      <p>Exactly what counts for each category, including the source and the time of day. If something happens that these rules don't cover, Robert makes the call and it gets written down here.</p>
-      <table class="settle"><tr><th>Category</th><th>How it settles</th></tr>${body}</table></div>`;
+    const d = state.data;
+    const s = d.season;
+    const settledCats = (d.categories || []).filter((c) => c.settles);
+    if (settledCats.length) {
+      const groupNotes = s.settlement || {};
+      const groups = [...new Set(settledCats.map((c) => c.group))];
+      const body = groups.map((g) => `<tr class="grp"><td colspan="2"><b>${esc(g)}</b>${groupNotes[g] ? `<div class="meta">${esc(groupNotes[g])}</div>` : ""}</td></tr>`
+        + settledCats.filter((c) => c.group === g).map((c) => `<tr><td>${esc(c.name)}</td><td>${esc(c.settles)}</td></tr>`).join("")).join("");
+      return `<h2 id="settles">How each ${esc(s.id)} category settles</h2><div class="card rules">
+        <p>Exactly what counts for each category, including the source and the time of day. If something happens that these rules don't cover, Robert makes the call and it gets written down here.</p>
+        <table class="settle"><tr><th>Category</th><th>How it settles</th></tr>${body}</table></div>`;
+    }
+    const notes = [];
+    if (s.settlement_note) notes.push(`<p>${esc(s.settlement_note)}</p>`);
+    const histRules = s.scoring_rules_historical;
+    if (histRules) {
+      if (histRules.closest_tie_rule) {
+        const ruleLabel = histRules.closest_tie_rule === "standard_competition_ranking"
+          ? "Standard competition ranking (ties share tier; next rank skipped)"
+          : histRules.closest_tie_rule === "dense_tier_ranking"
+            ? "Dense tier ranking (ties share tier; next score takes next tier)"
+            : histRules.closest_tie_rule;
+        notes.push(`<p><b>Closest-tier tie rule:</b> ${esc(ruleLabel)}</p>`);
+      }
+      if (histRules.split_adjustments_applied) {
+        notes.push(`<p><b>Stock split adjustments:</b> ${esc(histRules.split_adjustments_applied)}</p>`);
+      }
+      if (histRules.note) notes.push(`<p>${esc(histRules.note)}</p>`);
+    }
+    const activeId = state.index && state.index.active && state.index.active !== s.id ? state.index.active : null;
+    notes.push(`<p class="meta">Per-category written settlement rules were introduced starting with GL27.${activeId ? ` Switch to ${esc(activeId)} in the season menu to view the current season's category settlement table.` : ""}</p>`);
+    return `<h2 id="settles">${esc(s.id)} settlement notes</h2><div class="card rules">${notes.join("")}</div>`;
   }
 
   // ---------------------------------------------------------------- events
@@ -2174,6 +2245,7 @@
       const { top, bottom, left, right } = t.getBoundingClientRect();
       if (e.clientX < left || e.clientX > right || e.clientY < top || e.clientY > bottom) closeProjSheet();
     } else if (t.dataset.sheetPlayer) {
+      if (!state.data || state.loading || state.data.season?.id !== state.season) return;
       const pid = t.dataset.sheetPlayer;
       state.sheetPlayer = state.sheetPlayer === pid ? null : pid;
       const body = $("#proj-sheet-body");
