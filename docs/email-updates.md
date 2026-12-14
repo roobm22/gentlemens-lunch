@@ -7,7 +7,7 @@ Automatic emails to the players about the current season: what settled, what's c
 - **Tests:** [`scripts/tests/test_email_updates.py`](../scripts/tests/test_email_updates.py)
 - **Records and settings:** `updates/<season>/`
 
-**Status (2026-12-12): built and merged (PR #98), but off.** `EMAIL_PREVIEW_TO` and `EMAIL_REPLY_TO` are set, and the GL27 schedule is confirmed. Still needed: `EMAIL_RESEND_API_KEY` (requested from Jack in issue #99), `EMAIL_RECIPIENTS` (waiting on one player's address) and, optionally, `ANTHROPIC_API_KEY`. Then set `EMAIL_UPDATES_PREVIEW` and `EMAIL_UPDATES_SEND`. The first monthly email is due 2026-12-31.
+**Status (2026-12-14): previews enabled; family-wide sending off.** `EMAIL_PREVIEW_TO`, `EMAIL_REPLY_TO`, `EMAIL_RECIPIENTS`, and `EMAIL_RESEND_API_KEY` are populated, the GL27 schedule is confirmed, and `EMAIL_UPDATES_PREVIEW` is `true` (set 2026-12-14 17:11 UTC). Family-wide sending (`EMAIL_UPDATES_SEND`) remains off (`unset`), and optional `ANTHROPIC_API_KEY` remains unset (commentary falls back cleanly without it). The first monthly email is due 2026-12-31.
 
 **These emails and the editorial guide.** This script covers the routine messages: the "picks are in" note, month-end updates, stretch updates and the final results. Each is short, signed "— Robert", carries the site link, and adds commentary only when there's a real storyline; the script has its own short voice prompt for that. The [editorial system](editorial/EDITORIAL_WORKFLOW.md) (`docs/editorial/`) is the fuller voice and fact-checking reference, and it's for one-off pieces Robert sends himself: an annual preview beyond the automatic note, a midyear review, corrections and special announcements.
 

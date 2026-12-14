@@ -14,6 +14,7 @@ Start with the [operations runbook](operations-runbook.md): it is the authoritat
 | [Open rule interpretations](open-rule-interpretations.md) | GL27 settlement wording waiting for Robert’s ruling (read by `propose_results.py`) |
 | [Candidate and certified results](candidate-results.md) | How a result is proposed, reviewed and certified by Robert |
 | [Data sources](data-sources.md) | Where prices, odds and results come from, freshness, market mapping |
+| [Hourly price scheduler](hourly-price-scheduler.md) | Safe `mode=hourly` workflow dispatch and the isolated Cloudflare cron Worker (`hourly-scheduler/`) |
 | [Input data contract](data-contract.md) | What `validate_inputs.py` checks in the season and history files before every release |
 | [Dependencies](dependencies.md) | Installed dependencies, upgrades and the security review |
 | [Expected points](expected-points.md) | How projected standings are estimated |

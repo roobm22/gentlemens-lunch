@@ -32,7 +32,7 @@ Commands run from `worker/` unless shown otherwise. Production commands need the
 | Topic | In short | Detail |
 | --- | --- | --- |
 | Data-source configuration | [`data_sources.json`](../data_sources.json), edited in a reviewed PR and checked by `python3 scripts/sources.py --check`. It holds secret **names**, never keys | [Registry](data-sources.md#registry) |
-| Refresh schedule | Prices daily at 21:30 UTC; also hourly at :17 when enabled (on since 2026-12-12 22:25 UTC). GitHub may delay or drop a run | [Market data refresh](#market-data-refresh) |
+| Refresh schedule | Prices daily at 21:30 UTC (`schedule`); hourly via `mode=hourly` dispatch (`PHASE6_HOURLY_PRICES` on since 2026-12-12 22:25 UTC; isolated Cloudflare cron in PR #106 awaits token/deploy) | [Market data refresh](#market-data-refresh) · [Hourly scheduler](hourly-price-scheduler.md) |
 | Freshness | Stale after 2 trading hours (stocks, indices, commodities), 2 hours (Bitcoin), 2 business days (fed funds check). A result is overdue 24 hours after its expected finish. A closed market is not stale | [Freshness](data-sources.md#freshness) |
 | Backup price providers | **None is registered**: no free source’s terms clearly allow storing and showing a price. Yahoo is used, then the last valid value. A substitute needs a reviewed registry entry with the same unit and acceptable terms | [Backup providers](data-sources.md#backup-providers) |
 | Provider failures and recovery | The last valid value or report is kept and badged; nothing becomes zero. Deployment continues | [Feed down](#when-the-feed-is-down) · [Result read failures](#read-failures) |
@@ -207,7 +207,7 @@ Commands run from `worker/` on the operator’s computer. Time Travel rewinds th
 
 ## Apply migration 0008 (invitation-link assurance)
 
-**Status: merged in PR #96 (2026-12-12); verified not applied in production on 2026-12-13 (only `0008` pending; `sqlite_master` `widened = 0`; live Worker is still `3fb33c92` over tag `27b8ac1`; pending maintainer approval).** Migration `0008_invitation_link_assurance.sql` (issue #63) adds the `identity_assurance` level `invitation_link`, which the Worker records on every participant write made with a private invitation link. Until it is applied and that Worker is released, production keeps storing link writes as `self_selected`. This is a documented procedure for the maintainer to run **with approval**. A pull request runs none of it.
+**Status: applied and released in production on 2026-12-13 22:42–22:43 UTC** (PR #96, issue #63; `0008_invitation_link_assurance.sql` applied cleanly with pre-apply Time Travel bookmark and verified schema/counts; Worker released from verified `main` commit `fb753e7` as `c26af6e8` and resumed as `860ed01d`, [operations log](operations-log.md)). Kept below for reference. Migration `0008_invitation_link_assurance.sql` adds the `identity_assurance` level `invitation_link`, which the Worker records on every participant write made with a private invitation link.
 
 **What it changes.** SQLite cannot alter a `CHECK` constraint in place, so `0008` repeats the table rebuild that `0007` performed in production on 2026-12-09, with the same statements in the same order. It snapshots `audit_events`, `prediction_versions`, `effective_predictions` and `idempotency_records`, recreates them with `invitation_link` added to the two `identity_assurance` `CHECK` lists, copies every row back unchanged and recreates the 4 indexes and all 14 triggers. The only trigger change is that `trg_audit_events_validate_identity_assurance` also accepts `invitation_link` for `participant` actors. Admin and system actors still cannot use it. Existing rows keep their recorded level (`self_selected`, `verified_operator`, `historical_import`) and their event hashes, so the audit chain verifies unchanged. `self_selected` stays valid, so a Worker released before this change can still write.
 
@@ -361,41 +361,37 @@ Send once through the authorized Resend client, such as the existing `sendResend
 
 ## Season update emails
 
-The monthly and stretch emails to the players run from `.github/workflows/email-updates.yml`, off until `EMAIL_UPDATES_PREVIEW` is `true`. Robert and Jack get a preview each morning an email is due; it goes to the family that evening unless someone opens a `hold-update` issue. Setup, settings and how to turn it off: [Season update emails](email-updates.md). The yearly order of operations: [Season cycle](season-cycle.md).
+The monthly and stretch emails to the players run from `.github/workflows/email-updates.yml`. As of 2026-12-14 17:11 UTC, all four required secrets (`EMAIL_PREVIEW_TO`, `EMAIL_REPLY_TO`, `EMAIL_RECIPIENTS`, `EMAIL_RESEND_API_KEY`) are populated and `EMAIL_UPDATES_PREVIEW` is `true` (previews to Robert and Jack each morning an email is due); family-wide sending (`EMAIL_UPDATES_SEND`) remains off (`unset`). Once `EMAIL_UPDATES_SEND` is also `true`, the previewed email goes to the family that evening unless someone opens a `hold-update` issue. Setup, settings and how to turn it off: [Season update emails](email-updates.md). The yearly order of operations: [Season cycle](season-cycle.md).
 
 ## Market data refresh
 
-[Workflow](../.github/workflows/refresh-and-deploy.yml) · [Sources, freshness and file format](data-sources.md)
+[Workflow](../.github/workflows/refresh-and-deploy.yml) · [Hourly price scheduler](hourly-price-scheduler.md) · [Sources, freshness and file format](data-sources.md)
 
-| Mode | When | What a scheduled run does |
+| Mode | When | What a run does |
 | --- | --- | --- |
-| Daily (default) | 21:30 UTC | Fetch, build, check, commit refreshed data to `main`, deploy |
-| Hourly (on since 2026-12-12 22:25 UTC) | also at 17 minutes past each hour | Fetch, build, check, deploy. Commits only when it raised a new flag; the 21:30 run still commits daily |
+| Daily (default) | 21:30 UTC (`schedule`) or manual dispatch (`mode=daily`) | Fetch, build, check, commit refreshed data to `main`, deploy |
+| Hourly (on since 2026-12-12 22:25 UTC) | `workflow_dispatch` with `mode=hourly` (manual or via [isolated Cloudflare cron Worker](hourly-price-scheduler.md) at `:17`) | Fetch, build, check, deploy without committing to `main`; skips every job unless `PHASE6_HOURLY_PRICES == 'true'`. The 21:30 UTC daily run still commits daily |
 
-A manual dispatch from `main` fetches, commits and deploys in either mode. From any other branch it only validates.
+A manual dispatch from `main` defaults to `daily` (fetches, commits and deploys); choosing `mode=hourly` fetches, checks and deploys without committing when `PHASE6_HOURLY_PRICES` is `true`. From any other branch it only validates.
 
 ### Enable or disable hourly refresh
 
 Enabling is a maintainer decision. Before it: review Yahoo Finance’s terms ([unverified facts](data-sources.md#unverified-facts)), since hourly mode raises the request volume roughly twenty-fourfold, and confirm one daily run has succeeded since the Phase 6.2 merge.
 
 1. **Enable:** repository **Settings → Secrets and variables → Actions → Variables**, add `PHASE6_HOURLY_PRICES` with the value `true`. Record it in the [operations log](operations-log.md).
-2. **Verify** after the next run at `:17`: all jobs succeed, the commit job is skipped, and the deployed `data/prices-<ID>.json` has a new `refresh.attempted_at` with `schedule` `hourly`.
-3. **Disable:** delete the variable or set any other value. Hourly runs then appear in Actions with every job skipped. The next push or daily run deploys what is on `main`; the site says “once a day” again after the next daily run.
+2. **Verify** after a `mode=hourly` dispatch: all jobs succeed, the commit job is skipped, and the deployed `data/prices-<ID>.json` has a new `refresh.attempted_at` with `schedule` `hourly`.
+3. **Disable:** delete the variable or set any other value. Hourly dispatches then enter `pages-hourly-off` with every job skipped. The next push or daily run deploys what is on `main`; the site says “once a day” again after the next daily run.
 
 While hourly mode is on, `main` can be up to a day behind the site. Each run starts from the newest observation of `main` and the deployed snapshot, symbol by symbol, and a push deploy restores that newer data without fetching. So an edit to `prices.json` on `main` does not replace a newer deployed value: to discard a published value, disable hourly mode first, then merge the correction.
 
-### Scheduled run reliability and proposed external-clock remedy
+### Scheduled run reliability and hourly scheduler
 
 **Observed behavior (2026-12-13, read-only run history):** GitHub Actions `schedule` triggers are best-effort and frequently delayed or dropped on low-traffic repositories. In the ~23.75 hours after `PHASE6_HOURLY_PRICES=true` was enabled on 2026-12-12 22:25 UTC, only **2 of 24** scheduled slots ran: hourly run `49078799408` (2026-12-13 06:51 UTC) and daily run `49091496520` (2026-12-13 09:14 UTC, 11h 44m after its 21:30 UTC cron). Over 2026-12-05 through 2026-12-13, scheduled refresh runs fired only 1–2 times per day and typically 5–14 hours late; `weekly-standings-snapshot.yml` (2026-12-07, run `47788846285`) and `email-updates.yml` (2026-12-13, run `49095009668`) showed the same 10–14 hour lag.
 
-**Proposed safe remedy (not implemented or enabled; requires maintainer approval):**
+**Implemented remedy (PR #106, merged 2026-12-13 as `60ada6c` — [Hourly price scheduler](hourly-price-scheduler.md)):**
 
-1. **Workflow prerequisite first (`refresh-and-deploy.yml`).** Today line 96 sets `DAILY` to `true` on every `workflow_dispatch`, so triggering `workflow_dispatch` hourly would commit to `main` 24 times a day. Before adding any external clock, add an optional `workflow_dispatch` input `mode` (`daily` default for manual runs, `hourly` for external triggers) that:
-   - runs hourly mode (`writeback=false` unless a new flag, stale commit, or event change occurred) when `mode == 'hourly'`;
-   - requires `vars.PHASE6_HOURLY_PRICES == 'true'` when `mode == 'hourly'`, so deleting the repository variable still stops hourly refreshes immediately even while the external trigger is active.
-2. **Dedicated minimal Cloudflare Worker Cron Trigger (isolated from submissions/D1).** Deploy a small standalone cron Worker (no D1 binding, no Resend or invitation secrets, no public HTTP routes) on a `17 * * * *` (or US market-hours) schedule that sends `POST /repos/roobm22/gentlemens-lunch/actions/workflows/refresh-and-deploy.yml/dispatches` with `{"ref":"main","inputs":{"mode":"hourly"}}`.
-3. **Least-privilege credential.** Store a fine-grained GitHub PAT as a secret on that cron Worker only, scoped exclusively to `roobm22/gentlemens-lunch` with **Actions: Read and write** (and no `contents: write` permission). Keep GitHub’s native `30 21 * * *` daily cron as a fallback.
-4. **Alternative (zero new infrastructure):** leave the native GitHub schedule as-is (~1–2 refreshes/day plus push deploys) and use manual `workflow_dispatch` when fresher quotes are wanted, revisiting the external clock if intraday freshness becomes important during the season.
+1. **Workflow dispatch mode (`refresh-and-deploy.yml`) — live & verified:** `workflow_dispatch` accepts an optional `mode` input (`daily` default, `hourly` non-committing and gated on `vars.PHASE6_HOURLY_PRICES == 'true'`), and GitHub’s duplicate best-effort `17 * * * *` cron was removed while keeping the `30 21 * * *` daily cron. Manual `mode=hourly` dispatch was verified on 2026-12-13 (run `49175244009`: `build: success`, `commit: skipped`, `deploy: success`, zero new commits on `main`).
+2. **Isolated Cloudflare Worker Cron Trigger (`hourly-scheduler/`) — merged, awaiting token & deploy:** Standalone Worker `gentlemens-lunch-hourly-scheduler` (no D1 binding, no Resend or invitation secrets, no public HTTP routes; `fetch()` returns `404`). Autonomous hourly scheduling awaits provisioning a restricted fine-grained GitHub PAT (`Actions: Read and write`, `Metadata: Read-only` on `roobm22/gentlemens-lunch` only) as `GITHUB_DISPATCH_TOKEN` and deploying `hourly-scheduler/` with maintainer approval.
 
 ### Reading a run
 
@@ -443,7 +439,7 @@ Checked on GitHub’s documentation on 2026-12-05. **GitHub cron is best effort:
 
 One run at a time: the `pages` concurrency group keeps at most one run waiting, and a newer one replaces it. An hourly run could therefore replace a waiting daily run, which would postpone that day’s commit by a day.
 
-**Alternative considered, not built: Cloudflare Worker Cron.** The Free plan allows 5 cron triggers per account, 10 ms of CPU per invocation and 100,000 requests a day ([limits](https://developers.cloudflare.com/workers/platform/limits/)). A Worker cannot run the Python fetcher, so it would need a second implementation, or only trigger this workflow with a GitHub token stored in Cloudflare: a new credential with write access to Actions, tied to the Worker that takes submissions. Cron changes there take up to 15 minutes to apply; its punctuality was not compared. Revisit only if missed GitHub runs prove to matter.
+**Cloudflare Worker Cron (implemented separately in PR #106, awaiting token & deploy):** The Free plan allows 5 cron triggers per account, 10 ms of CPU per invocation and 100,000 requests a day ([limits](https://developers.cloudflare.com/workers/platform/limits/)). Rather than adding a GitHub credential to the submissions Worker, PR #106 (`60ada6c`) isolates the cron trigger in a standalone Worker ([`hourly-scheduler/`](../hourly-scheduler/), [Hourly price scheduler](hourly-price-scheduler.md)) with no D1 bindings, no routes, and only a restricted Actions-only fine-grained PAT (`GITHUB_DISPATCH_TOKEN`) once provisioned and deployed. Cron changes take up to 15 minutes to apply.
 
 ## Sports and event results
 
@@ -569,8 +565,8 @@ The [Pages workflow](../.github/workflows/refresh-and-deploy.yml) has three jobs
 | --- | --- |
 | Push to a feature branch or PR | No Pages run. [Worker & D1 CI](../.github/workflows/worker-ci.yml) runs the tests, the publication gate and an artifact inspection read-only. |
 | Maintainer push or merged PR to `main` | Build from committed inputs, check, deploy. No price fetch or write-back. In hourly mode, first restore newer prices from the deployed site. |
-| Daily at 21:30 UTC or manual dispatch | Fetch, build, check, commit refreshed `seasons/*/prices.json` and `site/data`, deploy. Manual dispatch is a publishing operation. |
-| Hourly at `:17`, only when `PHASE6_HOURLY_PRICES` is `true` | Fetch, build, check, deploy. Commit only for a new [flag](#flags). Otherwise every job is skipped. |
+| Daily at 21:30 UTC or manual dispatch (`mode=daily`) | Fetch, build, check, commit refreshed `seasons/*/prices.json` and `site/data`, deploy. Manual daily dispatch is a publishing operation. |
+| Hourly dispatch (`mode=hourly`), only when `PHASE6_HOURLY_PRICES` is `true` | Fetch, build, check, deploy without committing to `main` (manual or via [isolated Cloudflare cron](hourly-price-scheduler.md)). Otherwise every job is skipped. |
 
 In `site/data/`, `generated_at` is the time a file’s content last changed, not the time of the last build or deployment. A rebuild of unchanged inputs writes nothing, so a refresh commit contains only the files whose data changed, and the build log lists them. Market retrieval times (`prices_as_of`) are data and change with the prices. To check when the site was deployed, use the workflow run.
 
