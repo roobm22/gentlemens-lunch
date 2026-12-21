@@ -10,12 +10,12 @@
     "data_completeness_status": "complete_with_expected_unrevealed"
   },
   "weekly_snapshot": {
-    "last_success_at": "2026-12-14T15:10:47Z",
+    "last_success_at": "2026-12-21T06:45:04Z",
     "last_season": "GL27",
-    "last_period_date": "2026-12-13",
-    "last_path": "archive/weekly-snapshots/GL27/2026-12-13.json",
-    "last_payload_sha256": "256f8caa2b3e0722bed62938b20c70b8f27e634842f34ca64ae59a46fbb4b370",
-    "total_weekly_snapshots": 3,
+    "last_period_date": "2026-12-20",
+    "last_path": "archive/weekly-snapshots/GL27/2026-12-20.json",
+    "last_payload_sha256": "3539c6b7b819bfb1f4d988b8cadc69365ec76d0bc9fb16e22e02f9311e8102a3",
+    "total_weekly_snapshots": 4,
     "data_freshness_status": "fresh",
     "completeness_status": "complete"
   },
@@ -29,5 +29,5 @@
     "last_verified_at": "2026-12-03T02:17:59Z"
   },
   "historical_champions_count": 11,
-  "last_updated_at": "2026-12-14T15:10:47Z"
+  "last_updated_at": "2026-12-21T06:45:04Z"
 }
