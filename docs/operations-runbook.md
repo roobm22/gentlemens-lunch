@@ -533,6 +533,10 @@ Limits: it reads `main`, so in hourly price mode it can lag the deployed values;
 
 Raw probabilities have no display code; `publish_raw` alone shows nothing.
 
+### When projections expire
+
+Because `site/data/<ID>-projections.json` is built ephemerally after [`release-checks.sh`](../scripts/release-checks.sh) passes and expires 24 hours after its quotes are fetched, any failed `build` job in [`refresh-and-deploy.yml`](../.github/workflows/refresh-and-deploy.yml) lasting more than 24 hours leaves the live site on the **Projected (market odds unavailable)** fallback until a green deploy runs on `main`. Check the failed workflow step first (never bypass `release-checks.sh`), fix the root cause on a feature branch, merge to `main`, and verify the deploy run or trigger a manual `Refresh prices and deploy site` dispatch. Release-check tests must use synthetic fixtures rather than asserting mutable live-season state (prices, interim standings or unsettled categories) so routine market moves or settlements cannot block refreshes.
+
 ### Disable and delete
 
 1. Set every `data_use` flag to `false` and the `status` to `disabled_pending_authorization`. Merge. The next build removes the projections file (hiding the Market odds button, sheet and Picks chips), and the release check fails if one remains.
