@@ -1,48 +1,48 @@
 {
   "latest": {
-    "AAPL": 341.54,
-    "ANT": 137.85,
-    "BTC-USD": 47235.62,
-    "CL=F": 84.19,
-    "GC=F": 3614.5,
-    "NVDA": 134.93,
-    "SPCX": 150.35,
-    "^GSPC": 7318.07
+    "AAPL": 345.67,
+    "ANT": 157.05,
+    "BTC-USD": 49973.13,
+    "CL=F": 80.93,
+    "GC=F": 3646.7,
+    "NVDA": 141.83,
+    "SPCX": 155.15,
+    "^GSPC": 7430.93
   },
   "market_caps": {
-    "AAPL": 4963321440280,
-    "AMZN": 2950148524025,
-    "GOOG": 3516329880000,
-    "META": 1871270846846,
-    "MSFT": 3407954941858,
-    "NVDA": 3238320000000,
-    "TSLA": 1550113556103
+    "AAPL": 5023339547074,
+    "AMZN": 2965070562490,
+    "GOOG": 3555424950073,
+    "META": 1883668654368,
+    "MSFT": 3465285200060,
+    "NVDA": 3403920043945,
+    "TSLA": 1555489263483
   },
-  "as_of": "2026-12-23T01:34+00:00",
+  "as_of": "2026-12-25T16:20+00:00",
   "source": "Yahoo Finance (yfinance), interim only",
   "retrieved_at": {
     "latest": {
-      "AAPL": "2026-12-23T01:34+00:00",
-      "ANT": "2026-12-23T01:34+00:00",
-      "BTC-USD": "2026-12-23T01:34+00:00",
-      "CL=F": "2026-12-23T01:34+00:00",
-      "GC=F": "2026-12-23T01:34+00:00",
-      "NVDA": "2026-12-23T01:34+00:00",
-      "SPCX": "2026-12-23T01:34+00:00",
-      "^GSPC": "2026-12-23T01:34+00:00"
+      "AAPL": "2026-12-25T16:20+00:00",
+      "ANT": "2026-12-25T16:20+00:00",
+      "BTC-USD": "2026-12-26T01:29+00:00",
+      "CL=F": "2026-12-25T16:20+00:00",
+      "GC=F": "2026-12-25T16:20+00:00",
+      "NVDA": "2026-12-25T16:20+00:00",
+      "SPCX": "2026-12-25T16:20+00:00",
+      "^GSPC": "2026-12-25T16:20+00:00"
     },
     "market_caps": {
-      "AAPL": "2026-12-23T01:34+00:00",
-      "AMZN": "2026-12-23T01:34+00:00",
-      "GOOG": "2026-12-23T01:34+00:00",
-      "META": "2026-12-23T01:34+00:00",
-      "MSFT": "2026-12-23T01:34+00:00",
-      "NVDA": "2026-12-23T01:34+00:00",
-      "TSLA": "2026-12-23T01:34+00:00"
+      "AAPL": "2026-12-25T16:20+00:00",
+      "AMZN": "2026-12-25T16:20+00:00",
+      "GOOG": "2026-12-25T16:20+00:00",
+      "META": "2026-12-25T16:20+00:00",
+      "MSFT": "2026-12-25T16:20+00:00",
+      "NVDA": "2026-12-25T16:20+00:00",
+      "TSLA": "2026-12-25T16:20+00:00"
     }
   },
   "refresh": {
-    "attempted_at": "2026-12-23T01:34+00:00",
+    "attempted_at": "2026-12-26T01:29+00:00",
     "status": "complete",
     "updated": 15,
     "expected": 15,
@@ -54,79 +54,79 @@
   "observations": {
     "latest": {
       "AAPL": {
-        "observed_at": "2026-12-22T21:00:01+00:00",
+        "observed_at": "2026-12-24T18:00:01+00:00",
         "provider": "yahoo_yfinance",
         "role": "primary"
       },
       "ANT": {
-        "observed_at": "2026-12-22T21:00:01+00:00",
+        "observed_at": "2026-12-24T18:00:01+00:00",
         "provider": "yahoo_yfinance",
         "role": "primary"
       },
       "BTC-USD": {
-        "observed_at": "2026-12-23T01:34:41+00:00",
+        "observed_at": "2026-12-26T01:29:03+00:00",
         "provider": "yahoo_yfinance",
         "role": "primary"
       },
       "CL=F": {
-        "observed_at": "2026-12-23T01:24:28+00:00",
+        "observed_at": "2026-12-24T18:44:59+00:00",
         "provider": "yahoo_yfinance",
         "role": "primary"
       },
       "GC=F": {
-        "observed_at": "2026-12-23T01:24:31+00:00",
+        "observed_at": "2026-12-24T18:44:57+00:00",
         "provider": "yahoo_yfinance",
         "role": "primary"
       },
       "NVDA": {
-        "observed_at": "2026-12-22T21:00:00+00:00",
+        "observed_at": "2026-12-24T18:00:00+00:00",
         "provider": "yahoo_yfinance",
         "role": "primary"
       },
       "SPCX": {
-        "observed_at": "2026-12-22T21:00:01+00:00",
+        "observed_at": "2026-12-24T18:00:00+00:00",
         "provider": "yahoo_yfinance",
         "role": "primary"
       },
       "^GSPC": {
-        "observed_at": "2026-12-22T21:36:55+00:00",
+        "observed_at": "2026-12-24T18:41:06+00:00",
         "provider": "yahoo_yfinance",
         "role": "primary"
       }
     },
     "market_caps": {
       "AAPL": {
-        "observed_at": "2026-12-22T21:00:01+00:00",
+        "observed_at": "2026-12-24T18:00:01+00:00",
         "provider": "yahoo_yfinance",
         "role": "primary"
       },
       "AMZN": {
-        "observed_at": "2026-12-22T21:00:01+00:00",
+        "observed_at": "2026-12-24T18:00:01+00:00",
         "provider": "yahoo_yfinance",
         "role": "primary"
       },
       "GOOG": {
-        "observed_at": "2026-12-22T21:00:01+00:00",
+        "observed_at": "2026-12-24T18:00:01+00:00",
         "provider": "yahoo_yfinance",
         "role": "primary"
       },
       "META": {
-        "observed_at": "2026-12-22T21:00:01+00:00",
+        "observed_at": "2026-12-24T18:00:01+00:00",
         "provider": "yahoo_yfinance",
         "role": "primary"
       },
       "MSFT": {
-        "observed_at": "2026-12-22T21:00:01+00:00",
+        "observed_at": "2026-12-24T18:00:01+00:00",
         "provider": "yahoo_yfinance",
         "role": "primary"
       },
       "NVDA": {
-        "observed_at": "2026-12-22T21:00:00+00:00",
+        "observed_at": "2026-12-24T18:00:00+00:00",
         "provider": "yahoo_yfinance",
         "role": "primary"
       },
       "TSLA": {
-        "observed_at": "2026-12-22T21:00:00+00:00",
+        "observed_at": "2026-12-24T18:00:00+00:00",
         "provider": "yahoo_yfinance",
         "role": "primary"
       }
@@ -140,7 +140,7 @@
       "id": "openmarket.htm",
       "role": "primary",
       "observed_at": null,
-      "retrieved_at": "2026-12-23T01:34+00:00",
+      "retrieved_at": "2026-12-25T16:20+00:00",
       "effective_date": "2026-12-10",
       "range_lower": 4.0
     }
