@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-26T01:29+00:00",
+  "generated_at": "2026-12-27T00:59+00:00",
   "season": {
     "id": "GL27",
     "year": 2027,
@@ -1136,7 +1136,7 @@
       "sheet_settles": "MarketWatch BTCUSD at 4:00 pm ET (its daily close). Not midnight.",
       "status": "live",
       "result": {
-        "value": 49973.13
+        "value": 49213.38
       },
       "points_awarded": {
         "robert": 0,
@@ -1151,31 +1151,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 17973.129999999997
+          "distance": 17213.379999999997
         },
         "carlos": {
-          "distance": 9526.870000000003
+          "distance": 10286.620000000003
         },
         "jack": {
-          "distance": 16527.870000000003
+          "distance": 17287.620000000003
         },
         "bob": {
-          "distance": 10026.870000000003
+          "distance": 10786.620000000003
         },
         "pablo": {
-          "distance": 20973.129999999997
+          "distance": 20213.379999999997
         },
         "max": {
-          "distance": 7026.870000000003
+          "distance": 7786.620000000003
         },
         "tony": {
-          "distance": 86026.87
+          "distance": 86786.62
         },
         "jose": {
-          "distance": 19973.129999999997
+          "distance": 19213.379999999997
         },
         "mike": {
-          "distance": 19446.870000000003
+          "distance": 20206.620000000003
         }
       },
       "picks": {
@@ -1193,15 +1193,15 @@
       "market": {
         "symbol": "BTC-USD",
         "start": 47437.59,
-        "latest": 49973.13,
+        "latest": 49213.38,
         "observation": {
           "available": true,
-          "observed_at": "2026-12-26T01:29:03+00:00",
-          "retrieved_at": "2026-12-26T01:29+00:00",
+          "observed_at": "2026-12-27T00:59:33+00:00",
+          "retrieved_at": "2026-12-27T00:59+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-26T03:29:03+00:00",
+          "stale_after": "2026-12-27T02:59:33+00:00",
           "closed_from": null,
           "closed_until": null
         }
@@ -1810,7 +1810,7 @@
         "reference_check": {
           "available": true,
           "observed_at": null,
-          "retrieved_at": "2026-12-25T16:20+00:00",
+          "retrieved_at": "2026-12-27T00:59+00:00",
           "source": "federalreserve.gov",
           "backup": false,
           "retained": false,
@@ -2054,7 +2054,7 @@
     "sp500": "7,431",
     "gold": "$3,647",
     "oil": "$80.93",
-    "bitcoin": "$49,973",
+    "bitcoin": "$49,213",
     "aapl": "$345.67",
     "spcx": "$155.15",
     "ant": "$157.05",
@@ -2065,7 +2065,7 @@
     "scotus": "No vacancy now; Thomas is 78, Alito 76"
   },
   "prices_refresh": {
-    "attempted_at": "2026-12-26T01:29+00:00",
+    "attempted_at": "2026-12-27T00:59+00:00",
     "status": "complete",
     "updated": 15,
     "expected": 15,
