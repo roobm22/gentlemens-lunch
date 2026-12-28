@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-27T00:59+00:00",
+  "generated_at": "2026-12-28T01:29+00:00",
   "season": {
     "id": "GL27",
     "year": 2027,
@@ -952,7 +952,7 @@
       "sheet_settles": "MarketWatch GC00 daily close = COMEX futures settlement, about 1:30 pm ET.",
       "status": "live",
       "result": {
-        "value": 3646.7
+        "value": 3645.0
       },
       "points_awarded": {
         "robert": 3,
@@ -967,31 +967,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 122.30000000000018
+          "distance": 124.0
         },
         "carlos": {
-          "distance": 803.3000000000002
+          "distance": 805.0
         },
         "jack": {
-          "distance": 668.3000000000002
+          "distance": 670.0
         },
         "bob": {
-          "distance": 953.3000000000002
+          "distance": 955.0
         },
         "pablo": {
-          "distance": 1004.3000000000002
+          "distance": 1006.0
         },
         "max": {
-          "distance": 553.3000000000002
+          "distance": 555.0
         },
         "tony": {
-          "distance": 453.3000000000002
+          "distance": 455.0
         },
         "jose": {
-          "distance": 1153.3000000000002
+          "distance": 1155.0
         },
         "mike": {
-          "distance": 4.300000000000182
+          "distance": 6.0
         }
       },
       "picks": {
@@ -1009,17 +1009,17 @@
       "market": {
         "symbol": "GC=F",
         "start": 3797.1001,
-        "latest": 3646.7,
+        "latest": 3645.0,
         "observation": {
           "available": true,
-          "observed_at": "2026-12-24T18:44:57+00:00",
-          "retrieved_at": "2026-12-25T16:20+00:00",
+          "observed_at": "2026-12-28T01:19:23+00:00",
+          "retrieved_at": "2026-12-28T01:29+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-28T00:59:57+00:00",
-          "closed_from": "2026-12-24T18:45:00+00:00",
-          "closed_until": "2026-12-27T23:00:00+00:00"
+          "stale_after": "2026-12-28T03:19:23+00:00",
+          "closed_from": null,
+          "closed_until": null
         }
       }
     },
@@ -1044,7 +1044,7 @@
       "sheet_settles": "MarketWatch CL00 daily close = NYMEX WTI futures settlement, about 2:30 pm ET.",
       "status": "live",
       "result": {
-        "value": 80.93
+        "value": 79.99
       },
       "points_awarded": {
         "robert": 0,
@@ -1059,31 +1059,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 6.930000000000007
+          "distance": 5.989999999999995
         },
         "carlos": {
-          "distance": 8.680000000000007
+          "distance": 7.739999999999995
         },
         "jack": {
-          "distance": 11.430000000000007
+          "distance": 10.489999999999995
         },
         "bob": {
-          "distance": 1.9300000000000068
+          "distance": 0.9899999999999949
         },
         "pablo": {
-          "distance": 6.430000000000007
+          "distance": 5.489999999999995
         },
         "max": {
-          "distance": 7.930000000000007
+          "distance": 6.989999999999995
         },
         "tony": {
-          "distance": 10.930000000000007
+          "distance": 9.989999999999995
         },
         "jose": {
-          "distance": 25.930000000000007
+          "distance": 24.989999999999995
         },
         "mike": {
-          "distance": 4.430000000000007
+          "distance": 3.489999999999995
         }
       },
       "picks": {
@@ -1101,17 +1101,17 @@
       "market": {
         "symbol": "CL=F",
         "start": 82.29,
-        "latest": 80.93,
+        "latest": 79.99,
         "observation": {
           "available": true,
-          "observed_at": "2026-12-24T18:44:59+00:00",
-          "retrieved_at": "2026-12-25T16:20+00:00",
+          "observed_at": "2026-12-28T01:19:20+00:00",
+          "retrieved_at": "2026-12-28T01:29+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-28T00:59:59+00:00",
-          "closed_from": "2026-12-24T18:45:00+00:00",
-          "closed_until": "2026-12-27T23:00:00+00:00"
+          "stale_after": "2026-12-28T03:19:20+00:00",
+          "closed_from": null,
+          "closed_until": null
         }
       }
     },
@@ -1136,7 +1136,7 @@
       "sheet_settles": "MarketWatch BTCUSD at 4:00 pm ET (its daily close). Not midnight.",
       "status": "live",
       "result": {
-        "value": 49213.38
+        "value": 48971.29
       },
       "points_awarded": {
         "robert": 0,
@@ -1151,31 +1151,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 17213.379999999997
+          "distance": 16971.29
         },
         "carlos": {
-          "distance": 10286.620000000003
+          "distance": 10528.71
         },
         "jack": {
-          "distance": 17287.620000000003
+          "distance": 17529.71
         },
         "bob": {
-          "distance": 10786.620000000003
+          "distance": 11028.71
         },
         "pablo": {
-          "distance": 20213.379999999997
+          "distance": 19971.29
         },
         "max": {
-          "distance": 7786.620000000003
+          "distance": 8028.709999999999
         },
         "tony": {
-          "distance": 86786.62
+          "distance": 87028.70999999999
         },
         "jose": {
-          "distance": 19213.379999999997
+          "distance": 18971.29
         },
         "mike": {
-          "distance": 20206.620000000003
+          "distance": 20448.71
         }
       },
       "picks": {
@@ -1193,15 +1193,15 @@
       "market": {
         "symbol": "BTC-USD",
         "start": 47437.59,
-        "latest": 49213.38,
+        "latest": 48971.29,
         "observation": {
           "available": true,
-          "observed_at": "2026-12-27T00:59:33+00:00",
-          "retrieved_at": "2026-12-27T00:59+00:00",
+          "observed_at": "2026-12-28T01:29:23+00:00",
+          "retrieved_at": "2026-12-28T01:29+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-27T02:59:33+00:00",
+          "stale_after": "2026-12-28T03:29:23+00:00",
           "closed_from": null,
           "closed_until": null
         }
@@ -1810,7 +1810,7 @@
         "reference_check": {
           "available": true,
           "observed_at": null,
-          "retrieved_at": "2026-12-27T00:59+00:00",
+          "retrieved_at": "2026-12-28T01:29+00:00",
           "source": "federalreserve.gov",
           "backup": false,
           "retained": false,
@@ -2052,9 +2052,9 @@
   "today": {
     "ryder_cup": "Europe won in 2025",
     "sp500": "7,431",
-    "gold": "$3,647",
-    "oil": "$80.93",
-    "bitcoin": "$49,213",
+    "gold": "$3,645",
+    "oil": "$79.99",
+    "bitcoin": "$48,971",
     "aapl": "$345.67",
     "spcx": "$155.15",
     "ant": "$157.05",
@@ -2065,7 +2065,7 @@
     "scotus": "No vacancy now; Thomas is 78, Alito 76"
   },
   "prices_refresh": {
-    "attempted_at": "2026-12-27T00:59+00:00",
+    "attempted_at": "2026-12-28T01:29+00:00",
     "status": "complete",
     "updated": 15,
     "expected": 15,
