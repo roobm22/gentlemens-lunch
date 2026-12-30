@@ -540,6 +540,11 @@ class TestScoringUnaffected(Case):
         rate = self.season["categories"][-1]
         self.assertIsNone(glcore.live_value(rate, self.refresh()))
 
+    def test_top_company_needs_every_market_cap(self):
+        cat = {"type": "exact", "live": {"kind": "top_market_cap", "names": {"AAA": "Aaa", "BBB": "Bbb"}}}
+        self.assertIsNone(glcore.live_value(cat, {"market_caps": {"AAA": 2}}))
+        self.assertEqual(glcore.live_value(cat, {"market_caps": {"AAA": 2, "BBB": 3, "CCC": 9}}), "Bbb")
+
     def test_ranking_projection_needs_every_market_cap(self):
         cat = {"type": "ranking", "items": ["AAA", "BBB"], "live": {"kind": "rank_by_market_cap"}}
         self.assertIsNone(glcore.live_value(cat, {"market_caps": {"AAA": 1}}))
