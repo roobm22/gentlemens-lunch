@@ -32,7 +32,7 @@ Commands run from `worker/` unless shown otherwise. Production commands need the
 | Topic | In short | Detail |
 | --- | --- | --- |
 | Data-source configuration | [`data_sources.json`](../data_sources.json), edited in a reviewed PR and checked by `python3 scripts/sources.py --check`. It holds secret **names**, never keys | [Registry](data-sources.md#registry) |
-| Refresh schedule | Prices daily at 21:30 UTC (`schedule`); hourly via `mode=hourly` dispatch (`PHASE6_HOURLY_PRICES` on since 2026-12-12 22:25 UTC; isolated Cloudflare cron in PR #106 awaits token/deploy) | [Market data refresh](#market-data-refresh) · [Hourly scheduler](hourly-price-scheduler.md) |
+| Refresh schedule | Prices daily at 21:30 UTC (`schedule`); hourly via `mode=hourly` dispatch (`PHASE6_HOURLY_PRICES` on since 2026-12-12 22:25 UTC; isolated Cloudflare cron Worker at `:17` live since 2026-12-30) | [Market data refresh](#market-data-refresh) · [Hourly scheduler](hourly-price-scheduler.md) |
 | Freshness | Stale after 2 trading hours (stocks, indices, commodities), 2 hours (Bitcoin), 2 business days (fed funds check). A result is overdue 24 hours after its expected finish. A closed market is not stale | [Freshness](data-sources.md#freshness) |
 | Backup price providers | **None is registered**: no free source’s terms clearly allow storing and showing a price. Yahoo is used, then the last valid value. A substitute needs a reviewed registry entry with the same unit and acceptable terms | [Backup providers](data-sources.md#backup-providers) |
 | Provider failures and recovery | The last valid value or report is kept and badged; nothing becomes zero. Deployment continues | [Feed down](#when-the-feed-is-down) · [Result read failures](#read-failures) |
@@ -391,7 +391,7 @@ While hourly mode is on, `main` can be up to a day behind the site. Each run sta
 **Implemented remedy (PR #106, merged 2026-12-13 as `60ada6c` — [Hourly price scheduler](hourly-price-scheduler.md)):**
 
 1. **Workflow dispatch mode (`refresh-and-deploy.yml`) — live & verified:** `workflow_dispatch` accepts an optional `mode` input (`daily` default, `hourly` non-committing and gated on `vars.PHASE6_HOURLY_PRICES == 'true'`), and GitHub’s duplicate best-effort `17 * * * *` cron was removed while keeping the `30 21 * * *` daily cron. Manual `mode=hourly` dispatch was verified on 2026-12-13 (run `49175244009`: `build: success`, `commit: skipped`, `deploy: success`, zero new commits on `main`).
-2. **Isolated Cloudflare Worker Cron Trigger (`hourly-scheduler/`) — merged, awaiting token & deploy:** Standalone Worker `gentlemens-lunch-hourly-scheduler` (no D1 binding, no Resend or invitation secrets, no public HTTP routes; `fetch()` returns `404`). Autonomous hourly scheduling awaits provisioning a restricted fine-grained GitHub PAT (`Actions: Read and write`, `Metadata: Read-only` on `roobm22/gentlemens-lunch` only) as `GITHUB_DISPATCH_TOKEN` and deploying `hourly-scheduler/` with maintainer approval.
+2. **Isolated Cloudflare Worker Cron Trigger (`hourly-scheduler/`) — deployed & verified 2026-12-30:** Standalone Worker `gentlemens-lunch-hourly-scheduler` (no D1 binding, no Resend or invitation secrets, no public HTTP routes; `fetch()` returns `404`). Deployed 2026-12-30 02:01 UTC with maintainer approval and a restricted fine-grained GitHub PAT (`Actions: Read and write` on `roobm22/gentlemens-lunch` only, expires 2027-12-29; rotate before then) as `GITHUB_DISPATCH_TOKEN`; first autonomous dispatch observed 2026-12-30 03:17 UTC (run `52669657558`) with `commit: skipped` ([operations log](operations-log.md)).
 
 ### Reading a run
 
@@ -439,7 +439,7 @@ Checked on GitHub’s documentation on 2026-12-05. **GitHub cron is best effort:
 
 One run at a time: the `pages` concurrency group keeps at most one run waiting, and a newer one replaces it. An hourly run could therefore replace a waiting daily run, which would postpone that day’s commit by a day.
 
-**Cloudflare Worker Cron (implemented separately in PR #106, awaiting token & deploy):** The Free plan allows 5 cron triggers per account, 10 ms of CPU per invocation and 100,000 requests a day ([limits](https://developers.cloudflare.com/workers/platform/limits/)). Rather than adding a GitHub credential to the submissions Worker, PR #106 (`60ada6c`) isolates the cron trigger in a standalone Worker ([`hourly-scheduler/`](../hourly-scheduler/), [Hourly price scheduler](hourly-price-scheduler.md)) with no D1 bindings, no routes, and only a restricted Actions-only fine-grained PAT (`GITHUB_DISPATCH_TOKEN`) once provisioned and deployed. Cron changes take up to 15 minutes to apply.
+**Cloudflare Worker Cron (PR #106, deployed 2026-12-30):** The Free plan allows 5 cron triggers per account, 10 ms of CPU per invocation and 100,000 requests a day ([limits](https://developers.cloudflare.com/workers/platform/limits/)). Rather than adding a GitHub credential to the submissions Worker, PR #106 (`60ada6c`) isolates the cron trigger in a standalone Worker ([`hourly-scheduler/`](../hourly-scheduler/), [Hourly price scheduler](hourly-price-scheduler.md)) with no D1 bindings, no routes, and only a restricted Actions-only fine-grained PAT (`GITHUB_DISPATCH_TOKEN`). Cron changes take up to 15 minutes to apply.
 
 ## Sports and event results
 
