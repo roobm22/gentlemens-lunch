@@ -149,7 +149,7 @@ class TestRealRegistry(unittest.TestCase):
             self.assertEqual((provider["automated_use"], provider["interim_only"]), ("permitted", True), pid)
 
     def test_open_questions_stay_open(self):
-        self.assertTrue(self.reg["instruments"]["bitcoin_usd"]["unresolved"])
+        self.assertIn("Spin-offs", " ".join(self.reg["instruments"]["ant_price"]["unresolved"]))
         self.assertIsNone(self.reg["events"]["gl27_scotus"]["official_provider"])
         self.assertEqual(self.reg["providers"]["kalshi"]["status"], "active")
 

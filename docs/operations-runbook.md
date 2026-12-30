@@ -403,7 +403,7 @@ A flag asks a person to look. Nothing is adjusted and no result is set. Flags ar
 
 | `type` | Meaning | What to do |
 | --- | --- | --- |
-| `stock_split` | The feed reports a split since picks opened | Tell Robert (open interpretation “[Corporate actions](open-rule-interpretations.md#needs-a-ruling)”) before the question settles. Interim projections compare the post-split price with pre-split picks. Stays while the feed reports it |
+| `stock_split` | The feed reports a split since picks opened | Tell Robert, and adjust the picks by the split ratio before the question settles ([ruling](open-rule-interpretations.md#settled-elsewhere)). Interim projections compare the post-split price with pre-split picks. Stays while the feed reports it |
 | `missing_symbol` | No quote for 24 hours (or ever) while other symbols answered | Check for delisting or a new ticker. A change of symbol needs a reviewed season and registry edit |
 | `possible_ticker_change` | The feed answers with another symbol or company name | Confirm the listing. If it is only a renaming, update `provider_name` |
 | `no_recent_quote` | The newest quote is over 5 days old | As for `missing_symbol` |
@@ -469,7 +469,7 @@ The step writes `seasons/<ID>/event_status.json` and nothing else. The workflow�
 | `overdue` | 24 hours on with no usable candidate. Read the official source; if the event moved, update the registry date in a reviewed PR |
 | `awaiting_certification` | Robert checks the candidate against the official source and, if right, [certifies it](candidate-results.md#how-robert-certifies) |
 | `manual_review` | Read the detail before certifying: a spelling, a tie, a moved date or an open interpretation |
-| `postponed`, `cancelled` | Confirm with the organizer. Robert decides whether `results.json` records `"status": "postponed"` or `"cancelled"` (open interpretation “[Exceptional cancellations](open-rule-interpretations.md#needs-a-ruling)”) |
+| `postponed`, `cancelled` | Confirm with the organizer. Robert decides whether `results.json` records `"status": "postponed"` or `"cancelled"` ; either way nobody scores ([ruling](open-rule-interpretations.md#settled-elsewhere)) |
 | `corrected`, `disputed` | Check the official source; certify only what it shows |
 
 Flags appear as warnings and in the run summary. This job creates no issue or message; due, overdue and disputed results also appear in [Operations status](#operations-status) once that is enabled.

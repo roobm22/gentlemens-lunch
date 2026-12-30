@@ -63,8 +63,8 @@ GL27. Every price comes from Yahoo Finance through yfinance and is interim: resu
 | Gold (`GC=F`) | USD per troy ounce | CME Globex, Sun 6 pm–Fri 5 pm with a daily 5–6 pm break | MarketWatch `GC00` daily close: COMEX settlement, about 1:30 pm |
 | Crude oil (`CL=F`) | USD per barrel | CME Globex, as gold | MarketWatch `CL00` daily close: NYMEX WTI settlement, about 2:30 pm |
 | Bitcoin (`BTC-USD`) | USD | always | MarketWatch `BTCUSD` daily close at 4:00 pm; if unavailable or not taken at 4:00 pm, Coinbase BTC-USD at 4:00 pm (Robert, ruled 2026-12-12; [settled](open-rule-interpretations.md#settled-elsewhere)). The feed’s series is not that one |
-| `AAPL`, `SPCX`, `ANT`, `NVDA` | USD | NYSE/Nasdaq regular session | Official Nasdaq close; after-hours does not count (open interpretation “[Corporate actions](open-rule-interpretations.md#needs-a-ruling)”) |
-| Magnificent 7 market caps | USD | NYSE/Nasdaq | companiesmarketcap.com at the close, cross-checked with Yahoo; Alphabet counts all share classes |
+| `AAPL`, `SPCX`, `ANT`, `NVDA` | USD | NYSE/Nasdaq regular session | Official Nasdaq close; after-hours does not count. Splits and listing changes: [ruled 2026-12-29](open-rule-interpretations.md#settled-elsewhere) |
+| Magnificent 7 market caps | USD | NYSE/Nasdaq | companiesmarketcap.com at the close, cross-checked with Yahoo (companiesmarketcap.com decides if they differ); Alphabet counts all share classes |
 | Fed funds upper bound | percent | published around FOMC meetings | The range in effect at 4:00 pm, per federalreserve.gov. The result is entered by hand and certified; the interim value comes from the daily check below |
 
 On 2026-12-05 the feed named `ANT` “Anthropic, PBC Class A Common Stock” and `SPCX` “Space Exploration Technologies Corp.”, both listed on Nasdaq. That is the feed’s own metadata, not an exchange confirmation. A market cap’s time is the time of the share price it is built on; the date of the share count is not given.
@@ -101,7 +101,7 @@ The fed funds check reads the Board’s [open market operations table](https://w
 
 `official_providers` and `official_provider` follow the wording in the season file (`settles` and `settlement`). `cross_check_providers` records a named second source. Where the season names none (GL27 `scotus`), the entry is empty and `unresolved`. For sports questions the season says “official result from the league or event organizer, confirmed with a second source”. `secondary_provider` records a second source to read; it is informational and never settles a question.
 
-These stay open for Robert: corporate actions and listing changes (never adjusted automatically), and the other [open rule interpretations](open-rule-interpretations.md).
+Corporate actions are never adjusted automatically: apply [Robert’s ruling](open-rule-interpretations.md#settled-elsewhere) by hand. What stays open is in [open rule interpretations](open-rule-interpretations.md#needs-a-ruling).
 
 ### Unverified facts
 
