@@ -7,9 +7,9 @@ Automatic emails to the players about the current season: what settled, what's c
 - **Tests:** [`scripts/tests/test_email_updates.py`](../scripts/tests/test_email_updates.py)
 - **Records and settings:** `updates/<season>/`
 
-**Status (2026-12-14): previews enabled; family-wide sending off.** `EMAIL_PREVIEW_TO`, `EMAIL_REPLY_TO`, `EMAIL_RECIPIENTS`, and `EMAIL_RESEND_API_KEY` are populated, the GL27 schedule is confirmed, and `EMAIL_UPDATES_PREVIEW` is `true` (set 2026-12-14 17:11 UTC). Family-wide sending (`EMAIL_UPDATES_SEND`) remains off (`unset`), and optional `ANTHROPIC_API_KEY` remains unset (commentary falls back cleanly without it). The first monthly email is due 2026-12-31.
+**Status (2026-12-14): previews enabled; family-wide sending off.** `EMAIL_PREVIEW_TO`, `EMAIL_REPLY_TO`, `EMAIL_RECIPIENTS`, and `EMAIL_RESEND_API_KEY` are populated, the GL27 schedule is confirmed, and `EMAIL_UPDATES_PREVIEW` is `true` (set 2026-12-14 17:11 UTC). Family-wide sending (`EMAIL_UPDATES_SEND`) remains off (`unset`), and `ANTHROPIC_API_KEY` was added on 2026-12-29 (expires 2027-12-29). The first monthly email is due 2026-12-31.
 
-**These emails and the editorial guide.** This script covers the routine messages: the "picks are in" note, month-end updates, stretch updates and the final results. Each is short, signed "— Robert", carries the site link, and adds commentary only when there's a real storyline; the script has its own short voice prompt for that. The [editorial system](editorial/EDITORIAL_WORKFLOW.md) (`docs/editorial/`) is the fuller voice and fact-checking reference, and it's for one-off pieces Robert sends himself: an annual preview beyond the automatic note, a midyear review, corrections and special announcements.
+**These emails and the editorial guide.** This script covers the routine messages: the "picks are in" note, month-end updates, stretch updates and the final results. Each is short, signed "— Robert", carries the site link, and opens with a few lines [researched and written by Claude](#the-opening-lines); the script has its own short voice prompt for that. The [editorial system](editorial/EDITORIAL_WORKFLOW.md) (`docs/editorial/`) is the fuller voice and fact-checking reference, and it's for one-off pieces Robert sends himself: an annual preview beyond the automatic note, a midyear review, corrections and special announcements.
 
 ## The schedule
 
@@ -34,32 +34,25 @@ python scripts/email_updates.py schedule
 ## What's in each email
 
 - The site link, at the top and again at the bottom.
-- **Settled since the last update:** each result, with who scored.
+- **Settled since the last update:** each result, with who scored. Left out when nothing has settled.
 - **Waiting on the official result:** events that have finished but aren't certified yet.
 - **Coming up:** events before the next email, with who picked what.
 - **Markets and year-end questions:** today's value, the change since picks closed, and who's leading.
 - **Standings:** current points and projected points, with the change in projected points since the last email. "Projected" is the site's Projected column ([expected points](expected-points.md): market odds, today's values and a 50/50 coin flip), read from `data/<season>-projections.json`. If that file is missing, expired or not ranked, the email uses the site's fallback projection (today's values and the coin flip), and failing that the as-if-today numbers.
 
-### Commentary
+### The opening lines
 
-Commentary is optional, and it's never forced. The script looks for storylines:
+Each email opens with one to four sentences on whatever is most worth talking about, researched and written by Claude (`claude-opus-5-6`) for that email (Robert, 2026-12-29). It isn't a template, so the topic changes: a result, the next event, news that affects one of our questions, a market move, a move in the standings, or a plain "it's been quiet".
 
-- uncontested points (the only one to pick the winner)
-- a category everyone whiffed on
-- a change of projected leader
-- a lone pick on an event in the next three weeks
-- a tight race in the stretch
-- a market that moved 25% or more
+1. **Research.** Claude searches the web (up to 8 searches) for news since the last email on the open questions. It's given the questions and the picks, but no names. The "picks are in" and final emails skip this step.
+2. **Writing.** A second request gets the pool's own data, the research with its quoted sources, and the last three emails' lines so it doesn't repeat itself. It picks the topic and writes the lines.
+3. **Checks.** A draft is refused if it cites a number that isn't in our data or in the research it names as its source, reports news without naming a source, mentions odds, contains a link, or runs past 700 characters. Claude gets one chance to fix it.
 
-Only when there's at least one does it ask Claude (`claude-opus-5-5`) for one to three sentences in Robert's voice. Claude may also answer `NONE`.
+News comes with a small **Source** line in the email. The preview also says which topic was chosen and why, so Robert and Jack can judge it. The checks cover numbers and sources, not whether every sentence is right: **the preview is the check on that.**
 
-A line is dropped if it:
+If there's no API key, or anything fails or takes more than about ten minutes, the email goes out with a **computed recap** instead: a standout result if something settled, then the market that moved most.
 
-- cites a number that isn't in the facts,
-- contains a link or an address, or
-- runs past 700 characters.
-
-If the API key is missing or the call fails, the email goes out without commentary. A quiet month has no storylines, so no API call is made.
+Each email costs roughly the API usage of two requests plus up to $0.08 of searches.
 
 ## Preview, hold and send
 
@@ -89,9 +82,10 @@ Each email's Resend ID is recorded, and an idempotency key stops a duplicate sen
 | Secret | `EMAIL_RECIPIENTS` | JSON list of `{"name", "email"}` for every opted-in player |
 | Secret | `EMAIL_PREVIEW_TO` | JSON list for the preview (Robert and Jack) |
 | Secret | `EMAIL_REPLY_TO` | JSON list with Robert's address |
-| Secret | `ANTHROPIC_API_KEY` | For commentary; optional |
+| Secret | `ANTHROPIC_API_KEY` | For the researched opening lines; without it, emails use the computed recap |
 | `updates/<season>/config.json` | `lock_margin`, `tight_margin` | The lock and tight thresholds |
 | `updates/<season>/config.json` | `skip`, `extra` | Dates to drop, or extra `{"date", "kind"}` emails |
+| `updates/<season>/config.json` | `messages` | Approved one-off text for one email, keyed by its scheduled date: `opening` (a paragraph right after the greeting), `commentary` (replaces the opening lines) and `"research": false` (use the computed recap). All optional; this file is public |
 | `updates/<season>/config.json` | `confirmed` | Who confirmed the schedule and when; family sending waits for it |
 
 Addresses live only in GitHub secrets, never in the repository. The recipient list follows the roster's email consent: only players who agreed to email belong on it.
@@ -104,7 +98,7 @@ Addresses live only in GitHub secrets, never in the repository. The recipient li
   ```
   python scripts/email_updates.py draft --date 2026-12-31 --kind monthly
   ```
-  Add `--no-commentary` to skip the API.
+  Add `--no-commentary` to skip Claude.
 - Rehearse a whole run (this records and sends nothing):
   ```
   python scripts/email_updates.py run preview --date 2026-12-31 --dry-run

@@ -1,4 +1,4 @@
-"""Season update emails: schedule, race conditions, content, commentary guard and send gates.
+"""Season update emails: schedule, race conditions, content, the writer and its guards, send gates.
 
   python3 -m unittest discover -s scripts/tests -p "test_email_updates.py" -v
 
@@ -16,6 +16,7 @@ import sys
 import tempfile
 import unittest
 from datetime import date
+from types import SimpleNamespace as NS
 from pathlib import Path
 from unittest import mock
 
@@ -168,6 +169,10 @@ class TestContent(unittest.TestCase):
                             for x in lines))
         self.assertFalse(any("S&P 500" in x and x.startswith("Uncontested") for x in lines))
 
+    def test_two_spellings_are_one_pick(self):
+        cat = {"type": "winner_runnerup", "picks": {"a": "Illinois", "b": "Illinois Fighting Illini", "c": "Duke"}}
+        self.assertEqual(eu.grouped_picks(cat, {}), [("Illinois", ["a", "b"]), ("Duke", ["c"])])
+
     def test_since_last_update_only(self):
         gl26 = load("GL26")
         last = {"facts": {"settled_ids": [c["id"] for c in gl26["categories"] if c["id"] != "world_series"]}}
@@ -183,8 +188,6 @@ class TestContent(unittest.TestCase):
         ])
         f = eu.build_facts(data, "monthly", date(2026, 12, 31), None, date(2027, 1, 31))
         self.assertEqual(eu.storylines(f), [])
-        with mock.patch.dict(os.environ, {"ANTHROPIC_API_KEY": "unused-synthetic-key"}):
-            self.assertIsNone(eu.write_commentary(f, []))
 
     def test_big_move_storyline_threshold(self):
         cases = [
@@ -213,6 +216,85 @@ class TestContent(unittest.TestCase):
         settled["categories"][-1]["points_awarded"] = {"alice": 5, "bob": 3, "carol": 1}
         f_settled = eu.build_facts(settled, "monthly", date(2026, 12, 31), None, date(2027, 1, 31))
         self.assertEqual(eu.storylines(f_settled), [])
+
+
+class TestOneOffMessages(unittest.TestCase):
+    """config.json `messages`: approved text for a single email, and nothing carried to the next one."""
+
+    def compose(self, day, data=None, **kwargs):
+        cfg = {"messages": {"2026-12-31": {"opening": "Hello & welcome.", "commentary": "Whomp whomp."}}}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(eu, "UPDATES", Path(tmp)):
+            (Path(tmp) / "GL99").mkdir()
+            (Path(tmp) / "GL99" / "config.json").write_text(json.dumps(cfg), encoding="utf-8")
+            return eu.compose(data or synthetic_season(), "monthly", day, "GL99", **kwargs)
+
+    def test_opening_comes_first_and_is_escaped(self):
+        rec = self.compose(date(2026, 12, 31))
+        self.assertTrue(rec["text"].startswith("Gentlemen,\n\nHello & welcome.\n\nHere's where things stand."))
+        self.assertIn("<p>Gentlemen,</p><p>Hello &amp; welcome.</p>", rec["html"])
+
+    def test_written_commentary_replaces_the_api(self):
+        with mock.patch.object(eu, "write_update") as api:
+            rec = self.compose(date(2026, 12, 31))
+        api.assert_not_called()
+        self.assertEqual(rec["commentary"], "Whomp whomp.")
+        self.assertIn("Whomp whomp.", rec["text"])
+
+    def test_only_that_date(self):
+        rec = self.compose(date(2027, 1, 31), with_commentary=False)
+        self.assertNotIn("welcome", rec["text"])
+        self.assertIsNone(rec["commentary"])
+
+    def test_nothing_settled_and_short_status(self):
+        data = synthetic_season()
+        data["categories"].append({"id": "court", "name": "Court vacancy", "type": "exact", "date": "2027-12-23",
+                                   "status": "open", "points": 3, "picks": {"alice": "No"},
+                                   "points_awarded": {"alice": 0}})
+        data["today"] = {"court": "No vacancy now; background note"}
+        rec = self.compose(date(2027, 1, 31), data, with_commentary=False)
+        self.assertNotIn("SETTLED SINCE", rec["text"])
+        self.assertIn("- Court vacancy: No vacancy now\n", rec["text"])
+
+
+class TestRecap(unittest.TestCase):
+    """The opening prose is computed from the data, so it can't go stale or state a wrong number."""
+
+    def recap(self, latest, picks=(105, 150, 200), last=None, start=100.0, categories=None):
+        data = synthetic_season(categories=categories, markets=[
+            {"id": "alp", "name": "Alpha (ALP)", "market": {"start": start, "latest": latest}},
+            {"id": "flt", "name": "Flat Co (FLT)", "market": {"start": 100.0, "latest": 101.0}}])
+        alp = next(c for c in data["categories"] if c["id"] == "alp")
+        alp["unit"], alp["picks"] = "usd", dict(zip(("alice", "bob", "carol"), picks))
+        f = eu.build_facts(data, "monthly", date(2026, 12, 31), last, None)
+        return eu.recap(data, f, last)
+
+    def test_big_move_against_the_picks(self):
+        self.assertEqual(self.recap(150.34), "Alpha has been the big mover since picks closed, up 50.3% to $150.34. "
+                                             "It's already past 2 of our 3 picks; only Carol ($200) went higher.")
+        self.assertTrue(self.recap(149.5).endswith(
+            "It's already past 1 of our 3 picks; only Bob ($150) and Carol ($200) went higher."))
+        self.assertTrue(self.recap(250.0).endswith("It's already past every one of our picks."))
+        self.assertTrue(self.recap(80.0, (60, 90, 95)).endswith(
+            "down 20.0% to $80. It's already below 2 of our 3 picks; only Alice ($60) went lower."))
+
+    def test_nothing_passed_and_small_move(self):
+        self.assertEqual(self.recap(104.0), "The biggest market move since picks closed is Alpha, up 4.0% to $104.")
+
+    def test_measures_from_the_last_email(self):
+        last = {"facts": {"prices": {"alp": 150.0, "flt": 100.0}}}
+        self.assertIn("since the last update, down 20.0% to $120.", self.recap(120.0, last=last))
+
+    def test_a_standout_result_leads(self):
+        cup = {"id": "cup", "name": "Winter Cup", "type": "winner_runnerup", "date": "2026-12-20", "status": "final",
+               "points": [5, 3], "picks": {"alice": "A", "bob": "B", "carol": "C"},
+               "result": {"winner": "A", "runner_up": "D"}, "points_awarded": {"alice": 5, "bob": 0, "carol": 0}}
+        self.assertEqual(self.recap(150.0, categories=[cup]),
+                         "Alice was the only one to pick the winner of Winter Cup, good for 5 points. "
+                         "Alpha has been the big mover since picks closed, up 50.0% to $150.")
+
+    def test_no_recap_in_the_final_email(self):
+        gl26 = load("GL26")
+        self.assertIsNone(eu.recap(gl26, eu.build_facts(gl26, "final", date(2026, 11, 26), None, None), None))
 
 
 class TestSiteProjection(unittest.TestCase):
@@ -250,19 +332,138 @@ class TestSiteProjection(unittest.TestCase):
         self.assertEqual(data["standings_projected"], self.data["standings_projected"])
 
 
-class TestCommentaryGuard(unittest.TestCase):
+def text_block(text, *cites):
+    return NS(type="text", text=text, citations=[NS(url=u, title=t, cited_text=q) for u, t, q in cites] or None)
+
+
+def reply(*blocks, stop="end_turn"):
+    return NS(content=list(blocks), stop_reason=stop)
+
+
+def draft(text, sources=(), angle="news", reason="It matters most."):
+    return reply(NS(type="thinking", thinking=""),
+                 text_block(json.dumps({"reason": reason, "angle": angle, "text": text, "sources": list(sources)})))
+
+
+class FakeClaude:
+    """Plays back canned replies and keeps each request."""
+
+    def __init__(self, *replies):
+        self.replies, self.requests = list(replies), []
+        self.beta = NS(messages=NS(create=self.create))
+
+    def create(self, **request):
+        self.requests.append(copy.deepcopy(request))
+        answer = self.replies.pop(0)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+
+STORY = ("https://www.example.com/cup?a=1&b=2", "Team A <out>", "Team A lost 31-17 and is out of the Winter Cup.")
+NOTES = reply(NS(type="server_tool_use"), NS(type="web_search_tool_result", content=[]),
+              text_block("Quiet otherwise. "), text_block("Team A is out", STORY), text_block("."))
+
+
+class TestWriter(unittest.TestCase):
+    """Research, then writing: nothing unsupported gets through, and no failure costs anyone the email."""
+
     def setUp(self):
-        self.f = eu.build_facts(load("GL26"), "final", date(2026, 11, 26), None, None)
+        self.data = synthetic_season(markets=[
+            {"id": "alp", "name": "Alpha (ALP)", "market": {"start": 100.0, "latest": 120.0}}])
+        self.day = date(2027, 1, 31)
+        self.last = {"date": "2026-12-31", "facts": {"prices": {"alp": 150.0}}}
+        self.f = eu.build_facts(self.data, "monthly", self.day, self.last, None)
 
-    def test_numbers_must_come_from_the_facts(self):
-        self.assertTrue(eu.commentary_ok("Bob and Pablo both finished on 45, whomp whomp for everyone else.", self.f))
-        self.assertFalse(eu.commentary_ok("Bob won by 17 points.", self.f))
-        self.assertFalse(eu.commentary_ok("See https://example.com", self.f))
-        self.assertFalse(eu.commentary_ok("x" * 701, self.f))
+    def write(self, *replies, kind="monthly"):
+        self.claude = FakeClaude(*replies)
+        with mock.patch("sys.stderr"):
+            return eu.write_update(self.data, dict(self.f, kind=kind), self.last, ["Old news."], self.day, self.claude)
 
-    def test_no_key_no_call(self):
+    def test_news_carries_its_source(self):
+        got = self.write(NOTES, draft("Team A lost 31-17.  That was all of our picks.", [1]))
+        self.assertEqual(got, {"angle": "news", "reason": "It matters most.",
+                               "text": "Team A lost 31-17. That was all of our picks.",
+                               "sources": [{"url": STORY[0], "title": STORY[1]}]})
+        search, write = self.claude.requests
+        self.assertEqual(search["tools"][0]["max_uses"], eu.MAX_SEARCHES)
+        self.assertNotIn("tools", write)
+        sent = json.loads(write["messages"][0]["content"])
+        self.assertEqual(sent["research"]["notes"], "Quiet otherwise. Team A is out[1].")
+        self.assertEqual(sent["facts"]["recent_updates"], ["Old news."])
+        self.assertEqual(sent["facts"]["markets"][0]["pct_since_last_email"], -20.0)
+
+    def test_the_researcher_never_sees_a_name(self):
+        self.write(NOTES, draft("A lull.", angle="lull"))
+        search = self.claude.requests[0]
+        brief = json.loads(search["messages"][0]["content"])
+        self.assertEqual((brief["today"], brief["news_since"]), ("2027-01-31", "2026-12-31"))
+        self.assertEqual(brief["open_questions"][0]["picked"], ["Team A"])
+        for name in ("Alice", "Bob", "Carol", "alice", "bob", "carol"):
+            self.assertNotIn(name, json.dumps(search))
+
+    def test_a_made_up_number_gets_one_retry(self):
+        got = self.write(NOTES, draft("Team A lost by 99.", [1]), draft("Team A lost 31-17.", [1]))
+        self.assertEqual(got["text"], "Team A lost 31-17.")
+        self.assertIn("99", self.claude.requests[2]["messages"][-1]["content"])
+        self.assertIsNone(self.write(NOTES, draft("Lost by 99.", [1]), draft("Lost by 98.", [1])))
+
+    def test_guards(self):
+        facts, sources = {"points": 45, "price": "$1,250"}, [{"url": "u", "title": "t", "quote": "won 31-17", "statement": "They won on January 14"}]
+        def problem(text, used=(), angle="lull"):
+            return eu.draft_problem({"text": text, "sources": list(used), "angle": angle}, facts, sources)
+        self.assertIsNone(problem("Two finished on 45, and gold is $1,250."))
+        self.assertIsNone(problem("They won 31-17 on January 14.", [1]))
+        self.assertIn("31", problem("They won 31-17."))  # the number's source has to be named
+        self.assertIsNotNone(problem("They won.", angle="news"))
+        self.assertIsNotNone(problem("They won.", [2]))
+        self.assertIsNotNone(problem("See https://example.com"))
+        self.assertIsNotNone(problem("They won [1].", [1]))
+        self.assertIsNotNone(problem("The odds moved."))
+        self.assertIsNotNone(problem("x" * (eu.MAX_LENGTH + 1)))
+        self.assertIsNotNone(problem("  "))
+
+    def test_a_long_search_is_resumed(self):
+        got = self.write(reply(text_block("Still looking. "), stop="pause_turn"), NOTES, draft("Out, 31-17.", [1]))
+        self.assertEqual(got["sources"][0]["url"], STORY[0])
+        resumed = self.claude.requests[1]["messages"]
+        self.assertEqual([m["role"] for m in resumed], ["user", "assistant"])
+
+    def test_failed_research_still_gets_a_draft(self):
+        for bad in (RuntimeError("down"), reply(stop="refusal")):
+            got = self.write(bad, draft("A quiet month.", angle="lull"))
+            self.assertEqual((got["text"], got["sources"]), ("A quiet month.", []))
+
+    def test_any_other_failure_means_the_recap(self):
+        for bad in (RuntimeError("down"), reply(stop="refusal"), reply(text_block("{"), stop="end_turn"),
+                    reply(stop="schema_enforcement_failed"), reply()):
+            self.assertIsNone(self.write(NOTES, bad))
+        with mock.patch.object(eu, "TIME_LIMIT", 0):
+            self.assertIsNone(self.write())
         with mock.patch.dict(os.environ, {}, clear=True):
-            self.assertIsNone(eu.write_commentary(self.f, ["Whiff: nobody scored on Stanley Cup"]))
+            self.assertIsNone(eu.write_update(self.data, self.f, self.last, [], self.day))
+
+    def test_picks_and_final_emails_skip_the_search(self):
+        for kind in ("picks", "final"):
+            self.write(draft("The books are closed.", angle="result"), kind=kind)
+            self.assertEqual(len(self.claude.requests), 1)
+
+    def test_in_the_email(self):
+        written = {"angle": "news", "reason": "Three of us had them.", "text": "Team A is out.",
+                   "sources": [{"url": STORY[0], "title": STORY[1]}]}
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(eu, "UPDATES", Path(tmp)), \
+                mock.patch.object(eu, "write_update", return_value=written):
+            rec = eu.compose(self.data, "monthly", self.day, "GL99")
+        self.assertIn(f"Team A is out.\n\nSource: {STORY[0]}\n", rec["text"])
+        self.assertIn('<a href="https://www.example.com/cup?a=1&amp;b=2" style="color:#777">example.com</a>', rec["html"])
+        self.assertNotIn("Three of us", rec["text"] + rec["html"])  # the reason is for the preview only
+        self.assertEqual(eu.angle_note(written), "Why this topic (news): Three of us had them.\n\n")
+
+    def test_december_2026_keeps_its_approved_text(self):
+        with mock.patch.object(eu, "write_update") as api:
+            rec = eu.compose(load("GL27"), "monthly", date(2026, 12, 31), "GL27")
+        api.assert_not_called()
+        self.assertIn("first ever automated Gentlemen's Lunch update", rec["text"])
 
 
 class TestSendGates(unittest.TestCase):

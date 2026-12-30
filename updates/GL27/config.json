@@ -4,6 +4,12 @@
   "tight_margin": 3,
   "skip": [],
   "extra": [],
+  "messages": {
+    "2026-12-31": {
+      "opening": "You're reading the first ever automated Gentlemen's Lunch update, drafted by AI. Going forward, you can expect an automated update like this periodically (roughly once a month) throughout the year.",
+      "research": false
+    }
+  },
   "confirmed": {
     "by": "Robert",
     "on": "2026-12-12",
