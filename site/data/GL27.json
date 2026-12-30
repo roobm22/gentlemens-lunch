@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-29T03:54+00:00",
+  "generated_at": "2026-12-30T02:57+00:00",
   "season": {
     "id": "GL27",
     "year": 2027,
@@ -32,7 +32,9 @@
     "notes": [
       "Event dates are estimates until confirmed; Claude refines them during monthly runs.",
       "Starting prices = values when the form locks (2026-12-08 close).",
-      "Round 3 (Robert, 2026-11-27): NKE and AMD replaced by ANT and NVDA; Anthropic $2T over/under dropped; MLB Opening Day date and Supreme Court vacancy added; every category has explicit settlement text."
+      "Round 3 (Robert, 2026-11-27): NKE and AMD replaced by ANT and NVDA; Anthropic $2T over/under dropped; MLB Opening Day date and Supreme Court vacancy added; every category has explicit settlement text.",
+      "Ruling (Robert, 2026-12-29): if an event is cancelled, or has no official result by 12/23/2027, nobody scores on that question. This includes a Super Bowl with no opening coin toss and no 2027 MLB regular-season game by that date. A rescheduled event that finishes by then settles normally.",
+      "Rulings (Robert, 2026-12-29): an unexpected US market closure on 12/23/2027 uses the last official close before it (Bitcoin still settles that day). Corporate actions, Fed timing, the Mag 7 source and conditional Supreme Court retirements are in each question's settlement text and rule_amendments."
     ],
     "rule_amendments": [
       {
@@ -52,6 +54,76 @@
         "reason": "Commissioner ruling (Robert, 2026-12-12): open rule interpretation 1, the Bitcoin source and instant. MarketWatch's daily close governs; Coinbase at 4:00 pm ET is the fallback.",
         "season_value": "The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening. If MarketWatch's daily close is unavailable or isn't taken at 4:00 pm ET, the Coinbase BTC-USD price at 4:00 pm ET governs (the close of the 3:59 pm one-minute candle) (Robert, 2026-12-12).",
         "d1_value": "The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening."
+      },
+      {
+        "question_id": "aapl",
+        "field": "settles",
+        "approved_by": "Robert",
+        "approved_at": "2026-12-30T02:56:00Z",
+        "reason": "Commissioner ruling (Robert, 2026-12-29) on corporate actions: adjust picks for splits, follow ticker changes, use the last official close after an acquisition or delisting, and the new main exchange's close after a move.",
+        "impact": "All nine picks on this question, and only if one of these events happens before settlement. Nothing has happened as of the ruling, so no points change.",
+        "season_value": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count. If the stock splits or reverse-splits, each pick is adjusted by the same ratio. A ticker change doesn't matter. If the company is acquired or delisted first, its last official close counts; if it moves off Nasdaq, the official close on its new main exchange counts, in US dollars (Robert, 2026-12-29).",
+        "d1_value": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count."
+      },
+      {
+        "question_id": "spcx",
+        "field": "settles",
+        "approved_by": "Robert",
+        "approved_at": "2026-12-30T02:56:00Z",
+        "reason": "Commissioner ruling (Robert, 2026-12-29) on corporate actions: adjust picks for splits, follow ticker changes, use the last official close after an acquisition or delisting, and the new main exchange's close after a move.",
+        "impact": "All nine picks on this question, and only if one of these events happens before settlement. Nothing has happened as of the ruling, so no points change.",
+        "season_value": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count. If the stock splits or reverse-splits, each pick is adjusted by the same ratio. A ticker change doesn't matter. If the company is acquired or delisted first, its last official close counts; if it moves off Nasdaq, the official close on its new main exchange counts, in US dollars (Robert, 2026-12-29).",
+        "d1_value": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count."
+      },
+      {
+        "question_id": "ant",
+        "field": "settles",
+        "approved_by": "Robert",
+        "approved_at": "2026-12-30T02:56:00Z",
+        "reason": "Commissioner ruling (Robert, 2026-12-29) on corporate actions: adjust picks for splits, follow ticker changes, use the last official close after an acquisition or delisting, and the new main exchange's close after a move.",
+        "impact": "All nine picks on this question, and only if one of these events happens before settlement. Nothing has happened as of the ruling, so no points change.",
+        "season_value": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count. If the stock splits or reverse-splits, each pick is adjusted by the same ratio. A ticker change doesn't matter. If the company is acquired or delisted first, its last official close counts; if it moves off Nasdaq, the official close on its new main exchange counts, in US dollars (Robert, 2026-12-29).",
+        "d1_value": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count."
+      },
+      {
+        "question_id": "nvda",
+        "field": "settles",
+        "approved_by": "Robert",
+        "approved_at": "2026-12-30T02:56:00Z",
+        "reason": "Commissioner ruling (Robert, 2026-12-29) on corporate actions: adjust picks for splits, follow ticker changes, use the last official close after an acquisition or delisting, and the new main exchange's close after a move.",
+        "impact": "All nine picks on this question, and only if one of these events happens before settlement. Nothing has happened as of the ruling, so no points change.",
+        "season_value": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count. If the stock splits or reverse-splits, each pick is adjusted by the same ratio. A ticker change doesn't matter. If the company is acquired or delisted first, its last official close counts; if it moves off Nasdaq, the official close on its new main exchange counts, in US dollars (Robert, 2026-12-29).",
+        "d1_value": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count."
+      },
+      {
+        "question_id": "mag7",
+        "field": "settles",
+        "approved_by": "Robert",
+        "approved_at": "2026-12-30T02:56:00Z",
+        "reason": "Commissioner ruling (Robert, 2026-12-29) on the market-cap source: companiesmarketcap.com governs, with Yahoo Finance as the backup.",
+        "impact": "All nine rankings on this question, and only if the two sources disagree at settlement. No points change today.",
+        "season_value": "Market cap at the 4:00 pm ET close on 12/23/2027, per companiesmarketcap.com (cross-checked with Yahoo Finance). Alphabet counts all share classes. If the two disagree, companiesmarketcap.com decides; Yahoo Finance is used only if it's unavailable. A reading taken after the close is fine if it reflects 12/23/2027 closing prices (Robert, 2026-12-29).",
+        "d1_value": "Market cap at the 4:00 pm ET close on 12/23/2027, per companiesmarketcap.com (cross-checked with Yahoo Finance). Alphabet counts all share classes."
+      },
+      {
+        "question_id": "fed_rate",
+        "field": "settles",
+        "approved_by": "Robert",
+        "approved_at": "2026-12-30T02:56:00Z",
+        "reason": "Commissioner ruling (Robert, 2026-12-29) on Fed timing: a change announced by 4:00 pm ET on 12/23/2027 counts even if it takes effect later.",
+        "impact": "All nine picks on this question, and only if a change is announced by the cutoff but takes effect after it. No points change today.",
+        "season_value": "Upper bound of the Fed's federal funds target range in effect at 4:00 pm ET on 12/23/2027, per the latest FOMC statement at federalreserve.gov. A December 2027 decision counts if it's announced by then. That includes a change announced by 4:00 pm ET on 12/23/2027 that takes effect later: the announced rate counts (Robert, 2026-12-29).",
+        "d1_value": "Upper bound of the Fed's federal funds target range in effect at 4:00 pm ET on 12/23/2027, per the latest FOMC statement at federalreserve.gov. A December 2027 decision counts if it's announced by then."
+      },
+      {
+        "question_id": "scotus",
+        "field": "settles",
+        "approved_by": "Robert",
+        "approved_at": "2026-12-30T02:56:00Z",
+        "reason": "Commissioner ruling (Robert, 2026-12-29) on conditional retirements: only an unconditional announcement, a death or an actual departure counts.",
+        "impact": "All nine picks on this question. A conditional announcement alone would leave the answer at No. No vacancy or announcement is known as of the ruling, so no points change.",
+        "season_value": "Yes if any Supreme Court justice dies, leaves the Court, or publicly announces a retirement or resignation after picks close (midnight Eastern at the end of Dec 8, 2026) and by 12/23/2027. An announcement counts even if it takes effect later. A conditional retirement, such as one that depends on a successor being confirmed, doesn't count until the justice actually leaves the Court (Robert, 2026-12-29).",
+        "d1_value": "Yes if any Supreme Court justice dies, leaves the Court, or publicly announces a retirement or resignation after picks close (midnight Eastern at the end of Dec 8, 2026) and by 12/23/2027. An announcement counts even if it takes effect later."
       }
     ],
     "pick_corrections": [
@@ -75,9 +147,9 @@
       }
     ],
     "settlement": {
-      "Sports": "Official result from the league or event organizer, confirmed with a second source. Runner-up = the losing finalist (golf: 2nd place).",
-      "Markets": "All values are taken on Thu 12/23/2027, a normal full trading day (markets are closed Fri 12/24). Close means the official 4:00 pm ET close unless the category says otherwise.",
-      "Props": "Official sources as listed for each category, confirmed with a second source."
+      "Sports": "Official result from the league or event organizer, confirmed with a second source. Runner-up = the losing finalist (golf: 2nd place). If an event is cancelled, or has no official result by 12/23/2027, nobody scores on that question; one that's rescheduled and finishes by then counts normally (Robert, 2026-12-29). That includes a Super Bowl with no opening coin toss.",
+      "Markets": "All values are taken on Thu 12/23/2027, a normal full trading day (markets are closed Fri 12/24). Close means the official 4:00 pm ET close unless the category says otherwise. If US markets are unexpectedly closed that day, the last official close before it counts; Bitcoin still settles on 12/23/2027 (Robert, 2026-12-29).",
+      "Props": "Official sources as listed for each category, confirmed with a second source. If no 2027 MLB regular-season game is played by 12/23/2027, nobody scores on Opening Day (Robert, 2026-12-29)."
     }
   },
   "players": [
@@ -860,7 +932,7 @@
       "sheet_settles": "Official close at 4:00 pm ET.",
       "status": "live",
       "result": {
-        "value": 7418.97
+        "value": 7393.4
       },
       "points_awarded": {
         "robert": 3,
@@ -875,31 +947,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 582.0299999999997
+          "distance": 607.6000000000004
         },
         "carlos": {
-          "distance": 756.0299999999997
+          "distance": 781.6000000000004
         },
         "jack": {
-          "distance": 1096.0299999999997
+          "distance": 1121.6000000000004
         },
         "bob": {
-          "distance": 582.0299999999997
+          "distance": 607.6000000000004
         },
         "pablo": {
-          "distance": 1132.0299999999997
+          "distance": 1157.6000000000004
         },
         "max": {
-          "distance": 381.02999999999975
+          "distance": 406.60000000000036
         },
         "tony": {
-          "distance": 1031.0299999999997
+          "distance": 1056.6000000000004
         },
         "jose": {
-          "distance": 718.9700000000003
+          "distance": 693.3999999999996
         },
         "mike": {
-          "distance": 1001.0299999999997
+          "distance": 1026.6000000000004
         }
       },
       "picks": {
@@ -917,17 +989,17 @@
       "market": {
         "symbol": "^GSPC",
         "start": 7257.0801,
-        "latest": 7418.97,
+        "latest": 7393.4,
         "observation": {
           "available": true,
-          "observed_at": "2026-12-28T21:36:52+00:00",
-          "retrieved_at": "2026-12-29T03:54+00:00",
+          "observed_at": "2026-12-29T21:36:57+00:00",
+          "retrieved_at": "2026-12-30T01:45+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-29T16:30:00+00:00",
-          "closed_from": "2026-12-28T21:36:52+00:00",
-          "closed_until": "2026-12-29T14:30:00+00:00"
+          "stale_after": "2026-12-30T16:30:00+00:00",
+          "closed_from": "2026-12-29T21:36:57+00:00",
+          "closed_until": "2026-12-30T14:30:00+00:00"
         }
       }
     },
@@ -952,7 +1024,7 @@
       "sheet_settles": "MarketWatch GC00 daily close = COMEX futures settlement, about 1:30 pm ET.",
       "status": "live",
       "result": {
-        "value": 3623.8
+        "value": 3565.7
       },
       "points_awarded": {
         "robert": 3,
@@ -967,31 +1039,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 145.19999999999982
+          "distance": 203.30000000000018
         },
         "carlos": {
-          "distance": 826.1999999999998
+          "distance": 884.3000000000002
         },
         "jack": {
-          "distance": 691.1999999999998
+          "distance": 749.3000000000002
         },
         "bob": {
-          "distance": 976.1999999999998
+          "distance": 1034.3000000000002
         },
         "pablo": {
-          "distance": 1027.1999999999998
+          "distance": 1085.3000000000002
         },
         "max": {
-          "distance": 576.1999999999998
+          "distance": 634.3000000000002
         },
         "tony": {
-          "distance": 476.1999999999998
+          "distance": 534.3000000000002
         },
         "jose": {
-          "distance": 1176.1999999999998
+          "distance": 1234.3000000000002
         },
         "mike": {
-          "distance": 27.199999999999818
+          "distance": 85.30000000000018
         }
       },
       "picks": {
@@ -1009,15 +1081,15 @@
       "market": {
         "symbol": "GC=F",
         "start": 3797.1001,
-        "latest": 3623.8,
+        "latest": 3565.7,
         "observation": {
           "available": true,
-          "observed_at": "2026-12-29T03:44:50+00:00",
-          "retrieved_at": "2026-12-29T03:54+00:00",
+          "observed_at": "2026-12-30T01:54:00+00:00",
+          "retrieved_at": "2026-12-30T02:04+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-29T05:44:50+00:00",
+          "stale_after": "2026-12-30T03:54:00+00:00",
           "closed_from": null,
           "closed_until": null
         }
@@ -1044,7 +1116,7 @@
       "sheet_settles": "MarketWatch CL00 daily close = NYMEX WTI futures settlement, about 2:30 pm ET.",
       "status": "live",
       "result": {
-        "value": 80.78
+        "value": 78.46
       },
       "points_awarded": {
         "robert": 0,
@@ -1059,31 +1131,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 6.780000000000001
+          "distance": 4.459999999999994
         },
         "carlos": {
-          "distance": 8.530000000000001
+          "distance": 6.209999999999994
         },
         "jack": {
-          "distance": 11.280000000000001
+          "distance": 8.959999999999994
         },
         "bob": {
-          "distance": 1.7800000000000011
+          "distance": 0.5400000000000063
         },
         "pablo": {
-          "distance": 6.280000000000001
+          "distance": 3.9599999999999937
         },
         "max": {
-          "distance": 7.780000000000001
+          "distance": 5.459999999999994
         },
         "tony": {
-          "distance": 10.780000000000001
+          "distance": 8.459999999999994
         },
         "jose": {
-          "distance": 25.78
+          "distance": 23.459999999999994
         },
         "mike": {
-          "distance": 4.280000000000001
+          "distance": 1.9599999999999937
         }
       },
       "picks": {
@@ -1101,15 +1173,15 @@
       "market": {
         "symbol": "CL=F",
         "start": 82.29,
-        "latest": 80.78,
+        "latest": 78.46,
         "observation": {
           "available": true,
-          "observed_at": "2026-12-29T03:44:43+00:00",
-          "retrieved_at": "2026-12-29T03:54+00:00",
+          "observed_at": "2026-12-30T01:54:00+00:00",
+          "retrieved_at": "2026-12-30T02:04+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-29T05:44:43+00:00",
+          "stale_after": "2026-12-30T03:54:00+00:00",
           "closed_from": null,
           "closed_until": null
         }
@@ -1136,7 +1208,7 @@
       "sheet_settles": "MarketWatch BTCUSD at 4:00 pm ET (its daily close). Not midnight.",
       "status": "live",
       "result": {
-        "value": 49096.18
+        "value": 48147.53
       },
       "points_awarded": {
         "robert": 0,
@@ -1151,31 +1223,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 17096.18
+          "distance": 16147.529999999999
         },
         "carlos": {
-          "distance": 10403.82
+          "distance": 11352.470000000001
         },
         "jack": {
-          "distance": 17404.82
+          "distance": 18353.47
         },
         "bob": {
-          "distance": 10903.82
+          "distance": 11852.470000000001
         },
         "pablo": {
-          "distance": 20096.18
+          "distance": 19147.53
         },
         "max": {
-          "distance": 7903.82
+          "distance": 8852.470000000001
         },
         "tony": {
-          "distance": 86903.82
+          "distance": 87852.47
         },
         "jose": {
-          "distance": 19096.18
+          "distance": 18147.53
         },
         "mike": {
-          "distance": 20323.82
+          "distance": 21272.47
         }
       },
       "picks": {
@@ -1193,15 +1265,15 @@
       "market": {
         "symbol": "BTC-USD",
         "start": 47437.59,
-        "latest": 49096.18,
+        "latest": 48147.53,
         "observation": {
           "available": true,
-          "observed_at": "2026-12-29T03:54:47+00:00",
-          "retrieved_at": "2026-12-29T03:54+00:00",
+          "observed_at": "2026-12-30T02:03:57+00:00",
+          "retrieved_at": "2026-12-30T02:04+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-29T05:54:47+00:00",
+          "stale_after": "2026-12-30T04:03:57+00:00",
           "closed_from": null,
           "closed_until": null
         }
@@ -1224,11 +1296,11 @@
         "kind": "price",
         "symbol": "AAPL"
       },
-      "settles": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count.",
+      "settles": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count. If the stock splits or reverse-splits, each pick is adjusted by the same ratio. A ticker change doesn't matter. If the company is acquired or delisted first, its last official close counts; if it moves off Nasdaq, the official close on its new main exchange counts, in US dollars (Robert, 2026-12-29).",
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
-        "value": 343.76
+        "value": 343.4
       },
       "points_awarded": {
         "robert": 0,
@@ -1243,31 +1315,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 35.75999999999999
+          "distance": 35.39999999999998
         },
         "carlos": {
-          "distance": 15.240000000000009
+          "distance": 15.600000000000023
         },
         "jack": {
-          "distance": 1.7699999999999818
+          "distance": 1.4099999999999682
         },
         "bob": {
-          "distance": 59.24000000000001
+          "distance": 59.60000000000002
         },
         "pablo": {
-          "distance": 36.24000000000001
+          "distance": 36.60000000000002
         },
         "max": {
-          "distance": 36.24000000000001
+          "distance": 36.60000000000002
         },
         "tony": {
-          "distance": 46.24000000000001
+          "distance": 46.60000000000002
         },
         "jose": {
-          "distance": 6.240000000000009
+          "distance": 6.600000000000023
         },
         "mike": {
-          "distance": 57.639999999999986
+          "distance": 58.0
         }
       },
       "picks": {
@@ -1285,17 +1357,17 @@
       "market": {
         "symbol": "AAPL",
         "start": 354.05,
-        "latest": 343.76,
+        "latest": 343.4,
         "observation": {
           "available": true,
-          "observed_at": "2026-12-28T21:00:01+00:00",
-          "retrieved_at": "2026-12-29T03:54+00:00",
+          "observed_at": "2026-12-29T21:00:01+00:00",
+          "retrieved_at": "2026-12-30T01:45+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-29T16:30:00+00:00",
-          "closed_from": "2026-12-28T21:00:01+00:00",
-          "closed_until": "2026-12-29T14:30:00+00:00"
+          "stale_after": "2026-12-30T16:30:00+00:00",
+          "closed_from": "2026-12-29T21:00:01+00:00",
+          "closed_until": "2026-12-30T14:30:00+00:00"
         }
       }
     },
@@ -1316,11 +1388,11 @@
         "kind": "price",
         "symbol": "SPCX"
       },
-      "settles": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count.",
+      "settles": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count. If the stock splits or reverse-splits, each pick is adjusted by the same ratio. A ticker change doesn't matter. If the company is acquired or delisted first, its last official close counts; if it moves off Nasdaq, the official close on its new main exchange counts, in US dollars (Robert, 2026-12-29).",
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
-        "value": 154.47
+        "value": 154.5
       },
       "points_awarded": {
         "robert": 0,
@@ -1335,31 +1407,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 14.530000000000001
+          "distance": 14.5
         },
         "carlos": {
-          "distance": 20.53
+          "distance": 20.5
         },
         "jack": {
-          "distance": 4.02000000000001
+          "distance": 3.990000000000009
         },
         "bob": {
-          "distance": 5.530000000000001
+          "distance": 5.5
         },
         "pablo": {
-          "distance": 5.530000000000001
+          "distance": 5.5
         },
         "max": {
-          "distance": 8.530000000000001
+          "distance": 8.5
         },
         "tony": {
-          "distance": 4.469999999999999
+          "distance": 4.5
         },
         "jose": {
-          "distance": 45.53
+          "distance": 45.5
         },
         "mike": {
-          "distance": 40.150000000000006
+          "distance": 40.18000000000001
         }
       },
       "picks": {
@@ -1377,17 +1449,17 @@
       "market": {
         "symbol": "SPCX",
         "start": 135.13,
-        "latest": 154.47,
+        "latest": 154.5,
         "observation": {
           "available": true,
-          "observed_at": "2026-12-28T21:00:00+00:00",
-          "retrieved_at": "2026-12-29T03:54+00:00",
+          "observed_at": "2026-12-29T21:00:00+00:00",
+          "retrieved_at": "2026-12-30T01:45+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-29T16:30:00+00:00",
-          "closed_from": "2026-12-28T21:00:00+00:00",
-          "closed_until": "2026-12-29T14:30:00+00:00"
+          "stale_after": "2026-12-30T16:30:00+00:00",
+          "closed_from": "2026-12-29T21:00:00+00:00",
+          "closed_until": "2026-12-30T14:30:00+00:00"
         }
       }
     },
@@ -1408,11 +1480,11 @@
         "kind": "price",
         "symbol": "ANT"
       },
-      "settles": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count.",
+      "settles": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count. If the stock splits or reverse-splits, each pick is adjusted by the same ratio. A ticker change doesn't matter. If the company is acquired or delisted first, its last official close counts; if it moves off Nasdaq, the official close on its new main exchange counts, in US dollars (Robert, 2026-12-29).",
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
-        "value": 154.16
+        "value": 150.34
       },
       "points_awarded": {
         "robert": 3,
@@ -1427,31 +1499,31 @@
       },
       "detail": {
         "robert": {
-          "distance": 5.159999999999997
+          "distance": 1.3400000000000034
         },
         "carlos": {
-          "distance": 16.159999999999997
+          "distance": 12.340000000000003
         },
         "jack": {
-          "distance": 44.64999999999999
+          "distance": 40.83
         },
         "bob": {
-          "distance": 24.159999999999997
+          "distance": 20.340000000000003
         },
         "pablo": {
-          "distance": 4.159999999999997
+          "distance": 0.3400000000000034
         },
         "max": {
-          "distance": 4.159999999999997
+          "distance": 0.3400000000000034
         },
         "tony": {
-          "distance": 49.16
+          "distance": 45.34
         },
         "jose": {
-          "distance": 45.84
+          "distance": 49.66
         },
         "mike": {
-          "distance": 56.84
+          "distance": 60.66
         }
       },
       "picks": {
@@ -1469,17 +1541,17 @@
       "market": {
         "symbol": "ANT",
         "start": 116.8,
-        "latest": 154.16,
+        "latest": 150.34,
         "observation": {
           "available": true,
-          "observed_at": "2026-12-28T21:00:01+00:00",
-          "retrieved_at": "2026-12-29T03:54+00:00",
+          "observed_at": "2026-12-29T21:00:01+00:00",
+          "retrieved_at": "2026-12-30T01:45+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-29T16:30:00+00:00",
-          "closed_from": "2026-12-28T21:00:01+00:00",
-          "closed_until": "2026-12-29T14:30:00+00:00"
+          "stale_after": "2026-12-30T16:30:00+00:00",
+          "closed_from": "2026-12-29T21:00:01+00:00",
+          "closed_until": "2026-12-30T14:30:00+00:00"
         }
       }
     },
@@ -1500,11 +1572,11 @@
         "kind": "price",
         "symbol": "NVDA"
       },
-      "settles": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count.",
+      "settles": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count. If the stock splits or reverse-splits, each pick is adjusted by the same ratio. A ticker change doesn't matter. If the company is acquired or delisted first, its last official close counts; if it moves off Nasdaq, the official close on its new main exchange counts, in US dollars (Robert, 2026-12-29).",
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
-        "value": 141.85
+        "value": 140.11
       },
       "points_awarded": {
         "robert": 0,
@@ -1512,38 +1584,38 @@
         "jack": 0,
         "bob": 3,
         "pablo": 0,
-        "max": 1,
+        "max": 0,
         "tony": 0,
         "jose": 5,
-        "mike": 0
+        "mike": 1
       },
       "detail": {
         "robert": {
-          "distance": 59.150000000000006
+          "distance": 60.889999999999986
         },
         "carlos": {
-          "distance": 53.150000000000006
+          "distance": 54.889999999999986
         },
         "jack": {
-          "distance": 90.64000000000001
+          "distance": 92.38
         },
         "bob": {
-          "distance": 28.150000000000006
+          "distance": 29.889999999999986
         },
         "pablo": {
-          "distance": 67.15
+          "distance": 68.88999999999999
         },
         "max": {
-          "distance": 48.150000000000006
+          "distance": 49.889999999999986
         },
         "tony": {
-          "distance": 98.15
+          "distance": 99.88999999999999
         },
         "jose": {
-          "distance": 18.150000000000006
+          "distance": 19.889999999999986
         },
         "mike": {
-          "distance": 49.58999999999999
+          "distance": 47.85000000000001
         }
       },
       "picks": {
@@ -1561,17 +1633,17 @@
       "market": {
         "symbol": "NVDA",
         "start": 129.86,
-        "latest": 141.85,
+        "latest": 140.11,
         "observation": {
           "available": true,
-          "observed_at": "2026-12-28T21:00:00+00:00",
-          "retrieved_at": "2026-12-29T03:54+00:00",
+          "observed_at": "2026-12-29T21:00:00+00:00",
+          "retrieved_at": "2026-12-30T01:45+00:00",
           "source": "Yahoo Finance",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-29T16:30:00+00:00",
-          "closed_from": "2026-12-28T21:00:00+00:00",
-          "closed_until": "2026-12-29T14:30:00+00:00"
+          "stale_after": "2026-12-30T16:30:00+00:00",
+          "closed_from": "2026-12-29T21:00:00+00:00",
+          "closed_until": "2026-12-30T14:30:00+00:00"
         }
       }
     },
@@ -1599,7 +1671,7 @@
       "live": {
         "kind": "rank_by_market_cap"
       },
-      "settles": "Market cap at the 4:00 pm ET close on 12/23/2027, per companiesmarketcap.com (cross-checked with Yahoo Finance). Alphabet counts all share classes.",
+      "settles": "Market cap at the 4:00 pm ET close on 12/23/2027, per companiesmarketcap.com (cross-checked with Yahoo Finance). Alphabet counts all share classes. If the two disagree, companiesmarketcap.com decides; Yahoo Finance is used only if it's unavailable. A reading taken after the close is fine if it reflects 12/23/2027 closing prices (Robert, 2026-12-29).",
       "sheet_settles": "Market cap at the 4:00 pm ET close (companiesmarketcap.com). Alphabet: all classes.",
       "status": "live",
       "result": {
@@ -1669,94 +1741,94 @@
         "quotes": [
           {
             "symbol": "AAPL",
-            "value": 4995583026235,
+            "value": 4990351298800,
             "available": true,
-            "observed_at": "2026-12-28T21:00:01+00:00",
-            "retrieved_at": "2026-12-29T03:54+00:00",
+            "observed_at": "2026-12-29T21:00:01+00:00",
+            "retrieved_at": "2026-12-30T01:45+00:00",
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": "2026-12-29T16:30:00+00:00",
-            "closed_from": "2026-12-28T21:00:01+00:00",
-            "closed_until": "2026-12-29T14:30:00+00:00"
+            "stale_after": "2026-12-30T16:30:00+00:00",
+            "closed_from": "2026-12-29T21:00:01+00:00",
+            "closed_until": "2026-12-30T14:30:00+00:00"
           },
           {
             "symbol": "AMZN",
-            "value": 2963232513773,
+            "value": 2962691764460,
             "available": true,
-            "observed_at": "2026-12-28T21:00:00+00:00",
-            "retrieved_at": "2026-12-29T03:54+00:00",
+            "observed_at": "2026-12-29T21:00:01+00:00",
+            "retrieved_at": "2026-12-30T01:45+00:00",
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": "2026-12-29T16:30:00+00:00",
-            "closed_from": "2026-12-28T21:00:00+00:00",
-            "closed_until": "2026-12-29T14:30:00+00:00"
+            "stale_after": "2026-12-30T16:30:00+00:00",
+            "closed_from": "2026-12-29T21:00:01+00:00",
+            "closed_until": "2026-12-30T14:30:00+00:00"
           },
           {
             "symbol": "GOOG",
-            "value": 3513133560058,
+            "value": 3463834500000,
             "available": true,
-            "observed_at": "2026-12-28T21:00:01+00:00",
-            "retrieved_at": "2026-12-29T03:54+00:00",
+            "observed_at": "2026-12-29T21:00:00+00:00",
+            "retrieved_at": "2026-12-30T01:45+00:00",
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": "2026-12-29T16:30:00+00:00",
-            "closed_from": "2026-12-28T21:00:01+00:00",
-            "closed_until": "2026-12-29T14:30:00+00:00"
+            "stale_after": "2026-12-30T16:30:00+00:00",
+            "closed_from": "2026-12-29T21:00:00+00:00",
+            "closed_until": "2026-12-30T14:30:00+00:00"
           },
           {
             "symbol": "META",
-            "value": 1863781022529,
+            "value": 1845785121553,
             "available": true,
-            "observed_at": "2026-12-28T21:00:01+00:00",
-            "retrieved_at": "2026-12-29T03:54+00:00",
+            "observed_at": "2026-12-29T21:00:01+00:00",
+            "retrieved_at": "2026-12-30T01:45+00:00",
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": "2026-12-29T16:30:00+00:00",
-            "closed_from": "2026-12-28T21:00:01+00:00",
-            "closed_until": "2026-12-29T14:30:00+00:00"
+            "stale_after": "2026-12-30T16:30:00+00:00",
+            "closed_from": "2026-12-29T21:00:01+00:00",
+            "closed_until": "2026-12-30T14:30:00+00:00"
           },
           {
             "symbol": "MSFT",
-            "value": 3443749281185,
+            "value": 3429713691895,
             "available": true,
-            "observed_at": "2026-12-28T21:00:01+00:00",
-            "retrieved_at": "2026-12-29T03:54+00:00",
+            "observed_at": "2026-12-29T21:00:01+00:00",
+            "retrieved_at": "2026-12-30T01:45+00:00",
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": "2026-12-29T16:30:00+00:00",
-            "closed_from": "2026-12-28T21:00:01+00:00",
-            "closed_until": "2026-12-29T14:30:00+00:00"
+            "stale_after": "2026-12-30T16:30:00+00:00",
+            "closed_from": "2026-12-29T21:00:01+00:00",
+            "closed_until": "2026-12-30T14:30:00+00:00"
           },
           {
             "symbol": "NVDA",
-            "value": 3404400146484,
+            "value": 3362640000000,
             "available": true,
-            "observed_at": "2026-12-28T21:00:00+00:00",
-            "retrieved_at": "2026-12-29T03:54+00:00",
+            "observed_at": "2026-12-29T21:00:00+00:00",
+            "retrieved_at": "2026-12-30T01:45+00:00",
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": "2026-12-29T16:30:00+00:00",
-            "closed_from": "2026-12-28T21:00:00+00:00",
-            "closed_until": "2026-12-29T14:30:00+00:00"
+            "stale_after": "2026-12-30T16:30:00+00:00",
+            "closed_from": "2026-12-29T21:00:00+00:00",
+            "closed_until": "2026-12-30T14:30:00+00:00"
           },
           {
             "symbol": "TSLA",
-            "value": 1525092545228,
+            "value": 1518807713171,
             "available": true,
-            "observed_at": "2026-12-28T21:00:00+00:00",
-            "retrieved_at": "2026-12-29T03:54+00:00",
+            "observed_at": "2026-12-29T21:00:00+00:00",
+            "retrieved_at": "2026-12-30T01:45+00:00",
             "source": "Yahoo Finance",
             "backup": false,
             "retained": false,
-            "stale_after": "2026-12-29T16:30:00+00:00",
-            "closed_from": "2026-12-28T21:00:00+00:00",
-            "closed_until": "2026-12-29T14:30:00+00:00"
+            "stale_after": "2026-12-30T16:30:00+00:00",
+            "closed_from": "2026-12-29T21:00:00+00:00",
+            "closed_until": "2026-12-30T14:30:00+00:00"
           }
         ]
       }
@@ -1776,7 +1848,7 @@
       "unit": "rate",
       "reference": 4.25,
       "reference_text": "4.25% (range 4.00-4.25%)",
-      "settles": "Upper bound of the Fed's federal funds target range in effect at 4:00 pm ET on 12/23/2027, per the latest FOMC statement at federalreserve.gov. A December 2027 decision counts if it's announced by then.",
+      "settles": "Upper bound of the Fed's federal funds target range in effect at 4:00 pm ET on 12/23/2027, per the latest FOMC statement at federalreserve.gov. A December 2027 decision counts if it's announced by then. That includes a change announced by 4:00 pm ET on 12/23/2027 that takes effect later: the announced rate counts (Robert, 2026-12-29).",
       "sheet_settles": "Upper bound of the target range in effect at 4:00 pm ET, per federalreserve.gov.",
       "status": "pending",
       "result": {
@@ -1810,11 +1882,11 @@
         "reference_check": {
           "available": true,
           "observed_at": null,
-          "retrieved_at": "2026-12-29T03:54+00:00",
+          "retrieved_at": "2026-12-30T01:45+00:00",
           "source": "federalreserve.gov",
           "backup": false,
           "retained": false,
-          "stale_after": "2026-12-31T03:54:00+00:00",
+          "stale_after": "2027-01-01T01:45:00+00:00",
           "closed_from": null,
           "closed_until": null,
           "value": 4.25,
@@ -1890,7 +1962,7 @@
       ],
       "interim_answer": "No",
       "reference_text": "No vacancy now; Thomas is 78, Alito 76",
-      "settles": "Yes if any Supreme Court justice dies, leaves the Court, or publicly announces a retirement or resignation after picks close (midnight Eastern at the end of Dec 8, 2026) and by 12/23/2027. An announcement counts even if it takes effect later.",
+      "settles": "Yes if any Supreme Court justice dies, leaves the Court, or publicly announces a retirement or resignation after picks close (midnight Eastern at the end of Dec 8, 2026) and by 12/23/2027. An announcement counts even if it takes effect later. A conditional retirement, such as one that depends on a successor being confirmed, doesn't count until the justice actually leaves the Court (Robert, 2026-12-29).",
       "sheet_settles": "Yes = a justice dies, leaves, or announces a retirement or resignation after picks close and by 12/23/2027.",
       "status": "pending",
       "result": {
@@ -1980,12 +2052,12 @@
   ],
   "standings_projected": [
     {
-      "player": "max",
-      "points": 19,
+      "player": "bob",
+      "points": 18,
       "rank": 1
     },
     {
-      "player": "bob",
+      "player": "max",
       "points": 18,
       "rank": 2
     },
@@ -2005,14 +2077,14 @@
       "rank": 5
     },
     {
-      "player": "robert",
-      "points": 9,
-      "rank": 6
+      "player": "mike",
+      "points": 10,
+      "rank": 5
     },
     {
-      "player": "mike",
+      "player": "robert",
       "points": 9,
-      "rank": 6
+      "rank": 7
     },
     {
       "player": "carlos",
@@ -2037,35 +2109,43 @@
     "mike"
   ],
   "tiebreak": null,
-  "tiebreak_projected": null,
-  "prices_as_of": "2026-12-29T03:54+00:00",
+  "tiebreak_projected": {
+    "rule": "defending_champion",
+    "holder": "bob",
+    "tied": [
+      "bob",
+      "max"
+    ],
+    "points": 18
+  },
+  "prices_as_of": "2026-12-30T01:45+00:00",
   "prices_start_date": "2026-12-08",
   "market_caps": {
-    "AAPL": 4995583026235,
-    "AMZN": 2963232513773,
-    "GOOG": 3513133560058,
-    "META": 1863781022529,
-    "MSFT": 3443749281185,
-    "NVDA": 3404400146484,
-    "TSLA": 1525092545228
+    "AAPL": 4990351298800,
+    "AMZN": 2962691764460,
+    "GOOG": 3463834500000,
+    "META": 1845785121553,
+    "MSFT": 3429713691895,
+    "NVDA": 3362640000000,
+    "TSLA": 1518807713171
   },
   "today": {
     "ryder_cup": "Europe won in 2025",
-    "sp500": "7,419",
-    "gold": "$3,624",
-    "oil": "$80.78",
-    "bitcoin": "$49,096",
-    "aapl": "$343.76",
-    "spcx": "$154.47",
-    "ant": "$154.16",
-    "nvda": "$141.85",
+    "sp500": "7,393",
+    "gold": "$3,566",
+    "oil": "$78.46",
+    "bitcoin": "$48,148",
+    "aapl": "$343.40",
+    "spcx": "$154.50",
+    "ant": "$150.34",
+    "nvda": "$140.11",
     "mag7": "AAPL > GOOG > MSFT > NVDA > AMZN > META > TSLA",
     "fed_rate": "4.25% (range 4.00-4.25%)",
     "mlb_opening": "Scheduled Wed 3/24/2027 (labor deal expires 12/1/2026)",
     "scotus": "No vacancy now; Thomas is 78, Alito 76"
   },
   "prices_refresh": {
-    "attempted_at": "2026-12-29T03:54+00:00",
+    "attempted_at": "2026-12-30T02:04+00:00",
     "status": "complete",
     "updated": 15,
     "expected": 15,
@@ -2075,15 +2155,7 @@
     "schedule": "hourly"
   },
   "projection_fallback": {
-    "tiebreak": {
-      "rule": "defending_champion",
-      "holder": "bob",
-      "tied": [
-        "bob",
-        "max"
-      ],
-      "points": 27
-    },
+    "tiebreak": null,
     "covered_questions": [
       "sb_coin_flip",
       "sp500",
@@ -2241,9 +2313,9 @@
       {
         "player": "max",
         "actual": 0,
-        "expected_remaining": 26.5,
-        "projected_total": 26.5,
-        "projected_rounded": 27,
+        "expected_remaining": 25.5,
+        "projected_total": 25.5,
+        "projected_rounded": 26,
         "rank": 2,
         "questions": [
           {
@@ -2347,7 +2419,7 @@
           {
             "id": "nvda",
             "state": "full",
-            "expected": 1.0,
+            "expected": 0.0,
             "source": "todays_value"
           },
           {
@@ -3207,9 +3279,9 @@
       {
         "player": "mike",
         "actual": 0,
-        "expected_remaining": 9.5,
-        "projected_total": 9.5,
-        "projected_rounded": 10,
+        "expected_remaining": 10.5,
+        "projected_total": 10.5,
+        "projected_rounded": 11,
         "rank": 9,
         "questions": [
           {
@@ -3313,7 +3385,7 @@
           {
             "id": "nvda",
             "state": "full",
-            "expected": 0.0,
+            "expected": 1.0,
             "source": "todays_value"
           },
           {

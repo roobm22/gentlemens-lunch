@@ -475,7 +475,7 @@
       "refresh_target": "hourly",
       "freshness": {"max_age": 2, "basis": "hours"},
       "settlement": {"official_providers": ["marketwatch"], "instant": "MarketWatch BTCUSD at 4:00 pm ET (its daily close), not midnight", "interim_only": true},
-      "unresolved": ["season.json names MarketWatch, but the authoritative 4:00 pm ET source awaits Robert's confirmation (open rule interpretation 1)."]
+      "unresolved": []
     },
     "aapl_price": {
       "provider_name": "Apple",
@@ -491,7 +491,7 @@
       "refresh_target": "hourly_during_sessions",
       "freshness": {"max_age": 2, "basis": "trading_hours"},
       "settlement": {"official_providers": ["nasdaq", "yahoo_finance_web"], "instant": "Official Nasdaq close, 4:00 pm ET; after-hours does not count", "interim_only": true},
-      "unresolved": ["Splits, ticker changes and delisting (open rule interpretation 4). No automatic adjustment; flag for Robert."]
+      "unresolved": ["Splits, listing changes and acquisitions follow Robert's ruling (2026-12-29), applied by hand: no automatic adjustment. Spin-offs aren't covered."]
     },
     "spcx_price": {
       "provider_name": "Space Exploration",
@@ -508,7 +508,7 @@
       "freshness": {"max_age": 2, "basis": "trading_hours"},
       "settlement": {"official_providers": ["nasdaq", "yahoo_finance_web"], "instant": "Official Nasdaq close, 4:00 pm ET; after-hours does not count", "interim_only": true},
       "unresolved": [
-        "Corporate actions and listing changes (open rule interpretation 4). No automatic adjustment; flag for Robert.",
+        "Splits, listing changes and acquisitions follow Robert's ruling (2026-12-29), applied by hand: no automatic adjustment. Spin-offs aren't covered.",
         "That the provider symbol SPCX refers to SpaceX's listed shares is unverified."
       ]
     },
@@ -527,7 +527,7 @@
       "freshness": {"max_age": 2, "basis": "trading_hours"},
       "settlement": {"official_providers": ["nasdaq", "yahoo_finance_web"], "instant": "Official Nasdaq close, 4:00 pm ET; after-hours does not count", "interim_only": true},
       "unresolved": [
-        "Corporate actions and listing changes (open rule interpretation 4). No automatic adjustment; flag for Robert.",
+        "Splits, listing changes and acquisitions follow Robert's ruling (2026-12-29), applied by hand: no automatic adjustment. Spin-offs aren't covered.",
         "That the provider symbol ANT refers to Anthropic's listed shares is unverified."
       ]
     },
@@ -545,7 +545,7 @@
       "refresh_target": "hourly_during_sessions",
       "freshness": {"max_age": 2, "basis": "trading_hours"},
       "settlement": {"official_providers": ["nasdaq", "yahoo_finance_web"], "instant": "Official Nasdaq close, 4:00 pm ET; after-hours does not count", "interim_only": true},
-      "unresolved": ["Splits, ticker changes and delisting (open rule interpretation 4). No automatic adjustment; flag for Robert."]
+      "unresolved": ["Splits, listing changes and acquisitions follow Robert's ruling (2026-12-29), applied by hand: no automatic adjustment. Spin-offs aren't covered."]
     },
     "aapl_market_cap": {
       "symbol": "AAPL",
@@ -560,7 +560,7 @@
       "refresh_target": "hourly_during_sessions",
       "freshness": {"max_age": 2, "basis": "trading_hours"},
       "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
-      "unresolved": ["Disagreement between sources (open rule interpretation 7)."]
+      "unresolved": []
     },
     "amzn_market_cap": {
       "symbol": "AMZN",
@@ -575,7 +575,7 @@
       "refresh_target": "hourly_during_sessions",
       "freshness": {"max_age": 2, "basis": "trading_hours"},
       "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
-      "unresolved": ["Disagreement between sources (open rule interpretation 7)."]
+      "unresolved": []
     },
     "goog_market_cap": {
       "symbol": "GOOG",
@@ -591,7 +591,6 @@
       "freshness": {"max_age": 2, "basis": "trading_hours"},
       "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close; Alphabet counts all share classes", "interim_only": true},
       "unresolved": [
-        "Disagreement between sources (open rule interpretation 7).",
         "Whether the interim feed's GOOG figure includes all share classes is unverified."
       ]
     },
@@ -608,7 +607,7 @@
       "refresh_target": "hourly_during_sessions",
       "freshness": {"max_age": 2, "basis": "trading_hours"},
       "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
-      "unresolved": ["Disagreement between sources (open rule interpretation 7)."]
+      "unresolved": []
     },
     "msft_market_cap": {
       "symbol": "MSFT",
@@ -623,7 +622,7 @@
       "refresh_target": "hourly_during_sessions",
       "freshness": {"max_age": 2, "basis": "trading_hours"},
       "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
-      "unresolved": ["Disagreement between sources (open rule interpretation 7)."]
+      "unresolved": []
     },
     "nvda_market_cap": {
       "symbol": "NVDA",
@@ -638,7 +637,7 @@
       "refresh_target": "hourly_during_sessions",
       "freshness": {"max_age": 2, "basis": "trading_hours"},
       "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
-      "unresolved": ["Disagreement between sources (open rule interpretation 7)."]
+      "unresolved": []
     },
     "tsla_market_cap": {
       "symbol": "TSLA",
@@ -653,7 +652,7 @@
       "refresh_target": "hourly_during_sessions",
       "freshness": {"max_age": 2, "basis": "trading_hours"},
       "settlement": {"official_providers": ["companiesmarketcap"], "cross_check_providers": ["yahoo_finance_web"], "instant": "Market cap at the 4:00 pm ET close", "interim_only": true},
-      "unresolved": ["Disagreement between sources (open rule interpretation 7)."]
+      "unresolved": []
     },
     "fed_funds_upper": {
       "symbol": null,
@@ -671,7 +670,7 @@
       "refresh_target": "daily_and_after_fomc",
       "freshness": {"max_age": 2, "basis": "business_days"},
       "settlement": {"official_providers": ["federal_reserve"], "instant": "Upper bound in effect at 4:00 pm ET", "interim_only": true},
-      "unresolved": ["Announced-versus-effective timing (open rule interpretation 5)."]
+      "unresolved": []
     }
   },
 
@@ -761,7 +760,7 @@
       "settlement_ref": "seasons/GL27/season.json#sb_coin_flip.settles",
       "result_source_status": "manual",
       "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"},
-      "unresolved": ["Settled from the toss as shown on the broadcast. A Super Bowl without a toss: open rule interpretation 3."]
+      "unresolved": ["Settled from the toss as shown on the broadcast."]
     },
     "gl27_march_madness": {
       "season": "GL27",
@@ -963,7 +962,7 @@
       "result_source_status": "candidate_retrieval",
       "retrieval": [{"provider": "balldontlie", "adapter": "bdl_world_series", "params": {}, "names": {"Oakland Athletics": "Athletics"}}],
       "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"},
-      "unresolved": ["A season not played or cut short (open rule interpretation 3)."]
+      "unresolved": []
     },
     "gl27_mlb_opening": {
       "season": "GL27",
@@ -986,7 +985,7 @@
       "result_source_status": "candidate_retrieval",
       "retrieval": [{"provider": "balldontlie", "adapter": "bdl_first_game", "params": {}, "names": {}}],
       "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"},
-      "unresolved": ["Overseas opener date and a season not played (open rule interpretations 3 and 6)."]
+      "unresolved": []
     },
     "gl27_scotus": {
       "season": "GL27",
@@ -1008,7 +1007,7 @@
       "settlement_ref": "seasons/GL27/season.json#scotus.settles",
       "result_source_status": "manual",
       "freshness": {"max_age": 24, "basis": "hours_after_expected_completion"},
-      "unresolved": ["season.json names no official source for this question; awaiting Robert.", "Conditional or pre-deadline announcements (open rule interpretation 8).", "Yes can be decided before the expected completion date."]
+      "unresolved": ["season.json names no official source for this question; awaiting Robert.", "Yes can be decided before the expected completion date."]
     }
   }
 }

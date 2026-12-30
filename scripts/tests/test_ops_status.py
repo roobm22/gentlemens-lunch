@@ -128,6 +128,34 @@ class TestMarkets(unittest.TestCase):
         self.assertIn("flag:GL27:stock_split:latest:AAPL:", keys(self.items(flagged)))
         self.assertEqual(keys(self.items({})), {"prices-missing:GL27"})
 
+    def test_a_fed_reference_difference_is_information(self):
+        # The site already uses the Fed's value, so this must not hold the alert issue open.
+        flagged = self.prices | {"flags": [{"type": "reference_disagreement", "series": "rate_checks",
+                                            "symbol": "fed_funds_upper", "detail": "x"}]}
+        items = self.items(flagged)
+        self.assertEqual(keys(items), set())
+        self.assertIn("flag:GL27:reference_disagreement:rate_checks:fed_funds_upper:", keys(items, False))
+
+    def test_projections_are_checked_on_the_live_site(self):
+        def found(live):
+            return ops.probability_items(self.registry, REPO, self.season, live)
+        self.assertEqual(keys(found(lambda sid: False)), {"projections-missing:GL27"})
+        for live in (None, lambda sid: None, lambda sid: True):
+            self.assertEqual(keys(found(live)), set())
+            self.assertIn("projections:GL27", keys(found(live), False))
+
+    def test_reading_the_live_site(self):
+        def failing(error):
+            def read(url):
+                raise error
+            return read
+        http = lambda code: urllib.error.HTTPError("https://example.test", code, "x", None, None)  # noqa: E731
+        self.assertIs(ops.live_projections("GL27", lambda url: "{}"), True)
+        self.assertIs(ops.live_projections("GL27", failing(http(404))), False)
+        for error in (http(503), TimeoutError(), urllib.error.URLError("down")):
+            self.assertIsNone(ops.live_projections("GL27", failing(error)))
+        self.assertIsNone(ops.live_projections("GL27", lambda url: "<html>"))
+
     def test_probabilities_report_active_authorized_uses_without_naming_provider(self):
         items = ops.probability_items(self.registry, REPO, self.season)
         text = " ".join(i.text for i in items)

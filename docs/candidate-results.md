@@ -19,7 +19,7 @@ A review is not certification, and merging a proposal is not certification.
 
 1. Open the official source (the “official result” address in the [event calendar](data-sources.md#event-calendar); for the coin flip, the broadcast). The season requires sports results to be confirmed with a second source.
 2. Check the candidate or proposal, if there is one, against it: winner, runner-up, score, date and spelling. Read any “manual review” note first. Where there is none, work from the official source alone.
-3. Resolve anything open before recording: [open rule interpretations](open-rule-interpretations.md) (a Ryder Cup tie, a cancelled or moved event, an overseas opener, a conditional Supreme Court announcement). Everyone tied for 2nd at the Masters counts.
+3. Resolve anything open before recording: [open rule interpretations](open-rule-interpretations.md) (that page also lists the settled cases: a Ryder Cup tie, a cancelled event, an overseas opener, a conditional Supreme Court announcement). Everyone tied for 2nd at the Masters counts.
 4. [Certify](#how-robert-certifies).
 
 ## Reviewing a proposal
