@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-30T02:04+00:00",
+  "generated_at": "2026-12-30T02:57+00:00",
   "season": {
     "id": "GL27",
     "year": 2027,
@@ -32,7 +32,9 @@
     "notes": [
       "Event dates are estimates until confirmed; Claude refines them during monthly runs.",
       "Starting prices = values when the form locks (2026-12-08 close).",
-      "Round 3 (Robert, 2026-11-27): NKE and AMD replaced by ANT and NVDA; Anthropic $2T over/under dropped; MLB Opening Day date and Supreme Court vacancy added; every category has explicit settlement text."
+      "Round 3 (Robert, 2026-11-27): NKE and AMD replaced by ANT and NVDA; Anthropic $2T over/under dropped; MLB Opening Day date and Supreme Court vacancy added; every category has explicit settlement text.",
+      "Ruling (Robert, 2026-12-29): if an event is cancelled, or has no official result by 12/23/2027, nobody scores on that question. This includes a Super Bowl with no opening coin toss and no 2027 MLB regular-season game by that date. A rescheduled event that finishes by then settles normally.",
+      "Rulings (Robert, 2026-12-29): an unexpected US market closure on 12/23/2027 uses the last official close before it (Bitcoin still settles that day). Corporate actions, Fed timing, the Mag 7 source and conditional Supreme Court retirements are in each question's settlement text and rule_amendments."
     ],
     "rule_amendments": [
       {
@@ -52,6 +54,76 @@
         "reason": "Commissioner ruling (Robert, 2026-12-12): open rule interpretation 1, the Bitcoin source and instant. MarketWatch's daily close governs; Coinbase at 4:00 pm ET is the fallback.",
         "season_value": "The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening. If MarketWatch's daily close is unavailable or isn't taken at 4:00 pm ET, the Coinbase BTC-USD price at 4:00 pm ET governs (the close of the 3:59 pm one-minute candle) (Robert, 2026-12-12).",
         "d1_value": "The 12/23/2027 daily close of BTCUSD on MarketWatch, which is the price at 4:00 pm ET. Not midnight, and not any later trading that evening."
+      },
+      {
+        "question_id": "aapl",
+        "field": "settles",
+        "approved_by": "Robert",
+        "approved_at": "2026-12-30T02:56:00Z",
+        "reason": "Commissioner ruling (Robert, 2026-12-29) on corporate actions: adjust picks for splits, follow ticker changes, use the last official close after an acquisition or delisting, and the new main exchange's close after a move.",
+        "impact": "All nine picks on this question, and only if one of these events happens before settlement. Nothing has happened as of the ruling, so no points change.",
+        "season_value": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count. If the stock splits or reverse-splits, each pick is adjusted by the same ratio. A ticker change doesn't matter. If the company is acquired or delisted first, its last official close counts; if it moves off Nasdaq, the official close on its new main exchange counts, in US dollars (Robert, 2026-12-29).",
+        "d1_value": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count."
+      },
+      {
+        "question_id": "spcx",
+        "field": "settles",
+        "approved_by": "Robert",
+        "approved_at": "2026-12-30T02:56:00Z",
+        "reason": "Commissioner ruling (Robert, 2026-12-29) on corporate actions: adjust picks for splits, follow ticker changes, use the last official close after an acquisition or delisting, and the new main exchange's close after a move.",
+        "impact": "All nine picks on this question, and only if one of these events happens before settlement. Nothing has happened as of the ruling, so no points change.",
+        "season_value": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count. If the stock splits or reverse-splits, each pick is adjusted by the same ratio. A ticker change doesn't matter. If the company is acquired or delisted first, its last official close counts; if it moves off Nasdaq, the official close on its new main exchange counts, in US dollars (Robert, 2026-12-29).",
+        "d1_value": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count."
+      },
+      {
+        "question_id": "ant",
+        "field": "settles",
+        "approved_by": "Robert",
+        "approved_at": "2026-12-30T02:56:00Z",
+        "reason": "Commissioner ruling (Robert, 2026-12-29) on corporate actions: adjust picks for splits, follow ticker changes, use the last official close after an acquisition or delisting, and the new main exchange's close after a move.",
+        "impact": "All nine picks on this question, and only if one of these events happens before settlement. Nothing has happened as of the ruling, so no points change.",
+        "season_value": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count. If the stock splits or reverse-splits, each pick is adjusted by the same ratio. A ticker change doesn't matter. If the company is acquired or delisted first, its last official close counts; if it moves off Nasdaq, the official close on its new main exchange counts, in US dollars (Robert, 2026-12-29).",
+        "d1_value": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count."
+      },
+      {
+        "question_id": "nvda",
+        "field": "settles",
+        "approved_by": "Robert",
+        "approved_at": "2026-12-30T02:56:00Z",
+        "reason": "Commissioner ruling (Robert, 2026-12-29) on corporate actions: adjust picks for splits, follow ticker changes, use the last official close after an acquisition or delisting, and the new main exchange's close after a move.",
+        "impact": "All nine picks on this question, and only if one of these events happens before settlement. Nothing has happened as of the ruling, so no points change.",
+        "season_value": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count. If the stock splits or reverse-splits, each pick is adjusted by the same ratio. A ticker change doesn't matter. If the company is acquired or delisted first, its last official close counts; if it moves off Nasdaq, the official close on its new main exchange counts, in US dollars (Robert, 2026-12-29).",
+        "d1_value": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count."
+      },
+      {
+        "question_id": "mag7",
+        "field": "settles",
+        "approved_by": "Robert",
+        "approved_at": "2026-12-30T02:56:00Z",
+        "reason": "Commissioner ruling (Robert, 2026-12-29) on the market-cap source: companiesmarketcap.com governs, with Yahoo Finance as the backup.",
+        "impact": "All nine rankings on this question, and only if the two sources disagree at settlement. No points change today.",
+        "season_value": "Market cap at the 4:00 pm ET close on 12/23/2027, per companiesmarketcap.com (cross-checked with Yahoo Finance). Alphabet counts all share classes. If the two disagree, companiesmarketcap.com decides; Yahoo Finance is used only if it's unavailable. A reading taken after the close is fine if it reflects 12/23/2027 closing prices (Robert, 2026-12-29).",
+        "d1_value": "Market cap at the 4:00 pm ET close on 12/23/2027, per companiesmarketcap.com (cross-checked with Yahoo Finance). Alphabet counts all share classes."
+      },
+      {
+        "question_id": "fed_rate",
+        "field": "settles",
+        "approved_by": "Robert",
+        "approved_at": "2026-12-30T02:56:00Z",
+        "reason": "Commissioner ruling (Robert, 2026-12-29) on Fed timing: a change announced by 4:00 pm ET on 12/23/2027 counts even if it takes effect later.",
+        "impact": "All nine picks on this question, and only if a change is announced by the cutoff but takes effect after it. No points change today.",
+        "season_value": "Upper bound of the Fed's federal funds target range in effect at 4:00 pm ET on 12/23/2027, per the latest FOMC statement at federalreserve.gov. A December 2027 decision counts if it's announced by then. That includes a change announced by 4:00 pm ET on 12/23/2027 that takes effect later: the announced rate counts (Robert, 2026-12-29).",
+        "d1_value": "Upper bound of the Fed's federal funds target range in effect at 4:00 pm ET on 12/23/2027, per the latest FOMC statement at federalreserve.gov. A December 2027 decision counts if it's announced by then."
+      },
+      {
+        "question_id": "scotus",
+        "field": "settles",
+        "approved_by": "Robert",
+        "approved_at": "2026-12-30T02:56:00Z",
+        "reason": "Commissioner ruling (Robert, 2026-12-29) on conditional retirements: only an unconditional announcement, a death or an actual departure counts.",
+        "impact": "All nine picks on this question. A conditional announcement alone would leave the answer at No. No vacancy or announcement is known as of the ruling, so no points change.",
+        "season_value": "Yes if any Supreme Court justice dies, leaves the Court, or publicly announces a retirement or resignation after picks close (midnight Eastern at the end of Dec 8, 2026) and by 12/23/2027. An announcement counts even if it takes effect later. A conditional retirement, such as one that depends on a successor being confirmed, doesn't count until the justice actually leaves the Court (Robert, 2026-12-29).",
+        "d1_value": "Yes if any Supreme Court justice dies, leaves the Court, or publicly announces a retirement or resignation after picks close (midnight Eastern at the end of Dec 8, 2026) and by 12/23/2027. An announcement counts even if it takes effect later."
       }
     ],
     "pick_corrections": [
@@ -75,9 +147,9 @@
       }
     ],
     "settlement": {
-      "Sports": "Official result from the league or event organizer, confirmed with a second source. Runner-up = the losing finalist (golf: 2nd place).",
-      "Markets": "All values are taken on Thu 12/23/2027, a normal full trading day (markets are closed Fri 12/24). Close means the official 4:00 pm ET close unless the category says otherwise.",
-      "Props": "Official sources as listed for each category, confirmed with a second source."
+      "Sports": "Official result from the league or event organizer, confirmed with a second source. Runner-up = the losing finalist (golf: 2nd place). If an event is cancelled, or has no official result by 12/23/2027, nobody scores on that question; one that's rescheduled and finishes by then counts normally (Robert, 2026-12-29). That includes a Super Bowl with no opening coin toss.",
+      "Markets": "All values are taken on Thu 12/23/2027, a normal full trading day (markets are closed Fri 12/24). Close means the official 4:00 pm ET close unless the category says otherwise. If US markets are unexpectedly closed that day, the last official close before it counts; Bitcoin still settles on 12/23/2027 (Robert, 2026-12-29).",
+      "Props": "Official sources as listed for each category, confirmed with a second source. If no 2027 MLB regular-season game is played by 12/23/2027, nobody scores on Opening Day (Robert, 2026-12-29)."
     }
   },
   "players": [
@@ -1224,7 +1296,7 @@
         "kind": "price",
         "symbol": "AAPL"
       },
-      "settles": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count.",
+      "settles": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count. If the stock splits or reverse-splits, each pick is adjusted by the same ratio. A ticker change doesn't matter. If the company is acquired or delisted first, its last official close counts; if it moves off Nasdaq, the official close on its new main exchange counts, in US dollars (Robert, 2026-12-29).",
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
@@ -1316,7 +1388,7 @@
         "kind": "price",
         "symbol": "SPCX"
       },
-      "settles": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count.",
+      "settles": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count. If the stock splits or reverse-splits, each pick is adjusted by the same ratio. A ticker change doesn't matter. If the company is acquired or delisted first, its last official close counts; if it moves off Nasdaq, the official close on its new main exchange counts, in US dollars (Robert, 2026-12-29).",
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
@@ -1408,7 +1480,7 @@
         "kind": "price",
         "symbol": "ANT"
       },
-      "settles": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count.",
+      "settles": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count. If the stock splits or reverse-splits, each pick is adjusted by the same ratio. A ticker change doesn't matter. If the company is acquired or delisted first, its last official close counts; if it moves off Nasdaq, the official close on its new main exchange counts, in US dollars (Robert, 2026-12-29).",
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
@@ -1500,7 +1572,7 @@
         "kind": "price",
         "symbol": "NVDA"
       },
-      "settles": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count.",
+      "settles": "Official Nasdaq closing price at 4:00 pm ET on 12/23/2027 (the \"Close\" on Nasdaq.com or Yahoo Finance). After-hours trading doesn't count. If the stock splits or reverse-splits, each pick is adjusted by the same ratio. A ticker change doesn't matter. If the company is acquired or delisted first, its last official close counts; if it moves off Nasdaq, the official close on its new main exchange counts, in US dollars (Robert, 2026-12-29).",
       "sheet_settles": "Official Nasdaq close at 4:00 pm ET. After-hours doesn't count.",
       "status": "live",
       "result": {
@@ -1599,7 +1671,7 @@
       "live": {
         "kind": "rank_by_market_cap"
       },
-      "settles": "Market cap at the 4:00 pm ET close on 12/23/2027, per companiesmarketcap.com (cross-checked with Yahoo Finance). Alphabet counts all share classes.",
+      "settles": "Market cap at the 4:00 pm ET close on 12/23/2027, per companiesmarketcap.com (cross-checked with Yahoo Finance). Alphabet counts all share classes. If the two disagree, companiesmarketcap.com decides; Yahoo Finance is used only if it's unavailable. A reading taken after the close is fine if it reflects 12/23/2027 closing prices (Robert, 2026-12-29).",
       "sheet_settles": "Market cap at the 4:00 pm ET close (companiesmarketcap.com). Alphabet: all classes.",
       "status": "live",
       "result": {
@@ -1776,7 +1848,7 @@
       "unit": "rate",
       "reference": 4.25,
       "reference_text": "4.25% (range 4.00-4.25%)",
-      "settles": "Upper bound of the Fed's federal funds target range in effect at 4:00 pm ET on 12/23/2027, per the latest FOMC statement at federalreserve.gov. A December 2027 decision counts if it's announced by then.",
+      "settles": "Upper bound of the Fed's federal funds target range in effect at 4:00 pm ET on 12/23/2027, per the latest FOMC statement at federalreserve.gov. A December 2027 decision counts if it's announced by then. That includes a change announced by 4:00 pm ET on 12/23/2027 that takes effect later: the announced rate counts (Robert, 2026-12-29).",
       "sheet_settles": "Upper bound of the target range in effect at 4:00 pm ET, per federalreserve.gov.",
       "status": "pending",
       "result": {
@@ -1890,7 +1962,7 @@
       ],
       "interim_answer": "No",
       "reference_text": "No vacancy now; Thomas is 78, Alito 76",
-      "settles": "Yes if any Supreme Court justice dies, leaves the Court, or publicly announces a retirement or resignation after picks close (midnight Eastern at the end of Dec 8, 2026) and by 12/23/2027. An announcement counts even if it takes effect later.",
+      "settles": "Yes if any Supreme Court justice dies, leaves the Court, or publicly announces a retirement or resignation after picks close (midnight Eastern at the end of Dec 8, 2026) and by 12/23/2027. An announcement counts even if it takes effect later. A conditional retirement, such as one that depends on a successor being confirmed, doesn't count until the justice actually leaves the Court (Robert, 2026-12-29).",
       "sheet_settles": "Yes = a justice dies, leaves, or announces a retirement or resignation after picks close and by 12/23/2027.",
       "status": "pending",
       "result": {

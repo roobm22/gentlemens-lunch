@@ -14,7 +14,7 @@ Open work only, reviewed on 2026-12-14. Finished work is recorded in the [operat
 
 ## P0 · Rulings Robert owes
 
-- The open [GL27 rule interpretations](open-rule-interpretations.md#needs-a-ruling): exceptional cancellations, corporate actions, Fed funds timing, no 2027 MLB season, the market-cap ranking source, and a conditional Supreme Court retirement. Each needs a ruling before its question settles.
+- [How a spin-off affects stock picks](open-rule-interpretations.md#needs-a-ruling), only if one happens. The other GL27 questions were ruled on 2026-12-29.
 - The official source for `scotus` ([data sources](data-sources.md#settlement-sources)).
 
 ## P1 · Recovery and repository settings
