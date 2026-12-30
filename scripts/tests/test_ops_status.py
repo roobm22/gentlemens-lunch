@@ -318,7 +318,8 @@ class TestRollingIssue(unittest.TestCase):
         self.assertEqual(self.publish(ops.action("t", "overdue:x", "x is still overdue"),
                                       ops.info("t", "j", "news")), "issue #1 unchanged")
         self.assertEqual(len(self.writes()), count)
-        self.assertEqual(self.publish(one, ops.action("t", "failed:y", "y failed")), "updated issue #1")
+        self.assertEqual(self.publish(one, ops.action("t", "failed:y", "y failed")),
+                         "updated issue #1; commented on 1 new action(s)")
         # Once all actions clear, the issue closes so the next incident reopens and notifies watchers.
         self.assertEqual(self.publish(), "closed issue #1")
         self.assertEqual(self.github.issues[0]["state"], "closed")
@@ -327,6 +328,35 @@ class TestRollingIssue(unittest.TestCase):
         self.assertEqual(self.github.issues[0]["state"], "open")
         self.assertIn("report", self.github.issues[0]["body"])
         self.assertEqual(len(self.github.issues), 1)
+
+    def test_each_new_action_on_an_open_issue_gets_one_comment(self):
+        one, two = ops.action("t", "a", "a broke"), ops.action("t", "failed:b c", "b broke")
+        self.publish(one)
+        self.publish(one)
+        self.assertEqual(self.github.comments, [])  # opening it already notified
+        self.publish(one, two)
+        self.publish(two, one)
+        self.assertEqual(len(self.github.comments), 1)
+        number, text = self.github.comments[0]
+        self.assertEqual(number, 1)
+        self.assertIn("- b broke", text)
+        self.assertNotIn("a broke", text)
+        self.assertNotIn("@", text)
+        self.publish(one)                            # one cleared: nothing to say
+        self.assertEqual(len(self.github.comments), 1)
+        self.publish(one, two)                       # back again: new again
+        self.assertEqual(len(self.github.comments), 2)
+        self.publish()
+        self.publish(two)                            # reopening notifies by itself
+        self.assertEqual((self.github.issues[0]["state"], len(self.github.comments)), ("open", 2))
+
+    def test_an_issue_without_the_known_marker_records_it_silently(self):
+        one, two = ops.action("t", "a", "a"), ops.action("t", "b", "b")
+        self.publish(one)
+        self.github.issues[0]["body"] = ops.KNOWN.sub("", self.github.issues[0]["body"])
+        self.publish(one, two)
+        self.assertEqual(self.github.comments, [])
+        self.assertRegex(self.github.issues[0]["body"], ops.KNOWN)
 
     def test_a_closed_issue_reopens_only_for_a_new_action(self):
         self.publish(ops.action("t", "a", "a"))
@@ -369,10 +399,11 @@ class TestRollingIssue(unittest.TestCase):
         self.assertTrue(text.startswith("@roobm22: a result needs you."))
         self.assertIn("- GL99 `bowl`: pending Robert's certification.", text)
         self.assertIn("#how-robert-certifies", text)
-        # Same result, other actions come and go: no second mention.
+        # Same result, other actions come and go: no second mention, only a plain comment for the new one.
         self.mention(certify_item)
         self.mention(certify_item, ops.action("t", "y", "y"))
-        self.assertEqual(len(self.github.comments), 1)
+        self.assertEqual(len(self.github.comments), 2)
+        self.assertNotIn("@", self.github.comments.pop()[1])
         # A second result mentions only the new one.
         review = ops.action("Results", "review:GL99:other", "GL99 `other`: manual review, no proposal.")
         self.mention(certify_item, review)

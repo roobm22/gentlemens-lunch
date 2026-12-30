@@ -6,8 +6,9 @@
 Reads the repository's public data and, when GITHUB_TOKEN is set, recent workflow runs and whether
 the live site has projections (they are built at deploy time and never committed). It reads
 no picks and no private data and changes no result. With --publish it keeps one issue titled
-"Operations status", rewritten only when the set of actions changes, and comments there to
-mention the certifiers in certifiers.json when a result first needs them. GitHub sends that
+"Operations status", rewritten only when the set of actions changes. While it is open, each new
+action gets a comment, because an edit notifies nobody; a result that first needs the certifiers
+in certifiers.json mentions them. GitHub sends that
 notification; no contestant is contacted (docs/operations-runbook.md#operations-status).
 """
 from __future__ import annotations
@@ -38,6 +39,7 @@ from public_archive_lib import assert_public_payload_safe
 
 TITLE = "Operations status"
 MARKER = re.compile(r"<!-- gl-ops-status fingerprint=([0-9a-f]{64}) -->")
+KNOWN = re.compile(r"<!-- gl-ops-status known=([0-9a-f,]*) -->")
 NOTIFIED = re.compile(r"<!-- gl-ops-status notified=([A-Za-z0-9:_,.-]*) -->")
 # Result actions that only a certifier can resolve. Each one mentions them once, when it first appears.
 CERTIFIER_KINDS = ("certify", "review", "conflict", "overdue")
@@ -367,11 +369,35 @@ def notified_keys(body: str | None) -> set[str]:
     return set(filter(None, found.group(1).split(","))) if found else set()
 
 
+def _short(key: str) -> str:
+    return hashlib.sha256(key.encode()).hexdigest()[:12]
+
+
+def new_actions(items: list[Item], body: str | None) -> list[Item]:
+    """Operator actions that the issue body did not list yet. A body without the marker says nothing
+    about what was known, so nothing counts as new; the rewrite then records it."""
+    found = KNOWN.search(body or "")
+    if not found:
+        return []
+    known = set(found.group(1).split(","))
+    certifier = {i.key for i in for_certifier(items)}
+    return [i for i in items if i.action and i.key not in certifier and _short(i.key) not in known]
+
+
+def new_action_comment(items: list[Item]) -> str:
+    text = "\n".join(["New since the last report:", "", *(f"- {i.text}" for i in items), "",
+                      "The full list is in the issue text above."])
+    assert_public_payload_safe({"comment": text}, "operations status comment")
+    return text + "\n"
+
+
 def issue_body(report: str, items: list[Item]) -> str:
+    known = ",".join(sorted({_short(i.key) for i in items if i.action}))
     notified = ",".join(sorted({i.key for i in for_certifier(items)}))
     return ("This issue is rewritten only when the **Action needed** list changes. The newest report is in the "
             "summary of the latest “Operations status” run. No message is sent to contestants.\n\n"
             f"{report}\n<!-- gl-ops-status fingerprint={fingerprint(items)} -->\n"
+            f"<!-- gl-ops-status known={known} -->\n"
             f"<!-- gl-ops-status notified={notified} -->\n")
 
 
@@ -413,10 +439,15 @@ class Issues:
 
 
 def publish(issues, items: list[Item], body: str, mention: list[str] | None = None) -> str:
-    """Keep the issue current; then, if a result newly needs a certifier, mention them in a comment
-    (an edited body sends no notification, a new comment does)."""
+    """Keep the issue current; then comment on what is new (an edited body sends no notification, a
+    new comment does): operator actions added while the issue was open, and, with a mention, results
+    that newly need a certifier. Opening or reopening the issue already notifies."""
     found = issues.find()
+    added = new_actions(items, found.get("body")) if found and found.get("state") == "open" else []
     outcome, number = _keep_issue(issues, items, body, found)
+    if added and number:
+        issues.comment(number, new_action_comment(added))
+        outcome += f"; commented on {len(added)} new action(s)"
     fresh = [i for i in for_certifier(items) if i.key not in notified_keys((found or {}).get("body"))]
     if not (mention and fresh and number):
         return outcome

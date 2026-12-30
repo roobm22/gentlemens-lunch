@@ -350,10 +350,8 @@ def live_value(cat: dict, prices: dict | None):
         return "Over" if caps[live["ticker"]] >= live["threshold"] else "Under"
     if kind == "top_market_cap" and caps:
         names = live.get("names", {})
-        avail = {t: c for t, c in caps.items() if t in names}
-        if avail:
-            top = max(avail, key=avail.get)
-            return names[top]
+        if names and all(t in caps for t in names):  # a missing company could be the largest
+            return names[max(names, key=caps.get)]
     return None
 
 

@@ -20,18 +20,14 @@ Open work only, reviewed on 2026-12-14. Finished work is recorded in the [operat
 ## P1 · Recovery and repository settings
 
 - **Recovery rehearsal** ([#15](https://github.com/roobm22/gentlemens-lunch/issues/15)): rehearse staging, a migration, monitoring and a rollback for Pages, the Worker and D1, including a revert verified as in the [recovery procedure](operations-runbook.md#publishing-and-recovery). Robert’s Cloudflare access as second operator is not granted or rehearsed.
-- **Branch protection** ([#13](https://github.com/roobm22/gentlemens-lunch/issues/13)): protect `main` while keeping the bot’s price, snapshot and backup pushes; this also makes the certification check binding. Then confirm the effective rules and the next bot update.
-- **Email consent before any new roster import** ([#62](https://github.com/roobm22/gentlemens-lunch/issues/62)).
+- **Branch protection** ([#13](https://github.com/roobm22/gentlemens-lunch/issues/13)): deleting or force-pushing `main` is blocked since 2026-12-29. Requiring checks is still open: it would make the certification check binding, but needs a path for the bot’s price, snapshot and backup pushes.
 - **HSTS** for the domain ([#64](https://github.com/roobm22/gentlemens-lunch/issues/64)), a zone-owner decision.
 
 ## P1 · Records and definitions
 
 - **Molina comparison** ([#5](https://github.com/roobm22/gentlemens-lunch/issues/5)): the GL26 baseline is frozen, but the comparison with the separate Molina record (Bitcoin instant, ranking-question ties, title rule) needs evidence approved for review. Until then the published Lunch ruling stands ([details](scoring-and-rules.md#the-2026-record)).
-- **One authoritative question definition** ([#7](https://github.com/roobm22/gentlemens-lunch/issues/7)): `season.json` feeds the printable sheet, the Worker and the site, and the rule-drift check (`rule_config.py`) and input contract cover D1 against `season.json`. Stable choice and ranking IDs are [assessed, not built](publication-and-reveal.md#stable-choice-and-ranking-ids-assessment-not-built).
-- **Close or narrow finished issues (reviewed 2026-12-14; maintainer action needed to close/edit on GitHub):**
-  - **Ready to close:** `#19` (historical rules tab and season-switch standings race fixed in PR #104, `2f1270d`), `#20` (confirmed in production by `fb753e7` and `c6cadc1`, touching only GL27 files and leaving GL17–GL26 untouched), `#63` (migration `0008` applied and matching Worker `fb753e7` released 2026-12-13, logged in PR #107), `#65` (live Kalshi expected points verified in production after PR #79 and unified in PR #83/#84; only optional visual sign-off noted).
-  - **Narrow rather than close:** `#5` (GL26 baseline merged in #93, but Molina cross-project comparison awaits approved evidence), `#9` (retention/freshness merged in #68 and confirmed on scheduled runs, but two open decisions remain: failing release checks on stale quotes and top-market-cap coverage threshold), `#12` (certification gate live and `roobm22` confirmed, but branch protection #13 and the D1 `historical_*` Worker guard before GL27 finalization remain), `#61` (daily refresh and weekly snapshots confirmed; monthly backup on 1st at 03:00 UTC still pending), `#99` (required secrets populated and `EMAIL_UPDATES_PREVIEW=true` enabled 2026-12-14; preview verification and family-wide `EMAIL_UPDATES_SEND` activation remain), `#102` (PR #103/#104/#106/#107 merged; autonomous Cloudflare hourly scheduler awaits restricted PAT and deploy).
-  - Also review `#3`, `#6`, `#10`, `#11`, `#16`, `#17`.
+- **Stable choice and ranking IDs:** [assessed, not built](publication-and-reveal.md#stable-choice-and-ranking-ids-assessment-not-built), and not planned (Robert, 2026-12-29). Definitions are frozen while picks are open, and later changes need a `rule_amendments` record.
+- **Issues still open (reviewed 2026-12-29):** `#5` needs approved evidence for the Molina comparison; `#10` has only [internal schemas](data-contract.md#not-covered-yet) left; `#12` waits on required checks (#13) and the D1 `historical_*` Worker guard before GL27 is finalized; `#17` needs a short screen-reader check; `#61` waits for the monthly backup due 2027-01-01 03:00 UTC; `#99` waits for the first preview and family-wide sending; `#102` waits for the first automatic hourly run.
 
 ## P2 · Follow-ups
 

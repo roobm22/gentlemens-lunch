@@ -75,7 +75,7 @@ Variables are under **Settings → Secrets and variables → Actions → Variabl
 ## Activate a season
 
 1. Review `seasons/<ID>/season.json` in a PR: roster, questions, units, points, settlement text, `picks_close` as an exact instant such as `2026-12-09T00:00:00-05:00`. In the same PR, register every question in [`data_sources.json`](../data_sources.json) and list the season under its `seasons`; the release checks fail for an indexed season that is not `final` and not registered ([data sources](data-sources.md)). Extend the market `calendars` and FOMC dates to cover the whole season, and commit the season’s first `prices.json` and its built `site/data/prices-<ID>.json` (the workflow refuses to write back an untracked file).
-2. Private roster file: every contestant needs an explicit `emailOptIn` (`true` or `false`). The importer refuses a missing value.
+2. Private roster file: every contestant needs an explicit `emailOptIn` (`true` or `false`). The importer refuses a missing value. Before any import, confirm privately that each value is the contestant’s own choice; never put addresses in Git, logs or issues. Any manual email (an invitation, a reissue or an announcement) needs its own maintainer approval and an operations-log row without recipient details.
 3. Record a recovery point: `npx wrangler d1 time-travel info gentlemens-lunch-production --env production`.
 4. Import (approval required): `node scripts/import-roster.mjs --file ~/.config/gentlemens-lunch/<ID>-roster.private.json --target production --ensure-competition --apply --confirm-production --time-travel-bookmark <bookmark>`.
 5. Verify the configuration matches: `python3 ../scripts/rule_config.py --season <ID> --api https://api.molinagentlemen.us` must report zero drift.
@@ -395,7 +395,7 @@ While hourly mode is on, `main` can be up to a day behind the site. Each run sta
 
 ### Reading a run
 
-The run summary lists each instrument’s availability, freshness, times and source, then the flags. Stale and unavailable values and flags also appear as warnings. They never fail the run.
+The run summary lists each instrument’s availability, freshness, times and source, then the flags. Stale and unavailable values and flags also appear as warnings. They never fail the run (Robert, 2026-12-29): blocking the deploy would freeze everything else on the site over one old price. [Operations status](#operations-status) reports a value that is missing or over 72 hours old. A market-cap question shows no interim answer until every listed company has a market cap.
 
 ### Flags
 
@@ -499,14 +499,22 @@ After enabling, dispatch the workflow from `main` (**Actions → Propose results
 
 The [certification check](candidate-results.md#what-the-gate-does-and-does-not-prevent) has no variable: it runs on every pull request, and branch protection decides whether it blocks.
 
+## Repair a submission after the cutoff
+
+A repair restores what a contestant actually submitted before the cutoff. It is never a way to enter or change a pick late. No tool does this; build one only if a real case comes up.
+
+- **Evidence first:** the original receipt or revision, private evidence of the value before the cutoff, and the reason. Without them, there is no repair.
+- **Keep the history:** append the repair with who approved it and the server’s time. Never backdate, overwrite or delete the original record or cutoff.
+- **After the reveal,** Robert rules on it and it is recorded as a separate [pick correction](publication-and-reveal.md#post-reveal-pick-corrections-across-d1-re-exports), as with the two 2027 Opening Day typos.
+
 ## Operations status
 
 [`ops_status.py`](../scripts/ops_status.py) writes one report to the run summary and keeps **one issue titled “Operations status”**. Run it by hand with `python3 scripts/ops_status.py` (data only, no network). In Actions it also reads recent runs and checks that the live site has projections, which are built at deploy time and never committed.
 
 - **Action needed:** a person has something to do. **For information:** routine state, such as values stale between daily runs, a partial refresh, a result due within 24 hours, disabled integrations and repository size.
 - The issue is opened the first time something needs action, **rewritten only when the set of actions changes**, and **automatically closed once all actions clear** so the next incident reopens it and sends a fresh GitHub notification to watchers. Pinning is attempted once; pin it by hand if the run says so.
-- GitHub notifies watchers when the issue is opened or reopened, not when its body text is edited while open. Check it, or watch the workflow, as part of the routine; #15 still has no named responder.
-- **Results that need Robert** (pending certification, manual review, conflicting reports, overdue) are the exception: the first time each one appears, the job posts a comment that @mentions every certifier in [`certifiers.json`](../certifiers.json). A new comment notifies even while the issue stays open. The issue body records which ones were mentioned (`notified=` marker), so each is mentioned once; one that clears and comes back is mentioned again. Operator actions (rate limits, source down, failed workflows, data size) mention nobody. [What Robert receives](candidate-results.md#how-robert-hears-about-a-result)
+- GitHub notifies watchers when the issue is opened or reopened and when someone comments, not when its text is edited. So each new action that appears **while the issue is open gets one comment**; one that clears and comes back is new again. #15 still has no named responder.
+- **Results that need Robert** (pending certification, manual review, conflicting reports, overdue) are the exception: the first time each one appears, the job posts a comment that @mentions every certifier in [`certifiers.json`](../certifiers.json). A new comment notifies even while the issue stays open. The issue body records which ones were mentioned (`notified=` marker), so each is mentioned once; one that clears and comes back is mentioned again. Comments about operator actions (rate limits, source down, failed workflows, data size) mention nobody. [What Robert receives](candidate-results.md#how-robert-hears-about-a-result)
 - The job sends no email itself: GitHub delivers the mention by its own notification settings. No contestant is contacted.
 
 | Action | Do |
@@ -618,7 +626,7 @@ Prerequisites: a 32-byte backup key in a private file (`export GL_BACKUP_KEY_FIL
 5. **List what was dropped.** Export and decrypt the restored database the same way to `~/gl-private/restored.sqlite`, then run `node scripts/recovery-diff.mjs --before ~/gl-private/pre-restore.sqlite --after ~/gl-private/restored.sqlite`. Omit `--competition` so every competition is covered.
 6. **Re-revoke first.** For every invitation in `revocationsLostAfterRestore`, set `revoked_at` again: `UPDATE participant_invitations SET revoked_at = '<original revoked_at>' WHERE id = '<id>' AND revoked_at IS NULL;`. Run it through `wrangler d1 execute --remote` after approval. Then confirm the query `SELECT id FROM participant_invitations WHERE id IN (<ids>) AND revoked_at IS NULL` returns nothing. Restore any reissue chain that the restore dropped (`invitation_reissues`) the same way, or reissue again after resuming.
 7. **Reconcile.**
-   - **Later valid submissions.** Before the cutoff, ask those contestants to resubmit. After the cutoff, use an evidenced repair only with maintainer approval.
+   - **Later valid submissions.** Before the cutoff, ask those contestants to resubmit. After the cutoff, use an evidenced repair only with maintainer approval ([rules](#repair-a-submission-after-the-cutoff)).
    - **Delivery receipts.** Compare with Resend metadata and record missing receipts.
    - **Undo.** If the restore was wrong, restore to the previous bookmark from step 4.
 8. **Verify before resuming.**
