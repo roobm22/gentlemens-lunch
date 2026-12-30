@@ -3,7 +3,8 @@
   python3 scripts/ops_status.py             # print the report from the checked-in data
   python3 scripts/ops_status.py --publish   # in Actions, on main: also keep one issue current
 
-Reads the repository's public data and, when GITHUB_TOKEN is set, recent workflow runs. It reads
+Reads the repository's public data and, when GITHUB_TOKEN is set, recent workflow runs and whether
+the live site has projections (they are built at deploy time and never committed). It reads
 no picks and no private data and changes no result. With --publish it keeps one issue titled
 "Operations status", rewritten only when the set of actions changes, and comments there to
 mention the certifiers in certifiers.json when a result first needs them. GitHub sends that
@@ -19,6 +20,7 @@ import os
 import re
 import subprocess
 import sys
+import urllib.error
 from pathlib import Path
 from typing import Any, NamedTuple
 
@@ -29,6 +31,7 @@ import glcore
 import market_map
 import observations
 import propose_results
+import providers
 import publication
 import sources
 from public_archive_lib import assert_public_payload_safe
@@ -49,6 +52,9 @@ WORKFLOWS = {
     "propose-results.yml": "Result proposals",
     "email-updates.yml": "Season update emails",
 }
+LIVE_DATA = "https://molinagentlemen.us/data/"
+# Flags that need nobody: the site already uses the checked value (docs/operations-runbook.md#flags).
+INFORMATION_FLAGS = ("reference_disagreement",)
 FAILED = ("failure", "timed_out", "startup_failure", "action_required")
 FILE_LIMIT = 5_000_000      # the publication check's private-data scan skips larger files
 TOTAL_LIMIT = 100_000_000
@@ -117,8 +123,9 @@ def market_items(registry: dict, season: dict, prices: dict | None, now: dt.date
                         f"day on the daily schedule): {', '.join(map(_code, sorted(stale)))}."))
     for flag in prices.get("flags") or []:
         name = ":".join(str(flag.get(k) or "") for k in ("type", "series", "symbol", "event"))
-        out.append(action(topic, f"flag:{sid}:{name}", f"{sid} flag {_code(flag.get('type'))} "
-                          f"{_code(flag.get('symbol'))}: see the runbook's flag table."))
+        kind = info if flag.get("type") in INFORMATION_FLAGS else action
+        out.append(kind(topic, f"flag:{sid}:{name}", f"{sid} flag {_code(flag.get('type'))} "
+                        f"{_code(flag.get('symbol'))}: see the runbook's flag table."))
     return out
 
 
@@ -185,7 +192,17 @@ def result_items(registry: dict, season: dict, results: dict, status: dict, now:
 
 # ---------------------------------------------------------------- probabilities
 
-def probability_items(registry: dict, root: Path, season: dict) -> list[Item]:
+def live_projections(sid: str, read=providers.http_text) -> bool | None:
+    """Whether the live site has this season's projections; None when the site could not say."""
+    try:
+        return isinstance(json.loads(read(f"{LIVE_DATA}{sid}-projections.json")), dict)
+    except urllib.error.HTTPError as e:
+        return False if e.code == 404 else None
+    except (OSError, ValueError):
+        return None
+
+
+def probability_items(registry: dict, root: Path, season: dict, live=None) -> list[Item]:
     sid, topic = season["id"], "Probabilities"
     provider = (registry.get("probability") or {}).get("provider")
     if not provider:
@@ -209,12 +226,15 @@ def probability_items(registry: dict, root: Path, season: dict) -> list[Item]:
         verified = sum(q.get("verified") is True for q in questions.values())
         out.append(info(topic, f"coverage:{sid}",
                         f"{sid}: {len(questions)} questions in the mapping draft, {verified} verified."))
-    published = (root / "site" / "data" / f"{sid}-projections.json").exists()
-    if published:
-        out.append(info(topic, f"projections:{sid}", f"{sid}: projections are published."))
-    elif uses["publish_derived"] and publication.publication_eligibility(season)["eligible"]:
-        out.append(action(topic, f"projections-missing:{sid}",
-                          f"{sid}: publishing is permitted and picks are revealed, but there is no projection."))
+    if uses["publish_derived"] and publication.publication_eligibility(season)["eligible"]:
+        published = live(sid) if live else None
+        if published:
+            out.append(info(topic, f"projections:{sid}", f"{sid}: projections are on the live site."))
+        elif published is None:
+            out.append(info(topic, f"projections:{sid}", f"{sid}: the live site's projections were not checked."))
+        else:
+            out.append(action(topic, f"projections-missing:{sid}", f"{sid}: publishing is permitted and picks are "
+                              "revealed, but the live site has no projections."))
     else:
         reason = "not authorized" if not uses["publish_derived"] else "picks not revealed"
         out.append(info(topic, f"projections:{sid}", f"{sid}: no probability coverage ({reason})."))
@@ -290,7 +310,7 @@ def growth_items(sizes: dict[str, int]) -> list[Item]:
 # ---------------------------------------------------------------- the report
 
 def collect(root: Path, now: dt.datetime, actions=None, env: dict | None = None,
-            sizes: dict[str, int] | None = None) -> list[Item]:
+            sizes: dict[str, int] | None = None, live=None) -> list[Item]:
     items = []
     registry = sources.load_registry(root / sources.REGISTRY_NAME)
     for problem in certification.repository_problems(root):
@@ -306,7 +326,7 @@ def collect(root: Path, now: dt.datetime, actions=None, env: dict | None = None,
             results = glcore.load_json(season_dir / "results.json", {}) or {}
             status = event_status.load(season_dir, sid, registry)
             items += result_items(registry, season, results, status, now)
-            items += probability_items(registry, root, season)
+            items += probability_items(registry, root, season, live)
         except ValueError as e:
             items.append(action("Results", f"unreadable:{sid}", f"{sid}: a data file is unusable: {_code(e)}."))
     items += workflow_items(actions, now)
@@ -442,7 +462,7 @@ def main(argv: list[str] | None = None) -> int:
     now = dt.datetime.now(dt.timezone.utc)
     actions = Actions(repository, token) if token and repository else None
     # A GitHub read that fails stops here, so a partial report never rewrites the issue.
-    items = collect(args.root, now, actions, dict(os.environ))
+    items = collect(args.root, now, actions, dict(os.environ), live=live_projections if actions else None)
     report = render(items, now)
     print(report)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
