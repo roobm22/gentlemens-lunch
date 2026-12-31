@@ -85,7 +85,7 @@ Each email's Resend ID is recorded, and an idempotency key stops a duplicate sen
 | Secret | `ANTHROPIC_API_KEY` | For the researched opening lines; without it, emails use the computed recap |
 | `updates/<season>/config.json` | `lock_margin`, `tight_margin` | The lock and tight thresholds |
 | `updates/<season>/config.json` | `skip`, `extra` | Dates to drop, or extra `{"date", "kind"}` emails |
-| `updates/<season>/config.json` | `messages` | Approved one-off text for one email, keyed by its scheduled date: `opening` (a paragraph right after the greeting), `commentary` (replaces the opening lines) and `"research": false` (use the computed recap). All optional; this file is public |
+| `updates/<season>/config.json` | `messages` | Approved one-off text for one email, keyed by its scheduled date: `opening` (a paragraph right after the greeting), `preface` (a paragraph right before the opening lines), `commentary` (replaces the opening lines; a blank line, `\n\n`, starts a new paragraph) and `"research": false` (use the computed recap). All optional; this file is public |
 | `updates/<season>/config.json` | `confirmed` | Who confirmed the schedule and when; family sending waits for it |
 
 Addresses live only in GitHub secrets, never in the repository. The recipient list follows the roster's email consent: only players who agreed to email belong on it.

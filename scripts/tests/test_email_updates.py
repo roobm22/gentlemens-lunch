@@ -269,7 +269,7 @@ class TestRecap(unittest.TestCase):
         return eu.recap(data, f, last)
 
     def test_big_move_against_the_picks(self):
-        self.assertEqual(self.recap(150.34), "Alpha has been the big mover since picks closed, up 50.3% to $150.34. "
+        self.assertEqual(self.recap(150.34), "Since picks closed, Alpha has been the big mover, up 50.3% to $150.34. "
                                              "It's already past 2 of our 3 picks; only Carol ($200) went higher.")
         self.assertTrue(self.recap(149.5).endswith(
             "It's already past 1 of our 3 picks; only Bob ($150) and Carol ($200) went higher."))
@@ -282,7 +282,7 @@ class TestRecap(unittest.TestCase):
 
     def test_measures_from_the_last_email(self):
         last = {"facts": {"prices": {"alp": 150.0, "flt": 100.0}}}
-        self.assertIn("since the last update, down 20.0% to $120.", self.recap(120.0, last=last))
+        self.assertIn("Since the last update, Alpha has been the big mover, down 20.0% to $120.", self.recap(120.0, last=last))
 
     def test_a_standout_result_leads(self):
         cup = {"id": "cup", "name": "Winter Cup", "type": "winner_runnerup", "date": "2026-12-20", "status": "final",
@@ -290,7 +290,7 @@ class TestRecap(unittest.TestCase):
                "result": {"winner": "A", "runner_up": "D"}, "points_awarded": {"alice": 5, "bob": 0, "carol": 0}}
         self.assertEqual(self.recap(150.0, categories=[cup]),
                          "Alice was the only one to pick the winner of Winter Cup, good for 5 points. "
-                         "Alpha has been the big mover since picks closed, up 50.0% to $150.")
+                         "Since picks closed, Alpha has been the big mover, up 50.0% to $150.")
 
     def test_no_recap_in_the_final_email(self):
         gl26 = load("GL26")
@@ -464,6 +464,8 @@ class TestWriter(unittest.TestCase):
             rec = eu.compose(load("GL27"), "monthly", date(2026, 12, 31), "GL27")
         api.assert_not_called()
         self.assertIn("first ever automated Gentlemen's Lunch update", rec["text"])
+        self.assertIn("Welcome Mike!\n\nSince picks closed, Anthropic", rec["text"])
+        self.assertIn("Welcome Mike!</p><p>Since picks closed, Anthropic", rec["html"])  # two paragraphs
 
 
 class TestSendGates(unittest.TestCase):
