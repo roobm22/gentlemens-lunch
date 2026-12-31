@@ -1,0 +1,67 @@
+{
+  "season": "GL27",
+  "date": "2026-12-31",
+  "kind": "monthly",
+  "subject": "Gents Lunch — December Update",
+  "text": "Gentlemen,\n\nYou're reading the first ever automated Gentlemen's Lunch update, drafted by AI. Going forward, you can expect an automated update like this periodically (roughly once a month) throughout the year.\n\nHere's where things stand.\nStandings, picks and odds: https://molinagentlemen.us/\n\nFirst, would like to acknowledge our new joiner to the Gentlemen's Pool. Welcome Mike!\n\nSince picks closed, Anthropic has been the big mover, up 23.4% to $144.16. It's already past 4 of our 9 picks.\n\nCOMING UP\n- Jan 25 · College Football Playoff: Georgia (Robert, Carlos, Jack, Bob, Pablo, Max, Jose); Miami Hurricanes (Mike); Texas (Tony)\n\nMARKETS AND YEAR-END QUESTIONS (CHANGE SINCE DEC 8)\n- S&P 500: 7,262 (+0.1%) · leading: Max\n- Gold: $3,588 (-5.5%) · leading: Mike\n- Crude oil: $80.70 (-1.9%) · leading: Bob\n- Bitcoin: $49,199 (+3.7%) · leading: Max\n- Apple (AAPL): $337.47 (-4.7%) · leading: Jack\n- SpaceX (SPCX): $151.93 (+12.4%) · leading: Tony\n- Anthropic (ANT): $144.16 (+23.4%) · leading: Robert\n- Nvidia (NVDA): $135.01 (+4.0%) · leading: Jose\n- Magnificent 7 ranking: AAPL > GOOG > MSFT > NVDA > AMZN > META > TSLA · leading: Bob, Jose\n- Fed funds rate: 4.25% (range 4.00-4.25%)\n- Supreme Court vacancy: No vacancy now\n\nSTANDINGS (CURRENT POINTS, THEN PROJECTED)\n- Jose: 0 now, 40 projected\n- Bob: 0 now, 39 projected\n- Max: 0 now, 37 projected\n- Jack: 0 now, 34 projected\n- Robert: 0 now, 32 projected\n- Tony: 0 now, 31 projected\n- Pablo: 0 now, 30 projected\n- Carlos: 0 now, 29 projected\n- Mike: 0 now, 21 projected\n\nStandings, picks and odds: https://molinagentlemen.us/\n\n— Robert\n\n(Sent automatically from the Gentlemen's Lunch site. Replies go to Robert.)\n",
+  "html": "<div style=\"font-family:Georgia,serif;font-size:15px;line-height:1.45\"><p>Gentlemen,</p><p>You&#x27;re reading the first ever automated Gentlemen&#x27;s Lunch update, drafted by AI. Going forward, you can expect an automated update like this periodically (roughly once a month) throughout the year.</p><p>Here&#x27;s where things stand.<br>Standings, picks and odds: <a href=\"https://molinagentlemen.us/\">molinagentlemen.us</a></p><p>First, would like to acknowledge our new joiner to the Gentlemen&#x27;s Pool. Welcome Mike!</p><p>Since picks closed, Anthropic has been the big mover, up 23.4% to $144.16. It&#x27;s already past 4 of our 9 picks.</p><p><b>Coming up</b></p><ul><li>Jan 25 · College Football Playoff: Georgia (Robert, Carlos, Jack, Bob, Pablo, Max, Jose); Miami Hurricanes (Mike); Texas (Tony)</li></ul><p><b>Markets and year-end questions (change since Dec 8)</b></p><ul><li>S&amp;P 500: 7,262 (+0.1%) · leading: Max</li><li>Gold: $3,588 (-5.5%) · leading: Mike</li><li>Crude oil: $80.70 (-1.9%) · leading: Bob</li><li>Bitcoin: $49,199 (+3.7%) · leading: Max</li><li>Apple (AAPL): $337.47 (-4.7%) · leading: Jack</li><li>SpaceX (SPCX): $151.93 (+12.4%) · leading: Tony</li><li>Anthropic (ANT): $144.16 (+23.4%) · leading: Robert</li><li>Nvidia (NVDA): $135.01 (+4.0%) · leading: Jose</li><li>Magnificent 7 ranking: AAPL &gt; GOOG &gt; MSFT &gt; NVDA &gt; AMZN &gt; META &gt; TSLA · leading: Bob, Jose</li><li>Fed funds rate: 4.25% (range 4.00-4.25%)</li><li>Supreme Court vacancy: No vacancy now</li></ul><p><b>Standings (current points, then projected)</b></p><ul><li>Jose: 0 now, 40 projected</li><li>Bob: 0 now, 39 projected</li><li>Max: 0 now, 37 projected</li><li>Jack: 0 now, 34 projected</li><li>Robert: 0 now, 32 projected</li><li>Tony: 0 now, 31 projected</li><li>Pablo: 0 now, 30 projected</li><li>Carlos: 0 now, 29 projected</li><li>Mike: 0 now, 21 projected</li></ul><p><a href=\"https://molinagentlemen.us/\">molinagentlemen.us</a></p><p>— Robert</p><p style=\"color:#777;font-size:12px\">Sent automatically from the Gentlemen's Lunch site. Replies go to Robert.</p></div>",
+  "commentary": "First, would like to acknowledge our new joiner to the Gentlemen's Pool. Welcome Mike!\n\nSince picks closed, Anthropic has been the big mover, up 23.4% to $144.16. It's already past 4 of our 9 picks.",
+  "written": null,
+  "storylines": [],
+  "facts": {
+    "settled_ids": [],
+    "standings_projected_raw": [
+      {
+        "player": "jose",
+        "points": 40
+      },
+      {
+        "player": "bob",
+        "points": 39
+      },
+      {
+        "player": "max",
+        "points": 37
+      },
+      {
+        "player": "jack",
+        "points": 34
+      },
+      {
+        "player": "robert",
+        "points": 32
+      },
+      {
+        "player": "tony",
+        "points": 31
+      },
+      {
+        "player": "pablo",
+        "points": 30
+      },
+      {
+        "player": "carlos",
+        "points": 29
+      },
+      {
+        "player": "mike",
+        "points": 21
+      }
+    ],
+    "projected_leader": "Jose",
+    "leader_gap": 1,
+    "prices": {
+      "sp500": 7262.17,
+      "gold": 3587.8,
+      "oil": 80.7,
+      "bitcoin": 49198.52,
+      "aapl": 337.47,
+      "spcx": 151.925,
+      "ant": 144.16,
+      "nvda": 135.015
+    }
+  },
+  "status": "previewed",
+  "preview_id": "01a2cdc8-8ec2-77b4-9a6a-afe8b26f0e1a",
+  "previewed_at": "2026-12-31T20:26:42Z"
+}
