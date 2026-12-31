@@ -726,7 +726,8 @@ def render(f: dict, commentary: str | None, opening: str | None = None,
     parts = [f"<p>Gentlemen,</p>{first}<p>{e(intro)}<br>Standings, picks and odds: {a}</p>"]
     if commentary:
         cited = ", ".join(f'<a href="{e(s["url"])}" style="color:#777">{e(outlet(s["url"]))}</a>' for s in sources)
-        parts.append(f"<p>{e(commentary)}" + (f'<br><span style="color:#777;font-size:12px">Source: {cited}</span>'
+        body_text = "</p><p>".join(e(p) for p in commentary.split("\n\n"))  # a blank line starts a paragraph
+        parts.append(f"<p>{body_text}" + (f'<br><span style="color:#777;font-size:12px">Source: {cited}</span>'
                                               if cited else "") + "</p>")
     for title, rows in sections(f) + [(head, standings_rows(f))]:
         parts.append(f"<p><b>{e(title)}</b></p><ul>" + "".join(f"<li>{e(r)}</li>" for r in rows) + "</ul>")

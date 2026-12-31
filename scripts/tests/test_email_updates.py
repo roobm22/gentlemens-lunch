@@ -464,6 +464,8 @@ class TestWriter(unittest.TestCase):
             rec = eu.compose(load("GL27"), "monthly", date(2026, 12, 31), "GL27")
         api.assert_not_called()
         self.assertIn("first ever automated Gentlemen's Lunch update", rec["text"])
+        self.assertIn("Welcome Mike!\n\nSince picks closed, Anthropic", rec["text"])
+        self.assertIn("Welcome Mike!</p><p>Since picks closed, Anthropic", rec["html"])  # two paragraphs
 
 
 class TestSendGates(unittest.TestCase):
