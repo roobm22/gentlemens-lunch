@@ -7,7 +7,7 @@
   "messages": {
     "2026-12-31": {
       "opening": "You're reading the first ever automated Gentlemen's Lunch update, drafted by AI. Going forward, you can expect an automated update like this periodically (roughly once a month) throughout the year.",
-      "commentary": "First, would like to acknowledge our new joiner to the Gentlemen's Pool. Welcome Mike!\n\nSince picks closed, Anthropic has been the big mover, up 31.3% to $153.37 as of last night. It's already past 7 of our 9 picks; only Jose ($200) and Mike ($211) went higher.",
+      "preface": "First, would like to acknowledge our new joiner to the Gentlemen's Pool. Welcome Mike!",
       "research": false
     }
   },

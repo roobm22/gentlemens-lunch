@@ -436,7 +436,7 @@ def recap(data: dict, f: dict, last: dict | None) -> str | None:
         c, pct, since = move
         name, way = re.sub(r"\s*\([^)]*\)$", "", c["name"]), "up" if pct > 0 else "down"
         detail = f"{way} {abs(pct):.1f}% to {money(c['market']['latest'], c.get('unit'))}"
-        out.append(f"{name} has been the big mover since {since}, {detail}." if abs(pct) >= 10 else
+        out.append(f"Since {since}, {name} has been the big mover, {detail}." if abs(pct) >= 10 else
                    f"The biggest market move since {since} is {name}, {detail}.")
         if len(out) == 1:
             out.append(against_picks(c, pct > 0, names(data)))
@@ -752,6 +752,7 @@ def compose(data: dict, kind: str, today: date, season: str, with_commentary: bo
         recent = [r["commentary"] for r in done[-3:] if r.get("commentary")]
         written = write_update(data, f, last, recent, now_date or today)
     comment = message.get("commentary") or (written["text"] if written else recap(data, f, last))
+    comment = "\n\n".join(filter(None, (message.get("preface"), comment))) or None
     subj, text, body = render(f, comment, message.get("opening"), written["sources"] if written else ())
     keep = {k: f[k] for k in ("settled_ids", "standings_projected_raw", "projected_leader", "leader_gap")}
     keep["prices"] = prices(data)
