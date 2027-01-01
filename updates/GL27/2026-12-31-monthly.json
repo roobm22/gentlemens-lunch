@@ -61,7 +61,9 @@
       "nvda": 135.015
     }
   },
-  "status": "previewed",
+  "status": "sent",
   "preview_id": "01a2cdc8-8ec2-77b4-9a6a-afe8b26f0e1a",
-  "previewed_at": "2026-12-31T20:26:42Z"
+  "previewed_at": "2026-12-31T20:26:42Z",
+  "send_id": "01a2cf47-b925-705b-bbb0-263267bca82f",
+  "sent_at": "2027-01-01T03:25:13Z"
 }
