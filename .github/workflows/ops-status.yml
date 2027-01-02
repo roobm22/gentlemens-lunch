@@ -7,7 +7,7 @@ name: Operations status
 
 on:
   schedule:
-    - cron: "15 13 * * *"   # daily, morning in the US
+    - cron: "15 */3 * * *"   # every 3 hours: a failed refresh freezes the site until someone looks
   workflow_dispatch:
 
 permissions: {}

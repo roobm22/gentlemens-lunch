@@ -54,7 +54,7 @@ def categories() -> list[dict]:
         category("shield", date=EVENT_DAY, choices=list(TEAMS)),  # only a winner market
         category("prop", "exact", 3, date=EVENT_DAY, choices=["Yes", "No"]),
         {"id": "index", "name": "Index", "question": "Synthetic index close?", "group": "Markets",
-         "type": "closest", "points": [5, 3, 1], "date": "2027-12-31", "unit": "index",
+         "type": "closest", "points": [5, 3, 1], "date": EVENT_DAY, "unit": "index",
          "live": {"kind": "price", "symbol": "^GSPC"}, "settles": "Synthetic official close."},
     ]
 
@@ -90,7 +90,8 @@ class Phase6Case(ProjectionCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
-        skip = shutil.ignore_patterns("__pycache__", "GL27", "GL27*", "prices-GL27.json")
+        # The real monthly backups hold GL27 too, and their number and results change all season.
+        skip = shutil.ignore_patterns("__pycache__", "GL27", "GL27*", "prices-GL27.json", "monthly-backups")
         for name in COPIED_DIRS:
             shutil.copytree(REPO_ROOT / name, self.root / name, ignore=skip)
         for name in COPIED_FILES:

@@ -51,6 +51,7 @@ WORKFLOWS = {
     "monthly-public-backup.yml": "Monthly backup",
     "weekly-standings-snapshot.yml": "Weekly snapshot",
     "worker-ci.yml": "Build and tests",
+    "data-rehearsal.yml": "Data rehearsal",
     "propose-results.yml": "Result proposals",
     "email-updates.yml": "Season update emails",
 }

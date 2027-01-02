@@ -276,7 +276,7 @@ class TestOneSeason(Phase6Case):
         results = self.read(RESULTS) | {
             "shield": certified(winner="Cats", runner_up="Bees", date=EVENT_DAY),
             "prop": certified(answer="No", date=EVENT_DAY),
-            "index": certified(value=5050, date="2027-12-31")}
+            "index": certified(value=5050, date=EVENT_DAY)}
         self.write(RESULTS, results)
         self.set_season(status="final")
         self.build()

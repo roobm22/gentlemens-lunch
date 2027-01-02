@@ -460,8 +460,14 @@ class TestWriter(unittest.TestCase):
         self.assertEqual(eu.angle_note(written), "Why this topic (news): Three of us had them.\n\n")
 
     def test_december_2026_keeps_its_approved_text(self):
-        with mock.patch.object(eu, "write_update") as api:
-            rec = eu.compose(load("GL27"), "monthly", date(2026, 12, 31), "GL27")
+        """The approved text is real; prices and sent emails are synthetic, because the real ones keep changing."""
+        approved = (eu.UPDATES / "GL27" / "config.json").read_text(encoding="utf-8")
+        data = synthetic_season(markets=[{"name": "Anthropic (ANT)", "market": {"start": 100.0, "latest": 128.7}}])
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(eu, "UPDATES", Path(tmp)), \
+                mock.patch.object(eu, "write_update") as api:
+            (Path(tmp) / "GL27").mkdir()
+            (Path(tmp) / "GL27" / "config.json").write_text(approved, encoding="utf-8")
+            rec = eu.compose(data, "monthly", date(2026, 12, 31), "GL27")
         api.assert_not_called()
         self.assertIn("first ever automated Gentlemen's Lunch update", rec["text"])
         self.assertIn("Welcome Mike!\n\nSince picks closed, Anthropic", rec["text"])

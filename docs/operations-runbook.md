@@ -493,7 +493,7 @@ Four repository variables, all **off unless set to exactly `true`**, under **Set
 | `PHASE6_HOURLY_PRICES` | [hourly prices](#market-data-refresh) | see that section | delete it |
 | `PHASE6_SPORTS_RESULTS` | [candidate results](#sports-and-event-results) | see that section | delete it |
 | `PHASE6_RESULT_PROPOSALS` | daily [proposal pull requests](candidate-results.md#reviewing-a-proposal) (22:45 UTC) | `PHASE6_SPORTS_RESULTS` on; **Settings → Actions → General → Allow GitHub Actions to create and approve pull requests**; read [what that permits](candidate-results.md#what-the-gate-does-and-does-not-prevent); preferably **Automatically delete head branches** | delete it, then close open `results/…` pull requests and delete their branches |
-| `PHASE6_MONITORING` | the daily [Operations status](#operations-status) report (13:15 UTC) | nothing | delete it, then close the issue |
+| `PHASE6_MONITORING` | the [Operations status](#operations-status) report (every 3 hours) | nothing | delete it, then close the issue |
 
 After enabling, dispatch the workflow from `main` (**Actions → Propose results** or **Operations status → Run workflow**) and read its summary. To see what would be proposed without enabling anything: `python3 scripts/propose_results.py --dry-run`.
 
@@ -523,7 +523,8 @@ A repair restores what a contestant actually submitted before the cutoff. It is 
 | Result overdue, conflicting or needing manual review | Read the official source, then [certify](candidate-results.md#how-robert-certifies) |
 | Pending certification | Review the proposal; Robert certifies |
 | Rate limit or source down | Check the key, quota and provider status ([read failures](#read-failures)) |
-| Workflow failed or disabled | Read the run; re-run or re-enable it under **Actions** |
+| Workflow failed or disabled | Read the run; re-run or re-enable it under **Actions**. While “Refresh, build and deploy” fails, nothing on the site updates, and market odds disappear 24 hours after the last deploy |
+| Data rehearsal failed | A release check depends on live data or today’s date and will stop deployments later. Give that test a fixture ([README](../README.md#local-build-and-checks)) |
 | Uncertified result | Fix `results.json`: nothing deploys until then |
 | Data size | Review what grew before changing retention |
 
