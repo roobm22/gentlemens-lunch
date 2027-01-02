@@ -14,6 +14,7 @@ on:
       - ".github/workflows/certification-check.yml"
       - ".github/workflows/propose-results.yml"
       - ".github/workflows/ops-status.yml"
+      - ".github/workflows/data-rehearsal.yml"
       - ".github/CODEOWNERS"
   workflow_dispatch:
     inputs:

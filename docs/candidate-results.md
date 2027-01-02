@@ -51,7 +51,7 @@ Nobody has to remember to tell Robert. GitHub notifies the account in [`certifie
 | A clean result is proposed, or its evidence changes | A **review request** on the proposal pull request. It opens with “For Robert: check the answer below against <official source>, then certify it.” | `PHASE6_RESULT_PROPOSALS` |
 | A result first needs him: pending certification, manual review, conflicting reports or overdue | One **@mention** in a comment on the “Operations status” issue, listing what is new | `PHASE6_MONITORING` |
 
-A clean result can therefore notify him twice: the review request in the evening (22:45 UTC) and a reminder mention the next morning (13:15 UTC). A result that needs judgment never gets a pull request, so the mention is its only notification. Overdue results are mentioned even with the result jobs off.
+A clean result can therefore notify him twice: the review request in the evening (22:45 UTC) and a reminder mention from the next [Operations status](operations-runbook.md#operations-status) run (every 3 hours). A result that needs judgment never gets a pull request, so the mention is its only notification. Overdue results are mentioned even with the result jobs off.
 
 Neither job sends email itself. Whether a notification reaches Robert’s inbox or phone depends on **his own GitHub settings**, which nobody else can see or check:
 

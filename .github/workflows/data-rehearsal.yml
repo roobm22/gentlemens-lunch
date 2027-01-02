@@ -1,0 +1,38 @@
+name: Data rehearsal
+
+# Runs the release checks against the data this repository will hold later: moved prices, more sent
+# emails, backups and snapshots, and certified results, with the clock 60 days ahead
+# (scripts/rehearse_data_changes.py). A check that only passes with today's data stops every
+# deployment once the data changes, as on 2027-01-01. The weekly run catches the calendar
+# while nobody is opening pull requests. Read-only: it changes and publishes nothing.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  schedule:
+    - cron: "20 14 * * 1"   # Mondays
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: data-rehearsal-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  rehearse:
+    name: Release checks with later data and a later date
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install faketime
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq faketime
+      - name: Run the release checks on the later data
+        run: faketime '+60 days' python3 scripts/rehearse_data_changes.py
